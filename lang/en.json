@@ -144,5 +144,128 @@
         "attributeBoosts": "{count} attribute boosts"
       }
     }
+  },
+  "PF2E_LEVELER": {
+    "ALCHEMIST": {
+      "NAME": "Alchemist"
+    },
+    "ANIMIST": {
+      "APPARITION": {
+        "CRAFTER": "Crafter in the Vault",
+        "CUSTODIAN": "Custodian of Groves and Gardens",
+        "ECHO": "Echo of Lost Moments",
+        "IMPOSTOR": "Impostor in Hidden Places",
+        "LURKER": "Lurker in Devouring Dark",
+        "MONARCH": "Monarch of the Fey Courts",
+        "REVELER": "Reveler in Lost Glee",
+        "SHEPHERD": "Shepherd of Errant Winds",
+        "SPEAKER": "Speaker in Sibilance",
+        "STALKER": "Stalker in Darkened Boughs",
+        "STEWARD": "Steward of Stone and Fire",
+        "VANGUARD": "Vanguard of Roaring Waters",
+        "WITNESS": "Witness to Ancient Battles"
+      },
+      "NAME": "Animist"
+    },
+    "BARBARIAN": {
+      "NAME": "Barbarian"
+    },
+    "BARD": {
+      "NAME": "Bard"
+    },
+    "CHAMPION": {
+      "NAME": "Champion"
+    },
+    "CLERIC": {
+      "NAME": "Cleric"
+    },
+    "COMMANDER": {
+      "NAME": "Commander"
+    },
+    "DAREDEVIL": {
+      "NAME": "Daredevil"
+    },
+    "DRUID": {
+      "NAME": "Druid"
+    },
+    "EXEMPLAR": {
+      "NAME": "Exemplar"
+    },
+    "FIGHTER": {
+      "NAME": "Fighter"
+    },
+    "GUARDIAN": {
+      "NAME": "Guardian"
+    },
+    "GUNSLINGER": {
+      "NAME": "Gunslinger"
+    },
+    "INVENTOR": {
+      "NAME": "Inventor"
+    },
+    "INVESTIGATOR": {
+      "NAME": "Investigator"
+    },
+    "KINETICIST": {
+      "NAME": "Kineticist"
+    },
+    "MAGUS": {
+      "NAME": "Magus"
+    },
+    "MONK": {
+      "NAME": "Monk"
+    },
+    "NECROMANCER": {
+      "NAME": "Necromancer"
+    },
+    "ORACLE": {
+      "NAME": "Oracle"
+    },
+    "PSYCHIC": {
+      "NAME": "Psychic"
+    },
+    "RANGER": {
+      "NAME": "Ranger"
+    },
+    "ROGUE": {
+      "NAME": "Rogue"
+    },
+    "RUNESMITH": {
+      "NAME": "Runesmith"
+    },
+    "SLAYER": {
+      "NAME": "Slayer"
+    },
+    "SORCERER": {
+      "NAME": "Sorcerer"
+    },
+    "SUMMARY": {
+      "ANCESTRY": "Ancestry",
+      "ARCHETYPE": "Archetype",
+      "BOOSTS": "Boosts",
+      "CLASS": "Class",
+      "DUAL_CLASS": "Dual Class",
+      "GENERAL": "General",
+      "MYTHIC": "Mythic",
+      "POTENCY": "Potency",
+      "SKILL": "Skill",
+      "SKILL_INCREASE": "Skill+",
+      "SPELLS": "Spells"
+    },
+    "SUMMONER": {
+      "NAME": "Summoner"
+    },
+    "SWASHBUCKLER": {
+      "NAME": "Swashbuckler"
+    },
+    "THAUMATURGE": {
+      "NAME": "Thaumaturge"
+    },
+    "WITCH": {
+      "NAME": "Witch"
+    },
+    "WIZARD": {
+      "NAME": "Wizard"
+    }
   }
 }

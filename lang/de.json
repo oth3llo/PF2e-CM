@@ -144,5 +144,128 @@
         "attributeBoosts": "{count} Attributsteigerungen"
       }
     }
+  },
+  "PF2E_LEVELER": {
+    "ALCHEMIST": {
+      "NAME": "Alchemist"
+    },
+    "ANIMIST": {
+      "APPARITION": {
+        "CRAFTER": "Handwerker im Gewölbe",
+        "CUSTODIAN": "Hüter der Haine und Gärten",
+        "ECHO": "Echo verlorener Augenblicke",
+        "IMPOSTOR": "Betrüger an verborgenen Orten",
+        "LURKER": "Lauerer in der verschlingenden Dunkelheit",
+        "MONARCH": "Monarch der Feenhöfe",
+        "REVELER": "Zecher verlorener Freude",
+        "SHEPHERD": "Hirte verirrter Winde",
+        "SPEAKER": "Sprecher im Zischen",
+        "STALKER": "Pirscher in verdunkelten Zweigen",
+        "STEWARD": "Bewahrer von Stein und Feuer",
+        "VANGUARD": "Vorhut tosender Wasser",
+        "WITNESS": "Zeuge uralter Schlachten"
+      },
+      "NAME": "Animist"
+    },
+    "BARBARIAN": {
+      "NAME": "Barbar"
+    },
+    "BARD": {
+      "NAME": "Barde"
+    },
+    "CHAMPION": {
+      "NAME": "Streiter"
+    },
+    "CLERIC": {
+      "NAME": "Kleriker"
+    },
+    "COMMANDER": {
+      "NAME": "Kommandeur"
+    },
+    "DAREDEVIL": {
+      "NAME": "Draufgänger"
+    },
+    "DRUID": {
+      "NAME": "Druide"
+    },
+    "EXEMPLAR": {
+      "NAME": "Exemplar"
+    },
+    "FIGHTER": {
+      "NAME": "Kämpfer"
+    },
+    "GUARDIAN": {
+      "NAME": "Wächter"
+    },
+    "GUNSLINGER": {
+      "NAME": "Schütze"
+    },
+    "INVENTOR": {
+      "NAME": "Erfinder"
+    },
+    "INVESTIGATOR": {
+      "NAME": "Ermittler"
+    },
+    "KINETICIST": {
+      "NAME": "Kinetiker"
+    },
+    "MAGUS": {
+      "NAME": "Magus"
+    },
+    "MONK": {
+      "NAME": "Mönch"
+    },
+    "NECROMANCER": {
+      "NAME": "Nekromant"
+    },
+    "ORACLE": {
+      "NAME": "Orakel"
+    },
+    "PSYCHIC": {
+      "NAME": "Mentalist"
+    },
+    "RANGER": {
+      "NAME": "Waldläufer"
+    },
+    "ROGUE": {
+      "NAME": "Schurke"
+    },
+    "RUNESMITH": {
+      "NAME": "Runenschmied"
+    },
+    "SLAYER": {
+      "NAME": "Schlächter"
+    },
+    "SORCERER": {
+      "NAME": "Zauberer"
+    },
+    "SUMMARY": {
+      "ANCESTRY": "Abstammung",
+      "ARCHETYPE": "Archetyp",
+      "BOOSTS": "Verbesserungen",
+      "CLASS": "Klasse",
+      "DUAL_CLASS": "Doppelklasse",
+      "GENERAL": "Allgemein",
+      "MYTHIC": "Mythisch",
+      "POTENCY": "Potenz",
+      "SKILL": "Fertigkeit",
+      "SKILL_INCREASE": "Fertigkeit+",
+      "SPELLS": "Zauber"
+    },
+    "SUMMONER": {
+      "NAME": "Beschwörer"
+    },
+    "SWASHBUCKLER": {
+      "NAME": "Draufgänger"
+    },
+    "THAUMATURGE": {
+      "NAME": "Thaumaturg"
+    },
+    "WITCH": {
+      "NAME": "Hexe"
+    },
+    "WIZARD": {
+      "NAME": "Magier"
+    }
   }
 }

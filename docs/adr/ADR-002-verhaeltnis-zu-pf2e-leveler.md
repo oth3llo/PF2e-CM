@@ -1,6 +1,6 @@
 # ADR-002: Verhältnis zu pf2e-leveler
 
-**Status:** vorgeschlagen, wartet auf Entscheidung der Projektleitung (15. Dezember 2026)
+**Status:** entschieden am 15. Dezember 2026, abweichend von der Empfehlung (siehe "Entscheidung" am Ende)
 **Betrifft:** PRD CRE-*, PLAN-*, RULE-*, LVL-*, Gates G2 bis G4
 
 ## Befund
@@ -73,3 +73,14 @@ Kosten dieser Aufteilung: ein Bruch in der Bedienung, weil Erstellung und Level-
 
 1. Ein Test von Leveler 3.13.5 in der Testwelt am Smartphone. Ist es dort unbrauchbar und lehnt der Autor mobile Anpassungen ab, wird B wieder interessanter.
 2. Deine Einschätzung, wie wichtig dir PLAN-001 (lückenlose Planung) und die Spielerbestätigung bei GM-Freigabe sind. Beides gibt es in Leveler nicht.
+
+## Entscheidung (Jules, 15. Dezember 2026)
+
+Weder C noch D. Leveler wird in Foundry nicht installiert und nicht vorausgesetzt; es war nur Referenz für den gewünschten Umfang. Stattdessen:
+
+- **Zielbild:** PF2e-CM kann langfristig alles, was Leveler kann, soweit sinnvoll, mit einer Oberfläche für Smartphone und Tablet.
+- **Weg:** Die Kernlogik von Leveler (MIT) wird einmal übernommen und in PF2e-CM selbst gepflegt, die Oberfläche wird neu gebaut. Faktisch ist das Option B ohne Laufzeitabhängigkeit. Ihr Risiko (Leveler entwickelt sich weiter, unsere Kopie nicht) ist bewusst in Kauf genommen. Änderungen ziehen wir bei Bedarf gezielt nach.
+- **Einstieg:** nächste Stufe (N+1), zuerst Klassen ohne Zauber.
+- **Umsetzung:** Pakete L1 bis L5 (`docs/ENTWICKLUNGSSTAND.md`), Herkunft und Änderungen in `scripts/core/leveler/README.md`.
+
+Folgen: G2 bis G4 bleiben als eigene Gates bestehen und werden mit der übernommenen Logik nachgewiesen. Zum Planformat (Leveler erlaubt Lücken, PLAN-001 nicht) entscheidet Paket L3.

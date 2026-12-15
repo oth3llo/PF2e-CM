@@ -21,7 +21,13 @@ function sources(dir) {
 
 const literalKeys = new Set();
 for (const file of sources(join(root, "scripts"))) {
-  for (const m of readFileSync(file, "utf8").matchAll(/"(PF2ECM\.[A-Za-z0-9.-]+)"/g)) literalKeys.add(m[1]);
+  const text = readFileSync(file, "utf8");
+  for (const m of text.matchAll(/"(PF2ECM\.[A-Za-z0-9.-]+)"/g)) literalKeys.add(m[1]);
+  // Ported Leveler code (scripts/core/leveler): PF2E_LEVELER.* keys and localize('X') = PF2E_LEVELER.X
+  for (const m of text.matchAll(/'(PF2E_LEVELER\.[A-Za-z0-9_.]+)'/g)) literalKeys.add(m[1]);
+  if (file.includes("/core/leveler/")) {
+    for (const m of text.matchAll(/localize\('([A-Z0-9_.]+)'\)/g)) literalKeys.add(`PF2E_LEVELER.${m[1]}`);
+  }
 }
 const dynamicKeys = [
   ...Object.values(REASON).map((r) => `PF2ECM.Reason.${r}`),
