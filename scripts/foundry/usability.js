@@ -28,7 +28,28 @@ export function suppressLowResolutionWarning() {
       };
     }
   }
-  for (const el of document.querySelectorAll(".notification")) {
+  removeShownWarnings(document);
+}
+
+function removeShownWarnings(root) {
+  for (const el of root.querySelectorAll?.(".notification") ?? []) {
     if (isLowResolutionWarning(el.textContent)) el.remove();
   }
+}
+
+/**
+ * The warning can be shown before "setup", when ui.notifications cannot be wrapped
+ * yet. Watching the DOM from module load removes it before the browser paints it.
+ */
+export function watchForLowResolutionWarning() {
+  if (!isTouchDevice() || typeof MutationObserver === "undefined") return;
+  new MutationObserver((records) => {
+    for (const r of records) {
+      for (const node of r.addedNodes) {
+        if (node.nodeType !== 1) continue;
+        if (node.matches?.(".notification") && isLowResolutionWarning(node.textContent)) node.remove();
+        else removeShownWarnings(node);
+      }
+    }
+  }).observe(document.documentElement, { childList: true, subtree: true });
 }
