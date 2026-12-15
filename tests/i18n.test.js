@@ -1,0 +1,44 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync, readdirSync, statSync } from "node:fs";
+import { join } from "node:path";
+import { REASON, ACTOR_STATUS } from "../scripts/core/approval.js";
+import { SLOT } from "../scripts/core/plan.js";
+
+const root = new URL("..", import.meta.url).pathname;
+const langs = ["de", "en"].map((l) => [l, JSON.parse(readFileSync(join(root, "lang", `${l}.json`), "utf8"))]);
+
+function has(obj, key) {
+  return key.split(".").reduce((o, k) => (o && typeof o === "object" ? o[k] : undefined), obj) !== undefined;
+}
+
+function sources(dir) {
+  return readdirSync(dir).flatMap((name) => {
+    const path = join(dir, name);
+    return statSync(path).isDirectory() ? sources(path) : path.endsWith(".js") ? [path] : [];
+  });
+}
+
+const literalKeys = new Set();
+for (const file of sources(join(root, "scripts"))) {
+  for (const m of readFileSync(file, "utf8").matchAll(/"(PF2ECM\.[A-Za-z0-9.-]+)"/g)) literalKeys.add(m[1]);
+}
+const dynamicKeys = [
+  ...Object.values(REASON).map((r) => `PF2ECM.Reason.${r}`),
+  ...Object.values(ACTOR_STATUS).map((s) => `PF2ECM.Status.${s}`),
+  ...Object.values(SLOT).map((s) => `PF2ECM.Slot.${s}`),
+  ...["character", "development", "more"].map((s) => `PF2ECM.Tab.${s}`),
+];
+
+for (const [lang, data] of langs) {
+  test(`every used key exists in ${lang}.json`, () => {
+    const missing = [...literalKeys, ...dynamicKeys].filter((k) => !has(data, k));
+    assert.deepEqual(missing, []);
+  });
+}
+
+test("manifest references existing files", () => {
+  const manifest = JSON.parse(readFileSync(join(root, "module.json"), "utf8"));
+  const files = [...manifest.esmodules, ...manifest.styles, ...manifest.languages.map((l) => l.path)];
+  for (const f of files) assert.ok(statSync(join(root, f)).isFile(), f);
+});

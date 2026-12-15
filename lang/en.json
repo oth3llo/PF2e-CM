@@ -1,0 +1,101 @@
+{
+  "PF2ECM": {
+    "Title": "Character Manager",
+    "Level": "Level {level}",
+    "OpenSheet": "Open character sheet",
+    "SwitchCharacter": "Switch character",
+    "Tab": {
+      "character": "Character",
+      "development": "Development",
+      "more": "More"
+    },
+    "Settings": {
+      "AutoOpen": {
+        "Name": "Open automatically on mobile devices",
+        "Hint": "Opens the Character Manager after login when a narrow screen or touch input is detected."
+      },
+      "SetupMenu": {
+        "Name": "Setup",
+        "Label": "Open setup",
+        "Hint": "Record players, characters and starting levels."
+      }
+    },
+    "Error": {
+      "GMOnly": "Only the GM may perform this action.",
+      "WrongSystem": "PF2e Character Manager requires the Pathfinder 2e system."
+    },
+    "Setup": {
+      "Title": "Setup",
+      "Intro": "Setup only reads users and characters. It creates no users or actors and changes no ownership.",
+      "Sources": "Sources and variants",
+      "SourcesLater": "Selecting allowed publications and matching variant rules follows in a later step. Until then no options are restricted.",
+      "Characters": "Characters and owners",
+      "NoOwner": "no player owner",
+      "NoCharacters": "This world has no character actors yet.",
+      "UsersWithout": "Without a character: {names}",
+      "Finish": "Record baseline",
+      "FinishHint": "Completing setup stores each character's current level as the baseline. Later level changes without approval will be shown to you.",
+      "Complete": "Complete setup",
+      "Done": "Setup complete.",
+      "Reopen": "Reopen setup"
+    },
+    "Entry": {
+      "SetupPending": "The GM has not set up the Character Manager yet.",
+      "NoCharacter": "You do not own a character yet",
+      "CreationLater": "Character creation is not available yet. Please contact your GM.",
+      "DraftFound": "There is a saved draft.",
+      "Select": "Choose a character",
+      "Unknown": "Unknown state."
+    },
+    "Development": {
+      "NoActor": "Choose a character first.",
+      "Plan": "Planning",
+      "Frontier": "Next level to plan: {level}",
+      "EditorLater": "Editing individual levels follows after the simulation test bench (POC-SIM).",
+      "LevelUp": "Level up",
+      "Approved": "Level {level} is approved by the GM.",
+      "NotApproved": "No approval for the next level.",
+      "Apply": "Apply level",
+      "ApplyLater": "Applying becomes active after the transaction test bench (POC-TXN)."
+    },
+    "Slot": {
+      "actual": "reached",
+      "valid": "valid",
+      "invalid": "invalid",
+      "unknown": "unresolved",
+      "incomplete": "incomplete",
+      "stale": "recheck",
+      "open": "plannable",
+      "locked": "locked"
+    },
+    "Reason": {
+      "no-approval": "No GM approval.",
+      "approval-level-mismatch": "The approval does not match the current level.",
+      "plan-not-valid": "The next level is not fully and validly planned.",
+      "already-applied": "This operation was already applied.",
+      "actor-changed": "The character changed since it was checked.",
+      "not-confirmed": "Not confirmed yet.",
+      "max-level": "Maximum level reached."
+    },
+    "GM": {
+      "SetupFirst": "PF2e Character Manager: please complete setup first.",
+      "Approve": "Approve level {level}",
+      "Revoke": "Revoke approval",
+      "Acknowledge": "Accept current level",
+      "DevelopmentLater": "The group view of plans follows with the planning editor."
+    },
+    "Status": {
+      "unrecorded": "No baseline recorded.",
+      "in-sync": "Level matches the recorded baseline.",
+      "approval-open": "Level {level} approved, not applied yet.",
+      "approval-applied": "Approved level {level} applied, being recorded.",
+      "untracked-change": "Level changed without approval: {from} to {to}."
+    },
+    "More": {
+      "User": "Logged in as",
+      "Version": "Module version",
+      "Scope": "Development state: routing, setup and approvals. Character creation, planning editor and applying level-ups are not included yet.",
+      "Logout": "Log out"
+    }
+  }
+}
