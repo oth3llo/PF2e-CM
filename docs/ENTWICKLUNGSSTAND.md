@@ -98,6 +98,8 @@ Installation über die Manifest-URL nach dem ersten Release, oder vorher den Ord
 
 Hinweis für künftige Tests: Der Tab "Mehr" zeigt die Version vom Server, nicht die des geladenen Skripts. Nach einem Update am Handy Websitedaten der Foundry-Adresse löschen oder im Inkognito-Tab testen. Ab 0.1.4 hängt das Release-Paket die Version an alle relativen Imports (`shell.js?v=0.1.4`), sodass Browser nach einem Update die neuen Skripte holen. Ausgenommen sind `scripts/main.js` und die CSS-Datei, die Foundry direkt aus `module.json` lädt; dort bleibt der Cache ein Restrisiko.
 
+Für die Kurzprüfung nach jedem Build gibt es zusätzlich `docs/SMOKETEST.md` (jeder Tab, jede Aktion, Darstellung).
+
 Bitte für jeden Schritt Gerät, Browser, Ergebnis und bei Fehlern die Konsolenausgabe (F12) notieren. Das Ergebnis entscheidet, ob G1 bestanden ist.
 
 ## Nächste Schritte
