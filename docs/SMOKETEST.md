@@ -68,7 +68,7 @@ Vorher am Handy einen privaten Tab nutzen oder die Seite neu laden, damit 0.1.10
 
 | Nr | M | Schritt | Erwartung | ok |
 |---|---|---|---|---|
-| P1 | | Bei "Klassentalent" auf "Wählen" | Beim ersten Mal kurze Ladezeit. Dann Liste mit Suchfeld, "Nur wählbare", Talentname und Stufe; höchstens 80 Einträge, Hinweis "x von y Talenten". Zuerst "Talente deiner Klasse", danach "Archetyp-Talente und Widmungen" (ab 0.1.9) | |
+| P1 | | Bei "Klassentalent" auf "Wählen" | Kurz nach dem Weltstart ggf. Hinweis "Talente werden geladen", "Zurück" und Tabs bleiben bedienbar (ab 0.1.10). Dann Liste mit Suchfeld, "Nur wählbare", Talentname und Stufe; höchstens 80 Einträge, Hinweis "x von y Talenten". Zuerst "Talente deiner Klasse", danach "Archetyp-Talente und Widmungen" (ab 0.1.9) | |
 | P2 | | Ins Suchfeld tippen, auch schnell mehrere Buchstaben | Liste filtert sich beim Tippen, kein Zeichen geht verloren, die Tastatur bleibt offen (auch auf dem iPhone) | |
 | P2b | | Swashbuckler auf einer Stufe mit Stylish Tricks, Fertigkeitstalent | Talente anderer Fertigkeiten ausgegraut mit "auf dieser Stufe nur Fertigkeitstalente für: ..." | |
 | P3 | | Ein Talent mit unerfüllter Voraussetzung suchen (z. B. ein Talent, das "Experte in ..." verlangt, bei geübter Fertigkeit) | Eintrag ausgegraut, nicht antippbar, darunter "Voraussetzung fehlt: ..." | |

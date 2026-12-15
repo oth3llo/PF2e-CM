@@ -79,6 +79,9 @@ export class MobileShell extends ApplicationV2 {
   draft = null;
   /** Feat rows of the open picker and the key they were computed for (search filters them in place). */
   #featRows = [];
+  #catalog = null;
+  #catalogLoad = null;
+  #catalogError = null;
   #featRowsKey = null;
   /** For the empty-list hint: feats loaded in total and the class they were filtered for. */
   #catalogInfo = { size: 0, classSlug: "" };
@@ -148,8 +151,29 @@ export class MobileShell extends ApplicationV2 {
       if (choice.key) {
         // Recompute only when actor, plan or choice changed, not on every search or foreign update.
         const key = [actor.id, actorRevision(actor), choice.id, JSON.stringify(planner.levelerPlan.levels)].join("|");
+        if (key !== this.#featRowsKey && !this.#catalog) {
+          // Like Leveler's feat picker: show a loading note, load in the background and render
+          // again. Waiting here would hold every other render (tabs, "Zurück") until it is done.
+          if (this.#catalogError) {
+            planner.pickerError = this.#catalogError;
+            this.#catalogError = null;
+            return planner;
+          }
+          this.#catalogLoad ??= Promise.all([featCatalog(), archetypeGates()])
+            .then(([feats, gates]) => { this.#catalog = { feats, gates }; })
+            .catch((err) => {
+              console.error(`${MODULE_ID} |`, err);
+              this.#catalogError = err.message;
+            })
+            .finally(() => {
+              this.#catalogLoad = null;
+              if (this.rendered) this.render()?.catch?.((err) => console.error(`${MODULE_ID} |`, err));
+            });
+          planner.featLoading = true;
+          return planner;
+        }
         if (key !== this.#featRowsKey) {
-          const [feats, gates] = await Promise.all([featCatalog(), archetypeGates()]);
+          const { feats, gates } = this.#catalog;
           this.#featRows = featOptions({ ...base, feats, gates, classDef: planner.classDef });
           this.#featRowsKey = key;
           this.#catalogInfo = { size: feats.length, classSlug: planner.classDef?.slug ?? "" };
@@ -340,6 +364,7 @@ export class MobileShell extends ApplicationV2 {
         <h2 class="pf2e-cm-grow">${this.#choiceLabel(c)} · ${t("PF2ECM.Level", { level: planner.level })}</h2>
       </div>`;
     if (planner.pickerError) return html`${head}<p class="pf2e-cm-note">${t("PF2ECM.Plan.Error", { error: planner.pickerError })}</p>`;
+    if (planner.featLoading) return html`${head}<p class="pf2e-cm-note">${t("PF2ECM.Plan.Loading")}</p>`;
     if (c.key) return html`${head}${this.#renderFeatPicker(c, planner.featRows ?? [])}`;
     if (c.type === "skillIncrease") return html`${head}${this.#renderSkillPicker(c, planner.skillRows ?? [])}`;
     return html`${head}${this.#renderBoostPicker(c, planner)}`;
