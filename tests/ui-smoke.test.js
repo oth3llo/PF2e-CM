@@ -360,3 +360,278 @@ test("L4: GM overview shows the player's plan and review list", async () => {
     player.getFlag = previous;
   }
 });
+
+// ------------------------------------------------------------------ L4b feat picker
+
+const pickerFeat = (name, { level = 2, traits = ["alchemist"], prerequisites = [], rarity = "common", title = "Player Core" } = {}) => ({
+  uuid: `Compendium.t.feats.Item.${name.replace(/\W/g, "")}`,
+  name,
+  slug: name.toLowerCase().replace(/[^a-z]+/g, "-"),
+  system: { level: { value: level }, traits: { value: traits, rarity }, category: "class",
+    prerequisites: { value: prerequisites.map((value) => ({ value })) }, publication: { title },
+    description: { value: `<p>Beschreibung ${name}</p>` }, maxTakable: 1 },
+});
+
+async function openClassFeatPicker(feats) {
+  const { setCachedFeatsForTests } = await import("../scripts/core/leveler/feats/feat-cache.js");
+  const planning = await import("../scripts/foundry/planning.js");
+  setCachedFeatsForTests(feats);
+  planning.resetFeatCatalog();
+  game.user = player;
+  const { MobileShell } = await import("../scripts/ui/shell.js");
+  const app = new MobileShell();
+  app.tab = "development";
+  app.actorId = "a2"; // level 5 -> 6: class feat
+  app.picker = { id: "classFeat" };
+  await app._prepareContext();
+  for (let i = 0; i < 20; i += 1) await new Promise((r) => setTimeout(r, 0));
+  return app;
+}
+
+async function closePicker() {
+  const { setCachedFeatsForTests } = await import("../scripts/core/leveler/feats/feat-cache.js");
+  setCachedFeatsForTests(null);
+  (await import("../scripts/foundry/planning.js")).resetFeatCatalog();
+}
+
+const render = async (app) => {
+  const out = await app._renderHTML(await app._prepareContext());
+  assert.ok(!out.includes("MISSING:"), out.match(/MISSING:[^<"]*/)?.[0]);
+  return out;
+};
+const uuidOf = (name) => `Compendium.t.feats.Item.${name.replace(/\W/g, "")}`;
+
+test("L4b: class feat picker shows tabs and the fixed bar, Übernehmen is disabled without a mark", async () => {
+  const app = await openClassFeatPicker([
+    pickerFeat("Quick Bomber"),
+    pickerFeat("Familiar Trick", { level: 4, prerequisites: ["a familiar"] }),
+    pickerFeat("Fighter Dedication", { traits: ["archetype", "dedication", "multiclass"] }),
+  ]);
+  try {
+    const out = await render(app);
+    assert.ok(out.includes('data-pick="tab" data-value="class"'), out.slice(0, 300));
+    assert.ok(out.includes('data-pick="tab" data-value="archetype"'));
+    assert.ok(out.includes('data-pick="tab" data-value="all"'));
+    assert.ok(out.includes("pf2e-cm-pickerbar"));
+    assert.ok(out.includes('data-action="closePicker"') && out.includes("Abbrechen"));
+    assert.match(out, /data-action="chooseFeat" disabled/);
+    assert.ok(out.includes("Übernehmen"));
+    // Start tab: class feats only; the dedication sits under "Archetyp". Group headings are gone.
+    assert.ok(out.includes("Quick Bomber") && !out.includes("Fighter Dedication"));
+    assert.ok(!out.includes("pf2e-cm-group"));
+    app.applyPickerAction("tab", { value: "archetype" });
+    const archetype = await render(app);
+    assert.ok(archetype.includes("Fighter Dedication") && !archetype.includes("Quick Bomber"));
+    app.applyPickerAction("tab", { value: "all" });
+    const all = await render(app);
+    assert.ok(all.includes("Quick Bomber") && all.includes("Fighter Dedication"));
+  } finally {
+    await closePicker();
+  }
+});
+
+test("L4b: tap opens and marks, second tap closes and keeps the mark, another feat moves it, blocked ones open without a mark", async () => {
+  const app = await openClassFeatPicker([
+    pickerFeat("Quick Bomber"),
+    pickerFeat("Poison Resistance"),
+    pickerFeat("Familiar Trick", { prerequisites: ["expert in Stealth"] }),
+  ]);
+  try {
+    await render(app);
+    assert.equal(app.applyPickerAction("row", { uuid: uuidOf("Quick Bomber") }), "expanded");
+    let out = await render(app);
+    assert.ok(out.includes("Beschreibung wird geladen"), "the description loads after the render, not in it");
+    assert.match(out, /pf2e-cm-feat\s+is-marked|pf2e-cm-feat\s+\S*\s*\S*\s*is-marked/);
+    assert.ok(out.includes("Quelle: Player Core"));
+    assert.ok(!/data-action="chooseFeat" disabled/.test(out));
+    assert.equal(app.applyPickerAction("row", { uuid: uuidOf("Quick Bomber") }), "collapsed");
+    out = await render(app);
+    assert.ok(!out.includes("Quelle: Player Core"));
+    assert.ok(out.includes("is-marked"));
+    app.applyPickerAction("row", { uuid: uuidOf("Poison Resistance") });
+    out = await render(app);
+    assert.equal(out.split("is-marked").length - 1, 1);
+    assert.equal(app.marked, uuidOf("Poison Resistance"));
+    // blocked: readable, no mark change, reason in the opened row
+    assert.equal(app.applyPickerAction("row", { uuid: uuidOf("Familiar Trick") }), "expanded");
+    out = await render(app);
+    assert.equal(app.marked, uuidOf("Poison Resistance"));
+    assert.ok(out.includes("Voraussetzungen: expert in Stealth"), out.match(/pf2e-cm-detail[\s\S]{0,400}/)?.[0]);
+    // blocked rows come after the pickable ones
+    assert.ok(out.indexOf("Familiar Trick") > out.indexOf("Poison Resistance"));
+    assert.ok(out.indexOf("Familiar Trick") > out.indexOf("Quick Bomber"));
+    assert.equal(app.applyPickerAction("nonsense"), null);
+    app.resetPicker();
+    assert.deepEqual([app.picker, app.pickerTab, app.marked, app.expanded.size, app.search], [null, "class", undefined, 0, ""]);
+  } finally {
+    await closePicker();
+  }
+});
+
+test("L4b: a feat already chosen is pre-marked and Übernehmen is active", async () => {
+  const stored = { uuid: uuidOf("Quick Bomber"), name: "Quick Bomber", slug: "quick-bomber", level: 2, traits: ["alchemist"] };
+  const plan = { schema: 1, baseLevel: 5, classSlug: "alchemist", updatedAt: 1, levels: { 6: { decisions: { classFeats: [stored] }, state: "incomplete", stale: false, revision: 1 } } };
+  const previous = player.getFlag;
+  player.getFlag = (_scope, key) => (key === "plans" ? { a2: JSON.stringify(plan) } : null);
+  const app = await openClassFeatPicker([pickerFeat("Quick Bomber"), pickerFeat("Poison Resistance")]);
+  try {
+    const out = await render(app);
+    assert.equal(app.marked, undefined);
+    assert.ok(out.includes("is-marked"), out.slice(0, 300));
+    assert.ok(!/data-action="chooseFeat" disabled/.test(out));
+    assert.ok(out.includes('data-action="clearChoice"'));
+  } finally {
+    player.getFlag = previous;
+    await closePicker();
+  }
+});
+
+test("L4b: filters combine, the count line follows the filtered result", async () => {
+  const app = await openClassFeatPicker([
+    pickerFeat("Quick Bomber", { traits: ["alchemist", "bomb"] }),
+    pickerFeat("Powerful Alchemy", { level: 4, traits: ["alchemist"], rarity: "uncommon" }),
+    pickerFeat("Familiar Trick", { prerequisites: ["expert in Stealth"], traits: ["alchemist", "bomb"] }),
+  ]);
+  try {
+    let out = await render(app);
+    assert.ok(out.includes("3 von 3 Talenten"));
+    assert.ok(out.includes('data-pick="level" data-value="1"') && out.includes("Nur Stufe 4"));
+    assert.ok(out.includes('data-pick="rarity" data-value="uncommon"'));
+    assert.ok(out.includes('data-pick="traits-open"'));
+    app.applyPickerAction("level", { value: "1" });
+    out = await render(app);
+    assert.ok(out.includes("1 von 1 Talenten") && out.includes("Powerful Alchemy") && !out.includes("Quick Bomber"));
+    app.applyPickerAction("level", { value: "" });
+    app.applyPickerAction("rarity", { value: "uncommon" });
+    assert.ok((await render(app)).includes("1 von 1 Talenten"));
+    app.applyPickerAction("rarity", { value: "" });
+    app.applyPickerAction("traits-open");
+    out = await render(app);
+    // class names are no filter traits; "bomb" is
+    assert.ok(out.includes('data-pick="trait" data-value="bomb"'));
+    assert.ok(!out.includes('data-pick="trait" data-value="alchemist"'));
+    app.applyPickerAction("trait", { value: "bomb" });
+    out = await render(app);
+    assert.ok(out.includes("2 von 2 Talenten"));
+    app.applyPickerAction("eligible");
+    assert.ok((await render(app)).includes("1 von 1 Talenten"));
+  } finally {
+    app.resetPicker();
+    app.eligibleOnly = false;
+    await closePicker();
+  }
+});
+
+test("L4b: the render path never waits for the description enrichment", async () => {
+  const app = await openClassFeatPicker([pickerFeat("Quick Bomber")]);
+  const previous = globalThis.foundry.applications.ux;
+  globalThis.foundry.applications.ux = { TextEditor: { implementation: { enrichHTML: () => new Promise(() => {}) } } };
+  try {
+    await render(app);
+    app.applyPickerAction("row", { uuid: uuidOf("Quick Bomber") });
+    const out = await Promise.race([render(app), new Promise((r) => setTimeout(() => r("hung"), 500))]);
+    assert.notEqual(out, "hung");
+    assert.ok(out.includes("pf2e-cm-desc"));
+  } finally {
+    globalThis.foundry.applications.ux = previous;
+    await closePicker();
+  }
+});
+
+test("L4b: planner shows tiles for open required places and marks them as not chosen", async () => {
+  const dev = await renderAs(player, "development", "a2");
+  assert.match(dev, /class="pf2e-cm-tile" data-action="pickChoice" data-choice="classFeat"><span>Klassentalent<\/span>\s*<strong>1<\/strong>/);
+  assert.ok(dev.includes("Nicht gewählt"));
+  assert.ok(dev.includes("is-missing"));
+});
+
+test("UX-001 tablet: upright, sideways and iPad in desktop mode count as mobile, a desktop does not", async () => {
+  const { isMobileViewport } = await import("../scripts/ui/shell.js");
+  const mm = globalThis.matchMedia;
+  const nav = Object.getOwnPropertyDescriptor(globalThis, "navigator");
+  const setNav = (value) => Object.defineProperty(globalThis, "navigator", { value, configurable: true });
+  // matching: the single conditions that hold, e.g. "pointer: coarse". A query holds when any
+  // comma-separated part holds, and a part when every "and" term of it holds.
+  const media = (matching) => (query) => ({
+    matches: query.split(",").some((part) => part.split(/\band\b/).every((term) => matching.includes(term.replace(/[()]/g, "").trim()))),
+  });
+  try {
+    setNav({ platform: "Win32", maxTouchPoints: 0 });
+    globalThis.matchMedia = media([]);
+    assert.equal(isMobileViewport(), false, "desktop");
+    globalThis.matchMedia = media(["pointer: coarse", "any-pointer: coarse", "hover: none"]); // tablet sideways, wide
+    assert.equal(isMobileViewport(), true, "tablet sideways");
+    globalThis.matchMedia = media(["pointer: fine", "any-pointer: coarse", "any-pointer: fine", "hover: none"]); // tablet with keyboard cover
+    assert.equal(isMobileViewport(), true, "tablet with cover");
+    globalThis.matchMedia = media(["max-width: 900px", "pointer: fine", "hover: hover"]); // narrow window
+    assert.equal(isMobileViewport(), true, "narrow window");
+    // desktop with a touch screen: any-pointer coarse, but mouse as main pointer with hover
+    globalThis.matchMedia = media(["any-pointer: coarse", "any-pointer: fine", "pointer: fine", "hover: hover"]);
+    assert.equal(isMobileViewport(), false, "desktop with touch screen");
+    globalThis.matchMedia = media([]);
+    setNav({ platform: "MacIntel", maxTouchPoints: 5 }); // iPad reporting as Mac
+    assert.equal(isMobileViewport(), true, "iPad desktop mode");
+    setNav({ platform: "MacIntel", maxTouchPoints: 0 }); // real Mac
+    assert.equal(isMobileViewport(), false, "Mac");
+  } finally {
+    globalThis.matchMedia = mm;
+    if (nav) Object.defineProperty(globalThis, "navigator", nav); else delete globalThis.navigator;
+  }
+});
+
+test("L4b: mark B while A is stored, Übernehmen stores B", async () => {
+  const stored = { uuid: uuidOf("Quick Bomber"), name: "Quick Bomber", slug: "quick-bomber", level: 2, traits: ["alchemist"] };
+  const plan = { schema: 1, baseLevel: 5, classSlug: "alchemist", updatedAt: 1, levels: { 6: { decisions: { classFeats: [stored] }, state: "incomplete", stale: false, revision: 1 } } };
+  const previousGet = player.getFlag;
+  const previousSet = player.setFlag;
+  const saved = [];
+  player.getFlag = (_scope, key) => (key === "plans" ? { a2: JSON.stringify(plan) } : null);
+  player.setFlag = async (scope, key, value) => { saved.push({ scope, key, value }); };
+  const { MobileShell } = await import("../scripts/ui/shell.js");
+  const app = await openClassFeatPicker([pickerFeat("Quick Bomber"), pickerFeat("Poison Resistance")]);
+  try {
+    await render(app);
+    assert.equal(app.applyPickerAction("row", { uuid: uuidOf("Poison Resistance") }), "expanded");
+    await MobileShell.DEFAULT_OPTIONS.actions.chooseFeat.call(app);
+    assert.equal(saved.length, 1);
+    assert.match(saved[0].key, /a2$/);
+    const written = JSON.parse(saved[0].value);
+    assert.deepEqual(written.levels[6].decisions.classFeats.map((f) => f.uuid), [uuidOf("Poison Resistance")]);
+    assert.equal(app.picker, null, "picker closed after saving");
+  } finally {
+    player.getFlag = previousGet;
+    player.setFlag = previousSet;
+    await closePicker();
+  }
+});
+
+test("L4b: a tab or filter that hides the marked feat removes the mark and disables Übernehmen", async () => {
+  const app = await openClassFeatPicker([
+    pickerFeat("Quick Bomber"),
+    pickerFeat("Fighter Dedication", { traits: ["archetype", "dedication", "multiclass"] }),
+    pickerFeat("Poison Resistance", { level: 4, traits: ["alchemist", "poison"] }),
+  ]);
+  try {
+    await render(app);
+    app.applyPickerAction("row", { uuid: uuidOf("Quick Bomber") });
+    assert.equal(app.marked, uuidOf("Quick Bomber"));
+    // tab switch to Archetyp hides it
+    app.applyPickerAction("tab", { value: "archetype" });
+    assert.equal(app.marked, null);
+    let out = await render(app);
+    assert.ok(!out.includes("is-marked"));
+    assert.match(out, /data-action="chooseFeat" disabled/);
+    // marking something visible works again; a filter that hides it clears the mark
+    app.applyPickerAction("tab", { value: "all" });
+    app.expanded.clear();
+    app.applyPickerAction("row", { uuid: uuidOf("Quick Bomber") });
+    app.applyPickerAction("rarity", { value: "" });
+    assert.equal(app.marked, uuidOf("Quick Bomber"), "a filter that keeps it keeps the mark");
+    app.applyPickerAction("trait", { value: "poison" });
+    assert.equal(app.marked, null);
+    out = await render(app);
+    assert.match(out, /data-action="chooseFeat" disabled/);
+  } finally {
+    await closePicker();
+  }
+});

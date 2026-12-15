@@ -9,6 +9,7 @@
   --pf2e-cm-muted: #5a4b40;
   --pf2e-cm-line: #d9cfc4;
   --pf2e-cm-primary: var(--color-pf-primary, #5e0000);
+  --pf2e-cm-warn: #8a4b00;
   color-scheme: light;
 }
 
@@ -49,6 +50,17 @@
   height: 100dvh !important;
   max-width: none;
   border-radius: 0;
+  box-sizing: border-box;
+  /* Notch and gesture bar (APP-03); needs viewport-fit=cover, otherwise the insets are 0. */
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);
+}
+
+.pf2e-cm-fullscreen .pf2e-cm-body {
+  padding-bottom: calc(1.5rem + env(safe-area-inset-bottom));
+}
+
+.pf2e-cm-fullscreen .pf2e-cm-pickerbar {
+  margin-bottom: calc(-1.5rem - env(safe-area-inset-bottom));
 }
 
 .pf2e-cm-tabs {
@@ -315,7 +327,7 @@
 }
 
 .pf2e-cm-tag.is-review {
-  color: #8a4b00;
+  color: var(--pf2e-cm-warn);
   font-weight: 700;
 }
 
@@ -337,8 +349,140 @@
   align-items: center;
 }
 
-.pf2e-cm-feats > li.pf2e-cm-group {
-  padding: 0.75rem 0 0.25rem;
+/* Feat picker (L4b): tabs, filter chips, opened rows, fixed bar. Touch targets at least 44px. */
+.pf2e-cm-subtabs {
+  display: flex;
+  border-bottom: 1px solid var(--pf2e-cm-line);
+  margin-top: 0.5rem;
+}
+
+.pf2e-cm-subtabs button {
+  flex: 1;
+  min-height: 44px;
+}
+
+.pf2e-cm .window-content .pf2e-cm-subtabs button {
+  border: none;
+  border-bottom: 3px solid transparent;
+  border-radius: 0;
+  background: none;
+  color: var(--pf2e-cm-muted);
+}
+
+.pf2e-cm .window-content .pf2e-cm-subtabs button.active {
+  border-bottom-color: var(--pf2e-cm-primary);
+  color: var(--pf2e-cm-primary);
   font-weight: 700;
-  border-bottom: 2px solid var(--pf2e-cm-line);
+  outline: none;
+}
+
+.pf2e-cm-chips,
+.pf2e-cm-traitlist,
+.pf2e-cm-chipgroup {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.pf2e-cm-chips {
+  margin: 0.5rem 0;
+}
+
+.pf2e-cm-traitlist {
+  max-height: 11rem;
+  overflow-y: auto;
+  margin-bottom: 0.5rem;
+  padding: 0.25rem;
+  border: 1px solid var(--pf2e-cm-line);
+  border-radius: 3px;
+}
+
+.pf2e-cm-chip {
+  border-radius: 1.4rem;
+}
+
+.pf2e-cm-badge {
+  align-self: flex-start;
+  padding: 0 0.5rem;
+  border: 1px solid var(--pf2e-cm-line);
+  border-radius: 3px;
+  font-size: 0.8rem;
+  white-space: nowrap;
+  color: var(--pf2e-cm-muted);
+}
+
+.pf2e-cm-feats > li.pf2e-cm-featitem {
+  display: block;
+}
+
+/* Feats that cannot be picked stay readable but sit quietly behind the pickable ones. */
+.pf2e-cm .window-content .pf2e-cm-feat.is-blocked {
+  opacity: 0.7;
+}
+
+.pf2e-cm .window-content .pf2e-cm-feat.is-marked {
+  outline: 2px solid var(--pf2e-cm-primary);
+  outline-offset: -2px;
+  border-inline-start: 6px solid var(--pf2e-cm-primary);
+}
+
+.pf2e-cm-featitem.is-expanded .pf2e-cm-feat .pf2e-cm-reason {
+  display: none;
+}
+
+.pf2e-cm-detail {
+  padding: 0.5rem 0.75rem 0.75rem;
+  border: 1px solid var(--pf2e-cm-line);
+  border-top: none;
+  background: var(--pf2e-cm-surface);
+  overflow-wrap: anywhere;
+}
+
+.pf2e-cm-detail p {
+  margin: 0.25rem 0;
+}
+
+.pf2e-cm-desc img {
+  max-width: 100%;
+  height: auto;
+}
+
+.pf2e-cm-pickerbar {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  display: flex;
+  gap: 0.75rem;
+  margin: 0.75rem -1rem -1.5rem;
+  padding: 0.5rem 1rem calc(0.5rem + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--pf2e-cm-line);
+  background: var(--pf2e-cm-bg);
+}
+
+.pf2e-cm-pickerbar button {
+  flex: 1;
+}
+
+/* Planner: tiles for open places, missing required choices in the warning colour (and in words). */
+.pf2e-cm-tiles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  list-style: none;
+  margin: 0.5rem 0;
+  padding: 0;
+}
+
+.pf2e-cm .window-content .pf2e-cm-tile {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  border-color: var(--pf2e-cm-warn);
+  color: var(--pf2e-cm-warn);
+}
+
+.pf2e-cm-plan-row.is-missing strong {
+  color: var(--pf2e-cm-warn);
+  font-weight: 700;
 }

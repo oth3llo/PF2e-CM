@@ -178,12 +178,33 @@
         "PrerequisiteUnknown": "prerequisite not met"
       },
       "NotSelectable": "This choice is no longer possible. Please choose again.",
-      "Group": {
-        "class": "Your class feats",
-        "archetype": "Archetype feats and dedications"
-      },
       "Empty": "No matches. This slot has {rows} feats without a search; {catalog} feats are loaded in total, filtered for class \"{cls}\".",
-      "Loading": "Loading feats. The first time can take a few seconds."
+      "Loading": "Loading feats. The first time can take a few seconds.",
+      "NotChosen": "Not chosen",
+      "TileBoosts": "Attribute boost",
+      "Apply": "Apply",
+      "Cancel": "Cancel",
+      "Tab": {
+        "class": "Class",
+        "archetype": "Archetype",
+        "all": "All"
+      },
+      "Filter": {
+        "All": "All",
+        "OnlyLevel": "Level {level} only",
+        "Level": "Level",
+        "Rarity": "Rarity",
+        "Traits": "Traits",
+        "TraitsCount": "Traits ({count})"
+      },
+      "Detail": {
+        "Traits": "Traits:",
+        "Source": "Source: {title}",
+        "Prerequisites": "Prerequisites: {text}",
+        "Review": "Please check: the module cannot check this prerequisite itself: {text}",
+        "Loading": "Loading description …",
+        "NoDescription": "No description available."
+      }
     },
     "Rank": {
       "untrained": "untrained",
