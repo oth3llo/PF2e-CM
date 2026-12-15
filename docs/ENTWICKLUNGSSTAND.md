@@ -1,6 +1,6 @@
 # Entwicklungsstand
 
-**Stand:** 15. Dezember 2026, Modulversion 0.1.0 (noch nicht veröffentlicht)
+**Stand:** 15. Dezember 2026, Modulversion 0.1.5
 
 ## Gates
 
@@ -91,6 +91,7 @@ Installation über die Manifest-URL nach dem ersten Release, oder vorher den Ord
 | 15.12.2026 | 0.1.2 | Kernwarnung am Handy | teilweise: erscheint kurz und wird nach etwa einer Sekunde entfernt. 0.1.3 entfernt sie schon beim Einfügen ins DOM |
 | 15.12.2026 | 0.1.3 | Kernwarnung am Handy, kein Bogen-Button am Handy | bestanden (im Inkognito-Tab; im normalen Tab lief noch das alte Skript aus dem Browser-Cache, obwohl der Tab "Mehr" 0.1.3 zeigte) |
 | | 0.1.4 | Nach Update am Handy im normalen Tab (nicht Inkognito) neue Skripte geladen | offen |
+| | 0.1.5 | Tab Entwicklung bei erteilter Freigabe: kein "nicht vollständig und gültig geplant" mehr, stattdessen Hinweis auf den PF2e-Bogen am Rechner | offen |
 
 Hinweis für künftige Tests: Der Tab "Mehr" zeigt die Version vom Server, nicht die des geladenen Skripts. Nach einem Update am Handy Websitedaten der Foundry-Adresse löschen oder im Inkognito-Tab testen. Ab 0.1.4 hängt das Release-Paket die Version an alle relativen Imports (`shell.js?v=0.1.4`), sodass Browser nach einem Update die neuen Skripte holen. Ausgenommen sind `scripts/main.js` und die CSS-Datei, die Foundry direkt aus `module.json` lädt; dort bleibt der Cache ein Restrisiko.
 

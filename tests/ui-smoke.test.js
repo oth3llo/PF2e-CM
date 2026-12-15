@@ -79,7 +79,9 @@ test("player views for an opened character render", async () => {
   assert.ok((await renderAs(player, "character", "a2")).includes("Valeros"));
   const dev = await renderAs(player, "development", "a2");
   assert.ok(dev.includes("Stufe 6 ist von der Spielleitung freigegeben"));
-  assert.ok(dev.includes("nicht vollständig und gültig geplant"));
+  // UX: no "not validly planned" error while no plan editor exists.
+  assert.ok(!dev.includes("nicht vollständig und gültig geplant"));
+  assert.ok(dev.includes("am Rechner im PF2e-Charakterbogen"));
   await renderAs(player, "more", "a2");
 });
 

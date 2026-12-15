@@ -51,12 +51,13 @@
       "NoActor": "Choose a character first.",
       "Plan": "Planning",
       "Frontier": "Next level to plan: {level}",
-      "EditorLater": "Editing individual levels follows after the simulation test bench (POC-SIM).",
+      "EditorLater": "Planning individual levels follows in a later version.",
       "LevelUp": "Level up",
       "Approved": "Level {level} is approved by the GM.",
       "NotApproved": "No approval for the next level.",
       "Apply": "Apply level",
-      "ApplyLater": "Applying becomes active after the transaction test bench (POC-TXN)."
+      "ApplyLater": "Applying a level in the module is still in progress.",
+      "ApplyManually": "Applying a level in the module is still in progress. Until then, change the level on a computer in the PF2e character sheet; the GM sees it automatically."
     },
     "Slot": {
       "actual": "reached",
