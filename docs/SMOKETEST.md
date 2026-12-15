@@ -55,11 +55,12 @@ Zum Zurücksetzen auf "nicht eingerichtet": als GM in der Konsole `game.settings
 | Nr | M | Schritt | Erwartung | ok |
 |---|---|---|---|---|
 | D1 | | Tab antippen, ohne gewählten Charakter (A in der Auswahl) | "Wähle zuerst einen Charakter." | |
-| D2 | | Mit Charakter auf Stufe N | Überschrift "Planung", "Als Nächstes planbar: Stufe N+1", Liste der Stufen N+1 bis 20 mit Status, Hinweis auf POC-SIM | |
-| D3 | | Ohne Freigabe | "Keine Freigabe für die nächste Stufe.", Gründe enthalten "Keine Freigabe der Spielleitung." | |
-| D4 | M6 | GM gibt N+1 frei, Spieler hat den Tab offen | Ohne Neuladen: "Stufe N+1 ist von der Spielleitung freigegeben."; Grund "Keine Freigabe" verschwindet, "nicht vollständig und gültig geplant" bleibt (erwartet, es gibt noch keinen Planungseditor) | |
-| D5 | | "Stufe übernehmen" | Schaltfläche ist ausgegraut, Hinweis auf POC-TXN darunter | |
+| D2 | | Mit Charakter auf Stufe N | Überschrift "Planung", "Als Nächstes planbar: Stufe N+1", Liste der Stufen N+1 bis 20 mit Status, Hinweis "Die Planung einzelner Stufen folgt in einer späteren Version." | |
+| D3 | | Ohne Freigabe | "Keine Freigabe für die nächste Stufe.", darunter "Die Übernahme im Modul ist noch in Arbeit." Keine Gründeliste | |
+| D4 | M6 | GM gibt N+1 frei, Spieler hat den Tab offen | Ohne Neuladen: "Stufe N+1 ist von der Spielleitung freigegeben." und der Hinweis, die Stufe am Rechner im PF2e-Charakterbogen umzustellen. Der Satz "nicht vollständig und gültig geplant" erscheint nicht (ab 0.1.5) | |
+| D5 | | "Stufe übernehmen" | Schaltfläche ist ausgegraut, Hinweis "Die Übernahme im Modul ist noch in Arbeit." darunter | |
 | D6 | | GM zieht die Freigabe zurück | Spieleransicht fällt ohne Neuladen auf "Keine Freigabe" zurück | |
+| D7 | M7 | GM erteilt Freigabe und meldet sich ab, Spieler stellt die Stufe am Rechner um | Am Handy: "Stufe N+1 ist übernommen. Die Spielleitung verbucht sie, sobald sie angemeldet ist." Kein Hinweis zum Umstellen, keine Schaltfläche | |
 
 ## Tab "Charakter", GM-Übersicht
 
