@@ -6,7 +6,7 @@ import { registerSettings, getSetting, SETTING } from "./foundry/settings.js";
 import { reconcile, reconcileAll } from "./foundry/gm.js";
 import { MobileShell, isMobileViewport } from "./ui/shell.js";
 import { SetupApp } from "./ui/setup-app.js";
-import { suppressLowResolutionWarning } from "./foundry/usability.js";
+import { suppressLowResolutionWarning, watchForLowResolutionWarning } from "./foundry/usability.js";
 
 function rerenderOpenApps() {
   if (MobileShell.instance.rendered) MobileShell.instance.render();
@@ -22,6 +22,7 @@ Hooks.once("init", () => {
 });
 
 // The core warning can be raised before or after "ready" and again on every resize.
+watchForLowResolutionWarning();
 Hooks.once("setup", suppressLowResolutionWarning);
 
 Hooks.once("ready", () => {

@@ -151,22 +151,12 @@ test("Foundry test 15.12.: shell actions avoid names ApplicationV2 handles itsel
   assert.ok(!out.includes('data-action="tab"'));
 });
 
-test("Foundry test 15.12. M7: mobile shell marks the body so opened sheets fit the screen", async () => {
-  const { MobileShell, MOBILE_BODY_CLASS } = await import("../scripts/ui/shell.js");
-  const classes = new Set();
-  const classList = { add: (c) => classes.add(c), remove: (c) => classes.delete(c) };
-  globalThis.document = { body: { classList } };
+test("Foundry test 15.12. M7: no link to the desktop sheet on phones (PROD-005)", async () => {
   globalThis.matchMedia = () => ({ matches: true });
-  globalThis.window = { innerWidth: 390, innerHeight: 844 };
-  const app = MobileShell.instance;
-  app.element = { classList };
-  app.setPosition = () => {};
-  game.user = player;
-  await MobileShell.open();
-  assert.ok(classes.has(MOBILE_BODY_CLASS));
-  app._onClose({});
-  assert.ok(!classes.has(MOBILE_BODY_CLASS));
-  const css = readFileSync(new URL("../styles/pf2e-cm.css", import.meta.url), "utf8");
-  assert.ok(css.includes(`body.${MOBILE_BODY_CLASS} .window-app.sheet`));
-  assert.ok(css.includes(`body.${MOBILE_BODY_CLASS} .application.sheet`));
+  const mobile = await renderAs(player, "character", "a2");
+  assert.ok(!mobile.includes('data-action="openSheet"'));
+  globalThis.matchMedia = () => ({ matches: false });
+  const desktop = await renderAs(player, "character", "a2");
+  assert.ok(desktop.includes('data-action="openSheet"'));
+  delete globalThis.matchMedia;
 });

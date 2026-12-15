@@ -86,7 +86,10 @@ Installation über die Manifest-URL nach dem ersten Release, oder vorher den Ord
 | 15.12.2026 | 0.1.1 | M10 am Handy quer (725x331) | bestanden (Tabs bedienbar, Shell öffnet nach Reload von selbst). Störung: Foundrys Kernwarnung "requires usable window dimensions of 1024px by 768px" liegt über den Tabs und kommt bei jedem Laden wieder; ab 0.1.2 auf Touch-Geräten unterdrückt |
 | 15.12.2026 | 0.1.1 | M11 | bestanden (Abmelden führt auf die Join-Seite) |
 | 15.12.2026 | 0.1.1 | Hintergrund am Handy, Schema Interface und Application "dark" | bestanden (Shell deckend hell, nichts scheint durch) |
-| | 0.1.2 | M6 ohne Neuladen, M7 am Handy, Kernwarnung im Handymodus | offen |
+| 15.12.2026 | 0.1.2 | M6 ohne Neuladen | bestanden (Freigabe erscheint und verschwindet am Handy ohne Neuladen) |
+| 15.12.2026 | 0.1.2 | M7 am Handy | Fehler: PF2e-Bogen scrollt trotz Anpassung an die Bildschirmgröße weiterhin nicht. Entscheidung Jules: bei Phase 1 bleiben, kein eigener Bogen (PROD-005). Ab 0.1.3 fehlt der Button zum PC-Bogen am Handy, Anpassung aus 0.1.2 entfernt; die Stufe übernimmt später das Modul selbst (nach POC-TXN) |
+| | 0.1.3 | Kernwarnung am Handy blitzt nicht mehr auf, kein Bogen-Button am Handy | offen |
+| 15.12.2026 | 0.1.2 | Kernwarnung am Handy | teilweise: erscheint kurz und wird nach etwa einer Sekunde entfernt. 0.1.3 entfernt sie schon beim Einfügen ins DOM |
 
 Bitte für jeden Schritt Gerät, Browser, Ergebnis und bei Fehlern die Konsolenausgabe (F12) notieren. Das Ergebnis entscheidet, ob G1 bestanden ist.
 
