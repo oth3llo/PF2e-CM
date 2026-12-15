@@ -4,7 +4,7 @@ import { validateWithLeveler, toLevelerPlan } from "../core/plan-leveler.js";
 import { levelChoices } from "../core/level-choices.js";
 import { ensureActorClassRegistered } from "../core/leveler/classes/ensure.js";
 import { loadFeats } from "../core/leveler/feats/feat-cache.js";
-import { setFeatNames } from "../core/leveler/prerequisites/feat-names.js";
+import { setFeatNames, featNamesActive, looksTranslated } from "../core/leveler/prerequisites/feat-names.js";
 import { loadArchetypeFeatGates } from "../core/leveler/feats/archetype-feat-gates.js";
 import {
   isFreeArchetypeEnabled,
@@ -133,10 +133,12 @@ let gatesPromise = null;
 export function featCatalog() {
   featsPromise ??= featLoader().then((feats) => {
     // Translated prerequisite texts need the catalog (feat-names.js).
-    // Translated catalog only with Babele active and this client not on English;
-    // otherwise Leveler's rules stay unchanged.
-    const translated = !!game.modules.get("babele")?.active && !String(game.i18n?.lang ?? "en").startsWith("en");
-    setFeatNames(feats, { translated: translated ? true : false });
+    // Translated catalog: by its content (Babele flags, names not matching their English
+    // slugs); if it cannot tell, by the client language. 0.1.10 required an active module with
+    // the id "babele"; in the Foundry test of 0.1.10 the German check stayed off.
+    const lang = String(game.i18n?.lang ?? "en");
+    setFeatNames(feats, { translated: looksTranslated(feats) ?? !lang.startsWith("en") });
+    console.info(`${MODULE_ID} | feat catalog: ${feats.length} feats, language ${lang}, translated prerequisites ${featNamesActive() ? "on" : "off"}`);
     return feats;
   }).catch((err) => {
     featsPromise = null;

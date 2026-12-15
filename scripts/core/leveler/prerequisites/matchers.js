@@ -111,11 +111,19 @@ export function matchLevel(parsed, buildState) {
 // (English slug, translated name); a "feat" no catalog entry is named like cannot be checked
 // (e.g. a translated "a familiar"), so it is not checkable instead of unmet. See feat-names.js.
 export function matchFeat(parsed, buildState) {
-  const { slugs, known } = resolveFeatSlugs(parsed.slug);
+  const { slugs, known, described } = resolveFeatSlugs(parsed.slug);
   let result = null;
   for (const slug of slugs) {
     result = matchFeatSlug(slug === parsed.slug ? parsed : { ...parsed, slug }, buildState);
     if (result.met) return result;
+  }
+  // "Ein Vertrauter" describes having a familiar: a class feature or feat that names it
+  // (e.g. a witch's familiar) counts too, not only the feat Familiar itself.
+  if (described) {
+    const owned = [...(buildState.classFeatures ?? []), ...(buildState.feats ?? [])].map((s) => String(s));
+    if (slugs.some((slug) => slug.length > 3 && owned.some((own) => own.includes(slug)))) {
+      return { met: true, text: parsed.text };
+    }
   }
   return known ? { met: false, text: parsed.text } : { met: null, text: parsed.text };
 }
