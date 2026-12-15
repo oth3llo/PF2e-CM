@@ -464,6 +464,20 @@
   flex: 1;
 }
 
+/* A sticky element stops at the scroll container's padding edge, so the body's bottom padding
+   left a strip under the bar where feats scrolled by (Foundry test 0.1.12). With the bar open
+   the body has no bottom padding and the bar sits on the bottom edge; its own padding keeps
+   the buttons clear of the iPhone home bar. */
+.pf2e-cm-body:has(.pf2e-cm-pickerbar),
+.pf2e-cm-fullscreen .pf2e-cm-body:has(.pf2e-cm-pickerbar) {
+  padding-bottom: 0;
+}
+
+.pf2e-cm-body .pf2e-cm-pickerbar,
+.pf2e-cm-fullscreen .pf2e-cm-body .pf2e-cm-pickerbar {
+  margin-bottom: 0;
+}
+
 /* Planner: tiles for open places, missing required choices in the warning colour (and in words). */
 .pf2e-cm-tiles {
   display: flex;

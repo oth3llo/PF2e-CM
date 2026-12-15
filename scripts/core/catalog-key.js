@@ -19,7 +19,7 @@ export function hashText(text) {
  * (no world id, no packs, a pack without a usable index size, or a world compendium that
  * holds feats: those can change without the index size changing, so nothing is cached then).
  */
-export function catalogKey({ worldId, systemVersion, moduleVersion, lang, packs, settings = "", modules = [] } = {}) {
+export function catalogKey({ worldId, systemVersion, moduleVersion, lang, packs, settings = "", modules = [], names = "" } = {}) {
   if (!worldId || !Array.isArray(packs) || packs.length === 0) return null;
   const sizes = [];
   for (const pack of packs) {
@@ -37,5 +37,7 @@ export function catalogKey({ worldId, systemVersion, moduleVersion, lang, packs,
     hashText(sizes.join(",")),
     hashText(settings),
     hashText([...modules].sort().join(",")),
+    // Sample of feat names from the in-memory index: changes once Babele has translated it.
+    hashText(names),
   ].join("|");
 }

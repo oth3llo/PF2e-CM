@@ -75,9 +75,9 @@ function hasFeatEntry(index) {
 export function currentCatalogKey() {
   const g = globalThis.game;
   if (!g?.packs || !g.world?.id) return null;
-  // Babele translates the compendium indexes after "ready"; a catalog built before that has
-  // untranslated names and must not be kept for later sessions.
-  if (g.modules?.get?.("babele")?.active && !g.babele?.initialized) return null;
+  // Babele translates the compendium names after "ready". game.babele.initialized does not
+  // exist in Jules' Babele (Foundry test 0.1.12), so instead a sample of feat names from the
+  // in-memory index goes into the key: before and after translation the keys differ.
   const packs = [];
   for (const pack of g.packs.values?.() ?? []) {
     if (pack?.documentName !== "Item") continue;
@@ -86,6 +86,7 @@ export function currentCatalogKey() {
     const world = pack.metadata?.packageType === "world" && hasFeatEntry(pack.index);
     packs.push({ key: pack.collection ?? pack.metadata?.id, size: pack.index?.size, world });
   }
+  const sample = nameSample();
   const modules = [];
   for (const [id, mod] of g.modules ?? []) if (mod?.active) modules.push(`${id}@${mod.version ?? ""}`);
   return catalogKey({
@@ -95,6 +96,7 @@ export function currentCatalogKey() {
     lang: g.i18n?.lang,
     packs,
     modules,
+    names: sample.map(([id, name]) => `${id}=${name}`).join("|"),
     // What the current user may see: rarity and compendium restrictions change the list.
     settings: JSON.stringify({
       rarities: [...getAllowedRaritiesForCurrentUser()].sort(),
@@ -106,8 +108,39 @@ export function currentCatalogKey() {
   });
 }
 
+/** Up to 10 [id, name] pairs per feat pack from the in-memory index. */
+export function nameSample() {
+  const out = [];
+  for (const pack of globalThis.game?.packs?.values?.() ?? []) {
+    if (pack?.documentName !== "Item") continue;
+    let n = 0;
+    for (const entry of pack.index?.values?.() ?? []) {
+      if (entry?.type !== "feat") continue;
+      out.push([`Compendium.${pack.collection}.Item.${entry._id}`, entry.name]);
+      if (++n >= 10) break;
+    }
+  }
+  return out;
+}
+
+/**
+ * The loaded catalog matches the sampled names: true unless a sampled feat has another name
+ * there (e.g. Babele translated the index but not yet the catalog, or the other way round).
+ */
+export function catalogMatchesSample(feats, sample) {
+  const names = new Map(feats.map((feat) => [String(feat?.uuid ?? ""), feat?.name]));
+  return sample.every(([id, name]) => {
+    const loaded = names.get(id);
+    return loaded === undefined || loaded === name;
+  });
+}
+
 async function save(key, feats) {
   try {
+    if (!catalogMatchesSample(feats, nameSample())) {
+      log("not saved: names differ from the compendium index (translation still running?)");
+      return;
+    }
     const stored = exportCompendiumFeats(feats);
     if (!stored.length) return;
     await withTimeout(writeEntry({ key, savedAt: Date.now(), feats: stored }));
@@ -143,6 +176,7 @@ export async function loadFeatsCached() {
     console.warn(`${MODULE_ID} | feat catalog cache not readable`, err);
   }
   const feats = await loadFeats();
+  log(`loaded ${feats.length} feats in ${Date.now() - started} ms`);
   save(key, feats);
   return feats;
 }
