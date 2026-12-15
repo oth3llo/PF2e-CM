@@ -65,6 +65,8 @@ Ein mobile-first Foundry-VTT-Modul für Pathfinder 2e. Die erste Produktstufe er
 | LVL-007 | P0 | B | Stufenänderungen ohne passende Freigabe werden erkannt und dem GM angezeigt; der GM bestätigt sie bewusst (ADR-001). |
 | UX-001 | P0 | B | Gemeinsame mobile Shell mit Charakter, Entwicklung und Mehr; zukünftige Tabs ergänzbar. |
 | UX-002 | P0 | B | Touch-Bedienung, verständliche Voraussetzungen und Fehler, keine Hover-Abhängigkeit, Zwischenspeicherung. |
+| UX-003 | P0 | B | Auf Handy und Tablet wirkt PF2e-CM wie eine eigenständige App: vollflächig, ohne sichtbare Foundry-Oberfläche, ohne Fensterrahmen. Maßnahmen APP-01 bis APP-06 in `docs/DESIGN.md`. |
+| UX-004 | P0 | B | Gestaltung modern und an PF2e angelehnt (Schriften, Farben, Aktionssymbole des Systems), ohne generische KI-Optik; Leitlinien in `docs/DESIGN.md`. |
 | GM-001 | P0 | B | GM-Übersicht zeigt tatsächliche, freigegebene, geplante Stufen, offene Entscheidungen und Transaktionsstatus. |
 | GM-002 | P1 | B | GM kann korrigieren; Retraining bleibt fachlich getrennt vom Level-up. |
 
