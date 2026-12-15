@@ -165,6 +165,11 @@ Jede Zeile: Bild, Name, Spieler-Besitzer, Stufe, Statustext, passende Schaltflä
 | V10 | | Handy hochkant und quer, Welt laden und drehen | Foundrys Warnung "requires usable window dimensions of 1024px by 768px" erscheint nicht, auch nicht kurz | |
 | V11 | | Desktop-Browser schmal ziehen (unter 1024 px) | Die Warnung erscheint dort weiterhin, sie wird nur auf Touch-Geräten unterdrückt | |
 | V12 | | Nach einem Modul-Update am Handy im normalen Tab (nicht Inkognito) neu laden | Netzwerk-Tab der Entwicklertools zeigt `shell.js?v=` mit der neuen Version. "Mehr" reicht als Beleg nicht, dort steht die Serverversion | |
+| V13 | | Tablet hochkant, Shell öffnen | Vollbild-Shell wie am Handy, kein Knopf "Charakterbogen öffnen" | |
+| V14 | | Tablet quer (breiter als 1024 px), Shell öffnen | Weiter Vollbild-Shell, nicht als kleines Desktop-Fenster | |
+| V15 | | Tablet mit offener Shell mehrmals drehen, auch im Talent-Picker | Shell füllt jedes Mal den Bildschirm, Balken "Abbrechen/Übernehmen" bleibt unten sichtbar, nichts abgeschnitten | |
+| V16 | | iPad: Safari mit "Desktop-Website anfordern" oder mit Tastatur mit Trackpad | Trotzdem Vollbild-Shell (iPad meldet sich dann als Mac) | |
+| V17 | | Desktop-Browser breit, dann schmal ziehen und wieder breit | Schmal: Vollbild-Shell; breit: wieder normales Fenster | |
 
 ## Ergebnis festhalten
 

@@ -32,9 +32,20 @@ const TABS = ["character", "development", "more"];
 const FEAT_LIST_LIMIT = 80;
 const MOBILE_QUERY = "(max-width: 900px), (pointer: coarse)";
 
+/**
+ * Phone or tablet, upright or sideways. A narrow window or a touch screen as main pointer
+ * counts; an iPad that reports itself as a Mac (Safari desktop mode, or a trackpad attached)
+ * counts through its touch points. No user-agent sniffing beyond that.
+ */
 export function isMobileViewport() {
-  return globalThis.matchMedia?.(MOBILE_QUERY).matches ?? false;
+  if (globalThis.matchMedia?.(MOBILE_QUERY).matches) return true;
+  if (globalThis.matchMedia?.(TABLET_QUERY).matches) return true;
+  const nav = globalThis.navigator;
+  return nav?.platform === "MacIntel" && Number(nav?.maxTouchPoints ?? 0) > 1;
 }
+
+// Touch screen present and no mouse able to hover (tablet with a keyboard cover).
+const TABLET_QUERY = "(any-pointer: coarse) and (hover: none)";
 
 /**
  * Mobile application shell (UX-001, POC-MOB). One window with three tabs.
@@ -111,11 +122,27 @@ export class MobileShell extends ApplicationV2 {
   static async open() {
     const app = MobileShell.instance;
     await app.render({ force: true });
-    if (isMobileViewport()) {
-      app.element.classList.add("pf2e-cm-fullscreen");
-      app.setPosition({ left: 0, top: 0, width: window.innerWidth, height: window.innerHeight });
+    app.#fitViewport();
+    if (!app.#onResize) {
+      // Rotating a tablet or resizing a window: keep full screen in step (CSS sizes it).
+      app.#onResize = () => {
+        if (!app.rendered) return;
+        const wasMobile = app.element.classList.contains("pf2e-cm-fullscreen");
+        app.#fitViewport();
+        if (wasMobile !== isMobileViewport()) app.render();
+      };
+      globalThis.addEventListener?.("resize", app.#onResize);
+      globalThis.addEventListener?.("orientationchange", app.#onResize);
     }
     return app;
+  }
+
+  #onResize = null;
+
+  #fitViewport() {
+    const mobile = isMobileViewport();
+    this.element?.classList.toggle("pf2e-cm-fullscreen", mobile);
+    if (mobile) this.setPosition({ left: 0, top: 0, width: window.innerWidth, height: window.innerHeight });
   }
 
   async _prepareContext() {

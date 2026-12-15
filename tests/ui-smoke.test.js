@@ -544,3 +544,28 @@ test("L4b: planner shows tiles for open required places and marks them as not ch
   assert.ok(dev.includes("Nicht gewählt"));
   assert.ok(dev.includes("is-missing"));
 });
+
+test("UX-001 tablet: upright, sideways and iPad in desktop mode count as mobile, a desktop does not", async () => {
+  const { isMobileViewport } = await import("../scripts/ui/shell.js");
+  const mm = globalThis.matchMedia;
+  const nav = Object.getOwnPropertyDescriptor(globalThis, "navigator");
+  const setNav = (value) => Object.defineProperty(globalThis, "navigator", { value, configurable: true });
+  const media = (matching) => (q) => ({ matches: matching.some((m) => q.includes(m)) });
+  try {
+    setNav({ platform: "Win32", maxTouchPoints: 0 });
+    globalThis.matchMedia = media([]);
+    assert.equal(isMobileViewport(), false, "desktop");
+    globalThis.matchMedia = media(["pointer: coarse"]); // tablet sideways, wide
+    assert.equal(isMobileViewport(), true, "tablet sideways");
+    globalThis.matchMedia = media(["any-pointer: coarse"]); // tablet with keyboard cover
+    assert.equal(isMobileViewport(), true, "tablet with cover");
+    globalThis.matchMedia = media([]);
+    setNav({ platform: "MacIntel", maxTouchPoints: 5 }); // iPad reporting as Mac
+    assert.equal(isMobileViewport(), true, "iPad desktop mode");
+    setNav({ platform: "MacIntel", maxTouchPoints: 0 }); // real Mac
+    assert.equal(isMobileViewport(), false, "Mac");
+  } finally {
+    globalThis.matchMedia = mm;
+    if (nav) Object.defineProperty(globalThis, "navigator", nav); else delete globalThis.navigator;
+  }
+});
