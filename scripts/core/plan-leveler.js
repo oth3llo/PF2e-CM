@@ -15,14 +15,18 @@ import { PLAN_FEAT_KEYS } from "./leveler/utils/feat-skill-rules.js";
  * may be started, later levels turn stale when an earlier one changes
  * (PLAN-001 to PLAN-005). The decisions of each stored level are Leveler level
  * data (feats, boosts, skill increases, ...), and Leveler's validator judges
- * them. This module is stricter than Leveler, because PLAN-001 and RULE-003
- * only open the next level after a fully validated one:
+ * them. Prerequisites are handled like in Leveler's feat picker (Jules,
+ * 15.12.2026):
  *
- * - Leveler "warning" (unmet feat prerequisites, rank above the maximum, a
- *   retrained original that is gone, grant choices still to configure, a
- *   skill training that is already trained) blocks: invalid.
- * - A prerequisite Leveler cannot check counts as met in Leveler; here the
- *   level is unknown.
+ * - Unmet prerequisite: the feat picker does not offer it (featPrerequisites).
+ *   If a later change breaks an already chosen feat, Leveler reports a
+ *   "warning"; here that blocks the level (invalid), together with Leveler's
+ *   other warnings (rank above the maximum, a retrained original that is
+ *   gone, grant choices still to configure, a skill already trained).
+ * - Prerequisite Leveler cannot check: the feat stays selectable and the
+ *   level valid, but it is listed in review ("bitte prüfen") for the GM's
+ *   approval. RULE-003 holds per feat: its status is unknown, never silently
+ *   met.
  * - Without the actor Leveler skips prerequisite checks entirely, so every
  *   level that would otherwise be valid is unknown.
  */
@@ -57,19 +61,34 @@ export function levelStateFromLeveler(result) {
 }
 
 /**
- * True when a feat planned at this level has a prerequisite that Leveler
- * cannot evaluate. Same feat selection as Leveler's own prerequisite check
- * (customFeats and feats with waived archetype prerequisites are skipped).
+ * Prerequisite status of one feat against a Leveler build state, for the feat
+ * picker: "met", "unmet" (not selectable) or "unknown" (selectable, needs the
+ * GM's review). unmet and unknown list the prerequisite texts concerned.
  */
-export function hasUnverifiablePrerequisites(levelerPlan, level, actor) {
+export function featPrerequisites(feat, buildState, { waivedPrerequisites = null } = {}) {
+  const check = checkPrerequisites(feat, buildState, { waivedPrerequisites });
+  const texts = (met) => (check.results ?? []).filter((r) => r.met === met).map((r) => r.text);
+  const unmet = check.met === false ? texts(false) : [];
+  const unknown = check.met !== false && check.evaluated == null ? (check.results ?? []).filter((r) => r.met == null).map((r) => r.text) : [];
+  const status = check.met === false ? "unmet" : unknown.length > 0 ? "unknown" : "met";
+  return { status, selectable: status !== "unmet", unmet, unknown };
+}
+
+/**
+ * Feats planned at this level whose prerequisites Leveler cannot check, as
+ * [{ name, uuid, prerequisites }]. Same feat selection as Leveler's own
+ * prerequisite check (customFeats and feats with waived archetype
+ * prerequisites are skipped).
+ */
+export function unverifiedFeats(levelerPlan, level, actor) {
   const feats = PLAN_FEAT_KEYS.filter((key) => key !== "customFeats")
     .flatMap((key) => levelerPlan?.levels?.[level]?.[key] ?? [])
     .filter((feat) => !feat?.additionalArchetype && parseAllPrerequisiteNodes(feat).length > 0);
-  if (feats.length === 0) return false;
+  if (feats.length === 0) return [];
   const buildState = computeBuildState(actor, levelerPlan, level);
-  return feats.some((feat) => {
-    const check = checkPrerequisites(feat, buildState);
-    return check.met !== false && check.evaluated == null;
+  return feats.flatMap((feat) => {
+    const result = featPrerequisites(feat, buildState);
+    return result.status === "unknown" ? [{ name: feat.name ?? null, uuid: feat.uuid ?? null, prerequisites: result.unknown }] : [];
   });
 }
 
@@ -103,7 +122,8 @@ export function applyLevelerValidation(plan, actualLevel, validation, revisions 
  * (freeArchetype, gradualBoosts, abp, mythic, dualClass, dualClassDef,
  * ancestralParagon, ancestryParagonFeatLevels); without them a world with
  * Free Archetype would validate levels without the archetype slot.
- * Returns { plan, validation } so the UI can show Leveler's issue texts.
+ * Returns { plan, validation, review }: validation for Leveler's issue texts,
+ * review maps a level to its unverified feats for the GM's approval.
  */
 export function validateWithLeveler(plan, actualLevel, context = {}) {
   const levelerPlan = toLevelerPlan(plan, context);
@@ -111,13 +131,16 @@ export function validateWithLeveler(plan, actualLevel, context = {}) {
   const revisions = Object.fromEntries(Object.entries(plan.levels).map(([k, v]) => [k, v.revision]));
   const validation = validatePlan(levelerPlan, { ...(context.options ?? {}), actor }, actor);
   const states = {};
+  const review = {};
   for (const key of Object.keys(plan.levels)) {
     const level = Number(key);
     let state = levelStateFromLeveler(validation?.levelResults?.[level]);
-    if (state === LEVEL_STATE.VALID && (!actor || hasUnverifiablePrerequisites(levelerPlan, level, actor))) {
-      state = LEVEL_STATE.UNKNOWN;
+    if (state === LEVEL_STATE.VALID && !actor) state = LEVEL_STATE.UNKNOWN;
+    if (actor && level > actualLevel) {
+      const feats = unverifiedFeats(levelerPlan, level, actor);
+      if (feats.length > 0) review[level] = feats;
     }
     states[level] = state;
   }
-  return { plan: applyLevelerValidation(plan, actualLevel, validation, revisions, states), validation };
+  return { plan: applyLevelerValidation(plan, actualLevel, validation, revisions, states), validation, review };
 }

@@ -6,7 +6,9 @@ import {
   levelStateFromLeveler,
   applyLevelerValidation,
   validateWithLeveler,
+  featPrerequisites,
 } from "../scripts/core/plan-leveler.js";
+import { computeBuildState } from "../scripts/core/leveler/plan/build-state.js";
 import { ClassRegistry } from "../scripts/core/leveler/classes/registry.js";
 import { ALCHEMIST } from "../scripts/core/leveler/classes/alchemist.js";
 import { createPlan, setLevelFeat } from "../scripts/core/leveler/plan/plan-model.js";
@@ -152,14 +154,36 @@ test("RULE-003: unmet feat prerequisite (Leveler warning) blocks the next level"
   assert.equal(frontierLevel(plan, 3), 4);
 });
 
-test("RULE-003: prerequisite Leveler cannot check makes the level unknown, not valid", () => {
-  const text = "you don't have an animal companion, construct companion, or other companion that functions similarly";
-  let plan = setDecisions(emptyPlan(3), 3, 4, alchemistLevel4(quietAllies(text)));
+const COMPANION = "you don't have an animal companion, construct companion, or other companion that functions similarly";
+
+test("RULE-003: prerequisite Leveler cannot check keeps the level valid but lists the feat for review", () => {
+  let plan = setDecisions(emptyPlan(3), 3, 4, alchemistLevel4(quietAllies(COMPANION)));
   const result = validateWithLeveler(plan, 3, { ...context, actor: mockActor(3, { stealth: 1 }) });
   plan = result.plan;
-  assert.equal(result.validation.levelResults[4].status, "complete");
-  assert.equal(plan.levels["4"].state, "unknown");
-  assert.equal(frontierLevel(plan, 3), 4);
+  assert.equal(plan.levels["4"].state, "valid");
+  assert.equal(frontierLevel(plan, 3), 5);
+  assert.deepEqual(result.review[4], [{ name: "Quiet Allies", uuid: "quiet-allies", prerequisites: [COMPANION] }]);
+});
+
+test("RULE-003: a level without unverifiable prerequisites has no review entry", () => {
+  const plan = setDecisions(emptyPlan(3), 3, 4, alchemistLevel4(quietAllies("expert in Stealth")));
+  const result = validateWithLeveler(plan, 3, { ...context, actor: mockActor(3, { stealth: 2 }) });
+  assert.deepEqual(result.review, {});
+});
+
+test("RULE-003: feat picker status: unmet not selectable, unknown selectable with texts, met selectable", () => {
+  const lp = toLevelerPlan(emptyPlan(3), context);
+  const stateFor = (ranks) => computeBuildState(mockActor(3, ranks), lp, 4);
+  const unmet = featPrerequisites(quietAllies("expert in Stealth"), stateFor({ stealth: 1 }));
+  assert.equal(unmet.status, "unmet");
+  assert.equal(unmet.selectable, false);
+  assert.deepEqual(unmet.unmet, ["expert in Stealth"]);
+  const met = featPrerequisites(quietAllies("expert in Stealth"), stateFor({ stealth: 2 }));
+  assert.deepEqual(met, { status: "met", selectable: true, unmet: [], unknown: [] });
+  const unknown = featPrerequisites(quietAllies(COMPANION), stateFor({}));
+  assert.equal(unknown.status, "unknown");
+  assert.equal(unknown.selectable, true);
+  assert.deepEqual(unknown.unknown, [COMPANION]);
 });
 
 test("RULE-003: without the actor no level becomes valid", () => {
