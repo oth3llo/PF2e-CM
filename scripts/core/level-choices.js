@@ -174,6 +174,7 @@ export function featOptions(ctx) {
       // Babele (e.g. the German PF2e translation) renames compendium entries and keeps the
       // English name in flags.babele.originalName; search both.
       search: [feat.name, feat.flags?.babele?.originalName ?? "", ...(feat.system?.traits?.value ?? [])].join(" ").toLowerCase(),
+      traits: [...(feat.system?.traits?.value ?? [])].map((trait) => String(trait).toLowerCase()),
       review: blocked.length === 0 && prereq.status === "unknown",
       unknown: prereq.unknown,
     });
@@ -262,6 +263,55 @@ export function searchRows(rows, text) {
   const words = String(text ?? "").toLowerCase().split(/\s+/).filter(Boolean);
   if (!words.length) return rows;
   return rows.filter((row) => words.every((word) => row.search.includes(word)));
+}
+
+/** Traits that say nothing useful in a feat filter: the category traits. Class names are added by the caller. */
+export const PLAIN_FEAT_TRAITS = Object.freeze(["general", "skill"]);
+
+/** Rows of one tab: "class" / "archetype" by row.group, anything else ("all") keeps every row. */
+function inTab(rows, tab) {
+  return tab === "class" || tab === "archetype" ? rows.filter((row) => row.group === tab) : rows;
+}
+
+/** Highest feat level among the rows (0 for none). */
+export function maxRowLevel(rows) {
+  return rows.reduce((max, row) => Math.max(max, Number(row.level) || 0), 0);
+}
+
+/** Rarities that occur in the rows, in the order common, uncommon, rare, unique, then others. */
+export function rowRarities(rows) {
+  const order = ["common", "uncommon", "rare", "unique"];
+  const found = new Set(rows.map((row) => row.rarity ?? "common"));
+  return [...order.filter((r) => found.has(r)), ...[...found].filter((r) => !order.includes(r)).sort()];
+}
+
+/** Traits that occur in the rows of a tab, sorted, without the slugs in exclude (class names, general, skill). */
+export function rowTraits(rows, { tab = "all", exclude = [] } = {}) {
+  const skip = new Set([...PLAIN_FEAT_TRAITS, ...exclude].map((slug) => String(slug).toLowerCase()));
+  const found = new Set();
+  for (const row of inTab(rows, tab)) for (const trait of row.traits ?? []) if (!skip.has(trait)) found.add(trait);
+  return [...found].sort();
+}
+
+/**
+ * Rows for the feat picker after all filters, selectable feats before blocked ones
+ * (stable: the order within each of the two kinds, and class before archetype rows, is kept).
+ * Options: eligibleOnly (selectable only), levelOnly (a level number: only that level),
+ * rarity (slug, "" or null for all), traits (a feat must have every one), tab ("class",
+ * "archetype" or "all"), search (see searchRows).
+ */
+export function filterRows(rows, { eligibleOnly = false, levelOnly = null, rarity = "", traits = [], tab = "all", search = "" } = {}) {
+  let out = inTab(rows, tab);
+  if (eligibleOnly) out = out.filter((row) => row.selectable);
+  if (levelOnly !== null && levelOnly !== undefined && levelOnly !== false) out = out.filter((row) => Number(row.level) === Number(levelOnly));
+  if (rarity) out = out.filter((row) => (row.rarity ?? "common") === rarity);
+  if (traits?.length) out = out.filter((row) => traits.every((trait) => (row.traits ?? []).includes(trait)));
+  out = searchRows(out, search);
+  const rank = (row) => (row.group === "archetype" ? 2 : 0) + (row.selectable ? 0 : 1);
+  return out
+    .map((row, index) => ({ row, index }))
+    .sort((a, b) => rank(a.row) - rank(b.row) || a.index - b.index)
+    .map(({ row }) => row);
 }
 
 /** Languages the build does not know yet, from a [{ slug, label }] list. */

@@ -27,6 +27,23 @@ export function raw(text) {
   return new Raw(String(text));
 }
 
+const ENTITIES = { "&amp;": "&", "&lt;": "<", "&gt;": ">", "&quot;": '"', "&#39;": "'", "&nbsp;": " " };
+
+/**
+ * Text of a HTML snippet without tags, for when rendering it as HTML is not possible.
+ * Foundry enrichers like @UUID[...]{Label} keep their label. The result is plain text:
+ * pass it through html`` (escaped) again before inserting.
+ */
+export function stripTags(value) {
+  return String(value ?? "")
+    .replace(/@\w+\[[^\]]*\]\{([^}]*)\}/g, "$1")
+    .replace(/@\w+\[[^\]]*\]/g, "")
+    .replace(/<[^>]*>/g, " ")
+    .replace(/&(?:amp|lt|gt|quot|#39|nbsp);/g, (entity) => ENTITIES[entity])
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
 function render(value) {
   if (value instanceof Raw) return value.text;
   if (Array.isArray(value)) return value.map(render).join("");
