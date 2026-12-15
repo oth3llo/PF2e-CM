@@ -50,6 +50,17 @@
   height: 100dvh !important;
   max-width: none;
   border-radius: 0;
+  box-sizing: border-box;
+  /* Notch and gesture bar (APP-03); needs viewport-fit=cover, otherwise the insets are 0. */
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);
+}
+
+.pf2e-cm-fullscreen .pf2e-cm-body {
+  padding-bottom: calc(1.5rem + env(safe-area-inset-bottom));
+}
+
+.pf2e-cm-fullscreen .pf2e-cm-pickerbar {
+  margin-bottom: calc(-1.5rem - env(safe-area-inset-bottom));
 }
 
 .pf2e-cm-tabs {
@@ -444,7 +455,7 @@
   display: flex;
   gap: 0.75rem;
   margin: 0.75rem -1rem -1.5rem;
-  padding: 0.5rem 1rem;
+  padding: 0.5rem 1rem calc(0.5rem + env(safe-area-inset-bottom));
   border-top: 1px solid var(--pf2e-cm-line);
   background: var(--pf2e-cm-bg);
 }

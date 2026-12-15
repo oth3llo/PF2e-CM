@@ -550,15 +550,24 @@ test("UX-001 tablet: upright, sideways and iPad in desktop mode count as mobile,
   const mm = globalThis.matchMedia;
   const nav = Object.getOwnPropertyDescriptor(globalThis, "navigator");
   const setNav = (value) => Object.defineProperty(globalThis, "navigator", { value, configurable: true });
-  const media = (matching) => (q) => ({ matches: matching.some((m) => q.includes(m)) });
+  // matching: the single conditions that hold, e.g. "pointer: coarse". A query holds when any
+  // comma-separated part holds, and a part when every "and" term of it holds.
+  const media = (matching) => (query) => ({
+    matches: query.split(",").some((part) => part.split(/\band\b/).every((term) => matching.includes(term.replace(/[()]/g, "").trim()))),
+  });
   try {
     setNav({ platform: "Win32", maxTouchPoints: 0 });
     globalThis.matchMedia = media([]);
     assert.equal(isMobileViewport(), false, "desktop");
-    globalThis.matchMedia = media(["pointer: coarse"]); // tablet sideways, wide
+    globalThis.matchMedia = media(["pointer: coarse", "any-pointer: coarse", "hover: none"]); // tablet sideways, wide
     assert.equal(isMobileViewport(), true, "tablet sideways");
-    globalThis.matchMedia = media(["any-pointer: coarse"]); // tablet with keyboard cover
+    globalThis.matchMedia = media(["pointer: fine", "any-pointer: coarse", "any-pointer: fine", "hover: none"]); // tablet with keyboard cover
     assert.equal(isMobileViewport(), true, "tablet with cover");
+    globalThis.matchMedia = media(["max-width: 900px", "pointer: fine", "hover: hover"]); // narrow window
+    assert.equal(isMobileViewport(), true, "narrow window");
+    // desktop with a touch screen: any-pointer coarse, but mouse as main pointer with hover
+    globalThis.matchMedia = media(["any-pointer: coarse", "any-pointer: fine", "pointer: fine", "hover: hover"]);
+    assert.equal(isMobileViewport(), false, "desktop with touch screen");
     globalThis.matchMedia = media([]);
     setNav({ platform: "MacIntel", maxTouchPoints: 5 }); // iPad reporting as Mac
     assert.equal(isMobileViewport(), true, "iPad desktop mode");
@@ -567,5 +576,62 @@ test("UX-001 tablet: upright, sideways and iPad in desktop mode count as mobile,
   } finally {
     globalThis.matchMedia = mm;
     if (nav) Object.defineProperty(globalThis, "navigator", nav); else delete globalThis.navigator;
+  }
+});
+
+test("L4b: mark B while A is stored, Übernehmen stores B", async () => {
+  const stored = { uuid: uuidOf("Quick Bomber"), name: "Quick Bomber", slug: "quick-bomber", level: 2, traits: ["alchemist"] };
+  const plan = { schema: 1, baseLevel: 5, classSlug: "alchemist", updatedAt: 1, levels: { 6: { decisions: { classFeats: [stored] }, state: "incomplete", stale: false, revision: 1 } } };
+  const previousGet = player.getFlag;
+  const previousSet = player.setFlag;
+  const saved = [];
+  player.getFlag = (_scope, key) => (key === "plans" ? { a2: JSON.stringify(plan) } : null);
+  player.setFlag = async (scope, key, value) => { saved.push({ scope, key, value }); };
+  const { MobileShell } = await import("../scripts/ui/shell.js");
+  const app = await openClassFeatPicker([pickerFeat("Quick Bomber"), pickerFeat("Poison Resistance")]);
+  try {
+    await render(app);
+    assert.equal(app.applyPickerAction("row", { uuid: uuidOf("Poison Resistance") }), "expanded");
+    await MobileShell.DEFAULT_OPTIONS.actions.chooseFeat.call(app);
+    assert.equal(saved.length, 1);
+    assert.match(saved[0].key, /a2$/);
+    const written = JSON.parse(saved[0].value);
+    assert.deepEqual(written.levels[6].decisions.classFeats.map((f) => f.uuid), [uuidOf("Poison Resistance")]);
+    assert.equal(app.picker, null, "picker closed after saving");
+  } finally {
+    player.getFlag = previousGet;
+    player.setFlag = previousSet;
+    await closePicker();
+  }
+});
+
+test("L4b: a tab or filter that hides the marked feat removes the mark and disables Übernehmen", async () => {
+  const app = await openClassFeatPicker([
+    pickerFeat("Quick Bomber"),
+    pickerFeat("Fighter Dedication", { traits: ["archetype", "dedication", "multiclass"] }),
+    pickerFeat("Poison Resistance", { level: 4, traits: ["alchemist", "poison"] }),
+  ]);
+  try {
+    await render(app);
+    app.applyPickerAction("row", { uuid: uuidOf("Quick Bomber") });
+    assert.equal(app.marked, uuidOf("Quick Bomber"));
+    // tab switch to Archetyp hides it
+    app.applyPickerAction("tab", { value: "archetype" });
+    assert.equal(app.marked, null);
+    let out = await render(app);
+    assert.ok(!out.includes("is-marked"));
+    assert.match(out, /data-action="chooseFeat" disabled/);
+    // marking something visible works again; a filter that hides it clears the mark
+    app.applyPickerAction("tab", { value: "all" });
+    app.expanded.clear();
+    app.applyPickerAction("row", { uuid: uuidOf("Quick Bomber") });
+    app.applyPickerAction("rarity", { value: "" });
+    assert.equal(app.marked, uuidOf("Quick Bomber"), "a filter that keeps it keeps the mark");
+    app.applyPickerAction("trait", { value: "poison" });
+    assert.equal(app.marked, null);
+    out = await render(app);
+    assert.match(out, /data-action="chooseFeat" disabled/);
+  } finally {
+    await closePicker();
   }
 });

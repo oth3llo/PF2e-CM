@@ -100,11 +100,16 @@ Am Handy, Charakter mit offenem Klassentalent. Für L4b-7 und L4b-8 einen normal
 | L4b-8 | | "Übernehmen" | Zurück zur Übersicht, Zeile zeigt das Talent, Kachel verschwindet bzw. zählt herunter. Erneut öffnen: Talent ist vormarkiert, "Auswahl entfernen" ist da | |
 | L4b-9 | | Markieren, dann "Abbrechen" | Zurück ohne Änderung; erneut öffnen: Reiter wieder "Klasse", nichts aufgeklappt, alte Auswahl markiert | |
 | L4b-10 | | Filter: "Nur wählbare", "Nur Stufe N" (N = höchste Stufe der Liste), Seltenheit, "Merkmale" | Chips unter dem Suchfeld; Stufe und Seltenheit nur, wenn es mehr als eine gibt. Merkmale aufklappen: Liste ohne Klassennamen, "general" und "skill", Mehrfachwahl (Talent braucht alle gewählten), Beschriftung auf Deutsch. "x von y" zählt das Gefilterte | |
-| L4b-11 | | Beschreibung mit Link oder Wurf (z. B. Talent mit @UUID-Verweis) | Link ist sichtbar; ob Antippen ein Fenster öffnet, bitte notieren (Risiko, nur in Foundry prüfbar). Schlägt die Aufbereitung fehl, steht der Text ohne Tags da | |
+| L4b-11 | | Beschreibung mit Link oder Wurf (z. B. Talent mit @UUID-Verweis) | Link ist sichtbar. Am Handy und Tablet tut Antippen eines Links in der Beschreibung nichts (kein Bogen hinter der Shell); am Desktop öffnet es wie gewohnt das Dokument. Schlägt die Aufbereitung fehl, steht der Text ohne Tags da | |
 | L4b-12 | | Seite neu laden, Welt wieder betreten, Konsole öffnen | Zeile `pf2e-cm \| feat catalog cache: saved N feats` beim ersten Mal (danach `miss` nur bei geänderter Welt), zusätzlich `feat catalog: N feats, language ...` | |
 | L4b-13 | | Zweites Neuladen, Klassentalent sofort öffnen (nicht 10 s warten) | Liste ist ohne Ladehinweis da; Konsole `feat catalog cache: hit, N feats in X ms` | |
 | L4b-14 | | Sprache wechseln oder ein Modul aktualisieren/aktivieren, neu laden | Konsole `miss (key changed)`, Katalog lädt neu und überschreibt den Eintrag | |
-| L4b-15 | | Welt mit Babele, kurz nach dem Weltstart Konsole beobachten | Vorladen läuft nach "babele.ready" oder spätestens 10 s nach "ready"; kein Cache-Eintrag, solange Babele nicht fertig ist | |
+| L4b-15 | | Welt mit Babele, kurz nach dem Weltstart Konsole beobachten | Vorladen läuft nach "babele.ready" oder spätestens 10 s nach "ready"; kein Cache-Eintrag, solange Babele nicht fertig ist. Konsole: Zeile `preload: babele active ..., game.babele?.initialized = ...` (einmal); den Wert hier eintragen (`true`, `false` oder `undefined`: `undefined` heißt, das Feld gibt es nicht) | |
+| L4b-16 | | Babele-Welt, `babele.ready` kommt erst nach 10 s (oder nie) | Katalog lädt nach 10 s trotzdem. Kommt `babele.ready` danach, steht in der Konsole `babele.ready after the fallback, reloading the feat catalog`, und der Katalog hat danach übersetzte Namen | |
+| L4b-17 | | Als Spielleiter und als Spieler im selben Browser neu laden | Beide bekommen bei Änderung der Rolle `miss (key changed)` statt eines fremden Katalogs; Welt mit eigenem Kompendium, das Talente enthält: kein `saved`, kein Cache-Eintrag | |
+| L4b-18 | | Talent markieren, dann Reiter oder Filter so wechseln, dass es verschwindet | Markierung weg, "Übernehmen" ausgegraut | |
+| L4b-19 | | Talent A gespeichert, B markieren, "Übernehmen" | Im Plan steht B | |
+| L4b-20 | | Merkmale aufklappen, Liste scrollen, ein Merkmal wählen | Liste behält die Scrollposition, das angetippte Merkmal behält den Fokus | |
 
 ## Stufenübernahme im Modul (POC-TXN, ab 0.1.6)
 
@@ -169,7 +174,9 @@ Jede Zeile: Bild, Name, Spieler-Besitzer, Stufe, Statustext, passende Schaltflä
 | V14 | | Tablet quer (breiter als 1024 px), Shell öffnen | Weiter Vollbild-Shell, nicht als kleines Desktop-Fenster | |
 | V15 | | Tablet mit offener Shell mehrmals drehen, auch im Talent-Picker | Shell füllt jedes Mal den Bildschirm, Balken "Abbrechen/Übernehmen" bleibt unten sichtbar, nichts abgeschnitten | |
 | V16 | | iPad: Safari mit "Desktop-Website anfordern" oder mit Tastatur mit Trackpad | Trotzdem Vollbild-Shell (iPad meldet sich dann als Mac) | |
-| V17 | | Desktop-Browser breit, dann schmal ziehen und wieder breit | Schmal: Vollbild-Shell; breit: wieder normales Fenster | |
+| V17 | | Desktop-Browser breit, dann schmal ziehen und wieder breit | Schmal: Vollbild-Shell; breit: wieder normales Fenster in Standardgröße 480 × 760, mittig | |
+| V18 | | iPhone mit Notch oder Gestenleiste, Talent-Picker | Balken "Abbrechen/Übernehmen" liegt über der Gestenleiste, Inhalt nicht unter Notch oder seitlicher Aussparung (setzt `viewport-fit=cover` voraus; sonst sind die Abstände 0, dann bitte notieren) | |
+| V19 | | Desktop mit Touchscreen und Maus | Normales Fenster, kein Vollbild | |
 
 ## Ergebnis festhalten
 

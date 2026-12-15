@@ -141,8 +141,20 @@ export class MobileShell extends ApplicationV2 {
 
   #fitViewport() {
     const mobile = isMobileViewport();
+    const wasFullscreen = Boolean(this.element?.classList.contains("pf2e-cm-fullscreen"));
     this.element?.classList.toggle("pf2e-cm-fullscreen", mobile);
-    if (mobile) this.setPosition({ left: 0, top: 0, width: window.innerWidth, height: window.innerHeight });
+    if (mobile) {
+      this.setPosition({ left: 0, top: 0, width: window.innerWidth, height: window.innerHeight });
+    } else if (wasFullscreen) {
+      // Back from full screen to a window: default size, centred (not stuck at the screen size).
+      const { width, height } = MobileShell.DEFAULT_OPTIONS.position;
+      this.setPosition({
+        width,
+        height,
+        left: Math.max(0, Math.round((window.innerWidth - width) / 2)),
+        top: Math.max(0, Math.round((window.innerHeight - height) / 2)),
+      });
+    }
   }
 
   async _prepareContext() {
@@ -246,8 +258,18 @@ export class MobileShell extends ApplicationV2 {
     return planner;
   }
 
+  #blockContentLinks = (event) => {
+    const link = event.target?.closest?.(".pf2e-cm-desc a.content-link");
+    if (!link || !isMobileViewport()) return;
+    event.preventDefault();
+    event.stopPropagation();
+  };
+
   _onRender(context, options) {
     super._onRender?.(context, options);
+    // A @UUID link in an opened description would open a sheet behind the full-screen shell on a
+    // phone. Same function every render: the browser ignores a duplicate listener.
+    this.element?.addEventListener?.("click", this.#blockContentLinks, true);
     const root = this.element?.querySelector?.(".pf2e-cm-picker");
     const input = root?.querySelector?.("input[name='pf2e-cm-search']");
     if (!root || !input) return;
@@ -258,7 +280,9 @@ export class MobileShell extends ApplicationV2 {
       clearTimeout(timer);
       timer = setTimeout(() => {
         this.search = input.value;
+        this.#dropHiddenMark();
         this.#refreshList(root);
+        this.#syncMarks(root);
       }, 150);
     });
     root.addEventListener("click", (event) => this.#onPickerClick(event, root));
@@ -472,6 +496,14 @@ export class MobileShell extends ApplicationV2 {
     return this.marked === undefined ? this.#currentUuid : this.marked;
   }
 
+  /** A marked feat that the tab, filters or search now hide loses its mark (Übernehmen is off). */
+  #dropHiddenMark() {
+    const uuid = this.#markedUuid();
+    if (!uuid) return;
+    const shown = filterRows(this.#featRows, this.#filterOptions()).slice(0, FEAT_LIST_LIMIT);
+    if (!shown.some((r) => r.uuid === uuid)) this.marked = null;
+  }
+
   #canApply() {
     const uuid = this.#markedUuid();
     return Boolean(uuid) && this.#featRows.some((r) => r.uuid === uuid && r.selectable);
@@ -511,7 +543,13 @@ export class MobileShell extends ApplicationV2 {
    * State change of a picker control; the page is then updated in place (#onPickerClick).
    * Returns "expanded", "collapsed" (a feat row), "filters" (list and chips change) or null.
    */
-  applyPickerAction(kind, { value = "", uuid = "" } = {}) {
+  applyPickerAction(kind, args = {}) {
+    const result = this.#applyPickerAction(kind, args);
+    if (result === "filters" && kind !== "traits-open") this.#dropHiddenMark();
+    return result;
+  }
+
+  #applyPickerAction(kind, { value = "", uuid = "" } = {}) {
     switch (kind) {
       case "row": {
         const row = this.#featRows.find((r) => r.uuid === uuid);
@@ -591,9 +629,22 @@ export class MobileShell extends ApplicationV2 {
   }
 
   #refreshPicker(root) {
+    // Replacing the chips would reset the scroll position of the trait list and drop the focus.
+    const traitScroll = root.querySelector(".pf2e-cm-traitlist")?.scrollTop ?? 0;
+    const active = root.ownerDocument?.activeElement;
+    const focused = active && root.contains(active) && active.dataset?.pick
+      ? { pick: active.dataset.pick, value: active.dataset.value ?? "" }
+      : null;
     const filters = root.querySelector(".pf2e-cm-filters");
     if (filters) filters.innerHTML = this.#filters().text;
     this.#refreshList(root);
+    const list = root.querySelector(".pf2e-cm-traitlist");
+    if (list) list.scrollTop = traitScroll;
+    if (focused) {
+      const again = [...root.querySelectorAll("[data-pick]")]
+        .find((el) => el.dataset.pick === focused.pick && (el.dataset.value ?? "") === focused.value);
+      again?.focus?.({ preventScroll: true });
+    }
   }
 
   /** Load the descriptions of expanded rows that are still showing their loading note. */

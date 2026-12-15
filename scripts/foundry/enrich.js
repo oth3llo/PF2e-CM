@@ -3,7 +3,9 @@ import { html, stripTags } from "../core/html.js";
 
 /**
  * Compendium description as HTML that is safe to insert. The text comes from compendium
- * entries (trusted content), enriched by Foundry so links, inline rolls and @UUID references
+ * entries and also from world items (world feats are part of the catalog). Both are inserted
+ * as enriched HTML at the same trust level as the PF2e item sheet: whoever can edit an item
+ * can put markup into it. Foundry enriches it so links, inline rolls and @UUID references
  * render. If enrichment is not available or fails, the plain text without tags is returned,
  * escaped. Always resolves to a string of HTML.
  */
