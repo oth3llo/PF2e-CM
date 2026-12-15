@@ -2,7 +2,7 @@
 
 Kurzprüfung von Hand nach jedem Build, der in eine Welt geht. Sie deckt jeden Tab, jede Schaltfläche und die Darstellung ab, Dauer etwa 20 Minuten. Der ausführliche Abnahmetest für G1 bleibt POC-MOB (M1 bis M11 in `ENTWICKLUNGSSTAND.md`); die Spalte "M" verweist darauf, wo sich ein Schritt überschneidet.
 
-Stand des Codes: 0.1.11. Wenn sich Tabs, Aktionen oder Texte ändern, diese Datei im selben Commit anpassen.
+Stand des Codes: 0.1.12. Wenn sich Tabs, Aktionen oder Texte ändern, diese Datei im selben Commit anpassen.
 
 ## Aufbau
 
@@ -18,7 +18,7 @@ Zum Zurücksetzen auf "nicht eingerichtet": als GM in der Konsole `game.settings
 
 | Nr | M | Schritt | Erwartung | ok |
 |---|---|---|---|---|
-| S1 | M1 | GM lädt die Welt im Zustand "nicht eingerichtet" | Hinweis "Bitte zuerst die Einrichtung abschließen"; Konsole zeigt `pf2e-cm \| ready (0.1.11)` | |
+| S1 | M1 | GM lädt die Welt im Zustand "nicht eingerichtet" | Hinweis "Bitte zuerst die Einrichtung abschließen"; Konsole zeigt `pf2e-cm \| ready (0.1.12)` | |
 | S2 | | Seitenleiste Actors, als GM und als Spieler | Schaltfläche "Character Manager" mit Handy-Symbol im Kopf der Liste, genau einmal (auch nach Wechsel zwischen Seitenleisten-Tabs) | |
 | S3 | | Spieler am Desktop lädt die Welt | Shell öffnet sich nicht von selbst | |
 | S4 | M4 | Spieler am Smartphone lädt die Welt | Shell öffnet sich von selbst, bildschirmfüllend | |
@@ -64,17 +64,17 @@ Zum Zurücksetzen auf "nicht eingerichtet": als GM in der Konsole `game.settings
 
 ## Planung der nächsten Stufe am Handy (L4, ab 0.1.8)
 
-Vorher am Handy einen privaten Tab nutzen oder die Seite neu laden, damit 0.1.11 läuft (Tab "Mehr" zeigt die Version).
+Vorher am Handy einen privaten Tab nutzen oder die Seite neu laden, damit 0.1.12 läuft (Tab "Mehr" zeigt die Version).
 
 | Nr | M | Schritt | Erwartung | ok |
 |---|---|---|---|---|
-| P1 | | Bei "Klassentalent" auf "Wählen" | Kurz nach dem Weltstart ggf. Hinweis "Talente werden geladen", "Zurück" und Tabs bleiben bedienbar (ab 0.1.10). Dann Liste mit Suchfeld, "Nur wählbare", Talentname und Stufe; höchstens 80 Einträge, Hinweis "x von y Talenten". Zuerst "Talente deiner Klasse", danach "Archetyp-Talente und Widmungen" (ab 0.1.9) | |
+| P1 | | Bei "Klassentalent" auf "Wählen" | Kurz nach dem Weltstart ggf. Hinweis "Talente werden geladen", "Zurück" und Tabs bleiben bedienbar (ab 0.1.10). Dann Liste mit Suchfeld, Filtern, Talentname und Stufe; höchstens 80 Einträge, Hinweis "x von y Talenten". Klassentalente haben Reiter "Klasse" (Start), "Archetyp" (Widmungen und Archetyp-Talente) und "Alle" (ab 0.1.12; vorher Gruppenüberschriften); Genaueres unter L4b | |
 | P2 | | Ins Suchfeld tippen, auch schnell mehrere Buchstaben | Liste filtert sich beim Tippen, kein Zeichen geht verloren, die Tastatur bleibt offen (auch auf dem iPhone) | |
 | P2b | | Swashbuckler auf einer Stufe mit Stylish Tricks, Fertigkeitstalent | Talente anderer Fertigkeiten ausgegraut mit "auf dieser Stufe nur Fertigkeitstalente für: ..." | |
-| P3 | | Ein Talent mit unerfüllter Voraussetzung suchen (z. B. ein Talent, das "Experte in ..." verlangt, bei geübter Fertigkeit) | Eintrag ausgegraut, nicht antippbar, darunter "Voraussetzung fehlt: ..." | |
+| P3 | | Ein Talent mit unerfüllter Voraussetzung suchen (z. B. ein Talent, das "Experte in ..." verlangt, bei geübter Fertigkeit) | Eintrag gedämpft und hinter den wählbaren, darunter "Voraussetzung fehlt: ..."; ab 0.1.12 lässt er sich zum Lesen aufklappen, aber nicht markieren | |
 | P4 | | Ein Talent mit Freitext-Voraussetzung suchen (z. B. Magier Stufe 1 → 2, Klassentalent "Enhanced Familiar", Voraussetzung "a familiar"; auf Deutsch "Verbesserter Vertrauter", "Ein Vertrauter") | Englisch: Eintrag wählbar, Markierung "bitte prüfen" mit dem Voraussetzungstext. Deutsch (ab 0.1.11): ohne Talent "Vertrauter" gesperrt mit "Ein Vertrauter", mit Talent "Vertrauter" wählbar. Konsole: `feat catalog: … translated prerequisites on`. Außerdem auf Deutsch: "Vertraute Seltsamkeiten" bleibt gesperrt mit "Vertrautenmeister-Widmung" (übersetzter Talentname wird weiter geprüft) | |
-| P5 | | "Nur wählbare" antippen | Ausgegraute Talente verschwinden; erneut antippen zeigt sie wieder | |
-| P6 | | Ein wählbares Talent antippen | Zurück zur Übersicht, die Zeile zeigt den Talentnamen und "Ändern" | |
+| P5 | | "Nur wählbare" antippen | Gesperrte Talente verschwinden; erneut antippen zeigt sie wieder; die Zeile "x von y" zählt das Gefilterte | |
+| P6 | | Ein wählbares Talent antippen, dann unten "Übernehmen" | Ab 0.1.12 klappt das Antippen die Beschreibung auf und markiert nur; erst "Übernehmen" geht zurück zur Übersicht, die Zeile zeigt den Talentnamen und "Ändern" | |
 | P7 | | Fertigkeitssteigerung wählen (Charakter auf Stufe 2, 4, 6 ...) | Liste aller Fertigkeiten mit "Rang → neuer Rang"; Steigerungen über das Maximum der Stufe sind ausgegraut (Meister erst ab 7, Legende ab 15) | |
 | P8 | | Attributsteigerungen (Charakter auf Stufe 4, 9, 14 oder 19) | Sechs Schalter, "Speichern" erst bei genau 4. Wird Intelligenz gewählt und steigt der Modifikator, erscheinen zusätzlich Fertigkeiten und Sprachen zur Auswahl; "Speichern" erst, wenn beide vollständig sind | |
 | P9 | | Alle Wahlen der Stufe gefüllt (Klasse ohne Zauber) | "Stand: gültig". Zauberklassen bleiben "unvollständig", weil Zauber noch am Rechner gewählt werden. Fehlt etwas, "unvollständig" und ausklappbar "x Punkte offen oder fehlerhaft" (englische Texte) | |
@@ -83,6 +83,28 @@ Vorher am Handy einen privaten Tab nutzen oder die Seite neu laden, damit 0.1.11
 | P12 | | GM öffnet die Übersicht | Beim Charakter: "Plan für Stufe N+1 von (Spieler): (Stand)" und, falls vorhanden, "Bitte prüfen, bevor du freigibst:" mit Talent und Voraussetzung | |
 | P13 | | Welt mit Variante "Freier Archetyp" | Zusätzliche Zeile "Archetyp-Talent (Freier Archetyp)" auf geraden Stufen, als "optional, frei" | |
 | P14 | | Stufe übernehmen (falls Übernahme an) | Nur die Stufe ändert sich; die geplanten Talente stehen danach nicht am Charakter (kommt mit L5). Die Planung zeigt nun Stufe N+2 | |
+
+## Talent-Picker und Katalog-Cache (L4b, ab 0.1.12)
+
+Am Handy, Charakter mit offenem Klassentalent. Für L4b-7 und L4b-8 einen normalen Tab verwenden (privater Tab hat womöglich keinen IndexedDB-Speicher, das ist ein erlaubter Ausfall: dann nur Konsolenwarnung).
+
+| Nr | M | Schritt | Erwartung | ok |
+|---|---|---|---|---|
+| L4b-1 | | Entwicklung: Kachelzeile oben | Je Wahlart mit offenen Pflichtplätzen eine Kachel mit Zahl (z. B. "Klassentalent 1"); in der Liste darunter steht bei offenen Pflichtplätzen "Nicht gewählt" in der Warnfarbe. Freie, optionale Plätze zählen nicht. Kachel antippen öffnet die Wahl | |
+| L4b-2 | | Klassentalent "Wählen" | Oben Reiter "Klasse", "Archetyp", "Alle", Start "Klasse". Wählbare Talente zuerst, gesperrte gedämpft danach. Rechts in jeder Zeile die Stufe. Unten fester Balken "Abbrechen" und "Übernehmen" (grau, solange nichts markiert ist). Balken bleibt beim Scrollen sichtbar | |
+| L4b-3 | | Reiter wechseln | Liste wechselt sofort, ohne Neuladen der Seite; Suchfeld behält Text und Fokus. Bei Fertigkeits-, Allgemein- und Abstammungstalenten gibt es keine Reiter | |
+| L4b-4 | | Ein wählbares Talent antippen | Zeile klappt auf: Merkmale, Quelle, Voraussetzungen, Beschreibung (kurz "wird geladen", dann formatierter Text mit Links); die Zeile ist markiert, "Übernehmen" aktiv. Scrollposition bleibt | |
+| L4b-5 | | Dieselbe Zeile erneut antippen | Klappt zu, Markierung bleibt, "Übernehmen" bleibt aktiv | |
+| L4b-6 | | Anderes Talent antippen | Markierung wandert dorthin; das erste bleibt aufgeklappt, bis man es zutippt | |
+| L4b-7 | | Gesperrtes Talent antippen | Klappt auf mit Beschreibung, Voraussetzungen und Grund ("Voraussetzung fehlt: ..."); keine Markierung, die alte bleibt | |
+| L4b-8 | | "Übernehmen" | Zurück zur Übersicht, Zeile zeigt das Talent, Kachel verschwindet bzw. zählt herunter. Erneut öffnen: Talent ist vormarkiert, "Auswahl entfernen" ist da | |
+| L4b-9 | | Markieren, dann "Abbrechen" | Zurück ohne Änderung; erneut öffnen: Reiter wieder "Klasse", nichts aufgeklappt, alte Auswahl markiert | |
+| L4b-10 | | Filter: "Nur wählbare", "Nur Stufe N" (N = höchste Stufe der Liste), Seltenheit, "Merkmale" | Chips unter dem Suchfeld; Stufe und Seltenheit nur, wenn es mehr als eine gibt. Merkmale aufklappen: Liste ohne Klassennamen, "general" und "skill", Mehrfachwahl (Talent braucht alle gewählten), Beschriftung auf Deutsch. "x von y" zählt das Gefilterte | |
+| L4b-11 | | Beschreibung mit Link oder Wurf (z. B. Talent mit @UUID-Verweis) | Link ist sichtbar; ob Antippen ein Fenster öffnet, bitte notieren (Risiko, nur in Foundry prüfbar). Schlägt die Aufbereitung fehl, steht der Text ohne Tags da | |
+| L4b-12 | | Seite neu laden, Welt wieder betreten, Konsole öffnen | Zeile `pf2e-cm \| feat catalog cache: saved N feats` beim ersten Mal (danach `miss` nur bei geänderter Welt), zusätzlich `feat catalog: N feats, language ...` | |
+| L4b-13 | | Zweites Neuladen, Klassentalent sofort öffnen (nicht 10 s warten) | Liste ist ohne Ladehinweis da; Konsole `feat catalog cache: hit, N feats in X ms` | |
+| L4b-14 | | Sprache wechseln oder ein Modul aktualisieren/aktivieren, neu laden | Konsole `miss (key changed)`, Katalog lädt neu und überschreibt den Eintrag | |
+| L4b-15 | | Welt mit Babele, kurz nach dem Weltstart Konsole beobachten | Vorladen läuft nach "babele.ready" oder spätestens 10 s nach "ready"; kein Cache-Eintrag, solange Babele nicht fertig ist | |
 
 ## Stufenübernahme im Modul (POC-TXN, ab 0.1.6)
 
@@ -123,7 +145,7 @@ Jede Zeile: Bild, Name, Spieler-Besitzer, Stufe, Statustext, passende Schaltflä
 
 | Nr | M | Schritt | Erwartung | ok |
 |---|---|---|---|---|
-| X1 | | Als Spieler öffnen | Angemeldet als (Name), Modulversion 0.1.11, PF2e-Version, Foundry-Version, Hinweis zum Entwicklungsstand; nur "Abmelden", keine Einrichtung | |
+| X1 | | Als Spieler öffnen | Angemeldet als (Name), Modulversion 0.1.12, PF2e-Version, Foundry-Version, Hinweis zum Entwicklungsstand; nur "Abmelden", keine Einrichtung | |
 | X2 | | Als GM öffnen | Zusätzlich "Einrichtung öffnen", öffnet das Einrichtungsfenster | |
 | X3 | M11 | "Abmelden" | Zurück auf der Join-Seite | |
 
