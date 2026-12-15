@@ -500,3 +500,14 @@
   color: var(--pf2e-cm-warn);
   font-weight: 700;
 }
+
+/* Choice step inside the feat picker (L5a): option rows with image, marked like feat rows. */
+.pf2e-cm-options .pf2e-cm-row {
+  width: 100%;
+}
+
+.pf2e-cm .window-content .pf2e-cm-row.is-marked {
+  outline: 2px solid var(--pf2e-cm-primary);
+  outline-offset: -2px;
+  border-inline-start: 6px solid var(--pf2e-cm-primary);
+}
