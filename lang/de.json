@@ -178,12 +178,33 @@
         "PrerequisiteUnknown": "Voraussetzung nicht erfüllt"
       },
       "NotSelectable": "Diese Wahl ist nicht mehr möglich. Bitte neu wählen.",
-      "Group": {
-        "class": "Talente deiner Klasse",
-        "archetype": "Archetyp-Talente und Widmungen"
-      },
       "Empty": "Keine Treffer. Für diesen Platz gibt es {rows} Talente ohne Suche; geladen sind {catalog} Talente insgesamt, gefiltert für die Klasse \"{cls}\".",
-      "Loading": "Talente werden geladen. Das kann beim ersten Mal einige Sekunden dauern."
+      "Loading": "Talente werden geladen. Das kann beim ersten Mal einige Sekunden dauern.",
+      "NotChosen": "Nicht gewählt",
+      "TileBoosts": "Attributsteigerung",
+      "Apply": "Übernehmen",
+      "Cancel": "Abbrechen",
+      "Tab": {
+        "class": "Klasse",
+        "archetype": "Archetyp",
+        "all": "Alle"
+      },
+      "Filter": {
+        "All": "Alle",
+        "OnlyLevel": "Nur Stufe {level}",
+        "Level": "Stufe",
+        "Rarity": "Seltenheit",
+        "Traits": "Merkmale",
+        "TraitsCount": "Merkmale ({count})"
+      },
+      "Detail": {
+        "Traits": "Merkmale:",
+        "Source": "Quelle: {title}",
+        "Prerequisites": "Voraussetzungen: {text}",
+        "Review": "Bitte prüfen: Das Modul kann diese Voraussetzung nicht selbst prüfen: {text}",
+        "Loading": "Beschreibung wird geladen …",
+        "NoDescription": "Keine Beschreibung vorhanden."
+      }
     },
     "Rank": {
       "untrained": "ungeübt",

@@ -130,6 +130,7 @@ test("L4b cache: IndexedDB errors never stop the load", async () => {
   const feats = await loadFeatsCached();
   assert.equal(feats.length, 2);
   assert.ok(logs.some((l) => l.includes("not readable")), logs.join("\n"));
+  await new Promise((r) => setTimeout(r, 20));
   invalidateCache();
   setup(makeGame(), undefined);
   assert.equal((await loadFeatsCached()).length, 2);

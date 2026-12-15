@@ -1,8 +1,10 @@
 import { MODULE_ID } from "../core/constants.js";
-import { html } from "../core/html.js";
+import { html, raw } from "../core/html.js";
 import { resolveEntry, ROUTE } from "../core/entry.js";
 import { ACTOR_STATUS, isApprovalCurrent } from "../core/approval.js";
 import { SETTING, getSetting } from "../foundry/settings.js";
+import { descriptionHtml } from "../foundry/enrich.js";
+import { ClassRegistry } from "../core/leveler/classes/registry.js";
 import { ownedCharacters, readDraft, actorLevel, actorRevision, lastOpened } from "../foundry/actors.js";
 import { planContext, storeDecisions, featCatalog, archetypeGates, languageList, prepareFeatNames, featNamesReady } from "../foundry/planning.js";
 import {
@@ -12,7 +14,10 @@ import {
   intBonusCount,
   intBonusSkillOptions,
   intBonusLanguageOptions,
-  searchRows,
+  filterRows,
+  maxRowLevel,
+  rowRarities,
+  rowTraits,
   BOOST_ATTRIBUTES,
 } from "../core/level-choices.js";
 import { overviewRows, approve, revoke, recordLevels, bookApplied } from "../foundry/gm.js";
@@ -61,7 +66,6 @@ export class MobileShell extends ApplicationV2 {
       chooseFeat: MobileShell.#onChooseFeat,
       clearChoice: MobileShell.#onClearChoice,
       chooseSkill: MobileShell.#onChooseSkill,
-      toggleEligible: MobileShell.#onToggleEligible,
       toggleDraft: MobileShell.#onToggleDraft,
       saveBoosts: MobileShell.#onSaveBoosts,
       logout: MobileShell.#onLogout,
@@ -75,6 +79,18 @@ export class MobileShell extends ApplicationV2 {
   picker = null;
   search = "";
   eligibleOnly = false;
+  /** Feat picker state; all of it is reset when the picker closes (resetPicker). */
+  pickerTab = "class";
+  /** Marked feat uuid; undefined = untouched, then the stored selection counts as marked. */
+  marked = undefined;
+  expanded = new Set();
+  levelOnly = false;
+  rarity = "";
+  traitFilter = [];
+  traitsOpen = false;
+  /** Enriched descriptions by feat uuid (trusted HTML), so a second look is instant. */
+  #descriptions = new Map();
+  #currentUuid = "";
   /** Boost picker draft: { boosts, intBonusSkills, intBonusLanguages }. */
   draft = null;
   /** Feat rows of the open picker and the key they were computed for (search filters them in place). */
@@ -142,7 +158,7 @@ export class MobileShell extends ApplicationV2 {
     }
     const choice = this.picker ? planner.choices.find((c) => c.id === this.picker.id && c.supported) : null;
     if (!choice) {
-      this.picker = null;
+      if (this.picker) this.resetPicker();
       return planner;
     }
     planner.choice = choice;
@@ -205,18 +221,21 @@ export class MobileShell extends ApplicationV2 {
 
   _onRender(context, options) {
     super._onRender?.(context, options);
-    const input = this.element?.querySelector?.("input[name='pf2e-cm-search']");
-    const list = this.element?.querySelector?.(".pf2e-cm-featlist");
-    if (!input || !list) return;
-    // Filter in place: a full render would steal focus (and close the keyboard on iOS).
+    const root = this.element?.querySelector?.(".pf2e-cm-picker");
+    const input = root?.querySelector?.("input[name='pf2e-cm-search']");
+    if (!root || !input) return;
+    // Everything in the picker changes in place: a full render would steal focus (and close the
+    // keyboard on iOS) and throw away the scroll position.
     let timer = null;
     input.addEventListener("input", () => {
       clearTimeout(timer);
       timer = setTimeout(() => {
         this.search = input.value;
-        list.innerHTML = this.#featList(list.dataset.current || null).text;
+        this.#refreshList(root);
       }, 150);
     });
+    root.addEventListener("click", (event) => this.#onPickerClick(event, root));
+    this.#hydrate(root);
   }
 
   async _renderHTML(ctx) {
@@ -315,6 +334,7 @@ export class MobileShell extends ApplicationV2 {
       .filter(Boolean);
     return html`<h2>${t("PF2ECM.Plan.Heading", { level })}</h2>
       ${state ? html`<p class="pf2e-cm-slot is-${state}">${t("PF2ECM.Plan.State", { state: t(`PF2ECM.Slot.${state}`) })}</p>` : ""}
+      ${this.#openTiles(choices)}
       ${choices.length
         ? html`<ul class="pf2e-cm-list pf2e-cm-plan">${choices.map((c) => this.#renderChoiceRow(c))}</ul>`
         : html`<p class="pf2e-cm-muted">${t("PF2ECM.Choices.None", { level })}</p>`}
@@ -329,6 +349,23 @@ export class MobileShell extends ApplicationV2 {
       <p class="pf2e-cm-muted">${t("PF2ECM.Plan.Hint")}</p>`;
   }
 
+  /** One tile per kind of choice that still has required open places, with the number open. */
+  #openTiles(choices) {
+    const open = new Map();
+    for (const c of choices) {
+      if (!c.supported || c.selection || c.optional) continue;
+      const label = c.type === "abilityBoosts" ? t("PF2ECM.Plan.TileBoosts") : this.#choiceLabel(c);
+      const entry = open.get(label) ?? { label, id: c.id, count: 0 };
+      entry.count += 1;
+      open.set(label, entry);
+    }
+    if (!open.size) return "";
+    return html`<ul class="pf2e-cm-tiles">${[...open.values()].map(
+      (e) => html`<li><button type="button" class="pf2e-cm-tile" data-action="pickChoice" data-choice="${e.id}"><span>${e.label}</span>
+        <strong>${e.count}</strong></button></li>`,
+    )}</ul>`;
+  }
+
   #choiceLabel(c) {
     if (c.type === "skillIncrease" && c.label) return t("PF2ECM.Plan.Type.skillIncreaseFrom", { label: c.label });
     return t(`PF2ECM.Plan.Type.${c.type}`, { count: c.count });
@@ -336,7 +373,7 @@ export class MobileShell extends ApplicationV2 {
 
   #selectionText(c) {
     const sel = c.selection;
-    if (!sel) return c.optional ? t("PF2ECM.Plan.Optional") : t("PF2ECM.Plan.Open");
+    if (!sel) return c.optional ? t("PF2ECM.Plan.Optional") : t("PF2ECM.Plan.NotChosen");
     if (c.key) return sel.name;
     if (c.type === "skillIncrease") return t("PF2ECM.Plan.SkillTo", { skill: skillLabel(sel.skill), rank: rankLabel(sel.toRank) });
     if (c.type === "abilityBoosts") return sel.map(attributeLabel).join(", ");
@@ -350,7 +387,7 @@ export class MobileShell extends ApplicationV2 {
         <span class="pf2e-cm-muted">${t("PF2ECM.Plan.Desktop")}</span>
       </li>`;
     }
-    return html`<li class="pf2e-cm-plan-row ${c.selection ? "is-set" : "is-open"}">
+    return html`<li class="pf2e-cm-plan-row ${c.selection ? "is-set" : c.optional ? "is-open" : "is-open is-missing"}">
       <span class="pf2e-cm-grow"><span class="pf2e-cm-muted">${this.#choiceLabel(c)}</span><br>
         <strong>${this.#selectionText(c)}</strong></span>
       <button type="button" data-action="pickChoice" data-choice="${c.id}">${t(c.selection ? "PF2ECM.Plan.Change" : "PF2ECM.Plan.Choose")}</button>
@@ -371,20 +408,232 @@ export class MobileShell extends ApplicationV2 {
   }
 
   #renderFeatPicker(c, rows) {
-    const current = c.selection?.uuid ?? "";
-    return html`<div class="pf2e-cm-picker-tools">
+    this.#currentUuid = c.selection?.uuid ?? "";
+    const ready = rows === this.#featRows;
+    return html`<div class="pf2e-cm-picker">
+      <div class="pf2e-cm-picker-tools">
         <input type="search" name="pf2e-cm-search" value="${this.search}" placeholder="${t("PF2ECM.Plan.Search")}" autocomplete="off">
-        <button type="button" data-action="toggleEligible" aria-pressed="${String(this.eligibleOnly)}"
-          class="${this.eligibleOnly ? "active" : ""}">${t("PF2ECM.Plan.EligibleOnly")}</button>
       </div>
+      <div class="pf2e-cm-filters">${ready ? this.#filters() : ""}</div>
       ${c.selection ? html`<button type="button" data-action="clearChoice">${t("PF2ECM.Plan.Clear")}</button>` : ""}
-      <div class="pf2e-cm-featlist" data-current="${current}">${rows === this.#featRows ? this.#featList(current) : ""}</div>`;
+      <div class="pf2e-cm-featlist">${ready ? this.#featList() : ""}</div>
+      <div class="pf2e-cm-pickerbar">
+        <button type="button" data-action="closePicker">${t("PF2ECM.Plan.Cancel")}</button>
+        <button type="button" class="pf2e-cm-primary" data-action="chooseFeat" ${this.#canApply() ? "" : "disabled"}>${t("PF2ECM.Plan.Apply")}</button>
+      </div>
+    </div>`;
   }
 
-  /** Count line and feat rows for the current search; also used to filter in place. */
-  #featList(current) {
-    const base = this.eligibleOnly ? this.#featRows.filter((r) => r.selectable) : this.#featRows;
-    const visible = searchRows(base, this.search);
+  // ------------------------------------------------- feat picker state (in place)
+
+  /** Close the picker and forget everything it held. */
+  resetPicker() {
+    this.picker = null;
+    this.draft = null;
+    this.search = "";
+    this.pickerTab = "class";
+    this.marked = undefined;
+    this.expanded = new Set();
+    this.levelOnly = false;
+    this.rarity = "";
+    this.traitFilter = [];
+    this.traitsOpen = false;
+  }
+
+  /** The marked feat: the one tapped, else the one already stored for this place. */
+  #markedUuid() {
+    return this.marked === undefined ? this.#currentUuid : this.marked;
+  }
+
+  #canApply() {
+    const uuid = this.#markedUuid();
+    return Boolean(uuid) && this.#featRows.some((r) => r.uuid === uuid && r.selectable);
+  }
+
+  /** Tabs exist only where rows carry groups (class feats: own class and archetype). */
+  #tab() {
+    return this.#featRows.some((r) => r.group) ? this.pickerTab : "all";
+  }
+
+  #tabRows() {
+    const tab = this.#tab();
+    return tab === "all" ? this.#featRows : this.#featRows.filter((r) => r.group === tab);
+  }
+
+  /** Class names are traits too; they say nothing in a filter, nor do "general" and "skill". */
+  #excludedTraits() {
+    const config = globalThis.CONFIG?.PF2E?.classTraits;
+    return [...ClassRegistry.getSlugs(), ...(config ? Object.keys(config) : [])];
+  }
+
+  /** Options for filterRows; a filter whose chips are hidden (nothing to choose from) is not applied. */
+  #filterOptions() {
+    const rows = this.#tabRows();
+    const levels = new Set(rows.map((r) => r.level));
+    return {
+      eligibleOnly: this.eligibleOnly,
+      levelOnly: this.levelOnly && levels.size > 1 ? maxRowLevel(rows) : null,
+      rarity: rowRarities(rows).length > 1 ? this.rarity : "",
+      traits: this.traitFilter,
+      tab: this.#tab(),
+      search: this.search,
+    };
+  }
+
+  /**
+   * State change of a picker control; the page is then updated in place (#onPickerClick).
+   * Returns "expanded", "collapsed" (a feat row), "filters" (list and chips change) or null.
+   */
+  applyPickerAction(kind, { value = "", uuid = "" } = {}) {
+    switch (kind) {
+      case "row": {
+        const row = this.#featRows.find((r) => r.uuid === uuid);
+        if (!row) return null;
+        if (this.expanded.has(uuid)) {
+          // Collapsing keeps the mark.
+          this.expanded.delete(uuid);
+          return "collapsed";
+        }
+        this.expanded.add(uuid);
+        if (row.selectable) this.marked = uuid;
+        return "expanded";
+      }
+      case "tab":
+        this.pickerTab = value;
+        return "filters";
+      case "eligible":
+        this.eligibleOnly = !this.eligibleOnly;
+        return "filters";
+      case "level":
+        this.levelOnly = value === "1";
+        return "filters";
+      case "rarity":
+        this.rarity = value;
+        return "filters";
+      case "trait":
+        this.traitFilter = this.traitFilter.includes(value) ? this.traitFilter.filter((x) => x !== value) : [...this.traitFilter, value];
+        return "filters";
+      case "traits-open":
+        this.traitsOpen = !this.traitsOpen;
+        return "filters";
+      default:
+        return null;
+    }
+  }
+
+  #onPickerClick(event, root) {
+    const el = event.target?.closest?.("[data-pick]");
+    if (!el || !root.contains(el)) return;
+    const result = this.applyPickerAction(el.dataset.pick, { value: el.dataset.value ?? "", uuid: el.dataset.uuid ?? "" });
+    if (result === "filters") {
+      this.#refreshPicker(root);
+    } else if (result) {
+      const item = [...root.querySelectorAll(".pf2e-cm-featitem")].find((li) => li.dataset.uuid === el.dataset.uuid);
+      const button = item?.querySelector(".pf2e-cm-feat");
+      if (item && button) {
+        item.querySelector(".pf2e-cm-detail")?.remove();
+        const open = result === "expanded";
+        item.classList.toggle("is-expanded", open);
+        button.setAttribute("aria-expanded", String(open));
+        if (open) {
+          item.insertAdjacentHTML("beforeend", this.#featDetail(this.#featRows.find((r) => r.uuid === el.dataset.uuid)).text);
+          this.#hydrate(item);
+        }
+      }
+    }
+    this.#syncMarks(root);
+  }
+
+  /** Mark and the apply button follow the state without redrawing rows. */
+  #syncMarks(root) {
+    const marked = this.#markedUuid();
+    for (const button of root.querySelectorAll(".pf2e-cm-feat")) {
+      const on = Boolean(marked) && button.dataset.uuid === marked;
+      button.classList.toggle("is-marked", on);
+      button.setAttribute("aria-current", String(on));
+    }
+    const apply = root.querySelector("[data-action='chooseFeat']");
+    if (apply) apply.disabled = !this.#canApply();
+  }
+
+  #refreshList(root) {
+    const list = root.querySelector(".pf2e-cm-featlist");
+    if (!list) return;
+    list.innerHTML = this.#featList().text;
+    this.#hydrate(list);
+  }
+
+  #refreshPicker(root) {
+    const filters = root.querySelector(".pf2e-cm-filters");
+    if (filters) filters.innerHTML = this.#filters().text;
+    this.#refreshList(root);
+  }
+
+  /** Load the descriptions of expanded rows that are still showing their loading note. */
+  #hydrate(scope) {
+    for (const el of scope.querySelectorAll(".pf2e-cm-desc[data-state='loading']")) {
+      const uuid = el.dataset.uuid;
+      const row = this.#featRows.find((r) => r.uuid === uuid);
+      const known = this.#descriptions.get(uuid);
+      const ready = known !== undefined
+        ? Promise.resolve(known)
+        : descriptionHtml(row?.feat?.system?.description?.value).then((text) => {
+            this.#descriptions.set(uuid, text);
+            return text;
+          });
+      ready.then((text) => {
+        if (!el.isConnected) return;
+        el.innerHTML = text || html`<span class="pf2e-cm-muted">${t("PF2ECM.Plan.Detail.NoDescription")}</span>`.text;
+        el.dataset.state = "ready";
+      });
+    }
+  }
+
+  /** Tabs and filter chips of the feat picker. */
+  #filters() {
+    const rows = this.#tabRows();
+    const options = this.#filterOptions();
+    const chip = (kind, value, label, pressed) => html`<button type="button" class="pf2e-cm-chip ${pressed ? "active" : ""}"
+      data-pick="${kind}" data-value="${value}" aria-pressed="${String(pressed)}">${label}</button>`;
+    const tabs = this.#featRows.some((r) => r.group)
+      ? html`<div class="pf2e-cm-subtabs" role="tablist">${["class", "archetype", "all"].map(
+          (id) => html`<button type="button" role="tab" data-pick="tab" data-value="${id}"
+            aria-selected="${String(this.#tab() === id)}" class="${this.#tab() === id ? "active" : ""}">${t(`PF2ECM.Plan.Tab.${id}`)}</button>`,
+        )}</div>`
+      : "";
+    const levels = new Set(rows.map((r) => r.level));
+    const rarities = rowRarities(rows);
+    const available = rowTraits(rows, { tab: "all", exclude: this.#excludedTraits() });
+    const traits = [...new Set([...available, ...this.traitFilter])].sort((a, b) => traitLabel(a).localeCompare(traitLabel(b)));
+    return html`${tabs}<div class="pf2e-cm-chips">
+        ${chip("eligible", "", t("PF2ECM.Plan.EligibleOnly"), this.eligibleOnly)}
+        ${levels.size > 1
+          ? html`<span class="pf2e-cm-chipgroup" role="group" aria-label="${t("PF2ECM.Plan.Filter.Level")}">
+              ${chip("level", "", t("PF2ECM.Plan.Filter.All"), options.levelOnly === null)}
+              ${chip("level", "1", t("PF2ECM.Plan.Filter.OnlyLevel", { level: maxRowLevel(rows) }), options.levelOnly !== null)}</span>`
+          : ""}
+        ${rarities.length > 1
+          ? html`<span class="pf2e-cm-chipgroup" role="group" aria-label="${t("PF2ECM.Plan.Filter.Rarity")}">
+              ${chip("rarity", "", t("PF2ECM.Plan.Filter.All"), !options.rarity)}
+              ${rarities.map((r) => chip("rarity", r, rarityLabel(r), options.rarity === r))}</span>`
+          : ""}
+        ${traits.length
+          ? html`<button type="button" class="pf2e-cm-chip ${this.traitFilter.length ? "active" : ""}" data-pick="traits-open"
+              aria-expanded="${String(this.traitsOpen)}">${this.traitFilter.length
+                ? t("PF2ECM.Plan.Filter.TraitsCount", { count: this.traitFilter.length })
+                : t("PF2ECM.Plan.Filter.Traits")}</button>`
+          : ""}
+      </div>
+      ${this.traitsOpen && traits.length
+        ? html`<div class="pf2e-cm-traitlist">${traits.map((tr) => chip("trait", tr, traitLabel(tr), this.traitFilter.includes(tr)))}</div>`
+        : ""}`;
+  }
+
+  /** Count line and feat rows for the current search and filters; also used to filter in place. */
+  #featList() {
+    const current = this.#currentUuid;
+    const marked = this.#markedUuid();
+    const visible = filterRows(this.#featRows, this.#filterOptions());
     const shown = visible.slice(0, FEAT_LIST_LIMIT);
     // An empty list says what was searched in, so a test report shows whether feats loaded at all.
     const empty = visible.length === 0
@@ -396,20 +645,46 @@ export class MobileShell extends ApplicationV2 {
       : "";
     return html`<p class="pf2e-cm-muted">${t("PF2ECM.Plan.Count", { shown: shown.length, total: visible.length })}</p>${empty}
       <ul class="pf2e-cm-list pf2e-cm-feats">
-        ${shown.map((r, i) => html`${r.group && r.group !== shown[i - 1]?.group
-          ? html`<li class="pf2e-cm-group">${t(`PF2ECM.Plan.Group.${r.group}`)}</li>`
-          : ""}<li>
-          <button type="button" class="pf2e-cm-feat ${r.selectable ? "" : "is-blocked"} ${r.uuid === current ? "is-current" : ""}"
-            data-action="chooseFeat" data-uuid="${r.uuid}" ${r.selectable ? "" : "disabled"}>
+        ${shown.map((r) => {
+          const open = this.expanded.has(r.uuid);
+          return html`<li class="pf2e-cm-featitem ${open ? "is-expanded" : ""}" data-uuid="${r.uuid}">
+          <button type="button" class="pf2e-cm-feat ${r.selectable ? "" : "is-blocked"} ${r.uuid === current ? "is-current" : ""} ${r.uuid === marked ? "is-marked" : ""}"
+            data-pick="row" data-uuid="${r.uuid}" aria-expanded="${String(open)}" aria-current="${String(r.uuid === marked)}">
             <span class="pf2e-cm-feat-head"><strong class="pf2e-cm-grow">${r.name}</strong>
-              <span>${t("PF2ECM.Level", { level: r.level })}</span></span>
+              <span class="pf2e-cm-badge">${t("PF2ECM.Level", { level: r.level })}</span></span>
             ${r.rarity !== "common" ? html`<span class="pf2e-cm-tag rarity-${r.rarity}">${rarityLabel(r.rarity)}</span>` : ""}
             ${r.review ? html`<span class="pf2e-cm-tag is-review">${t("PF2ECM.Plan.CheckTag")}</span>
               <span class="pf2e-cm-muted">${r.unknown.join("; ")}</span>` : ""}
             ${r.selectable ? "" : html`<span class="pf2e-cm-reason">${r.blocked.map(blockedText).join("; ")}</span>`}
-          </button>
-        </li>`)}
+          </button>${open ? this.#featDetail(r) : ""}
+        </li>`;
+        })}
       </ul>`;
+  }
+
+  /** Opened feat row: source, prerequisites, traits, why it is blocked, and the (enriched) description. */
+  #featDetail(r) {
+    const system = r.feat?.system ?? {};
+    const prerequisites = (system.prerequisites?.value ?? [])
+      .map((e) => (typeof e === "string" ? e : e?.value))
+      .filter((v) => typeof v === "string" && v.trim());
+    const source = system.publication?.title;
+    const description = this.#descriptions.get(r.uuid);
+    return html`<div class="pf2e-cm-detail">
+      ${r.traits?.length
+        ? html`<p class="pf2e-cm-detail-traits"><span class="pf2e-cm-muted">${t("PF2ECM.Plan.Detail.Traits")}</span>
+            ${r.traits.map((tr) => html`<span class="pf2e-cm-tag">${traitLabel(tr)}</span> `)}</p>`
+        : ""}
+      ${source ? html`<p class="pf2e-cm-muted">${t("PF2ECM.Plan.Detail.Source", { title: source })}</p>` : ""}
+      ${prerequisites.length ? html`<p>${t("PF2ECM.Plan.Detail.Prerequisites", { text: prerequisites.join("; ") })}</p>` : ""}
+      ${r.selectable ? "" : html`<p class="pf2e-cm-reason">${r.blocked.map(blockedText).join("; ")}</p>`}
+      ${r.review ? html`<p class="pf2e-cm-note">${t("PF2ECM.Plan.Detail.Review", { text: r.unknown.join("; ") })}</p>` : ""}
+      <div class="pf2e-cm-desc" data-uuid="${r.uuid}" data-state="${description === undefined ? "loading" : "ready"}">${description === undefined
+        ? html`<span class="pf2e-cm-muted">${t("PF2ECM.Plan.Detail.Loading")}</span>`
+        : description
+          ? raw(description)
+          : html`<span class="pf2e-cm-muted">${t("PF2ECM.Plan.Detail.NoDescription")}</span>`}</div>
+    </div>`;
   }
 
   #renderSkillPicker(c, rows) {
@@ -573,8 +848,7 @@ export class MobileShell extends ApplicationV2 {
 
   static #onTab(_event, target) {
     this.tab = target.dataset.tab;
-    this.picker = null;
-    this.draft = null;
+    this.resetPicker();
     this.render();
   }
 
@@ -657,28 +931,25 @@ export class MobileShell extends ApplicationV2 {
     const current = this.#currentChoice();
     if (!current) return;
     await guarded(() => storeDecisions(current.actor, decisionsFn(current)));
-    this.picker = null;
-    this.draft = null;
-    this.search = "";
+    this.resetPicker();
     this.render();
   }
 
   static #onPickChoice(_event, target) {
+    this.resetPicker();
     this.picker = { id: target.dataset.choice };
-    this.search = "";
-    this.draft = null;
     this.render();
   }
 
   static #onClosePicker() {
-    this.picker = null;
-    this.draft = null;
-    this.search = "";
+    this.resetPicker();
     this.render();
   }
 
-  static async #onChooseFeat(_event, target) {
-    const row = this.#featRows.find((r) => r.uuid === target.dataset.uuid);
+  /** "Übernehmen": store the marked feat. */
+  static async #onChooseFeat() {
+    const uuid = this.#markedUuid();
+    const row = this.#featRows.find((r) => r.uuid === uuid);
     if (!row?.selectable) return;
     const feat = row.feat;
     await this.#store(({ planner, choice }) => applyChoice(planner.decisions, choice, feat));
@@ -697,11 +968,6 @@ export class MobileShell extends ApplicationV2 {
       if (!option?.selectable) throw new Error(t("PF2ECM.Plan.NotSelectable"));
       return applyChoice(planner.decisions, choice, skill, { rank: option.rank });
     });
-  }
-
-  static #onToggleEligible() {
-    this.eligibleOnly = !this.eligibleOnly;
-    this.render();
   }
 
   static #onToggleDraft(_event, target) {
@@ -752,6 +1018,10 @@ const configLabel = (group, slug) => {
 const skillLabel = (slug) => configLabel("skills", slug);
 const attributeLabel = (slug) => configLabel("abilities", slug);
 const rarityLabel = (slug) => configLabel("rarityTraits", slug);
+const traitLabel = (slug) => {
+  const label = configLabel("featTraits", slug);
+  return label === slug ? configLabel("actionTraits", slug) : label;
+};
 
 /** Why a feat cannot be picked: prerequisite text, or a marker from featOptions. */
 function blockedText(reason) {
