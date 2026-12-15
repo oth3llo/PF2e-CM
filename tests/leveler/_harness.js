@@ -56,7 +56,12 @@ function equals(actual, expected) {
   }
   if (expected && typeof expected === "object") {
     if (!actual || typeof actual !== "object" || Array.isArray(actual)) return false;
-    if (expected instanceof Set || expected instanceof Map) return equals([...actual], [...expected]);
+    // Like Jest: different types never compare equal (Date vs Date by value, Set/Map by entries).
+    if (Object.getPrototypeOf(actual) !== Object.getPrototypeOf(expected)) return false;
+    if (expected instanceof Date) return actual.getTime() === expected.getTime();
+    if (expected instanceof Set || expected instanceof Map) {
+      return actual.size === expected.size && [...expected].every((e) => [...actual].some((a) => equals(a, e)));
+    }
     // Like Jest's toEqual: properties that are undefined are ignored.
     const keys = new Set([...Object.keys(actual), ...Object.keys(expected)]);
     for (const k of keys) {
@@ -75,7 +80,9 @@ export function expect(actual) {
     return {
       toBe: (e) => ok(Object.is(actual, e), `expected ${show(actual)} to be ${show(e)}`),
       toEqual: (e) => ok(equals(actual, e), `expected ${show(actual)} to equal ${show(e)}`),
-      toStrictEqual: (e) => ok(equals(actual, e), `expected ${show(actual)} to equal ${show(e)}`),
+      toStrictEqual: () => {
+        throw new TypeError("toStrictEqual is not supported by this harness");
+      },
       toHaveLength: (n) => ok(actual?.length === n, `expected length ${n}, got ${actual?.length}`),
       toContain: (e) =>
         ok(
@@ -113,7 +120,7 @@ export function expect(actual) {
 expect.arrayContaining = (items) =>
   asymmetric(`ArrayContaining ${inspect(items)}`, (a) => Array.isArray(a) && items.every((i) => a.some((x) => equals(x, i))));
 expect.objectContaining = (obj) =>
-  asymmetric(`ObjectContaining ${inspect(obj)}`, (a) => a && typeof a === "object" && Object.entries(obj).every(([k, v]) => equals(a[k], v)));
+  asymmetric(`ObjectContaining ${inspect(obj)}`, (a) => a && typeof a === "object" && Object.entries(obj).every(([k, v]) => k in a && equals(a[k], v)));
 expect.any = (ctor) =>
   asymmetric(`Any<${ctor.name}>`, (a) => (ctor === String ? typeof a === "string" : ctor === Number ? typeof a === "number" : a instanceof ctor));
 
@@ -123,6 +130,11 @@ const defaults = {
   pf2e: { freeArchetypeVariant: false, gradualBoostsVariant: false, automaticBonusVariant: "noABP", mythic: "disabled" },
 };
 globalThis._testSettings = {};
+// Reset per test like Leveler's setup. Note: this global game also hides a direct
+// game access in scripts/core/leveler; tests/leveler/no-globals.test.js guards that.
+beforeEach(() => {
+  globalThis._testSettings = {};
+});
 globalThis.game = {
   modules: { get: () => ({ api: {}, version: "1.0.0" }) },
   settings: {

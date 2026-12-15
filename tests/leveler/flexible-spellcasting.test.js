@@ -1,5 +1,5 @@
 import { describe, test, it, beforeEach, afterEach, beforeAll, afterAll, expect, jest } from './_harness.js';
-import { supportsFlexiblePreparation, getFlexibleSpellSlots, findClassSpellcastingEntry, ensureFlexibleRank10Entry } from '../../scripts/core/leveler/utils/flexible-spellcasting.js';
+import { supportsFlexiblePreparation, getFlexibleSpellSlots, findClassSpellcastingEntry } from '../../scripts/core/leveler/utils/flexible-spellcasting.js';
 
 describe('flexible spellcasting', () => {
   test.each([[1, 3], [2, 4], [3, 4], [4, 5], [20, 5]])('reduces daily slots at level %s', (level, cantrips) => {
@@ -25,14 +25,4 @@ describe('flexible spellcasting', () => {
     expect(findClassSpellcastingEntry({ items: { contents: [wizard] } }, { classSlug: 'wizard', name: 'Wizard' })).toBe(wizard);
   });
 
-  test('migrates existing tenth-rank spells and preparations into restricted entry', async () => {
-    const primary = { id: 'primary', system: { tradition: { value: 'arcane' }, ability: { value: 'int' }, slots: { slot10: { prepared: { 0: { id: 'spell', expended: false } } } } } };
-    const actor = {
-      items: { contents: [{ id: 'spell', type: 'spell', system: { level: { value: 10 }, location: { value: 'primary' } } }] },
-      createEmbeddedDocuments: jest.fn(async (_type, docs) => [{ ...docs[0], id: 'restricted' }]),
-      updateEmbeddedDocuments: jest.fn(async () => []),
-    };
-    await ensureFlexibleRank10Entry(actor, primary, { slug: 'wizard', name: 'Wizard' }, { 10: 1 });
-    expect(actor.updateEmbeddedDocuments).toHaveBeenCalledWith('Item', [expect.objectContaining({ _id: 'restricted', 'system.slots.slot10.prepared': primary.system.slots.slot10.prepared }), { _id: 'spell', 'system.location.value': 'restricted' }]);
-  });
 });

@@ -40,34 +40,8 @@ export function isFlexibleClassEntry(entry, classDef) {
   return supportsFlexiblePreparation(classDef) && entry?.system?.prepared?.value === 'prepared' && entry.system.prepared.flexible === true;
 }
 
-export async function ensureFlexibleRank10Entry(actor, primary, classDef, slots) {
-  const counts = slots?.[10];
-  const max = Array.isArray(counts) ? counts[0] : Number(counts ?? 0);
-  if (!max) return null;
-  const items = getActorItems(actor);
-  let entry = items.find((item) => item.type === 'spellcastingEntry' && item.flags?.['pf2e-leveler']?.classRestrictedSpellcastingEntry === classDef.slug);
-  const prepared = primary.system?.slots?.slot10?.prepared ?? {};
-  if (!entry) {
-    [entry] = await actor.createEmbeddedDocuments('Item', [{
-      name: `${classDef.name ?? classDef.slug} 10th-Rank Spells`,
-      type: 'spellcastingEntry',
-      flags: { 'pf2e-leveler': { classRestrictedSpellcastingEntry: classDef.slug } },
-      system: {
-        tradition: { value: primary.system.tradition.value },
-        prepared: { value: 'prepared', flexible: false },
-        ability: { value: primary.system.ability.value },
-        proficiency: { value: primary.system.proficiency?.value ?? 1 },
-      },
-    }]);
-  }
-  const update = { _id: entry.id, 'system.slots.slot10.max': max, 'system.slots.slot10.value': max };
-  if (Object.keys(prepared).length > 0 && !Object.keys(entry.system?.slots?.slot10?.prepared ?? {}).length) update['system.slots.slot10.prepared'] = prepared;
-  const preparedIds = new Set(Object.values(prepared).map((slot) => slot?.id).filter(Boolean));
-  const spellUpdates = items.filter((item) => item.type === 'spell' && item.system?.location?.value === primary.id && (Number(item.system?.level?.value) === 10 || preparedIds.has(item.id)))
-    .map((spell) => ({ _id: spell.id, 'system.location.value': entry.id }));
-  await actor.updateEmbeddedDocuments('Item', [update, ...spellUpdates]);
-  return entry;
-}
+// PF2e-CM: ensureFlexibleRank10Entry (writes items on the actor) removed. This module writes
+// actors only via scripts/foundry/commit.js (POC-TXN). See README.md.
 
 function getActorItems(actor) {
   if (Array.isArray(actor?.items)) return actor.items;

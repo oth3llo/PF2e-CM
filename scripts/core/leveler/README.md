@@ -15,12 +15,15 @@ Entscheidung (Jules, 15.12.2026): Die Kernlogik von Leveler wird übernommen und
 | `system-support/profiles.js`, `utils/skill-slugs.js` | `globalThis` durch `runtimeRoot()` ersetzt |
 | `utils/i18n.js`, `prerequisites/parsers.js` | `game.i18n` über `runtimeRoot()`; ohne Foundry wird der Schlüssel zurückgegeben |
 | `utils/pf2e-api.js` | Levelers eigene Welteinstellungen (`enableDualClassSupport`, `ancestralParagon`) über `moduleSetting()` statt `game.settings` |
+| `utils/flexible-spellcasting.js` | `ensureFlexibleRank10Entry` entfernt, weil sie Items auf dem Actor anlegt. Dieses Modul schreibt nur über `scripts/foundry/commit.js` (POC-TXN, ADR-001) |
+
+Textschlüssel `PF2E_LEVELER.*`, die der übernommene Code nutzt, stehen mit Levelers Übersetzungen in `lang/de.json` und `lang/en.json`; `tests/i18n.test.js` prüft sie mit.
 
 Der Foundry-Adapter setzt beim Start `setRuntimeRoot(globalThis)` (`scripts/main.js`).
 
 ## Tests
 
-`tests/leveler/` enthält die zugehörigen Leveler-Tests, umgestellt von Jest auf `node:test` über `tests/leveler/_harness.js` (Jest-ähnliches `expect`). Die Testnamen sind die Originalnamen aus Leveler und beginnen deshalb nicht mit einer ID aus Testplan oder PRD. Inhaltlich angepasst ist nur `utils-pf2e-api.test.js` (Einstellung über `setModuleSettings`).
+`tests/leveler/` enthält die zugehörigen Leveler-Tests, umgestellt von Jest auf `node:test` über `tests/leveler/_harness.js` (Jest-ähnliches `expect`). Die Testnamen sind die Originalnamen aus Leveler und beginnen deshalb nicht mit einer ID aus Testplan oder PRD. Angepasst: Importpfade und `global` zu `globalThis` in allen Dateien; inhaltlich `utils-pf2e-api.test.js` (Einstellung über `setModuleSettings`) und `flexible-spellcasting.test.js` (Test der entfernten Schreibfunktion entfällt). `tests/leveler/no-globals.test.js` stellt sicher, dass `scripts/core` keine Foundry-Globals direkt anspricht, weil das Harness ein globales `game` setzt.
 
 ## Pflege
 

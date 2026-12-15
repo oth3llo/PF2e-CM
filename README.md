@@ -45,3 +45,7 @@ Aufbau:
 Ist die Version schon veröffentlicht, bricht der Workflow ab. Alternativ startet ein gepushter Tag `vX.Y.Z` denselben Ablauf; er muss zur Version in `module.json` passen.
 
 Aus einem ZIP unter Windows: `tools/Publish-PF2eCM.ps1 -ZipPath <datei.zip> -Preview`.
+
+## Drittcode
+
+`scripts/core/leveler/` enthält Logik aus [PF2e Leveler](https://github.com/roileaf/pf2e-leveler) 3.13.5 von Roi Horowitz, MIT-Lizenz. Lizenztext und Änderungen: `scripts/core/leveler/LICENSE` und `README.md`.
