@@ -286,6 +286,39 @@ test("L4: feat picker lists feats with blocked and review markers, names escaped
   (await import("../scripts/foundry/planning.js")).resetFeatCatalog();
 });
 
+test("L4 Foundry test 0.1.10: German client checks translated prerequisites without the babele module id", async () => {
+  const { setCachedFeatsForTests } = await import("../scripts/core/leveler/feats/feat-cache.js");
+  const planning = await import("../scripts/foundry/planning.js");
+  const { clearFeatNames } = await import("../scripts/core/leveler/prerequisites/feat-names.js");
+  setCachedFeatsForTests([{
+    uuid: "Compendium.t.feats.Item.ef", name: "Vertrauten-Freund", slug: null,
+    system: { slug: null, level: { value: 2 }, traits: { value: ["general", "skill"], rarity: "common" }, category: "skill",
+      prerequisites: { value: [{ value: "Ein Vertrauter" }] }, description: { value: "" }, maxTakable: 1 },
+  }]);
+  planning.resetFeatCatalog();
+  const lang = game.i18n.lang;
+  game.i18n.lang = "de";
+  try {
+    game.user = player;
+    const { MobileShell } = await import("../scripts/ui/shell.js");
+    const app = new MobileShell();
+    app.tab = "development";
+    app.actorId = "a2";
+    app.picker = { id: "skillFeat" };
+    await app._prepareContext();
+    for (let i = 0; i < 20; i += 1) await new Promise((r) => setTimeout(r, 0));
+    const out = await app._renderHTML(await app._prepareContext());
+    assert.ok(out.includes("Vertrauten-Freund"), out);
+    assert.ok(!out.includes("Voraussetzung fehlt: Ein Vertrauter"), out);
+    assert.ok(out.includes("bitte prüfen"), out);
+  } finally {
+    game.i18n.lang = lang;
+    setCachedFeatsForTests(null);
+    planning.resetFeatCatalog();
+    clearFeatNames();
+  }
+});
+
 test("L4: skill increase and boost pickers render", async () => {
   game.user = player;
   const { MobileShell } = await import("../scripts/ui/shell.js");

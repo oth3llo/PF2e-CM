@@ -41,6 +41,11 @@ export function setFeatNames(feats, { translated = null } = {}) {
   }
 }
 
+/** True when translated prerequisites are checked against the catalog. */
+export function featNamesActive() {
+  return index !== null;
+}
+
 /** Forget the catalog (tests). */
 export function clearFeatNames() {
   source = null;
