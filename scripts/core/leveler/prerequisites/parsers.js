@@ -1762,7 +1762,7 @@ function getSkillAliasLookup() {
         ? rawEntry
         : (rawEntry?.label ?? rawEntry?.short ?? rawEntry?.long ?? skill);
     const localizedLabel =
-      rawLabel && runtimeRoot().game?.i18n?.has?.(rawLabel) ? runtimeRoot().game.i18n.localize(rawLabel) : rawLabel;
+      rawLabel && runtimeRoot().game?.i18n?.has?.(rawLabel) ? runtimeRoot().game?.i18n.localize(rawLabel) : rawLabel;
 
     for (const candidate of [skill, rawLabel, localizedLabel]) {
       const normalized = normalizeRequirementToken(candidate);

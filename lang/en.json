@@ -266,6 +266,23 @@
     },
     "WIZARD": {
       "NAME": "Wizard"
+    },
+    "FEAT_PICKER": {
+      "ARCHETYPE_ARTIFACT_REQUIREMENT": "{artifact} (archetype artifact)"
+    },
+    "SETTINGS": {
+      "COMPENDIUM_CATEGORIES": {
+        "ACTIONS": "Actions",
+        "ANCESTRIES": "Ancestries",
+        "BACKGROUNDS": "Backgrounds",
+        "CLASSES": "Classes",
+        "CLASS_FEATURES": "Class Features",
+        "DEITIES": "Deities",
+        "EQUIPMENT": "Items and Equipment",
+        "FEATS": "Feats",
+        "HERITAGES": "Heritages",
+        "SPELLS": "Spells"
+      }
     }
   }
 }

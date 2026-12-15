@@ -14,10 +14,21 @@
 const LEVELER_SETTING_DEFAULTS = Object.freeze({
   enableDualClassSupport: false,
   ancestralParagon: false,
+  // Compendium and player content settings (Leveler settings.js defaults).
+  customCompendiums: {},
+  additionalFeatCompendiums: "",
+  playerAllowCustomFeats: true,
+  playerAllowUncommon: true,
+  playerAllowRare: false,
+  playerAllowUnique: false,
+  playerCompendiumAccess: { enabled: false, selections: {} },
+  restrictPlayerCompendiumAccess: false,
 });
 
 let root = {};
 let moduleSettings = { ...LEVELER_SETTING_DEFAULTS };
+/** Optional backing store, e.g. world settings this module registers later. */
+let store = null;
 
 export function setRuntimeRoot(value) {
   root = value ?? {};
@@ -31,6 +42,22 @@ export function setModuleSettings(values = {}) {
   moduleSettings = { ...LEVELER_SETTING_DEFAULTS, ...values };
 }
 
+/**
+ * Route reads and writes to a store ({ get(key), set(key, value) }). get may
+ * return undefined to fall back to the defaults. null restores the in-memory values.
+ */
+export function setModuleSettingsStore(value) {
+  store = value ?? null;
+}
+
+/** Change single settings and keep the others (Leveler migrates its compendium setting this way). */
+export async function updateModuleSettings(values = {}) {
+  // Store first: if it refuses (e.g. no SETTINGS_MODIFY), memory stays consistent with it.
+  if (store) for (const [key, value] of Object.entries(values)) await store.set(key, value);
+  moduleSettings = { ...moduleSettings, ...values };
+}
+
 export function moduleSetting(key) {
-  return moduleSettings[key];
+  const stored = store?.get(key);
+  return stored === undefined ? moduleSettings[key] : stored;
 }

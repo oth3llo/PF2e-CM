@@ -21,9 +21,27 @@ Textschlüssel `PF2E_LEVELER.*`, die der übernommene Code nutzt, stehen mit Lev
 
 Der Foundry-Adapter setzt beim Start `setRuntimeRoot(globalThis)` (`scripts/main.js`).
 
+## Umfang (Paket L2)
+
+`feats/` (Talentfilter, Talent-Cache, Archetyp-Sperren, Kinetiker-Elemente, standardisierte Abstammungstalente), `compendiums/` (Kompendium-Katalog, Index-Einträge) und ihre Abhängigkeiten `access/player-content.js`, `utils/ancestry-feat-traits.js`, `utils/logger.js`.
+
+Kompendium-Zugriffe (`game.packs`, `fromUuid`, `game.items`, `localStorage`) laufen wie in L1 über `runtimeRoot()`. Ein eigener Adapter je Zugriff wäre sauberer getrennt, hätte aber jede Funktion umgebaut; die Injektion hält die Dateien nah am Original.
+
+| Datei | Änderung |
+|---|---|
+| alle Dateien aus L2 mit Foundry-Bezug | `game`, `globalThis`, `fromUuid`, `ui.notifications` über `runtimeRoot()` |
+| `access/player-content.js`, `compendiums/catalog.js`, `feats/feat-cache.js` | Levelers Welteinstellungen (Kompendien, Seltenheit, Spielerzugriff) über `moduleSetting()`; Standardwerte wie Leveler 3.13.5 in `context.js` |
+| `compendiums/catalog.js` | Migration der alten Kompendium-Einstellung schreibt über `updateModuleSettings()` statt `game.settings.set` |
+| `feats/feat-cache.js` | `setCachedFeatsForTests` neu, ersetzt in den Tests Jests Modul-Mock |
+| `utils/logger.js` | Meldungen über `runtimeRoot().ui?.notifications?.[type]?.()`: ohne Foundry-Oberfläche passiert nichts, das Original warf |
+
+`context.js` hat dafür `setModuleSettingsStore()`: Registriert dieses Modul später eigene Einstellungen für Kompendien oder Spielerzugriff, liest und schreibt die Logik darüber.
+
 ## Tests
 
-`tests/leveler/` enthält die zugehörigen Leveler-Tests, umgestellt von Jest auf `node:test` über `tests/leveler/_harness.js` (Jest-ähnliches `expect`). Die Testnamen sind die Originalnamen aus Leveler und beginnen deshalb nicht mit einer ID aus Testplan oder PRD. Angepasst: Importpfade und `global` zu `globalThis` in allen Dateien; inhaltlich `utils-pf2e-api.test.js` (Einstellung über `setModuleSettings`) und `flexible-spellcasting.test.js` (Test der entfernten Schreibfunktion entfällt). `tests/leveler/no-globals.test.js` stellt sicher, dass `scripts/core` keine Foundry-Globals direkt anspricht, weil das Harness ein globales `game` setzt.
+`tests/leveler/` enthält die zugehörigen Leveler-Tests, umgestellt von Jest auf `node:test` über `tests/leveler/_harness.js` (Jest-ähnliches `expect`). Die Testnamen sind die Originalnamen aus Leveler und beginnen deshalb nicht mit einer ID aus Testplan oder PRD. Angepasst: Importpfade und `global` zu `globalThis` in allen Dateien; inhaltlich `utils-pf2e-api.test.js` (Einstellung über `setModuleSettings`), `flexible-spellcasting.test.js` (Test der entfernten Schreibfunktion entfällt) und `feats-feat-filter.test.js` (`jest.mock` durch `setCachedFeatsForTests` ersetzt). Das Harness liest Levelers Einstellungen in Tests aus dem Namensraum `pf2e-leveler` (`setModuleSettingsStore`). Nicht gesetzte Einstellungen haben dabei Levelers echte Standardwerte, nicht `false` wie in Levelers `tests/setup.js` (betrifft `playerAllowUncommon`, `playerAllowCustomFeats`). Der Migrationstest in `compendiums-catalog.test.js` prüft deshalb den Weg mit Store; ohne Store schreibt die Migration nur in den Speicher.
+
+Teilweise übernommen: `feats-feat-cache-index.test.js` (3 von 6 Tests) und `access-player-content.test.js` (1 von 3). Die übrigen prüfen Levelers Oberfläche (`FeatPicker`, Wizard-Loader), die nicht übernommen wird; `resolveFeatDocument` hat deshalb noch keinen eigenen Test. `tests/leveler/no-globals.test.js` stellt sicher, dass `scripts/core` keine Foundry-Globals direkt anspricht, weil das Harness ein globales `game` setzt.
 
 ## Pflege
 

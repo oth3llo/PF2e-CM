@@ -11,7 +11,7 @@ const files = (dir) =>
     const p = join(dir, n);
     return statSync(p).isDirectory() ? files(p) : p.endsWith(".js") ? [p] : [];
   });
-const GLOBAL = /(?<![.\w$'"`])(game|foundry|ui|Hooks|CONST|CONFIG|canvas|fromUuid|globalThis)\s*(\?\.|\.|\()/;
+const GLOBAL = /(?:(?<![.\w$'"`])|\.\.\.)(game|foundry|ui|Hooks|CONST|CONFIG|canvas|fromUuid|globalThis|localStorage)\s*(\?\.|\.|\()/;
 
 test("L1 no direct Foundry globals in scripts/core", () => {
   const hits = [];
