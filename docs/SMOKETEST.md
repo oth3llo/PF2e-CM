@@ -2,7 +2,7 @@
 
 Kurzprüfung von Hand nach jedem Build, der in eine Welt geht. Sie deckt jeden Tab, jede Schaltfläche und die Darstellung ab, Dauer etwa 20 Minuten. Der ausführliche Abnahmetest für G1 bleibt POC-MOB (M1 bis M11 in `ENTWICKLUNGSSTAND.md`); die Spalte "M" verweist darauf, wo sich ein Schritt überschneidet.
 
-Stand des Codes: 0.1.8. Wenn sich Tabs, Aktionen oder Texte ändern, diese Datei im selben Commit anpassen.
+Stand des Codes: 0.1.9. Wenn sich Tabs, Aktionen oder Texte ändern, diese Datei im selben Commit anpassen.
 
 ## Aufbau
 
@@ -18,7 +18,7 @@ Zum Zurücksetzen auf "nicht eingerichtet": als GM in der Konsole `game.settings
 
 | Nr | M | Schritt | Erwartung | ok |
 |---|---|---|---|---|
-| S1 | M1 | GM lädt die Welt im Zustand "nicht eingerichtet" | Hinweis "Bitte zuerst die Einrichtung abschließen"; Konsole zeigt `pf2e-cm \| ready (0.1.8)` | |
+| S1 | M1 | GM lädt die Welt im Zustand "nicht eingerichtet" | Hinweis "Bitte zuerst die Einrichtung abschließen"; Konsole zeigt `pf2e-cm \| ready (0.1.9)` | |
 | S2 | | Seitenleiste Actors, als GM und als Spieler | Schaltfläche "Character Manager" mit Handy-Symbol im Kopf der Liste, genau einmal (auch nach Wechsel zwischen Seitenleisten-Tabs) | |
 | S3 | | Spieler am Desktop lädt die Welt | Shell öffnet sich nicht von selbst | |
 | S4 | M4 | Spieler am Smartphone lädt die Welt | Shell öffnet sich von selbst, bildschirmfüllend | |
@@ -64,15 +64,15 @@ Zum Zurücksetzen auf "nicht eingerichtet": als GM in der Konsole `game.settings
 
 ## Planung der nächsten Stufe am Handy (L4, ab 0.1.8)
 
-Vorher am Handy einen privaten Tab nutzen oder die Seite neu laden, damit 0.1.8 läuft (Tab "Mehr" zeigt die Version).
+Vorher am Handy einen privaten Tab nutzen oder die Seite neu laden, damit 0.1.9 läuft (Tab "Mehr" zeigt die Version).
 
 | Nr | M | Schritt | Erwartung | ok |
 |---|---|---|---|---|
-| P1 | | Bei "Klassentalent" auf "Wählen" | Beim ersten Mal kurze Ladezeit. Dann Liste mit Suchfeld, "Nur wählbare", Talentname und Stufe; höchstens 80 Einträge, Hinweis "x von y Talenten" | |
+| P1 | | Bei "Klassentalent" auf "Wählen" | Beim ersten Mal kurze Ladezeit. Dann Liste mit Suchfeld, "Nur wählbare", Talentname und Stufe; höchstens 80 Einträge, Hinweis "x von y Talenten". Zuerst "Talente deiner Klasse", danach "Archetyp-Talente und Widmungen" (ab 0.1.9) | |
 | P2 | | Ins Suchfeld tippen, auch schnell mehrere Buchstaben | Liste filtert sich beim Tippen, kein Zeichen geht verloren, die Tastatur bleibt offen (auch auf dem iPhone) | |
 | P2b | | Swashbuckler auf einer Stufe mit Stylish Tricks, Fertigkeitstalent | Talente anderer Fertigkeiten ausgegraut mit "auf dieser Stufe nur Fertigkeitstalente für: ..." | |
 | P3 | | Ein Talent mit unerfüllter Voraussetzung suchen (z. B. ein Talent, das "Experte in ..." verlangt, bei geübter Fertigkeit) | Eintrag ausgegraut, nicht antippbar, darunter "Voraussetzung fehlt: ..." | |
-| P4 | | Ein Talent mit Freitext-Voraussetzung suchen (z. B. "you have a familiar") | Eintrag wählbar, Markierung "bitte prüfen" mit dem Voraussetzungstext | |
+| P4 | | Ein Talent mit Freitext-Voraussetzung suchen (z. B. Magier Stufe 1 → 2, Klassentalent "Enhanced Familiar", Voraussetzung "a familiar"; auf Deutsch "Verbesserter Vertrauter", "Ein Vertrauter") | Eintrag wählbar, Markierung "bitte prüfen" mit dem Voraussetzungstext. Auf Deutsch: "Vertraute Seltsamkeiten" bleibt gesperrt mit "Vertrautenmeister-Widmung" (übersetzter Talentname wird weiter geprüft) | |
 | P5 | | "Nur wählbare" antippen | Ausgegraute Talente verschwinden; erneut antippen zeigt sie wieder | |
 | P6 | | Ein wählbares Talent antippen | Zurück zur Übersicht, die Zeile zeigt den Talentnamen und "Ändern" | |
 | P7 | | Fertigkeitssteigerung wählen (Charakter auf Stufe 2, 4, 6 ...) | Liste aller Fertigkeiten mit "Rang → neuer Rang"; Steigerungen über das Maximum der Stufe sind ausgegraut (Meister erst ab 7, Legende ab 15) | |
@@ -123,7 +123,7 @@ Jede Zeile: Bild, Name, Spieler-Besitzer, Stufe, Statustext, passende Schaltflä
 
 | Nr | M | Schritt | Erwartung | ok |
 |---|---|---|---|---|
-| X1 | | Als Spieler öffnen | Angemeldet als (Name), Modulversion 0.1.8, PF2e-Version, Foundry-Version, Hinweis zum Entwicklungsstand; nur "Abmelden", keine Einrichtung | |
+| X1 | | Als Spieler öffnen | Angemeldet als (Name), Modulversion 0.1.9, PF2e-Version, Foundry-Version, Hinweis zum Entwicklungsstand; nur "Abmelden", keine Einrichtung | |
 | X2 | | Als GM öffnen | Zusätzlich "Einrichtung öffnen", öffnet das Einrichtungsfenster | |
 | X3 | M11 | "Abmelden" | Zurück auf der Join-Seite | |
 

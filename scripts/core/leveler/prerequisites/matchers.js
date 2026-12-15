@@ -1,4 +1,5 @@
 import { EXTRA_HANDS_SOURCES } from '../constants.js';
+import { resolveFeatSlugs } from './feat-names.js';
 
 export function matchSkill(parsed, buildState) {
   const currentRank = buildState.skills?.[parsed.skill] ?? 0;
@@ -106,7 +107,20 @@ export function matchLevel(parsed, buildState) {
   };
 }
 
+// Added for this module: a translated feat name stands for the feat under each of its names
+// (English slug, translated name); a "feat" no catalog entry is named like cannot be checked
+// (e.g. a translated "a familiar"), so it is not checkable instead of unmet. See feat-names.js.
 export function matchFeat(parsed, buildState) {
+  const { slugs, known } = resolveFeatSlugs(parsed.slug);
+  let result = null;
+  for (const slug of slugs) {
+    result = matchFeatSlug(slug === parsed.slug ? parsed : { ...parsed, slug }, buildState);
+    if (result.met) return result;
+  }
+  return known ? { met: false, text: parsed.text } : { met: null, text: parsed.text };
+}
+
+function matchFeatSlug(parsed, buildState) {
   const slug = normalizeText(parsed.slug);
   const classSlugs = new Set(
     getTrackedClasses(buildState)

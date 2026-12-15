@@ -4,7 +4,7 @@ import { resolveEntry, ROUTE } from "../core/entry.js";
 import { ACTOR_STATUS, isApprovalCurrent } from "../core/approval.js";
 import { SETTING, getSetting } from "../foundry/settings.js";
 import { ownedCharacters, readDraft, actorLevel, actorRevision, lastOpened } from "../foundry/actors.js";
-import { planContext, storeDecisions, featCatalog, archetypeGates, languageList } from "../foundry/planning.js";
+import { planContext, storeDecisions, featCatalog, archetypeGates, languageList, prepareFeatNames } from "../foundry/planning.js";
 import {
   featOptions,
   skillIncreaseOptions,
@@ -79,6 +79,8 @@ export class MobileShell extends ApplicationV2 {
   /** Feat rows of the open picker and the key they were computed for (search filters them in place). */
   #featRows = [];
   #featRowsKey = null;
+  /** For the empty-list hint: feats loaded in total and the class they were filtered for. */
+  #catalogInfo = { size: 0, classSlug: "" };
 
   static #instance = null;
   static get instance() {
@@ -112,6 +114,9 @@ export class MobileShell extends ApplicationV2 {
     if (this.actorId && !owned.some((a) => a.id === this.actorId)) this.actorId = null;
     const actor = this.actorId ? game.actors.get(this.actorId) : null;
     const ctx = { entry, owned, actor, isGM: game.user.isGM, version: game.modules.get(MODULE_ID)?.version };
+    // Prerequisite checks (planner and GM plan overview) need the feat catalog first.
+    const gmOverview = ctx.isGM && entry.route !== ROUTE.GM_SETUP;
+    if (gmOverview || (actor && !ctx.isGM && this.tab === "development")) await prepareFeatNames();
     if (actor && !ctx.isGM && this.tab === "development") ctx.planner = await this.#preparePlanner(actor);
     return ctx;
   }
@@ -139,6 +144,7 @@ export class MobileShell extends ApplicationV2 {
           const [feats, gates] = await Promise.all([featCatalog(), archetypeGates()]);
           this.#featRows = featOptions({ ...base, feats, gates, classDef: planner.classDef });
           this.#featRowsKey = key;
+          this.#catalogInfo = { size: feats.length, classSlug: planner.classDef?.slug ?? "" };
         }
         planner.featRows = this.#featRows;
       } else if (choice.type === "skillIncrease") {
@@ -347,9 +353,19 @@ export class MobileShell extends ApplicationV2 {
     const base = this.eligibleOnly ? this.#featRows.filter((r) => r.selectable) : this.#featRows;
     const visible = searchRows(base, this.search);
     const shown = visible.slice(0, FEAT_LIST_LIMIT);
-    return html`<p class="pf2e-cm-muted">${t("PF2ECM.Plan.Count", { shown: shown.length, total: visible.length })}</p>
+    // An empty list says what was searched in, so a test report shows whether feats loaded at all.
+    const empty = visible.length === 0
+      ? html`<p class="pf2e-cm-note">${t("PF2ECM.Plan.Empty", {
+          rows: this.#featRows.length,
+          catalog: this.#catalogInfo.size,
+          cls: this.#catalogInfo.classSlug || "-",
+        })}</p>`
+      : "";
+    return html`<p class="pf2e-cm-muted">${t("PF2ECM.Plan.Count", { shown: shown.length, total: visible.length })}</p>${empty}
       <ul class="pf2e-cm-list pf2e-cm-feats">
-        ${shown.map((r) => html`<li>
+        ${shown.map((r, i) => html`${r.group && r.group !== shown[i - 1]?.group
+          ? html`<li class="pf2e-cm-group">${t(`PF2ECM.Plan.Group.${r.group}`)}</li>`
+          : ""}<li>
           <button type="button" class="pf2e-cm-feat ${r.selectable ? "" : "is-blocked"} ${r.uuid === current ? "is-current" : ""}"
             data-action="chooseFeat" data-uuid="${r.uuid}" ${r.selectable ? "" : "disabled"}>
             <span class="pf2e-cm-feat-head"><strong class="pf2e-cm-grow">${r.name}</strong>

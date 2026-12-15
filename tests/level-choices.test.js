@@ -1,4 +1,5 @@
-import { test, before } from "node:test";
+import { test, before, afterEach } from "node:test";
+import { clearFeatNames } from "../scripts/core/leveler/prerequisites/feat-names.js";
 import assert from "node:assert/strict";
 import { ClassRegistry } from "../scripts/core/leveler/classes/registry.js";
 import { ALCHEMIST } from "../scripts/core/leveler/classes/alchemist.js";
@@ -24,6 +25,9 @@ before(() => {
   // A player session: rarity limits apply (Leveler defaults: uncommon yes, rare no).
   setRuntimeRoot({ game: { user: { isGM: false }, i18n: { localize: (k) => k, format: (k) => k } } });
 });
+
+// featOptions registers its catalog for prerequisite checks; no test sees another's.
+afterEach(() => clearFeatNames());
 
 const SKILLS = ["acrobatics", "arcana", "athletics", "crafting", "deception", "diplomacy", "intimidation", "medicine",
   "nature", "occultism", "performance", "religion", "society", "stealth", "survival", "thievery"];
@@ -229,4 +233,65 @@ test("RULE-001: Intelligence bonus languages exclude known ones", () => {
   const options = intBonusLanguageOptions({ actor, levelerPlan: levelerPlan(), level: 5,
     languages: [{ slug: "common", label: "Common" }, { slug: "draconic", label: "Draconic" }, { slug: "elven", label: "Elven" }] });
   assert.deepEqual(options.map((l) => l.slug), ["elven"]);
+});
+
+test("RULE-001 Foundry test 0.1.8: own class feats come before the many dedications", () => {
+  const dedications = Array.from({ length: 120 }, (_, i) =>
+    feat(`A${String(i).padStart(3, "0")} Dedication`, 2, ["archetype", "dedication"], { category: "class" }));
+  const enhanced = feat("Enhanced Familiar", 2, ["alchemist", "wizard"], { category: "class", prerequisites: ["a familiar"] });
+  const choice = levelChoices(ALCHEMIST, 2).find((c) => c.type === "classFeat");
+  const rows = featOptions({ feats: [...dedications, enhanced], actor: mockActor(1), levelerPlan: levelerPlan(), level: 2, choice });
+  assert.equal(rows[0].name, "Enhanced Familiar");
+  assert.equal(rows[0].group, "class");
+  assert.equal(rows[0].review, true);
+  assert.equal(rows[1].group, "archetype");
+});
+
+test("L4 Foundry test 0.1.8: search finds a translated feat by its English name too", () => {
+  const translated = { ...feat("Verbesserter Vertrauter", 2, ["alchemist"], { category: "class", prerequisites: ["a familiar"] }),
+    flags: { babele: { originalName: "Enhanced Familiar" } } };
+  const choice = levelChoices(ALCHEMIST, 2).find((c) => c.type === "classFeat");
+  const rows = featOptions({ feats: [translated], actor: mockActor(1), levelerPlan: levelerPlan(), level: 2, choice });
+  assert.equal(searchRows(rows, "familiar").length, 1);
+  assert.equal(searchRows(rows, "Vertrauter").length, 1);
+});
+
+test("RULE-003 Foundry test 0.1.8: translated prerequisites are checked by feat name or left to review", () => {
+  // Babele index entries: translated name, English name in flags, often no system.slug.
+  const translated = (name, original, level, traits, prerequisites = []) => {
+    const base = feat(name, level, traits, { category: "class", prerequisites });
+    return { ...base, slug: null, system: { ...base.system, slug: null }, flags: { babele: { originalName: original } } };
+  };
+  const enhanced = translated("Verbesserter Vertrauter", "Enhanced Familiar", 2, ["alchemist"], ["Ein Vertrauter"]);
+  const dedication = translated("Vertrautenmeister-Widmung", "Familiar Master Dedication", 2, ["archetype", "dedication"]);
+  const oddities = translated("Vertraute Seltsamkeiten", "Familiar Oddities", 4, ["alchemist"], ["Vertrautenmeister-Widmung"]);
+  const feats = [enhanced, dedication, oddities];
+  const choice = levelChoices(ALCHEMIST, 4).find((c) => c.type === "classFeat");
+  const rowsFor = (actor) => Object.fromEntries(
+    featOptions({ feats, actor, levelerPlan: levelerPlan(), level: 4, choice }).map((r) => [r.name, r]));
+
+  const without = rowsFor(mockActor(3));
+  // Not a feat name: cannot be checked, so selectable with "bitte prüfen" (was: unmet).
+  assert.equal(without["Verbesserter Vertrauter"].selectable, true);
+  assert.equal(without["Verbesserter Vertrauter"].review, true);
+  assert.deepEqual(without["Verbesserter Vertrauter"].unknown, ["Ein Vertrauter"]);
+  // A translated feat name is still checked: the dedication is missing.
+  assert.equal(without["Vertraute Seltsamkeiten"].selectable, false);
+  assert.deepEqual(without["Vertraute Seltsamkeiten"].blocked, ["Vertrautenmeister-Widmung"]);
+
+  // Owned under its English slug, as PF2e stores it on the actor.
+  const actor = mockActor(3);
+  actor.items = [{ type: "feat", name: "Vertrautenmeister-Widmung", slug: "familiar-master-dedication",
+    system: { slug: "familiar-master-dedication", level: { value: 2 }, traits: { value: ["archetype", "dedication"] }, category: "class" } }];
+  const owning = rowsFor(actor);
+  assert.equal(owning["Vertraute Seltsamkeiten"].selectable, true);
+  assert.equal(owning["Vertraute Seltsamkeiten"].review, false);
+});
+
+test("RULE-003: untranslated catalog keeps Leveler's rule (unknown feat name stays unmet)", () => {
+  const order = feat("Shackles of Law", 2, ["alchemist"], { category: "class", prerequisites: ["Order of the Chain"] });
+  const choice = levelChoices(ALCHEMIST, 2).find((c) => c.type === "classFeat");
+  const [row] = featOptions({ feats: [order], actor: mockActor(1), levelerPlan: levelerPlan(), level: 2, choice });
+  assert.equal(row.selectable, false);
+  assert.deepEqual(row.blocked, ["Order of the Chain"]);
 });

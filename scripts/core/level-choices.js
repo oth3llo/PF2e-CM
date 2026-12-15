@@ -12,6 +12,7 @@ import { getDedicationAliasesFromDescription } from "./leveler/utils/feat-aliase
 import { getMaxSkillRank } from "./leveler/utils/pf2e-api.js";
 import { ATTRIBUTES, SKILLS } from "./leveler/constants.js";
 import { featPrerequisites } from "./plan-leveler.js";
+import { setFeatNames } from "./leveler/prerequisites/feat-names.js";
 
 /**
  * Choices of one planned level for the mobile level-up (L4), on top of the
@@ -134,6 +135,7 @@ const isDedication = (feat) => (feat.system?.traits?.value ?? []).map((t) => Str
  */
 export function featOptions(ctx) {
   const { feats, actor, levelerPlan, level, choice, classDef = null, gates = null } = ctx;
+  setFeatNames(feats);
   const base = withoutChoice(levelerPlan, level, choice);
   const buildState = computeBuildState(actor, base, level);
   const list = getFeatsForSelection(feats, choice.category, actor, level, {
@@ -169,13 +171,26 @@ export function featOptions(ctx) {
       rarity,
       selectable: blocked.length === 0,
       blocked,
-      search: `${feat.name} ${(feat.system?.traits?.value ?? []).join(" ")}`.toLowerCase(),
+      // Babele (e.g. the German PF2e translation) renames compendium entries and keeps the
+      // English name in flags.babele.originalName; search both.
+      search: [feat.name, feat.flags?.babele?.originalName ?? "", ...(feat.system?.traits?.value ?? [])].join(" ").toLowerCase(),
       review: blocked.length === 0 && prereq.status === "unknown",
       unknown: prereq.unknown,
     });
   }
+  // Class feats include every archetype dedication (hundreds at level 2). Own class feats
+  // come first so they are not pushed out of the shortened list (Foundry test 0.1.8).
+  if (choice.category === "class") {
+    for (const row of rows) row.group = isArchetypeFeat(row.feat) ? "archetype" : "class";
+    rows.sort((a, b) => (a.group === b.group ? 0 : a.group === "class" ? -1 : 1));
+  }
   return rows;
 }
+
+const isArchetypeFeat = (feat) => {
+  const traits = (feat.system?.traits?.value ?? []).map((t) => String(t).toLowerCase());
+  return traits.includes("archetype") || traits.includes("dedication");
+};
 
 /**
  * Skills for a skill increase: current rank (with everything planned before,
