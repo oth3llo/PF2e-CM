@@ -242,3 +242,12 @@ test("RULE-001 Foundry test 0.1.8: own class feats come before the many dedicati
   assert.equal(rows[0].review, true);
   assert.equal(rows[1].group, "archetype");
 });
+
+test("L4 Foundry test 0.1.8: search finds a translated feat by its English name too", () => {
+  const translated = { ...feat("Verbesserter Vertrauter", 2, ["alchemist"], { category: "class", prerequisites: ["a familiar"] }),
+    flags: { babele: { originalName: "Enhanced Familiar" } } };
+  const choice = levelChoices(ALCHEMIST, 2).find((c) => c.type === "classFeat");
+  const rows = featOptions({ feats: [translated], actor: mockActor(1), levelerPlan: levelerPlan(), level: 2, choice });
+  assert.equal(searchRows(rows, "familiar").length, 1);
+  assert.equal(searchRows(rows, "Vertrauter").length, 1);
+});

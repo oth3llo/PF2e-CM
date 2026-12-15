@@ -169,7 +169,9 @@ export function featOptions(ctx) {
       rarity,
       selectable: blocked.length === 0,
       blocked,
-      search: `${feat.name} ${(feat.system?.traits?.value ?? []).join(" ")}`.toLowerCase(),
+      // Babele (e.g. the German PF2e translation) renames compendium entries and keeps the
+      // English name in flags.babele.originalName; search both.
+      search: [feat.name, feat.flags?.babele?.originalName ?? "", ...(feat.system?.traits?.value ?? [])].join(" ").toLowerCase(),
       review: blocked.length === 0 && prereq.status === "unknown",
       unknown: prereq.unknown,
     });
