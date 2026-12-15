@@ -337,6 +337,70 @@ export function setCachedFeatsForTests(feats) {
   cachedFeats = feats;
 }
 
+// PF2e-CM: persistent catalog cache. Only compendium feats are stored: world feats change without
+// any pack changing, so they are always read fresh and added on top when the cache is restored.
+const STORED_FIELDS = ['uuid', 'id', '_id', 'name', 'slug', 'img', 'type', 'sourceId', 'sourcePack', 'sourcePackage', 'sourcePackageLabel', 'publicationTitle'];
+const INDEX_MARK = '__indexed';
+
+// Structured-cloneable copy of a feat: plain index entries as they are, anything else (documents,
+// class instances) reduced to the fields the filters and the picker read.
+function cloneFeat(feat) {
+  if (Object.getPrototypeOf(feat) === Object.prototype) {
+    try {
+      return structuredClone(feat);
+    } catch {
+      // fall through to the reduced copy
+    }
+  }
+  const out = {};
+  for (const key of STORED_FIELDS) if (feat[key] !== undefined) out[key] = feat[key];
+  const system = feat.system ?? {};
+  out.system = {};
+  for (const field of FEAT_INDEX_FIELDS) {
+    const path = field.replace(/^system\./, '').split('.');
+    let source = system;
+    for (const part of path) source = source?.[part];
+    if (source === undefined) continue;
+    let target = out.system;
+    for (const part of path.slice(0, -1)) target = target[part] ??= {};
+    target[path.at(-1)] = source;
+  }
+  if (system.slug !== undefined) out.system.slug = system.slug;
+  if (feat.flags?.babele) out.flags = { babele: feat.flags.babele };
+  return structuredClone(out);
+}
+
+/** Cloneable copies of the compendium feats of a loaded list, for the persistent cache. */
+export function exportCompendiumFeats(feats) {
+  const out = [];
+  for (const feat of feats ?? []) {
+    if (typeof feat?.sourcePack !== 'string' || !feat.sourcePack) continue;
+    try {
+      const copy = cloneFeat(feat);
+      if (indexEntries.has(feat)) copy[INDEX_MARK] = true;
+      out.push(copy);
+    } catch (err) {
+      warn(`Feat ${feat.uuid} not cacheable: ${err.message}`);
+    }
+  }
+  return out;
+}
+
+/**
+ * Use a list from exportCompendiumFeats as the loaded catalog: loadFeats returns it (plus the
+ * world's own feats, read fresh) without touching the compendiums. Returns the catalog.
+ */
+export function setCachedCompendiumFeats(stored) {
+  const restored = (stored ?? []).map((feat) => {
+    const indexed = feat[INDEX_MARK] === true;
+    const { [INDEX_MARK]: _mark, ...rest } = feat;
+    if (indexed) indexEntries.add(rest);
+    return rest;
+  });
+  cachedFeats = dedupeByUuid([...restored, ...loadWorldFeats()]);
+  return cachedFeats;
+}
+
 export function invalidateCache() {
   cachedFeats = null;
 }

@@ -3,7 +3,7 @@ import { normalizePlan, setDecisions, frontierLevel } from "../core/plan.js";
 import { validateWithLeveler, toLevelerPlan } from "../core/plan-leveler.js";
 import { levelChoices } from "../core/level-choices.js";
 import { ensureActorClassRegistered } from "../core/leveler/classes/ensure.js";
-import { loadFeats } from "../core/leveler/feats/feat-cache.js";
+import { loadFeatsCached } from "./feat-store.js";
 import { setFeatNames, featNamesActive, looksTranslated } from "../core/leveler/prerequisites/feat-names.js";
 import { loadArchetypeFeatGates } from "../core/leveler/feats/archetype-feat-gates.js";
 import {
@@ -121,11 +121,11 @@ export async function storeDecisions(actor, decisions) {
 }
 
 let featsPromise = null;
-let featLoader = loadFeats;
+let featLoader = loadFeatsCached;
 
-/** Tests: replace the catalog loader (null restores Leveler's loadFeats). */
+/** Tests: replace the catalog loader (null restores the cached loader). */
 export function setFeatLoaderForTests(loader) {
-  featLoader = loader ?? loadFeats;
+  featLoader = loader ?? loadFeatsCached;
 }
 let gatesPromise = null;
 
