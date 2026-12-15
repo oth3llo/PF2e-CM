@@ -18,6 +18,10 @@
         "Name": "Setup",
         "Label": "Open setup",
         "Hint": "Record players, characters and starting levels."
+      },
+      "CommitEnabled": {
+        "Name": "Allow applying levels in the module (test)",
+        "Hint": "Players can apply an approved level in the Character Manager themselves. The module only sets the level number; PF2e adds hit points and class features. Still being tested, try it in a test world first."
       }
     },
     "Error": {
@@ -58,7 +62,19 @@
       "NotApproved": "No approval for the next level.",
       "Apply": "Apply level",
       "ApplyLater": "Applying a level in the module is still in progress.",
-      "ApplyManually": "Applying a level in the module is still in progress. Until then, change the level on a computer in the PF2e character sheet; the GM sees it automatically."
+      "ApplyManually": "Applying a level in the module is still in progress. Until then, change the level on a computer in the PF2e character sheet; the GM sees it automatically.",
+      "ApplyHint": "The module only sets the level. PF2e adds hit points and class features. Choose feats and increases afterwards in the PF2e sheet on a computer.",
+      "ConfirmTitle": "Apply level {level}",
+      "ConfirmText": "{name} goes to level {level}. Feats and increases stay open until you choose them in the PF2e sheet on a computer. Continue?",
+      "Applied": "{name} is now level {level}.",
+      "Failed": "Applying the level did not work: {reason}",
+      "InProgress": "An apply operation is running.",
+      "Abort": "Discard operation",
+      "Txn": {
+        "recovery-required": "The last apply operation did not finish. The level is unchanged. Discard the operation and try again, or tell the GM.",
+        "reached-elsewhere": "The level was set outside the module while an operation was open. Discard the operation.",
+        "conflict": "The level does not match the last apply operation. Discard the operation and tell the GM."
+      }
     },
     "Slot": {
       "actual": "reached",
@@ -80,7 +96,9 @@
       "max-level": "Maximum level reached.",
       "not-owner": "You do not own this character.",
       "plan-outdated": "The plan is based on another level and must be checked again.",
-      "operation-pending": "An apply operation is already running or needs to be checked."
+      "operation-pending": "An apply operation is already running or needs to be checked.",
+      "commit-disabled": "Applying levels in the module is switched off.",
+      "verify-failed": "The new level could not be confirmed after saving."
     },
     "GM": {
       "SetupFirst": "PF2e Character Manager: please complete setup first.",
@@ -88,7 +106,8 @@
       "Revoke": "Revoke approval",
       "Acknowledge": "Accept current level",
       "DevelopmentLater": "The group view of plans follows with the planning editor.",
-      "Book": "Book now"
+      "Book": "Book now",
+      "Txn": "Module apply operation open: {state}"
     },
     "Status": {
       "unrecorded": "No baseline recorded.",
@@ -100,8 +119,16 @@
     "More": {
       "User": "Logged in as",
       "Version": "Module version",
-      "Scope": "Development state: routing, setup and approvals. Character creation, planning editor and applying level-ups are not included yet.",
+      "Scope": "Development state: routing, setup, approvals and, as a test, applying the level number (world setting, off by default). Character creation and planning editor are not included yet.",
       "Logout": "Log out"
+    },
+    "TxnState": {
+      "in-progress": "running",
+      "recovery-required": "not finished, level unchanged",
+      "reached-elsewhere": "level set outside the module",
+      "conflict": "level does not match the operation",
+      "applied": "finished",
+      "idle": "none"
     }
   }
 }

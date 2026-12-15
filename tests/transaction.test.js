@@ -7,6 +7,8 @@ import {
   commitChanges,
   classifyOperation,
   abortChanges,
+  verifyCommitted,
+  canAbort,
   PENDING_TIMEOUT_MS,
   TXN_STATE,
 } from "../scripts/core/transaction.js";
@@ -84,4 +86,15 @@ test("POC-TXN-06 conflict: level changed by someone else while an operation was 
     classifyOperation({ pending, actualLevel: 5, appliedOperations: ["op-1"], now: 3 }).state,
     TXN_STATE.CONFLICT,
   );
+});
+
+test("POC-TXN-07 verification reads the stored actor; abort only when step B cannot still run", () => {
+  const base7 = { operationId: "op-1", toLevel: 6, pending: null };
+  assert.equal(verifyCommitted({ ...base7, actualLevel: 6, appliedOperations: ["op-1"] }), true);
+  assert.equal(verifyCommitted({ ...base7, actualLevel: 5, appliedOperations: ["op-1"] }), false);
+  assert.equal(verifyCommitted({ ...base7, actualLevel: 6, appliedOperations: [] }), false);
+  assert.equal(verifyCommitted({ ...base7, actualLevel: 6, appliedOperations: ["op-1"], pending: {} }), false);
+  assert.equal(canAbort(TXN_STATE.IN_PROGRESS), false);
+  assert.equal(canAbort(TXN_STATE.IDLE), false);
+  for (const s of [TXN_STATE.RECOVERY_REQUIRED, TXN_STATE.REACHED_ELSEWHERE, TXN_STATE.CONFLICT]) assert.equal(canAbort(s), true);
 });

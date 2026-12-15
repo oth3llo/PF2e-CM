@@ -5,6 +5,7 @@ export const SETTING = Object.freeze({
   APPROVALS: "approvals",
   LEDGER: "levelLedger",
   AUTO_OPEN: "autoOpenOnMobile",
+  COMMIT_ENABLED: "commitInModule",
 });
 
 /**
@@ -42,6 +43,16 @@ export function registerSettings({ SetupApp, onWorldStateChange }) {
     config: true,
     type: Boolean,
     default: true,
+  });
+  // POC-TXN: the only switch that lets module code write to actors. Off by default.
+  game.settings.register(MODULE_ID, SETTING.COMMIT_ENABLED, {
+    name: "PF2ECM.Settings.CommitEnabled.Name",
+    hint: "PF2ECM.Settings.CommitEnabled.Hint",
+    scope: "world",
+    config: true,
+    type: Boolean,
+    default: false,
+    onChange: onWorldStateChange,
   });
   game.settings.registerMenu(MODULE_ID, "setupMenu", {
     name: "PF2ECM.Settings.SetupMenu.Name",

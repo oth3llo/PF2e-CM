@@ -1,6 +1,6 @@
 # Entwicklungsstand
 
-**Stand:** 15. Dezember 2026, Modulversion 0.1.5
+**Stand:** 15. Dezember 2026, Modulversion 0.1.6
 
 ## Gates
 
@@ -10,7 +10,7 @@
 | G1 Mobile Runtime (POC-MOB) | Code fertig, **nicht in Foundry getestet** | Manueller Test nach der Checkliste unten |
 | G2 Creation (POC-CRE) | nicht begonnen | |
 | G3 Simulation (POC-SIM, POC-CHO) | nicht begonnen | Voraussetzung für den Planungseditor |
-| G4 Commit (POC-TXN) | Schmaler Umfang beschlossen (15.12.2026): nur Stufenzahl übernehmen. Paket 1 (Prüf- und Zustandslogik) fertig und getestet | Paket 2 Commit-Adapter mit Welteinstellung, Paket 3 Oberfläche, Paket 4 Test in Foundry (T1 bis T7) |
+| G4 Commit (POC-TXN) | Schmaler Umfang beschlossen (15.12.2026): nur Stufenzahl übernehmen. Paket 1 (Logik) und Pakete 2/3 (Adapter, Welteinstellung, Oberfläche, 0.1.6) fertig, in Node getestet | Paket 4: Test in Foundry, `docs/SMOKETEST.md` T0 bis T7 |
 | G5 MVP-Abnahme | | |
 
 ## Referenzversionen (G0)
@@ -31,6 +31,7 @@ Die Spielrunde nutzt nach eigener Angabe die jeweils aktuellen Versionen. Bei ei
 | RULE-003/004, `unknown` ist nie `valid` | `scripts/core/eligibility.js` | `tests/approval.test.js` |
 | LVL-001 bis 004, LVL-007 Freigabe und Commit-Prüfung | `scripts/core/approval.js` | `tests/approval.test.js` (LVL-01 bis LVL-03) |
 | POC-TXN Paket 1: `checkCommit` ohne Plan (`requirePlan: false`), Zweischritt-Übernahme und Wiederherstellungszustände | `scripts/core/approval.js`, `scripts/core/transaction.js` | `tests/transaction.test.js` (POC-TXN-01 bis 06) |
+| POC-TXN Pakete 2/3: Commit-Adapter mit Schritt A/B und Nachprüfung, Abbruch, Welteinstellung `commitInModule`, Schaltfläche mit Bestätigung, Zustandsanzeige für Spieler und GM | `scripts/foundry/commit.js`, `scripts/ui/shell.js` | `tests/transaction.test.js` (POC-TXN-07), `tests/ui-smoke.test.js`; Foundry offen |
 | GM-001 Übersicht mit Freigaben und Abweichungen | `scripts/ui/shell.js`, `scripts/foundry/gm.js` | `tests/ui-smoke.test.js` (nur mit nachgebauten Foundry-Objekten) |
 | SET-001 (Teil), SET-003 Einrichtung ohne Änderung an Usern/Actors | `scripts/ui/setup-app.js` | `tests/ui-smoke.test.js` |
 | UX-001 Shell mit drei Tabs, 44px Touch-Ziele | `scripts/ui/shell.js`, `styles/pf2e-cm.css` | nur in Foundry prüfbar |
@@ -48,7 +49,7 @@ scripts/ui/       ApplicationV2-Fenster, rendern HTML über core/html.js (escape
 scripts/main.js   Hooks: init, ready, updateActor, renderActorDirectory
 ```
 
-Kein Code in `scripts/` schreibt auf einen Actor. Die einzigen Schreibvorgänge sind die drei Welteinstellungen `setup`, `approvals` und `levelLedger`, ausgelöst durch GM-Aktionen.
+Einziger Code, der auf einen Actor schreibt: `scripts/foundry/commit.js` (POC-TXN), nur wenn der GM die Welteinstellung `commitInModule` einschaltet (Standard aus). Er schreibt `system.details.level.value` und die Flags `pf2e-cm.pendingOperation` und `pf2e-cm.appliedOperations`. Sonst schreibt das Modul nur die Welteinstellungen `setup`, `approvals` und `levelLedger`, ausgelöst durch GM-Aktionen.
 
 Autoritätsmodell: `docs/adr/ADR-001-autoritaetsmodell.md`.
 

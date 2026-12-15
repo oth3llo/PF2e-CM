@@ -67,3 +67,13 @@ export function classifyOperation({ pending, actualLevel, appliedOperations = []
   }
   return { state: TXN_STATE.CONFLICT, pending };
 }
+
+/** After step B: did exactly this operation arrive? Reads the actor as stored, not as sent. */
+export function verifyCommitted({ operationId, toLevel, actualLevel, appliedOperations = [], pending }) {
+  return actualLevel === toLevel && appliedOperations.includes(operationId) && !pending;
+}
+
+/** States in which the owner may clear the marker. Never while step B may still run. */
+export function canAbort(state) {
+  return state === TXN_STATE.RECOVERY_REQUIRED || state === TXN_STATE.REACHED_ELSEWHERE || state === TXN_STATE.CONFLICT;
+}
