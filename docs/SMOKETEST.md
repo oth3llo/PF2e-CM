@@ -2,7 +2,7 @@
 
 Kurzprüfung von Hand nach jedem Build, der in eine Welt geht. Sie deckt jeden Tab, jede Schaltfläche und die Darstellung ab, Dauer etwa 20 Minuten. Der ausführliche Abnahmetest für G1 bleibt POC-MOB (M1 bis M11 in `ENTWICKLUNGSSTAND.md`); die Spalte "M" verweist darauf, wo sich ein Schritt überschneidet.
 
-Stand des Codes: 0.1.1. Wenn sich Tabs, Aktionen oder Texte ändern, diese Datei im selben Commit anpassen.
+Stand des Codes: 0.1.4. Wenn sich Tabs, Aktionen oder Texte ändern, diese Datei im selben Commit anpassen.
 
 ## Aufbau
 
@@ -18,7 +18,7 @@ Zum Zurücksetzen auf "nicht eingerichtet": als GM in der Konsole `game.settings
 
 | Nr | M | Schritt | Erwartung | ok |
 |---|---|---|---|---|
-| S1 | M1 | GM lädt die Welt im Zustand "nicht eingerichtet" | Hinweis "Bitte zuerst die Einrichtung abschließen"; Konsole zeigt `pf2e-cm \| ready (0.1.1)` | |
+| S1 | M1 | GM lädt die Welt im Zustand "nicht eingerichtet" | Hinweis "Bitte zuerst die Einrichtung abschließen"; Konsole zeigt `pf2e-cm \| ready (0.1.4)` | |
 | S2 | | Seitenleiste Actors, als GM und als Spieler | Schaltfläche "Character Manager" mit Handy-Symbol im Kopf der Liste, genau einmal (auch nach Wechsel zwischen Seitenleisten-Tabs) | |
 | S3 | | Spieler am Desktop lädt die Welt | Shell öffnet sich nicht von selbst | |
 | S4 | M4 | Spieler am Smartphone lädt die Welt | Shell öffnet sich von selbst, bildschirmfüllend | |
@@ -42,8 +42,8 @@ Zum Zurücksetzen auf "nicht eingerichtet": als GM in der Konsole `game.settings
 |---|---|---|---|---|
 | C1 | | Spieler, Einrichtung nicht abgeschlossen | "Die Spielleitung hat den Character Manager noch nicht eingerichtet." | |
 | C2 | M4 | Spieler A (zwei Charaktere) | "Charakter wählen", zwei Zeilen mit Bild, Name, Stufe; zuletzt geöffneter oder zugewiesener Charakter hervorgehoben | |
-| C3 | | A tippt einen Charakter | Karte mit Bild, Name, Stufe, Abstammung · Klasse, Schaltflächen "Charakterbogen öffnen" und "Charakter wechseln" | |
-| C4 | | "Charakterbogen öffnen" | PF2e-Bogen erscheint vor der Shell, nicht dahinter; auf dem Handy bedienbar oder wenigstens schließbar | |
+| C3 | | A tippt einen Charakter | Karte mit Bild, Name, Stufe, Abstammung · Klasse und "Charakter wechseln". Am Handy oder Tablet keine Schaltfläche "Charakterbogen öffnen" (seit 0.1.3) | |
+| C4 | | Am Desktop: "Charakterbogen öffnen" | PF2e-Bogen erscheint vor der Shell, nicht dahinter | |
 | C5 | | "Charakter wechseln" | Zurück zur Auswahl, vorher gewählter Charakter hervorgehoben | |
 | C6 | | Shell schließen, neu öffnen | Auswahl wieder da, letzte Wahl hervorgehoben | |
 | C7 | M5 | Spieler B (ein eigener, ein Observer) | Eigener Charakter öffnet direkt, keine Wechsel-Schaltfläche, Observer-Charakter nirgends sichtbar | |
@@ -83,7 +83,7 @@ Jede Zeile: Bild, Name, Spieler-Besitzer, Stufe, Statustext, passende Schaltflä
 
 | Nr | M | Schritt | Erwartung | ok |
 |---|---|---|---|---|
-| X1 | | Als Spieler öffnen | Angemeldet als (Name), Modulversion 0.1.1, PF2e-Version, Foundry-Version, Hinweis zum Entwicklungsstand; nur "Abmelden", keine Einrichtung | |
+| X1 | | Als Spieler öffnen | Angemeldet als (Name), Modulversion 0.1.4, PF2e-Version, Foundry-Version, Hinweis zum Entwicklungsstand; nur "Abmelden", keine Einrichtung | |
 | X2 | | Als GM öffnen | Zusätzlich "Einrichtung öffnen", öffnet das Einrichtungsfenster | |
 | X3 | M11 | "Abmelden" | Zurück auf der Join-Seite | |
 
@@ -100,6 +100,9 @@ Jede Zeile: Bild, Name, Spieler-Besitzer, Stufe, Statustext, passende Schaltflä
 | V7 | | Shell am Handy schließen | Fensterkopf mit Schließen erreichbar; danach Seitenleisten-Schaltfläche erreichbar | |
 | V8 | | Charakter `<b>Test</b> & "Quote"` in Auswahl, Karte, GM-Übersicht und Einrichtung | Name erscheint wörtlich mit Klammern und Anführungszeichen, nichts fett | |
 | V9 | | Foundry auf Englisch umstellen, alle Tabs durchgehen | Überall englische Texte, nirgends ein roher Schlüssel wie `PF2ECM.…` | |
+| V10 | | Handy hochkant und quer, Welt laden und drehen | Foundrys Warnung "requires usable window dimensions of 1024px by 768px" erscheint nicht, auch nicht kurz | |
+| V11 | | Desktop-Browser schmal ziehen (unter 1024 px) | Die Warnung erscheint dort weiterhin, sie wird nur auf Touch-Geräten unterdrückt | |
+| V12 | | Nach einem Modul-Update am Handy im normalen Tab (nicht Inkognito) neu laden | Netzwerk-Tab der Entwicklertools zeigt `shell.js?v=` mit der neuen Version. "Mehr" reicht als Beleg nicht, dort steht die Serverversion | |
 
 ## Ergebnis festhalten
 
