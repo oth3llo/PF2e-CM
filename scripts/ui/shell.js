@@ -1,10 +1,18 @@
 import { MODULE_ID } from "../core/constants.js";
 import { html } from "../core/html.js";
 import { resolveEntry, ROUTE } from "../core/entry.js";
-import { levelSlots, frontierLevel } from "../core/plan.js";
 import { ACTOR_STATUS, isApprovalCurrent } from "../core/approval.js";
 import { SETTING, getSetting } from "../foundry/settings.js";
-import { ownedCharacters, readDraft, readPlan, actorLevel, actorRevision, lastOpened, choiceSlots } from "../foundry/actors.js";
+import { ownedCharacters, readDraft, actorLevel, actorRevision, lastOpened } from "../foundry/actors.js";
+import { planContext, storeDecisions, featCatalog, archetypeGates, languageList } from "../foundry/planning.js";
+import {
+  featOptions,
+  skillIncreaseOptions,
+  applyChoice,
+  intBonusCount,
+  intBonusSkillOptions,
+  BOOST_ATTRIBUTES,
+} from "../core/level-choices.js";
 import { overviewRows, approve, revoke, recordLevels, bookApplied } from "../foundry/gm.js";
 import { TXN_STATE, canAbort, PENDING_TIMEOUT_MS } from "../core/transaction.js";
 import { commitEnabled, operationState, applyApprovedLevel, abortOperation, now } from "../foundry/commit.js";
@@ -13,6 +21,8 @@ const { ApplicationV2 } = foundry.applications.api;
 const t = (key, data) => (data ? game.i18n.format(key, data) : game.i18n.localize(key));
 
 const TABS = ["character", "development", "more"];
+/** Feat rows shown at once; the search narrows the rest. */
+const FEAT_LIST_LIMIT = 80;
 const MOBILE_QUERY = "(max-width: 900px), (pointer: coarse)";
 
 export function isMobileViewport() {
@@ -44,12 +54,27 @@ export class MobileShell extends ApplicationV2 {
       book: MobileShell.#onBook,
       applyLevel: MobileShell.#onApplyLevel,
       abortTxn: MobileShell.#onAbortTxn,
+      pickChoice: MobileShell.#onPickChoice,
+      closePicker: MobileShell.#onClosePicker,
+      chooseFeat: MobileShell.#onChooseFeat,
+      clearChoice: MobileShell.#onClearChoice,
+      chooseSkill: MobileShell.#onChooseSkill,
+      toggleEligible: MobileShell.#onToggleEligible,
+      toggleDraft: MobileShell.#onToggleDraft,
+      saveBoosts: MobileShell.#onSaveBoosts,
       logout: MobileShell.#onLogout,
     },
   };
 
   tab = "character";
   actorId = null;
+  /** Open choice picker of the next level: { id } or null. */
+  picker = null;
+  search = "";
+  eligibleOnly = false;
+  /** Boost picker draft: { boosts, intBonusSkills, intBonusLanguages }. */
+  draft = null;
+  #refocusSearch = false;
 
   static #instance = null;
   static get instance() {
@@ -82,7 +107,70 @@ export class MobileShell extends ApplicationV2 {
     else if (entry.route !== ROUTE.SELECT) this.actorId = null;
     if (this.actorId && !owned.some((a) => a.id === this.actorId)) this.actorId = null;
     const actor = this.actorId ? game.actors.get(this.actorId) : null;
-    return { entry, owned, actor, isGM: game.user.isGM, version: game.modules.get(MODULE_ID)?.version };
+    const ctx = { entry, owned, actor, isGM: game.user.isGM, version: game.modules.get(MODULE_ID)?.version };
+    if (actor && !ctx.isGM && this.tab === "development") ctx.planner = await this.#preparePlanner(actor);
+    return ctx;
+  }
+
+  async #preparePlanner(actor) {
+    let planner;
+    try {
+      planner = planContext(actor);
+    } catch (err) {
+      console.error(`${MODULE_ID} |`, err);
+      return { error: err.message };
+    }
+    const choice = this.picker ? planner.choices.find((c) => c.id === this.picker.id && c.supported) : null;
+    if (!choice) {
+      this.picker = null;
+      return planner;
+    }
+    planner.choice = choice;
+    const base = { actor, levelerPlan: planner.levelerPlan, level: planner.level, choice };
+    try {
+      if (choice.key) {
+        const [feats, gates] = await Promise.all([featCatalog(), archetypeGates()]);
+        planner.featRows = featOptions({ ...base, feats, gates, search: this.search });
+      } else if (choice.type === "skillIncrease") {
+        planner.skillRows = skillIncreaseOptions(base);
+      } else if (choice.type === "abilityBoosts") {
+        this.draft ??= {
+          boosts: [...(planner.decisions.abilityBoosts ?? [])],
+          intBonusSkills: [...(planner.decisions.intBonusSkills ?? [])],
+          intBonusLanguages: [...(planner.decisions.intBonusLanguages ?? [])],
+        };
+        const draftDecisions = applyChoice(planner.decisions, choice, this.draft.boosts);
+        const draftPlan = structuredClone(planner.levelerPlan);
+        draftPlan.levels[planner.level] = draftDecisions;
+        planner.intCount = intBonusCount({ actor, levelerPlan: draftPlan, level: planner.level });
+        planner.intSkills = planner.intCount ? intBonusSkillOptions({ actor, levelerPlan: draftPlan, level: planner.level }) : [];
+        planner.languages = planner.intCount ? languageList() : [];
+      }
+    } catch (err) {
+      console.error(`${MODULE_ID} |`, err);
+      planner.pickerError = err.message;
+    }
+    return planner;
+  }
+
+  _onRender(context, options) {
+    super._onRender?.(context, options);
+    const input = this.element?.querySelector?.("input[name='pf2e-cm-search']");
+    if (!input) return;
+    let timer = null;
+    input.addEventListener("input", () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        this.search = input.value;
+        this.#refocusSearch = true;
+        this.render();
+      }, 300);
+    });
+    if (this.#refocusSearch) {
+      this.#refocusSearch = false;
+      input.focus();
+      input.setSelectionRange?.(input.value.length, input.value.length);
+    }
   }
 
   async _renderHTML(ctx) {
@@ -156,41 +244,147 @@ export class MobileShell extends ApplicationV2 {
   }
 
   #renderDevelopment(ctx) {
-    const { actor } = ctx;
+    const { actor, planner } = ctx;
     if (!actor) return html`<p class="pf2e-cm-muted">${t("PF2ECM.Development.NoActor")}</p>`;
+    if (planner?.choice) return this.#renderPicker(planner);
     const level = actorLevel(actor);
-    const plan = readPlan(actor);
-    const slots = levelSlots(plan, level).filter((s) => s.level > level);
     const stored = getSetting(SETTING.APPROVALS)[actor.uuid] ?? null;
     // An approval the actor already reached stays until a GM client books it (ADR-001).
     const reached = Boolean(stored) && level >= stored.toLevel;
     const approval = stored && isApprovalCurrent(stored, level) ? stored : null;
-    return html`<h2>${t("PF2ECM.Development.Plan")}</h2>
-      <p class="pf2e-cm-muted">${t("PF2ECM.Development.Frontier", { level: frontierLevel(plan, level) ?? "-" })}</p>
-      <ol class="pf2e-cm-levels">
-        ${slots.map(
-          (s) => html`<li class="pf2e-cm-slot is-${s.status}">
-            <span class="pf2e-cm-slot-level">${s.level}</span>
-            <span>${t(`PF2ECM.Slot.${s.status}`)}</span>
-          </li>`,
-        )}
-      </ol>
-      <p class="pf2e-cm-muted">${t("PF2ECM.Development.EditorLater")}</p>
+    return html`${level < 20 ? this.#renderPlanner(planner) : ""}
       <h2>${t("PF2ECM.Development.LevelUp")}</h2>
-      ${level < 20 ? this.#renderNextSlots(actor, level + 1) : ""}
       ${this.#renderLevelUp(actor, { stored, approval, reached })}`;
   }
 
-  /** What the next level brings (S1, read-only). */
-  #renderNextSlots(actor, nextLevel) {
-    const slots = choiceSlots(actor, nextLevel);
-    if (slots === null) return html`<p class="pf2e-cm-muted">${t("PF2ECM.Choices.NoClass")}</p>`;
-    if (!slots.length) return html`<p class="pf2e-cm-muted">${t("PF2ECM.Choices.None", { level: nextLevel })}</p>`;
-    return html`<p>${t("PF2ECM.Choices.Heading", { level: nextLevel })}</p>
-      <ul class="pf2e-cm-choices">
-        ${slots.map((s) => html`<li>${t(`PF2ECM.Choices.Type.${s.type}`, { count: s.count ?? 1 })}</li>`)}
-      </ul>
-      <p class="pf2e-cm-muted">${t("PF2ECM.Choices.Later")}</p>`;
+  // ------------------------------------------------------------- planner (L4)
+
+  #renderPlanner(planner) {
+    if (!planner) return "";
+    if (planner.error) return html`<p class="pf2e-cm-note">${t("PF2ECM.Plan.Error", { error: planner.error })}</p>`;
+    if (!planner.classDef) return html`<p class="pf2e-cm-muted">${t("PF2ECM.Choices.NoClass")}</p>`;
+    const { level, choices, state, validation, review } = planner;
+    const issues = (validation?.issues ?? [])
+      .map((i) => (typeof i === "string" ? i : i?.message))
+      .filter(Boolean);
+    return html`<h2>${t("PF2ECM.Plan.Heading", { level })}</h2>
+      ${state ? html`<p class="pf2e-cm-slot is-${state}">${t("PF2ECM.Plan.State", { state: t(`PF2ECM.Slot.${state}`) })}</p>` : ""}
+      ${choices.length
+        ? html`<ul class="pf2e-cm-list pf2e-cm-plan">${choices.map((c) => this.#renderChoiceRow(c))}</ul>`
+        : html`<p class="pf2e-cm-muted">${t("PF2ECM.Choices.None", { level })}</p>`}
+      ${state && issues.length
+        ? html`<details class="pf2e-cm-issues"><summary>${t("PF2ECM.Plan.Issues", { count: issues.length })}</summary>
+            <ul>${issues.map((m) => html`<li>${m}</li>`)}</ul></details>`
+        : ""}
+      ${review.length
+        ? html`<div class="pf2e-cm-note"><p>${t("PF2ECM.Plan.Review")}</p>
+            <ul>${review.map((r) => html`<li><strong>${r.name}</strong>: ${r.prerequisites.join("; ")}</li>`)}</ul></div>`
+        : ""}
+      <p class="pf2e-cm-muted">${t("PF2ECM.Plan.Hint")}</p>`;
+  }
+
+  #choiceLabel(c) {
+    if (c.type === "skillIncrease" && c.label) return t("PF2ECM.Plan.Type.skillIncreaseFrom", { label: c.label });
+    return t(`PF2ECM.Plan.Type.${c.type}`, { count: c.count });
+  }
+
+  #selectionText(c) {
+    const sel = c.selection;
+    if (!sel) return c.optional ? t("PF2ECM.Plan.Optional") : t("PF2ECM.Plan.Open");
+    if (c.key) return sel.name;
+    if (c.type === "skillIncrease") return t("PF2ECM.Plan.SkillTo", { skill: skillLabel(sel.skill), rank: rankLabel(sel.toRank) });
+    if (c.type === "abilityBoosts") return sel.map(attributeLabel).join(", ");
+    return "";
+  }
+
+  #renderChoiceRow(c) {
+    if (!c.supported) {
+      return html`<li class="pf2e-cm-plan-row is-unsupported">
+        <span class="pf2e-cm-grow">${this.#choiceLabel(c)}</span>
+        <span class="pf2e-cm-muted">${t("PF2ECM.Plan.Desktop")}</span>
+      </li>`;
+    }
+    return html`<li class="pf2e-cm-plan-row ${c.selection ? "is-set" : "is-open"}">
+      <span class="pf2e-cm-grow"><span class="pf2e-cm-muted">${this.#choiceLabel(c)}</span><br>
+        <strong>${this.#selectionText(c)}</strong></span>
+      <button type="button" data-action="pickChoice" data-choice="${c.id}">${t(c.selection ? "PF2ECM.Plan.Change" : "PF2ECM.Plan.Choose")}</button>
+    </li>`;
+  }
+
+  #renderPicker(planner) {
+    const c = planner.choice;
+    const head = html`<div class="pf2e-cm-picker-head">
+        <button type="button" data-action="closePicker">${t("PF2ECM.Plan.Back")}</button>
+        <h2 class="pf2e-cm-grow">${this.#choiceLabel(c)} · ${t("PF2ECM.Level", { level: planner.level })}</h2>
+      </div>`;
+    if (planner.pickerError) return html`${head}<p class="pf2e-cm-note">${t("PF2ECM.Plan.Error", { error: planner.pickerError })}</p>`;
+    if (c.key) return html`${head}${this.#renderFeatPicker(c, planner.featRows ?? [])}`;
+    if (c.type === "skillIncrease") return html`${head}${this.#renderSkillPicker(c, planner.skillRows ?? [])}`;
+    return html`${head}${this.#renderBoostPicker(c, planner)}`;
+  }
+
+  #renderFeatPicker(c, rows) {
+    const visible = this.eligibleOnly ? rows.filter((r) => r.selectable) : rows;
+    const shown = visible.slice(0, FEAT_LIST_LIMIT);
+    const current = c.selection?.uuid ?? null;
+    return html`<div class="pf2e-cm-picker-tools">
+        <input type="search" name="pf2e-cm-search" value="${this.search}" placeholder="${t("PF2ECM.Plan.Search")}" autocomplete="off">
+        <button type="button" data-action="toggleEligible" aria-pressed="${String(this.eligibleOnly)}"
+          class="${this.eligibleOnly ? "active" : ""}">${t("PF2ECM.Plan.EligibleOnly")}</button>
+      </div>
+      ${c.selection ? html`<button type="button" data-action="clearChoice">${t("PF2ECM.Plan.Clear")}</button>` : ""}
+      <p class="pf2e-cm-muted">${t("PF2ECM.Plan.Count", { shown: shown.length, total: visible.length })}</p>
+      <ul class="pf2e-cm-list pf2e-cm-feats">
+        ${shown.map((r) => html`<li>
+          <button type="button" class="pf2e-cm-feat ${r.selectable ? "" : "is-blocked"} ${r.uuid === current ? "is-current" : ""}"
+            data-action="chooseFeat" data-uuid="${r.uuid}" ${r.selectable ? "" : "disabled"}>
+            <span class="pf2e-cm-feat-head"><strong class="pf2e-cm-grow">${r.name}</strong>
+              <span>${t("PF2ECM.Level", { level: r.level })}</span></span>
+            ${r.rarity !== "common" ? html`<span class="pf2e-cm-tag rarity-${r.rarity}">${rarityLabel(r.rarity)}</span>` : ""}
+            ${r.review ? html`<span class="pf2e-cm-tag is-review">${t("PF2ECM.Plan.CheckTag")}</span>
+              <span class="pf2e-cm-muted">${r.unknown.join("; ")}</span>` : ""}
+            ${r.selectable ? "" : html`<span class="pf2e-cm-reason">${r.blocked.map(blockedText).join("; ")}</span>`}
+          </button>
+        </li>`)}
+      </ul>`;
+  }
+
+  #renderSkillPicker(c, rows) {
+    const current = c.selection?.skill ?? null;
+    return html`${c.selection ? html`<button type="button" data-action="clearChoice">${t("PF2ECM.Plan.Clear")}</button>` : ""}
+      <ul class="pf2e-cm-list">
+        ${rows.map((r) => html`<li>
+          <button type="button" class="pf2e-cm-row ${r.skill === current ? "is-current" : ""}" data-action="chooseSkill"
+            data-skill="${r.skill}" data-rank="${String(r.rank)}" ${r.selectable ? "" : "disabled"}>
+            <span class="pf2e-cm-grow">${skillLabel(r.skill)}</span>
+            <span>${rankLabel(r.rank)} → ${rankLabel(r.toRank)}</span>
+          </button>
+        </li>`)}
+      </ul>`;
+  }
+
+  #renderBoostPicker(c, planner) {
+    const d = this.draft;
+    const toggles = (kind, options, selected, label) => html`<div class="pf2e-cm-toggles">
+      ${options.map((o) => html`<button type="button" data-action="toggleDraft" data-kind="${kind}" data-value="${o}"
+        aria-pressed="${String(selected.includes(o))}" class="${selected.includes(o) ? "active" : ""}">${label(o)}</button>`)}
+    </div>`;
+    const intCount = planner.intCount ?? 0;
+    const complete =
+      d.boosts.length === c.count &&
+      (intCount === 0 || (d.intBonusSkills.length === intCount && d.intBonusLanguages.length === intCount));
+    const languageLabels = new Map((planner.languages ?? []).map((l) => [l.slug, l.label]));
+    return html`<p>${t("PF2ECM.Plan.BoostHint", { count: c.count, selected: d.boosts.length })}</p>
+      ${toggles("boosts", BOOST_ATTRIBUTES, d.boosts, attributeLabel)}
+      ${intCount
+        ? html`<p>${t("PF2ECM.Plan.IntSkills", { count: intCount })}</p>
+          ${toggles("intBonusSkills", planner.intSkills, d.intBonusSkills, skillLabel)}
+          <p>${t("PF2ECM.Plan.IntLanguages", { count: intCount })}</p>
+          ${toggles("intBonusLanguages", [...languageLabels.keys()], d.intBonusLanguages, (s) => languageLabels.get(s) ?? s)}`
+        : ""}
+      <div class="pf2e-cm-actions">
+        <button type="button" class="pf2e-cm-primary" data-action="saveBoosts" ${complete ? "" : "disabled"}>${t("PF2ECM.Plan.Save")}</button>
+      </div>`;
   }
 
   #rerenderTimer = null;
@@ -251,9 +445,18 @@ export class MobileShell extends ApplicationV2 {
         </div>
         <p class="pf2e-cm-status">${t(`PF2ECM.Status.${r.status}`, { level: r.toLevel ?? "", from: r.from ?? "", to: r.to ?? "" })}</p>
         ${r.txn === TXN_STATE.IDLE ? "" : html`<p class="pf2e-cm-note">${t("PF2ECM.GM.Txn", { state: t(`PF2ECM.TxnState.${r.txn}`) })}</p>`}
+        ${r.plan ? this.#gmPlan(r.plan) : ""}
         <div class="pf2e-cm-actions">${this.#gmActions(r)}</div>
       </li>`)}
     </ul>`;
+  }
+
+  #gmPlan(plan) {
+    return html`<p class="pf2e-cm-muted">${t("PF2ECM.GM.Plan", { level: plan.level, user: plan.user, state: t(`PF2ECM.Slot.${plan.state ?? "unknown"}`) })}</p>
+      ${plan.review.length
+        ? html`<div class="pf2e-cm-note"><p>${t("PF2ECM.GM.PlanReview")}</p>
+            <ul>${plan.review.map((f) => html`<li><strong>${f.name}</strong>: ${f.prerequisites.join("; ")}</li>`)}</ul></div>`
+        : ""}`;
   }
 
   #gmActions(r) {
@@ -307,6 +510,8 @@ export class MobileShell extends ApplicationV2 {
 
   static #onTab(_event, target) {
     this.tab = target.dataset.tab;
+    this.picker = null;
+    this.draft = null;
     this.render();
   }
 
@@ -377,6 +582,82 @@ export class MobileShell extends ApplicationV2 {
     this.render();
   }
 
+  #currentChoice() {
+    const actor = game.actors.get(this.actorId);
+    if (!actor || !this.picker) return null;
+    const planner = planContext(actor);
+    const choice = planner.choices.find((c) => c.id === this.picker.id && c.supported);
+    return choice ? { actor, planner, choice } : null;
+  }
+
+  async #store(decisionsFn) {
+    const current = this.#currentChoice();
+    if (!current) return;
+    await guarded(() => storeDecisions(current.actor, decisionsFn(current)));
+    this.picker = null;
+    this.draft = null;
+    this.search = "";
+    this.render();
+  }
+
+  static #onPickChoice(_event, target) {
+    this.picker = { id: target.dataset.choice };
+    this.search = "";
+    this.draft = null;
+    this.render();
+  }
+
+  static #onClosePicker() {
+    this.picker = null;
+    this.draft = null;
+    this.search = "";
+    this.render();
+  }
+
+  static async #onChooseFeat(_event, target) {
+    const feats = await featCatalog();
+    const feat = feats.find((f) => f.uuid === target.dataset.uuid);
+    if (!feat) return;
+    await this.#store(({ planner, choice }) => applyChoice(planner.decisions, choice, feat));
+  }
+
+  static async #onClearChoice() {
+    await this.#store(({ planner, choice }) => applyChoice(planner.decisions, choice, null));
+  }
+
+  static async #onChooseSkill(_event, target) {
+    const rank = Number(target.dataset.rank) || 0;
+    await this.#store(({ planner, choice }) => applyChoice(planner.decisions, choice, target.dataset.skill, { rank }));
+  }
+
+  static #onToggleEligible() {
+    this.eligibleOnly = !this.eligibleOnly;
+    this.render();
+  }
+
+  static #onToggleDraft(_event, target) {
+    if (!this.draft) return;
+    const { kind, value } = target.dataset;
+    const list = this.draft[kind];
+    const index = list.indexOf(value);
+    if (index >= 0) list.splice(index, 1);
+    else list.push(value);
+    if (kind === "boosts" && !this.draft.boosts.includes("int")) {
+      this.draft.intBonusSkills = [];
+      this.draft.intBonusLanguages = [];
+    }
+    this.render();
+  }
+
+  static async #onSaveBoosts() {
+    const draft = this.draft;
+    if (!draft) return;
+    await this.#store(({ planner, choice }) => {
+      const withBoosts = applyChoice(planner.decisions, choice, draft.boosts);
+      return applyChoice(withBoosts, choice, { intBonusSkills: draft.intBonusSkills, intBonusLanguages: draft.intBonusLanguages });
+    });
+  }
+
   static #onLogout() {
     if (typeof game.logOut === "function") game.logOut();
     else window.location.href = foundry.utils.getRoute("join");
@@ -390,4 +671,23 @@ async function guarded(fn) {
     console.error(`${MODULE_ID} |`, err);
     ui.notifications.error(err.message);
   }
+}
+
+const RANK_KEYS = ["untrained", "trained", "expert", "master", "legendary"];
+const rankLabel = (rank) => t(`PF2ECM.Rank.${RANK_KEYS[rank] ?? "untrained"}`);
+const configLabel = (group, slug) => {
+  const entry = globalThis.CONFIG?.PF2E?.[group]?.[slug];
+  const key = typeof entry === "string" ? entry : entry?.label;
+  return key ? game.i18n.localize(key) : slug;
+};
+const skillLabel = (slug) => configLabel("skills", slug);
+const attributeLabel = (slug) => configLabel("abilities", slug);
+const rarityLabel = (slug) => configLabel("rarityTraits", slug);
+
+/** Why a feat cannot be picked: prerequisite text, or a marker from featOptions. */
+function blockedText(reason) {
+  if (typeof reason === "string") return t("PF2ECM.Plan.Blocked.Prerequisite", { text: reason });
+  if (reason?.taken) return t("PF2ECM.Plan.Blocked.Taken");
+  if (reason?.dedicationLock) return t("PF2ECM.Plan.Blocked.Dedication");
+  return "?";
 }

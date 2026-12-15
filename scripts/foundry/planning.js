@@ -1,0 +1,160 @@
+import { MODULE_ID } from "../core/constants.js";
+import { normalizePlan, emptyPlan, setDecisions, frontierLevel } from "../core/plan.js";
+import { validateWithLeveler, toLevelerPlan } from "../core/plan-leveler.js";
+import { levelChoices } from "../core/level-choices.js";
+import { ensureActorClassRegistered } from "../core/leveler/classes/ensure.js";
+import { loadFeats } from "../core/leveler/feats/feat-cache.js";
+import { loadArchetypeFeatGates } from "../core/leveler/feats/archetype-feat-gates.js";
+import {
+  isFreeArchetypeEnabled,
+  isGradualBoostsEnabled,
+  isABPEnabled,
+  isMythicEnabled,
+  isDualClassEnabled,
+  isAncestralParagonEnabled,
+} from "../core/leveler/utils/pf2e-api.js";
+import { actorLevel, playerOwners } from "./actors.js";
+
+/**
+ * Foundry side of the mobile level planning (L4).
+ *
+ * Plans are stored on the planning user (user flag "plans", one JSON string
+ * per actor id), not on the actor: until the commit with feats (L5) the
+ * module writes nothing to actors except the level-only commit. A plan is
+ * guidance; the GM's approval in the world settings stays the authority
+ * (ADR-001). JSON strings avoid Foundry's object merge, which would keep
+ * levels a plan dropped.
+ */
+
+const FLAG = "plans";
+
+function parse(raw) {
+  if (typeof raw !== "string") return null;
+  try {
+    return JSON.parse(raw);
+  } catch {
+    return null;
+  }
+}
+
+function rawPlan(user, actor) {
+  return parse(user?.getFlag?.(MODULE_ID, FLAG)?.[actor.id]);
+}
+
+/** The current user's plan for the actor, rebased on its real level. */
+export function readPlan(actor, user = game.user) {
+  const raw = rawPlan(user, actor);
+  const plan = normalizePlan(raw, actorLevel(actor));
+  return { ...plan, classSlug: raw?.classSlug ?? actor.class?.slug ?? null };
+}
+
+export async function savePlan(actor, plan) {
+  const stored = { ...plan, classSlug: actor.class?.slug ?? null, updatedAt: Date.now() };
+  await game.user.setFlag(MODULE_ID, `${FLAG}.${actor.id}`, JSON.stringify(stored));
+}
+
+/** For the GM: the most recently changed plan of the actor's player owners. */
+export function readOwnersPlan(actor) {
+  let best = null;
+  for (const user of playerOwners(actor)) {
+    const raw = rawPlan(user, actor);
+    if (raw && (!best || (raw.updatedAt ?? 0) > (best.raw.updatedAt ?? 0))) best = { user, raw };
+  }
+  if (!best) return null;
+  return { user: best.user, plan: { ...normalizePlan(best.raw, actorLevel(actor)), classSlug: best.raw.classSlug ?? null } };
+}
+
+/** Leveler's variant options for this world (Leveler's planner passes the same). */
+export function variantOptions(actor) {
+  return {
+    freeArchetype: isFreeArchetypeEnabled(),
+    mythic: isMythicEnabled(),
+    abp: isABPEnabled(),
+    gradualBoosts: isGradualBoostsEnabled(),
+    dualClass: isDualClassEnabled(),
+    dualClassDef: null,
+    ancestralParagon: isAncestralParagonEnabled(),
+    ancestryParagonFeatLevels: [],
+    actor,
+  };
+}
+
+/**
+ * Everything the planner needs for the actor's next level:
+ * { classDef, level, plan, decisions, choices, validation, review, state, options }.
+ * classDef null: the class is unknown to the ported logic.
+ */
+export function planContext(actor, plan = readPlan(actor)) {
+  const classDef = ensureActorClassRegistered(actor);
+  const actual = actorLevel(actor);
+  const level = actual + 1;
+  if (!classDef || level > 20) return { classDef, level, plan, decisions: {}, choices: [], validation: null, review: {}, state: null };
+  const options = variantOptions(actor);
+  const context = { classSlug: classDef.slug, actor, options };
+  const { plan: validated, validation, review } = validateWithLeveler(plan, actual, context);
+  const entry = validated.levels[String(level)] ?? null;
+  const decisions = entry?.decisions ?? {};
+  return {
+    classDef,
+    level,
+    plan: validated,
+    decisions,
+    choices: levelChoices(classDef, level, decisions, options),
+    validation: validation?.levelResults?.[level] ?? null,
+    review: review?.[level] ?? [],
+    state: entry ? (entry.stale ? "stale" : entry.state) : null,
+    frontier: frontierLevel(validated, actual),
+    options,
+    levelerPlan: toLevelerPlan(validated, context),
+  };
+}
+
+/** Store new decisions for the next level and save the plan. */
+export async function storeDecisions(actor, decisions) {
+  const actual = actorLevel(actor);
+  let plan = readPlan(actor);
+  if (!plan.levels) plan = { ...emptyPlan(actual), classSlug: plan.classSlug };
+  plan = setDecisions(plan, actual, actual + 1, decisions);
+  // Store the verdict too, so a reload shows it without waiting for the feats.
+  plan = planContext(actor, plan).plan;
+  await savePlan(actor, plan);
+}
+
+let featsPromise = null;
+let gatesPromise = null;
+
+/** All feats from the configured compendiums, loaded once per session. */
+export function featCatalog() {
+  featsPromise ??= loadFeats().catch((err) => {
+    featsPromise = null;
+    throw err;
+  });
+  return featsPromise;
+}
+
+export async function archetypeGates() {
+  gatesPromise ??= featCatalog().then((feats) => loadArchetypeFeatGates(feats)).catch(() => new Map());
+  return gatesPromise;
+}
+
+/** Languages from the PF2e config as [{ slug, label }]. */
+export function languageList() {
+  const config = globalThis.CONFIG?.PF2E?.languages ?? {};
+  return Object.entries(config)
+    .map(([slug, label]) => ({ slug, label: game.i18n.localize(typeof label === "string" ? label : label?.label ?? slug) }))
+    .sort((a, b) => a.label.localeCompare(b.label));
+}
+
+/** For the GM overview: the owners' plan for the next level, or null. Never throws. */
+export function planSummary(actor) {
+  try {
+    const owned = readOwnersPlan(actor);
+    if (!owned) return null;
+    const ctx = planContext(actor, owned.plan);
+    if (!ctx.classDef || !ctx.plan.levels[String(ctx.level)]) return null;
+    return { level: ctx.level, state: ctx.state, review: ctx.review, user: owned.user.name };
+  } catch (err) {
+    console.error(`${MODULE_ID} | plan summary failed`, err);
+    return null;
+  }
+}

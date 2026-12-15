@@ -21,7 +21,9 @@ function makeActor(id, name, level, owners) {
     level,
     flags: {},
     isOwner: owners.includes("p1"),
-    class: { system: { classFeatLevels: { value: [2, 4, 6] }, skillFeatLevels: { value: [2, 4, 6] }, skillIncreaseLevels: { value: [3, 5] } } },
+    class: { name: "Alchemist", slug: "alchemist", system: { classFeatLevels: { value: [2, 4, 6] }, skillFeatLevels: { value: [2, 4, 6] }, skillIncreaseLevels: { value: [3, 5] } } },
+    system: { details: { level: { value: level } }, skills: {}, abilities: {}, build: { attributes: { boosts: {}, flaws: { ancestry: [] } } } },
+    items: [],
     getFlag(scope, key) {
       return this.flags[scope]?.[key];
     },
@@ -212,9 +214,10 @@ test("POC-TXN: a stuck operation shows the abort button to the player and a note
 
 test("RULE-001 development tab lists the choices of the next level", async () => {
   const dev = await renderAs(player, "development", "a2");
-  assert.ok(dev.includes("Stufe 6 bringt:"));
+  assert.ok(dev.includes("Stufe 6 planen"));
   assert.ok(dev.includes("Klassentalent"));
   assert.ok(dev.includes("Fertigkeitstalent"));
+  assert.ok(dev.includes('data-action="pickChoice" data-choice="classFeat"'));
   const a2 = actors.find((a) => a.id === "a2");
   const cls = a2.class;
   a2.class = null;
@@ -222,5 +225,72 @@ test("RULE-001 development tab lists the choices of the next level", async () =>
     assert.ok((await renderAs(player, "development", "a2")).includes("keine Klasse"));
   } finally {
     a2.class = cls;
+  }
+});
+
+test("L4: feat picker lists feats with blocked and review markers, names escaped", async () => {
+  const { setCachedFeatsForTests } = await import("../scripts/core/leveler/feats/feat-cache.js");
+  const mk = (name, prerequisites) => ({
+    uuid: `Compendium.t.feats.Item.${name.length}`,
+    name,
+    slug: name.toLowerCase().replace(/[^a-z]+/g, "-"),
+    system: { level: { value: 2 }, traits: { value: ["general", "skill"], rarity: "common" }, category: "skill",
+      prerequisites: { value: prerequisites.map((value) => ({ value })) }, description: { value: "" }, maxTakable: 1 },
+  });
+  setCachedFeatsForTests([mk("Quiet <i>Allies</i>", ["expert in Stealth"]), mk("Familiar Friend", ["you have a familiar"])]);
+  game.user = player;
+  const { MobileShell } = await import("../scripts/ui/shell.js");
+  const app = new MobileShell();
+  app.tab = "development";
+  app.actorId = "a2";
+  app.picker = { id: "skillFeat" };
+  const out = await app._renderHTML(await app._prepareContext());
+  assert.ok(!out.includes("MISSING:"), out.match(/MISSING:[^<"]*/)?.[0]);
+  assert.ok(out.includes("Quiet &lt;i&gt;Allies&lt;/i&gt;"));
+  assert.ok(out.includes("Voraussetzung fehlt: expert in Stealth"));
+  assert.ok(out.includes("bitte prüfen"));
+  assert.ok(out.includes('name="pf2e-cm-search"'));
+  setCachedFeatsForTests(null);
+});
+
+test("L4: skill increase and boost pickers render", async () => {
+  game.user = player;
+  const { MobileShell } = await import("../scripts/ui/shell.js");
+  const a1 = actors.find((a) => a.id === "a1"); // level 3 -> 4: class + skill feat only
+  const app = new MobileShell();
+  app.tab = "development";
+  app.actorId = "a2"; // level 5 -> 6
+  const a2 = actors.find((a) => a.id === "a2");
+  a2.level = 4;
+  a2.system.details.level.value = 4;
+  try {
+    app.picker = { id: "skillIncrease" };
+    let out = await app._renderHTML(await app._prepareContext());
+    assert.ok(out.includes('data-action="chooseSkill"'), out.slice(0, 400));
+    app.picker = { id: "abilityBoosts" };
+    out = await app._renderHTML(await app._prepareContext());
+    assert.ok(out.includes('data-action="toggleDraft" data-kind="boosts"'));
+    assert.ok(!out.includes("MISSING:"), out.match(/MISSING:[^<"]*/)?.[0]);
+  } finally {
+    a2.level = 5;
+    a2.system.details.level.value = 5;
+  }
+  assert.ok(a1);
+});
+
+test("L4: GM overview shows the player's plan and review list", async () => {
+  const plan = {
+    schema: 1, baseLevel: 3, classSlug: "alchemist", updatedAt: 1,
+    levels: { 4: { decisions: { classFeats: [{ uuid: "x", name: "X", slug: "x" }], skillFeats: [{ uuid: "f", name: "Familiar Friend", slug: "familiar-friend", system: { prerequisites: { value: [{ value: "you have a familiar" }] } } }] }, state: "incomplete", stale: false, revision: 1 } },
+  };
+  const previous = player.getFlag;
+  player.getFlag = (_scope, key) => (key === "plans" ? { a1: JSON.stringify(plan) } : null);
+  try {
+    const out = await renderAs(gm, "character");
+    assert.ok(out.includes("Plan für Stufe 4"), out.match(/Amiri[\s\S]{0,600}/)?.[0]);
+    assert.ok(out.includes("Familiar Friend"));
+    assert.ok(out.includes("you have a familiar"));
+  } finally {
+    player.getFlag = previous;
   }
 });

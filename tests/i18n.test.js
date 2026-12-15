@@ -34,6 +34,9 @@ const dynamicKeys = [
   ...Object.values(ACTOR_STATUS).map((s) => `PF2ECM.Status.${s}`),
   ...Object.values(SLOT).map((s) => `PF2ECM.Slot.${s}`),
   ...["character", "development", "more"].map((s) => `PF2ECM.Tab.${s}`),
+  ...["classFeat", "skillFeat", "generalFeat", "ancestryFeat", "archetypeFeat", "skillIncrease", "abilityBoosts", "spells",
+    "dualClassFeat", "mythicFeat", "abpPotency"].map((s) => `PF2ECM.Plan.Type.${s}`),
+  ...["untrained", "trained", "expert", "master", "legendary"].map((s) => `PF2ECM.Rank.${s}`),
 ];
 
 for (const [lang, data] of langs) {

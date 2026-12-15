@@ -53,9 +53,6 @@
     },
     "Development": {
       "NoActor": "Choose a character first.",
-      "Plan": "Planning",
-      "Frontier": "Next level to plan: {level}",
-      "EditorLater": "Planning individual levels follows in a later version.",
       "LevelUp": "Level up",
       "Approved": "Level {level} is approved by the GM.",
       "Reached": "Level {level} is applied. The GM books it the next time they are logged in.",
@@ -107,7 +104,9 @@
       "Acknowledge": "Accept current level",
       "DevelopmentLater": "The group view of plans follows with the planning editor.",
       "Book": "Book now",
-      "Txn": "Module apply operation open: {state}"
+      "Txn": "Module apply operation open: {state}",
+      "Plan": "Plan for level {level} by {user}: {state}",
+      "PlanReview": "Please check before approving:"
     },
     "Status": {
       "unrecorded": "No baseline recorded.",
@@ -119,7 +118,7 @@
     "More": {
       "User": "Logged in as",
       "Version": "Module version",
-      "Scope": "Development state: routing, setup, approvals and, as a test, applying the level number (world setting, off by default). Character creation and planning editor are not included yet.",
+      "Scope": "Development status: routing, setup, approvals, planning of the next level (feats, skill, attributes; no spells) and, as a test, applying the level number (world setting, off by default). The module does not apply planned feats yet; character creation is still missing.",
       "Logout": "Log out"
     },
     "TxnState": {
@@ -131,18 +130,58 @@
       "idle": "none"
     },
     "Choices": {
-      "Heading": "Level {level} brings:",
       "None": "Level {level} brings no choice according to the class.",
-      "NoClass": "The character has no class; the choices of the next level cannot be determined.",
-      "Later": "You can choose these in a later version.",
+      "NoClass": "The character has no class; the choices of the next level cannot be determined."
+    },
+    "Plan": {
+      "Heading": "Plan level {level}",
+      "State": "Status: {state}",
+      "Issues": "{count} items open or invalid (English check texts from Leveler)",
+      "Review": "Please check: the module cannot verify these prerequisites itself. The GM sees them when approving.",
+      "Hint": "The plan is preparation. For now only the level is applied; enter feats and increases in the PF2e sheet on a computer.",
+      "Desktop": "choose on a computer",
+      "Open": "open",
+      "Optional": "optional, empty",
+      "Choose": "Choose",
+      "Change": "Change",
+      "Back": "Back",
+      "Clear": "Remove selection",
+      "Search": "Search feats",
+      "EligibleOnly": "Eligible only",
+      "Count": "{shown} of {total} feats. Narrow down with the search.",
+      "CheckTag": "please check",
+      "SkillTo": "{skill}: {rank}",
+      "BoostHint": "Choose {count} different attributes ({selected} chosen).",
+      "IntSkills": "Intelligence increases: choose {count} skill(s) to become trained in.",
+      "IntLanguages": "And {count} language(s):",
+      "Save": "Save",
+      "Error": "Planning could not be loaded: {error}",
       "Type": {
-        "ancestry": "Ancestry feat",
-        "class": "Class feat",
-        "general": "General feat",
-        "skill": "Skill feat",
+        "classFeat": "Class feat",
+        "skillFeat": "Skill feat",
+        "generalFeat": "General feat",
+        "ancestryFeat": "Ancestry feat",
+        "archetypeFeat": "Archetype feat (Free Archetype)",
         "skillIncrease": "Skill increase",
-        "attributeBoosts": "{count} attribute boosts"
+        "skillIncreaseFrom": "Skill increase ({label})",
+        "abilityBoosts": "{count} attribute boost(s)",
+        "spells": "Spells",
+        "dualClassFeat": "Dual class feat",
+        "mythicFeat": "Mythic feat",
+        "abpPotency": "Automatic bonus progression"
+      },
+      "Blocked": {
+        "Prerequisite": "Prerequisite missing: {text}",
+        "Taken": "already taken",
+        "Dedication": "finish the open dedication first"
       }
+    },
+    "Rank": {
+      "untrained": "untrained",
+      "trained": "trained",
+      "expert": "expert",
+      "master": "master",
+      "legendary": "legendary"
     }
   },
   "PF2E_LEVELER": {

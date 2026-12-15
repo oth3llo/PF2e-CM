@@ -10,7 +10,8 @@ import {
   ownsMarker,
 } from "../core/transaction.js";
 import { SETTING, getSetting } from "./settings.js";
-import { actorLevel, actorRevision, readPlan } from "./actors.js";
+import { actorLevel, actorRevision } from "./actors.js";
+import { readPlan } from "./planning.js";
 
 /**
  * Level-only commit on the owner's client (POC-TXN, ADR-001 Nachtrag).

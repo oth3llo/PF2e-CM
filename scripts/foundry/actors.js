@@ -1,6 +1,4 @@
 import { MODULE_ID } from "../core/constants.js";
-import { normalizePlan } from "../core/plan.js";
-import { choiceSlotsForLevel } from "../core/slots.js";
 
 /**
  * Read-only adapter between Foundry/PF2e actors and the pure core.
@@ -40,10 +38,6 @@ export function actorRevision(actor) {
   return actor._stats?.modifiedTime ?? null;
 }
 
-export function readPlan(actor) {
-  return normalizePlan(actor.getFlag(MODULE_ID, "plan"), actorLevel(actor));
-}
-
 export function readDraft(user = game.user) {
   return user.getFlag(MODULE_ID, "creationDraft") ?? null;
 }
@@ -53,8 +47,3 @@ export const lastOpened = {
   get: () => globalThis.localStorage?.getItem(LAST_OPENED_KEY) ?? null,
   set: (id) => globalThis.localStorage?.setItem(LAST_OPENED_KEY, id),
 };
-
-/** Choice slots the actor gains at a level, from its class item (RULE-001). null without a class. */
-export function choiceSlots(actor, level) {
-  return choiceSlotsForLevel(actor.class?.system ?? null, level);
-}
