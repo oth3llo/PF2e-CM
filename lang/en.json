@@ -129,6 +129,20 @@
       "conflict": "level does not match the operation",
       "applied": "finished",
       "idle": "none"
+    },
+    "Choices": {
+      "Heading": "Level {level} brings:",
+      "None": "Level {level} brings no choice according to the class.",
+      "NoClass": "The character has no class; the choices of the next level cannot be determined.",
+      "Later": "You can choose these in a later version.",
+      "Type": {
+        "ancestry": "Ancestry feat",
+        "class": "Class feat",
+        "general": "General feat",
+        "skill": "Skill feat",
+        "skillIncrease": "Skill increase",
+        "attributeBoosts": "{count} attribute boosts"
+      }
     }
   }
 }

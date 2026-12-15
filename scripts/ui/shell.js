@@ -4,7 +4,7 @@ import { resolveEntry, ROUTE } from "../core/entry.js";
 import { levelSlots, frontierLevel } from "../core/plan.js";
 import { ACTOR_STATUS, isApprovalCurrent } from "../core/approval.js";
 import { SETTING, getSetting } from "../foundry/settings.js";
-import { ownedCharacters, readDraft, readPlan, actorLevel, actorRevision, lastOpened } from "../foundry/actors.js";
+import { ownedCharacters, readDraft, readPlan, actorLevel, actorRevision, lastOpened, choiceSlots } from "../foundry/actors.js";
 import { overviewRows, approve, revoke, recordLevels, bookApplied } from "../foundry/gm.js";
 import { TXN_STATE, canAbort, PENDING_TIMEOUT_MS } from "../core/transaction.js";
 import { commitEnabled, operationState, applyApprovedLevel, abortOperation, now } from "../foundry/commit.js";
@@ -177,7 +177,20 @@ export class MobileShell extends ApplicationV2 {
       </ol>
       <p class="pf2e-cm-muted">${t("PF2ECM.Development.EditorLater")}</p>
       <h2>${t("PF2ECM.Development.LevelUp")}</h2>
+      ${level < 20 ? this.#renderNextSlots(actor, level + 1) : ""}
       ${this.#renderLevelUp(actor, { stored, approval, reached })}`;
+  }
+
+  /** What the next level brings (S1, read-only). */
+  #renderNextSlots(actor, nextLevel) {
+    const slots = choiceSlots(actor, nextLevel);
+    if (slots === null) return html`<p class="pf2e-cm-muted">${t("PF2ECM.Choices.NoClass")}</p>`;
+    if (!slots.length) return html`<p class="pf2e-cm-muted">${t("PF2ECM.Choices.None", { level: nextLevel })}</p>`;
+    return html`<p>${t("PF2ECM.Choices.Heading", { level: nextLevel })}</p>
+      <ul class="pf2e-cm-choices">
+        ${slots.map((s) => html`<li>${t(`PF2ECM.Choices.Type.${s.type}`, { count: s.count ?? 1 })}</li>`)}
+      </ul>
+      <p class="pf2e-cm-muted">${t("PF2ECM.Choices.Later")}</p>`;
   }
 
   #rerenderTimer = null;

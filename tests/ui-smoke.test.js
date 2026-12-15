@@ -21,6 +21,7 @@ function makeActor(id, name, level, owners) {
     level,
     flags: {},
     isOwner: owners.includes("p1"),
+    class: { system: { classFeatLevels: { value: [2, 4, 6] }, skillFeatLevels: { value: [2, 4, 6] }, skillIncreaseLevels: { value: [3, 5] } } },
     getFlag(scope, key) {
       return this.flags[scope]?.[key];
     },
@@ -206,5 +207,20 @@ test("POC-TXN: a stuck operation shows the abort button to the player and a note
     assert.ok(gmView.includes("Übernahme im Modul offen: nicht abgeschlossen, Stufe unverändert"));
   } finally {
     a2.flags = {};
+  }
+});
+
+test("RULE-001 development tab lists the choices of the next level", async () => {
+  const dev = await renderAs(player, "development", "a2");
+  assert.ok(dev.includes("Stufe 6 bringt:"));
+  assert.ok(dev.includes("Klassentalent"));
+  assert.ok(dev.includes("Fertigkeitstalent"));
+  const a2 = actors.find((a) => a.id === "a2");
+  const cls = a2.class;
+  a2.class = null;
+  try {
+    assert.ok((await renderAs(player, "development", "a2")).includes("keine Klasse"));
+  } finally {
+    a2.class = cls;
   }
 });
