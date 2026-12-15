@@ -6,4 +6,5 @@
 - HTML nur über `html`-Template aus `scripts/core/html.js` erzeugen, damit Namen escaped werden.
 - Neue Textschlüssel in `lang/de.json` und `lang/en.json` anlegen; `tests/i18n.test.js` prüft das.
 - Neue Paketordner in `PACKAGE_DIRS` (`tools/build_release.py`) und `$managedFolders` (`tools/Publish-PF2eCM.ps1`) eintragen.
+- Zielplattform: Foundry v14 (ab 14.371) mit PF2e 8.7.2. Keine Rücksicht auf v13-APIs nehmen.
 - `npm test` vor jedem Commit.

@@ -7,7 +7,7 @@
   "url": "https://github.com/oth3llo/PF2e-CM",
   "manifest": "https://github.com/oth3llo/PF2e-CM/releases/latest/download/module.json",
   "download": "https://github.com/oth3llo/PF2e-CM/releases/download/v0.1.0/module.zip",
-  "compatibility": { "minimum": "13" },
+  "compatibility": { "minimum": "14" },
   "relationships": { "systems": [{ "id": "pf2e", "type": "system" }] },
   "esmodules": ["scripts/main.js"],
   "styles": ["styles/pf2e-cm.css"],

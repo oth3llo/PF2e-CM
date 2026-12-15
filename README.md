@@ -1,6 +1,6 @@
 # PF2e Character Manager
 
-Mobile Charakterverwaltung für Pathfinder 2e in Foundry VTT (ab v13).
+Mobile Charakterverwaltung für Pathfinder 2e in Foundry VTT v14 mit PF2e 8.7.2 oder neuer.
 
 **Entwicklungsstand 0.1.0:** Login-Routing für Spieler, GM-Einrichtung, GM-Übersicht mit Stufenfreigaben und Erkennung von Stufenänderungen ohne Freigabe. Charaktererstellung, Planungseditor und Übernahme von Level-ups fehlen noch. Details und offene Prüfungen: [`docs/ENTWICKLUNGSSTAND.md`](docs/ENTWICKLUNGSSTAND.md).
 

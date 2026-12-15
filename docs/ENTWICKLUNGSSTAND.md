@@ -6,12 +6,21 @@
 
 | Gate | Stand | Was fehlt |
 |---|---|---|
-| G0 Grundlagen | offen | Deine Foundry- und PF2e-Version, Hosting, Testgeräte, Testwelt mit Vergleichs-Actors. Ohne diese Angaben bleibt `compatibility.verified` leer. |
+| G0 Grundlagen | teilweise | Referenzversionen festgelegt (unten). Offen: Hosting, Testgeräte und Browser, Testwelt mit Vergleichs-Actors. `compatibility.verified` wird erst nach bestandenem POC-MOB gesetzt. |
 | G1 Mobile Runtime (POC-MOB) | Code fertig, **nicht in Foundry getestet** | Manueller Test nach der Checkliste unten |
 | G2 Creation (POC-CRE) | nicht begonnen | |
 | G3 Simulation (POC-SIM, POC-CHO) | nicht begonnen | Voraussetzung für den Planungseditor |
 | G4 Commit (POC-TXN) | Prüflogik `checkCommit` fertig und getestet, Ausführung fehlt | |
 | G5 MVP-Abnahme | | |
+
+## Referenzversionen (G0)
+
+| Komponente | Version | Beleg |
+|---|---|---|
+| PF2e-System | 8.7.2 | neuester Tag `pf2e-8.7.2` in `foundryvtt/pf2e`, geprüft am 15.12.2026 |
+| Foundry VTT | 14, mindestens Build 14.371 | `compatibility` in `system.pf2e.json` von PF2e 8.7.2: minimum und verified 14.371, maximum 14 |
+
+Die Spielrunde nutzt nach eigener Angabe die jeweils aktuellen Versionen. Bei einem PF2e-Update vor dem Release die Tabelle und die Schnittstellenmatrix erneut prüfen, weil die PF2e-Interna (PF-01 bis PF-05) nicht als stabile API gelten.
 
 ## Umgesetzt
 
