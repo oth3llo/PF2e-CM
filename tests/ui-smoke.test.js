@@ -238,6 +238,7 @@ test("L4: feat picker lists feats with blocked and review markers, names escaped
       prerequisites: { value: prerequisites.map((value) => ({ value })) }, description: { value: "" }, maxTakable: 1 },
   });
   setCachedFeatsForTests([mk("Quiet <i>Allies</i>", ["expert in Stealth"]), mk("Familiar Friend", ["you have a familiar"])]);
+  (await import("../scripts/foundry/planning.js")).resetFeatCatalog();
   game.user = player;
   const { MobileShell } = await import("../scripts/ui/shell.js");
   const app = new MobileShell();
@@ -255,6 +256,7 @@ test("L4: feat picker lists feats with blocked and review markers, names escaped
   assert.ok(empty.includes("Keine Treffer. Für diesen Platz gibt es 2 Talente"), empty.match(/Keine[^<]*/)?.[0]);
   assert.ok(empty.includes("&quot;alchemist&quot;") || empty.includes('"alchemist"'));
   setCachedFeatsForTests(null);
+  (await import("../scripts/foundry/planning.js")).resetFeatCatalog();
 });
 
 test("L4: skill increase and boost pickers render", async () => {

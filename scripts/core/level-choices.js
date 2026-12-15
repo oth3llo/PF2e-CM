@@ -12,6 +12,7 @@ import { getDedicationAliasesFromDescription } from "./leveler/utils/feat-aliase
 import { getMaxSkillRank } from "./leveler/utils/pf2e-api.js";
 import { ATTRIBUTES, SKILLS } from "./leveler/constants.js";
 import { featPrerequisites } from "./plan-leveler.js";
+import { setFeatNames } from "./leveler/prerequisites/feat-names.js";
 
 /**
  * Choices of one planned level for the mobile level-up (L4), on top of the
@@ -134,6 +135,7 @@ const isDedication = (feat) => (feat.system?.traits?.value ?? []).map((t) => Str
  */
 export function featOptions(ctx) {
   const { feats, actor, levelerPlan, level, choice, classDef = null, gates = null } = ctx;
+  setFeatNames(feats);
   const base = withoutChoice(levelerPlan, level, choice);
   const buildState = computeBuildState(actor, base, level);
   const list = getFeatsForSelection(feats, choice.category, actor, level, {

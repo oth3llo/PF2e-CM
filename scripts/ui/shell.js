@@ -4,7 +4,7 @@ import { resolveEntry, ROUTE } from "../core/entry.js";
 import { ACTOR_STATUS, isApprovalCurrent } from "../core/approval.js";
 import { SETTING, getSetting } from "../foundry/settings.js";
 import { ownedCharacters, readDraft, actorLevel, actorRevision, lastOpened } from "../foundry/actors.js";
-import { planContext, storeDecisions, featCatalog, archetypeGates, languageList } from "../foundry/planning.js";
+import { planContext, storeDecisions, featCatalog, archetypeGates, languageList, prepareFeatNames } from "../foundry/planning.js";
 import {
   featOptions,
   skillIncreaseOptions,
@@ -114,6 +114,8 @@ export class MobileShell extends ApplicationV2 {
     if (this.actorId && !owned.some((a) => a.id === this.actorId)) this.actorId = null;
     const actor = this.actorId ? game.actors.get(this.actorId) : null;
     const ctx = { entry, owned, actor, isGM: game.user.isGM, version: game.modules.get(MODULE_ID)?.version };
+    // Prerequisite checks (planner and GM plan overview) need the feat catalog first.
+    if (ctx.isGM || (actor && this.tab === "development")) await prepareFeatNames();
     if (actor && !ctx.isGM && this.tab === "development") ctx.planner = await this.#preparePlanner(actor);
     return ctx;
   }

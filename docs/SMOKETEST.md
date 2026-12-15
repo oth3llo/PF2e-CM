@@ -72,7 +72,7 @@ Vorher am Handy einen privaten Tab nutzen oder die Seite neu laden, damit 0.1.9 
 | P2 | | Ins Suchfeld tippen, auch schnell mehrere Buchstaben | Liste filtert sich beim Tippen, kein Zeichen geht verloren, die Tastatur bleibt offen (auch auf dem iPhone) | |
 | P2b | | Swashbuckler auf einer Stufe mit Stylish Tricks, Fertigkeitstalent | Talente anderer Fertigkeiten ausgegraut mit "auf dieser Stufe nur Fertigkeitstalente für: ..." | |
 | P3 | | Ein Talent mit unerfüllter Voraussetzung suchen (z. B. ein Talent, das "Experte in ..." verlangt, bei geübter Fertigkeit) | Eintrag ausgegraut, nicht antippbar, darunter "Voraussetzung fehlt: ..." | |
-| P4 | | Ein Talent mit Freitext-Voraussetzung suchen (z. B. Magier Stufe 1 → 2, Klassentalent "Enhanced Familiar", Voraussetzung "a familiar") | Eintrag wählbar, Markierung "bitte prüfen" mit dem Voraussetzungstext | |
+| P4 | | Ein Talent mit Freitext-Voraussetzung suchen (z. B. Magier Stufe 1 → 2, Klassentalent "Enhanced Familiar", Voraussetzung "a familiar"; auf Deutsch "Verbesserter Vertrauter", "Ein Vertrauter") | Eintrag wählbar, Markierung "bitte prüfen" mit dem Voraussetzungstext. Auf Deutsch: "Vertraute Seltsamkeiten" bleibt gesperrt mit "Vertrautenmeister-Widmung" (übersetzter Talentname wird weiter geprüft) | |
 | P5 | | "Nur wählbare" antippen | Ausgegraute Talente verschwinden; erneut antippen zeigt sie wieder | |
 | P6 | | Ein wählbares Talent antippen | Zurück zur Übersicht, die Zeile zeigt den Talentnamen und "Ändern" | |
 | P7 | | Fertigkeitssteigerung wählen (Charakter auf Stufe 2, 4, 6 ...) | Liste aller Fertigkeiten mit "Rang → neuer Rang"; Steigerungen über das Maximum der Stufe sind ausgegraut (Meister erst ab 7, Legende ab 15) | |

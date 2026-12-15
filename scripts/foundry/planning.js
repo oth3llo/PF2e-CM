@@ -4,6 +4,7 @@ import { validateWithLeveler, toLevelerPlan } from "../core/plan-leveler.js";
 import { levelChoices } from "../core/level-choices.js";
 import { ensureActorClassRegistered } from "../core/leveler/classes/ensure.js";
 import { loadFeats } from "../core/leveler/feats/feat-cache.js";
+import { setFeatNames } from "../core/leveler/prerequisites/feat-names.js";
 import { loadArchetypeFeatGates } from "../core/leveler/feats/archetype-feat-gates.js";
 import {
   isFreeArchetypeEnabled,
@@ -124,11 +125,21 @@ let gatesPromise = null;
 
 /** All feats from the configured compendiums, loaded once per session. */
 export function featCatalog() {
-  featsPromise ??= loadFeats().catch((err) => {
+  featsPromise ??= loadFeats().then((feats) => {
+    // Translated prerequisite texts need the catalog (feat-names.js).
+    setFeatNames(feats, { translated: !!game.modules.get("babele")?.active || null });
+    return feats;
+  }).catch((err) => {
     featsPromise = null;
     throw err;
   });
   return featsPromise;
+}
+
+/** Drop the loaded catalog so the next call loads it again (tests). */
+export function resetFeatCatalog() {
+  featsPromise = null;
+  gatesPromise = null;
 }
 
 export async function archetypeGates() {
@@ -148,6 +159,18 @@ export function languageList() {
   return Object.entries(config)
     .map(([slug, label]) => ({ slug, label: game.i18n.localize(typeof label === "string" ? label : label?.label ?? slug) }))
     .sort((a, b) => a.label.localeCompare(b.label));
+}
+
+/**
+ * Load the feat catalog before checking prerequisites, so translated texts are
+ * read correctly. Never throws: without the catalog Leveler's own rules apply.
+ */
+export async function prepareFeatNames() {
+  try {
+    await featCatalog();
+  } catch (err) {
+    console.error(`${MODULE_ID} | feat catalog failed`, err);
+  }
 }
 
 /** For the GM overview: the owners' plan for the next level, or null. Never throws. */
