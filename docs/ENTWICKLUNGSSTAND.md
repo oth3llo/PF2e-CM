@@ -73,7 +73,7 @@ Bitte für jeden Schritt Gerät, Browser, Ergebnis und bei Fehlern die Konsolena
 
 ## Nächste Schritte
 
-1. G0: Versionen und Testwelt festlegen, M1 bis M11 durchführen.
-2. Erstes Release `v0.1.0` taggen, sobald M1 bis M5 bestehen.
-3. POC-CRE: Stufe-1-Fighter über PF2e-Mechanismen erzeugen und gegen den Standardweg vergleichen. Dafür wird eine echte Foundry-Instanz gebraucht, die Logik dazu lässt sich nicht ohne PF2e-Daten entwickeln.
-4. Quellcodeaudit `pf2e-leveler` vor POC-CRE: Wenn es Creation und Level-up für Foundry v13+ bereits zuverlässig abdeckt, ist Mitarbeit dort oder ein Fork billiger als ein eigener Wizard. Diese Entscheidung gehört vor G2.
+1. **Entscheidung zu ADR-002** (`docs/adr/ADR-002-verhaeltnis-zu-pf2e-leveler.md`): Die Prüfung von pf2e-leveler 3.13.5 zeigt, dass es Erstellung, Planung und Regelprüfung für alle Klassen bereits abdeckt. Empfohlen wird, darauf aufzubauen statt G2 bis G4 selbst zu bauen. Bis zur Entscheidung keine Arbeit an Erstellung, Planungseditor oder Regelprüfung.
+2. G0 abschließen: Hosting, Testgeräte und Browser, Testwelt.
+3. In der Testwelt POC-MOB (M1 bis M11) durchführen und zusätzlich pf2e-leveler am Smartphone ausprobieren (Wizard öffnen, Klasse wählen, Planer öffnen, eine Stufe planen).
+4. Erstes Release `v0.1.0` taggen, sobald M1 bis M5 bestehen.
