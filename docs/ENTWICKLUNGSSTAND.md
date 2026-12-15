@@ -76,7 +76,17 @@ Installation über die Manifest-URL nach dem ersten Release, oder vorher den Ord
 | 15.12.2026 | 0.1.0 | M1 bis M5 | bestanden (Shell öffnet sich am Handy automatisch, Observer-Actor wird ausgeblendet) |
 | 15.12.2026 | 0.1.0 | Tabs | Fehler: Tab "Entwicklung" ließ sich nicht öffnen (Aktionsname `tab` kollidiert mit ApplicationV2). Behoben in 0.1.1 |
 | 15.12.2026 | 0.1.0 | Handy, dunkles Foundry-Schema | Fehler: Shell-Hintergrund durchsichtig, andere Fenster scheinen durch. Behoben in 0.1.1 |
-| | 0.1.1 | Tabs, Hintergrund, M6 bis M11 | offen |
+| 15.12.2026 | 0.1.1 | Tabs am Handy | bestanden (Tab Entwicklung öffnet sich; vorher lief nach dem Release noch 0.1.0, erst Modul-Update in Foundry und Neuladen am Handy laden die neue Version) |
+| 15.12.2026 | 0.1.1 | M6, GM-Seite | bestanden (Übersicht zeigt "Stufe 2 freigegeben, noch nicht übernommen") |
+| 15.12.2026 | 0.1.1 | M6, Spielerseite | Anzeige bestanden ("Stufe 2 ist von der Spielleitung freigegeben"); Aktualisierung ohne Neuladen noch zu bestätigen |
+| 15.12.2026 | 0.1.1 | M7 am Handy | Fehler: PF2e-Bogen behält Desktopgröße, ragt über den Bildschirm und lässt sich nicht scrollen, Stufe im Kopf nicht erreichbar. Behoben in 0.1.2 (Bögen werden im Handymodus auf Bildschirmgröße gesetzt) |
+| 15.12.2026 | 0.1.1 | M7 am Rechner (Player3) | bestanden (Stufe im PF2e-Bogen auf 2, GM-Übersicht wieder "entspricht dem erfassten Stand") |
+| 15.12.2026 | 0.1.1 | M8 | bestanden ("Stufe ohne Freigabe geändert") |
+| 15.12.2026 | 0.1.1 | M9 | bestanden (Server verweigert: "SocketError: User Player2 lacks permission to update Setting", Freigabe bei A bleibt in der GM-Übersicht) |
+| 15.12.2026 | 0.1.1 | M10 am Handy quer (725x331) | bestanden (Tabs bedienbar, Shell öffnet nach Reload von selbst). Störung: Foundrys Kernwarnung "requires usable window dimensions of 1024px by 768px" liegt über den Tabs und kommt bei jedem Laden wieder; ab 0.1.2 auf Touch-Geräten unterdrückt |
+| 15.12.2026 | 0.1.1 | M11 | bestanden (Abmelden führt auf die Join-Seite) |
+| 15.12.2026 | 0.1.1 | Hintergrund am Handy, Schema Interface und Application "dark" | bestanden (Shell deckend hell, nichts scheint durch) |
+| | 0.1.2 | M6 ohne Neuladen, M7 am Handy, Kernwarnung im Handymodus | offen |
 
 Bitte für jeden Schritt Gerät, Browser, Ergebnis und bei Fehlern die Konsolenausgabe (F12) notieren. Das Ergebnis entscheidet, ob G1 bestanden ist.
 

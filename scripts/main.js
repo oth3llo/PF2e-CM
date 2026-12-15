@@ -6,6 +6,7 @@ import { registerSettings, getSetting, SETTING } from "./foundry/settings.js";
 import { reconcile, reconcileAll } from "./foundry/gm.js";
 import { MobileShell, isMobileViewport } from "./ui/shell.js";
 import { SetupApp } from "./ui/setup-app.js";
+import { suppressLowResolutionWarning } from "./foundry/usability.js";
 
 function rerenderOpenApps() {
   if (MobileShell.instance.rendered) MobileShell.instance.render();
@@ -20,7 +21,12 @@ Hooks.once("init", () => {
   };
 });
 
+// The core warning can be raised before or after "ready" and again on every resize.
+Hooks.once("setup", suppressLowResolutionWarning);
+
 Hooks.once("ready", () => {
+  suppressLowResolutionWarning();
+  setTimeout(suppressLowResolutionWarning, 1000);
   console.info(`${MODULE_ID} | ready (${game.modules.get(MODULE_ID).version})`);
   if (game.system.id !== "pf2e") {
     ui.notifications.warn(game.i18n.localize("PF2ECM.Error.WrongSystem"));
