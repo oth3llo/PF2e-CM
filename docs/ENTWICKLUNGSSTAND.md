@@ -1,6 +1,6 @@
 # Entwicklungsstand
 
-**Stand:** 15. Dezember 2026, Modulversion 0.1.6
+**Stand:** 15. Dezember 2026, Modulversion 0.1.7
 
 ## Gates
 
@@ -32,6 +32,7 @@ Die Spielrunde nutzt nach eigener Angabe die jeweils aktuellen Versionen. Bei ei
 | LVL-001 bis 004, LVL-007 Freigabe und Commit-Prüfung | `scripts/core/approval.js` | `tests/approval.test.js` (LVL-01 bis LVL-03) |
 | POC-TXN Paket 1: `checkCommit` ohne Plan (`requirePlan: false`), Zweischritt-Übernahme und Wiederherstellungszustände | `scripts/core/approval.js`, `scripts/core/transaction.js` | `tests/transaction.test.js` (POC-TXN-01 bis 06) |
 | POC-TXN Pakete 2/3: Commit-Adapter mit Schritt A/B und Nachprüfung, Abbruch, Welteinstellung `commitInModule`, Schaltfläche mit Bestätigung, Zustandsanzeige für Spieler und GM | `scripts/foundry/commit.js`, `scripts/ui/shell.js` | `tests/transaction.test.js` (POC-TXN-07), `tests/ui-smoke.test.js`; Foundry offen |
+| RULE-001 (Teil, S1): Wahlplätze der nächsten Stufe aus der PF2e-Klasse (Talente, Fertigkeitssteigerung, Attributsteigerungen), Anzeige im Tab Entwicklung, nur lesend | `scripts/core/slots.js`, `scripts/foundry/actors.js` | `tests/slots.test.js`, `tests/ui-smoke.test.js` |
 | GM-001 Übersicht mit Freigaben und Abweichungen | `scripts/ui/shell.js`, `scripts/foundry/gm.js` | `tests/ui-smoke.test.js` (nur mit nachgebauten Foundry-Objekten) |
 | SET-001 (Teil), SET-003 Einrichtung ohne Änderung an Usern/Actors | `scripts/ui/setup-app.js` | `tests/ui-smoke.test.js` |
 | UX-001 Shell mit drei Tabs, 44px Touch-Ziele | `scripts/ui/shell.js`, `styles/pf2e-cm.css` | nur in Foundry prüfbar |
@@ -107,6 +108,13 @@ Hinweis für künftige Tests: Der Tab "Mehr" zeigt die Version vom Server, nicht
 Für die Kurzprüfung nach jedem Build gibt es zusätzlich `docs/SMOKETEST.md` (jeder Tab, jede Aktion, Darstellung).
 
 Bitte für jeden Schritt Gerät, Browser, Ergebnis und bei Fehlern die Konsolenausgabe (F12) notieren. Das Ergebnis entscheidet, ob G1 bestanden ist.
+
+## Entscheidungen 15.12.2026 zum Stufenaufstieg
+
+- PF2e Leveler wird in Foundry nicht genutzt. Er dient nur als Referenz für den Umfang (ADR-002: eigener Bau).
+- Zielbild: Alles, was Leveler kann, soweit sinnvoll, mit einer Oberfläche für Smartphone und Tablet.
+- Einstieg: die nächste Stufe (N+1), zuerst Klassen ohne Zauber.
+- Leveler (MIT) wird als Kernlogik übernommen, das sind etwa 20.000 Zeilen ohne Oberfläche, mit Lizenzhinweis. Die Oberfläche wird neu gebaut. Plan: Projektdatei `plans/Stufenaufstieg-mobil-plan.md`.
 
 ## Nächste Schritte
 

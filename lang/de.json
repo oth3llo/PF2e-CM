@@ -129,6 +129,20 @@
       "conflict": "Stufe passt nicht zum Vorgang",
       "applied": "abgeschlossen",
       "idle": "keiner"
+    },
+    "Choices": {
+      "Heading": "Stufe {level} bringt:",
+      "None": "Stufe {level} bringt keine Wahl laut Klasse.",
+      "NoClass": "Der Charakter hat keine Klasse; die Wahlen der nächsten Stufe lassen sich nicht ermitteln.",
+      "Later": "Auswählen kannst du diese Punkte in einer späteren Version.",
+      "Type": {
+        "ancestry": "Abstammungstalent",
+        "class": "Klassentalent",
+        "general": "Allgemeines Talent",
+        "skill": "Fertigkeitstalent",
+        "skillIncrease": "Fertigkeitssteigerung",
+        "attributeBoosts": "{count} Attributsteigerungen"
+      }
     }
   }
 }
