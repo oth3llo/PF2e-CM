@@ -16,12 +16,14 @@ export function hashText(text) {
  * input: { worldId, systemVersion, moduleVersion, lang, packs: [{ key, size }],
  *          settings (text that changes what a player may see), modules (["id@version", ...]) }.
  * Returns the key text, or null when the input is too incomplete to trust a cache
- * (no world id, no packs, a pack without a usable index size).
+ * (no world id, no packs, a pack without a usable index size, or a world compendium that
+ * holds feats: those can change without the index size changing, so nothing is cached then).
  */
 export function catalogKey({ worldId, systemVersion, moduleVersion, lang, packs, settings = "", modules = [] } = {}) {
   if (!worldId || !Array.isArray(packs) || packs.length === 0) return null;
   const sizes = [];
   for (const pack of packs) {
+    if (pack?.world) return null;
     const size = Number(pack?.size);
     if (!pack?.key || !Number.isFinite(size) || size < 0) return null;
     sizes.push(`${pack.key}:${size}`);

@@ -163,3 +163,38 @@ test("L4b cache: world feats are never stored, class instances are reduced to cl
   assert.equal(out[0].flags.babele.originalName, "Doc");
   assert.equal(typeof setCachedCompendiumFeats, "function");
 });
+
+test("L4b cache: GM and player get different keys", () => {
+  const gm = makeGame();
+  setup(gm, fakeIndexedDB());
+  const gmKey = currentCatalogKey();
+  const player = makeGame();
+  player.user.isGM = false;
+  globalThis.game = player;
+  const playerKey = currentCatalogKey();
+  assert.equal(typeof playerKey, "string");
+  assert.notEqual(playerKey, gmKey);
+});
+
+test("L4b cache: a world compendium with feats disables the cache, one without feats does not", async () => {
+  const idb = fakeIndexedDB();
+  const game = makeGame();
+  game.packs.set("world.f", {
+    collection: "world.f", documentName: "Item", metadata: { packageType: "world", id: "world.f" },
+    index: { size: 1, values: () => [entry("w", "Mine")].values() },
+    getIndex: async () => [entry("w", "Mine")],
+  });
+  setup(game, idb);
+  assert.equal(currentCatalogKey(), null);
+  await loadFeatsCached();
+  await new Promise((r) => setTimeout(r, 20));
+  assert.equal(idb.data.size, 0);
+
+  const game2 = makeGame();
+  game2.packs.set("world.e", {
+    collection: "world.e", documentName: "Item", metadata: { packageType: "world", id: "world.e" },
+    index: { size: 1, values: () => [{ _id: "x", type: "weapon", name: "Sword" }].values() },
+  });
+  setup(game2, idb);
+  assert.equal(typeof currentCatalogKey(), "string");
+});

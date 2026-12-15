@@ -66,6 +66,11 @@ async function writeEntry(record) {
   }
 }
 
+function hasFeatEntry(index) {
+  for (const entry of index?.values?.() ?? index ?? []) if (entry?.type === "feat") return true;
+  return false;
+}
+
 /** Key for the current world state, or null when no cache may be used right now. */
 export function currentCatalogKey() {
   const g = globalThis.game;
@@ -76,7 +81,10 @@ export function currentCatalogKey() {
   const packs = [];
   for (const pack of g.packs.values?.() ?? []) {
     if (pack?.documentName !== "Item") continue;
-    packs.push({ key: pack.collection ?? pack.metadata?.id, size: pack.index?.size });
+    // World compendiums change without their index size changing; never cache a catalog with
+    // their feats (catalogKey returns null for a pack marked world).
+    const world = pack.metadata?.packageType === "world" && hasFeatEntry(pack.index);
+    packs.push({ key: pack.collection ?? pack.metadata?.id, size: pack.index?.size, world });
   }
   const modules = [];
   for (const [id, mod] of g.modules ?? []) if (mod?.active) modules.push(`${id}@${mod.version ?? ""}`);
@@ -92,6 +100,8 @@ export function currentCatalogKey() {
       rarities: [...getAllowedRaritiesForCurrentUser()].sort(),
       restrictions: getPlayerCompendiumRestrictions(),
       custom: moduleSetting("customCompendiums"),
+      // GM and players see different catalogs (restrictions apply to players only).
+      gm: Boolean(g.user?.isGM),
     }),
   });
 }

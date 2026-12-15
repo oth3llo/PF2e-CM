@@ -41,3 +41,8 @@ test("L4b hashText: stable and different for different texts", () => {
   assert.equal(hashText("abc"), hashText("abc"));
   assert.notEqual(hashText("abc"), hashText("abd"));
 });
+
+test("L4b catalogKey: a world compendium with feats means no cache", () => {
+  assert.equal(catalogKey({ ...base, packs: [...base.packs, { key: "world.myfeats", size: 3, world: true }] }), null);
+  assert.equal(typeof catalogKey({ ...base, packs: [...base.packs, { key: "world.other", size: 0, world: false }] }), "string");
+});
