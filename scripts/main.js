@@ -1,4 +1,5 @@
 import { MODULE_ID } from "./core/constants.js";
+import { setRuntimeRoot } from "./core/leveler/context.js";
 import * as entry from "./core/entry.js";
 import * as plan from "./core/plan.js";
 import * as approval from "./core/approval.js";
@@ -13,6 +14,8 @@ function rerenderOpenApps() {
 }
 
 Hooks.once("init", () => {
+  // Ported Leveler logic reads game/CONFIG only through this root (scripts/core/leveler/README.md).
+  setRuntimeRoot(globalThis);
   registerSettings({ SetupApp, onWorldStateChange: rerenderOpenApps });
   game.modules.get(MODULE_ID).api = {
     open: () => MobileShell.open(),

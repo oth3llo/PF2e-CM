@@ -33,6 +33,7 @@ Die Spielrunde nutzt nach eigener Angabe die jeweils aktuellen Versionen. Bei ei
 | POC-TXN Paket 1: `checkCommit` ohne Plan (`requirePlan: false`), Zweischritt-Übernahme und Wiederherstellungszustände | `scripts/core/approval.js`, `scripts/core/transaction.js` | `tests/transaction.test.js` (POC-TXN-01 bis 06) |
 | POC-TXN Pakete 2/3: Commit-Adapter mit Schritt A/B und Nachprüfung, Abbruch, Welteinstellung `commitInModule`, Schaltfläche mit Bestätigung, Zustandsanzeige für Spieler und GM | `scripts/foundry/commit.js`, `scripts/ui/shell.js` | `tests/transaction.test.js` (POC-TXN-07), `tests/ui-smoke.test.js`; Foundry offen |
 | RULE-001 (Teil, S1): Wahlplätze der nächsten Stufe aus der PF2e-Klasse (Talente, Fertigkeitssteigerung, Attributsteigerungen), Anzeige im Tab Entwicklung, nur lesend | `scripts/core/slots.js`, `scripts/foundry/actors.js` | `tests/slots.test.js`, `tests/ui-smoke.test.js` |
+| L1: Leveler-Kernlogik (Klassen, Daten, Voraussetzungen, Systemprofile) übernommen, ohne direkte Foundry-Globals; noch nicht in der Oberfläche genutzt | `scripts/core/leveler/` (Herkunft und Änderungen in `README.md`, Lizenz MIT) | `tests/leveler/` (569 Leveler-Tests auf `node:test`) |
 | GM-001 Übersicht mit Freigaben und Abweichungen | `scripts/ui/shell.js`, `scripts/foundry/gm.js` | `tests/ui-smoke.test.js` (nur mit nachgebauten Foundry-Objekten) |
 | SET-001 (Teil), SET-003 Einrichtung ohne Änderung an Usern/Actors | `scripts/ui/setup-app.js` | `tests/ui-smoke.test.js` |
 | UX-001 Shell mit drei Tabs, 44px Touch-Ziele | `scripts/ui/shell.js`, `styles/pf2e-cm.css` | nur in Foundry prüfbar |
@@ -102,6 +103,7 @@ Installation über die Manifest-URL nach dem ersten Release, oder vorher den Ord
 | | 0.1.4 | Nach Update am Handy im normalen Tab (nicht Inkognito) neue Skripte geladen | offen |
 | 15.12.2026 | 0.1.5 | Tab Entwicklung bei erteilter Freigabe: kein "nicht vollständig und gültig geplant" mehr, stattdessen Hinweis auf den PF2e-Bogen am Rechner. Nach Umstellen bei abgemeldetem GM: "Stufe N ist übernommen", kein erneuter Hinweis | bestanden (Handy im privaten Tab, Kurzprüfung D2 bis D7 und Verbuchung nach GM-Anmeldung) |
 | 15.12.2026 | 0.1.6 | POC-TXN in Testwelt: Einstellung an, Übernahme am Handy, Doppeltippen, Änderung während des Dialogs, Flugmodus mit Wiederherstellung, Einstellung aus (SMOKETEST T0, T1, T2, T4, T5, T7) | bestanden; bei T4 abgelehnt mit "Charakter wurde seit der Prüfung geändert" (erwartet). Offen: T3 (zwei Geräte gleichzeitig), Zusammenspiel mit PF2e Leveler. Hinweis: Option erschien erst nach dem Laden des neuen Codes |
+| 15.12.2026 | 0.1.7 | Tab Entwicklung zeigt die Wahlen der nächsten Stufe (D2b) | bestanden |
 
 Hinweis für künftige Tests: Der Tab "Mehr" zeigt die Version vom Server, nicht die des geladenen Skripts. Nach einem Update am Handy Websitedaten der Foundry-Adresse löschen oder im Inkognito-Tab testen. Ab 0.1.4 hängt das Release-Paket die Version an alle relativen Imports (`shell.js?v=0.1.4`), sodass Browser nach einem Update die neuen Skripte holen. Ausgenommen sind `scripts/main.js` und die CSS-Datei, die Foundry direkt aus `module.json` lädt; dort bleibt der Cache ein Restrisiko.
 
@@ -114,7 +116,7 @@ Bitte für jeden Schritt Gerät, Browser, Ergebnis und bei Fehlern die Konsolena
 - PF2e Leveler wird in Foundry nicht genutzt. Er dient nur als Referenz für den Umfang (ADR-002: eigener Bau).
 - Zielbild: Alles, was Leveler kann, soweit sinnvoll, mit einer Oberfläche für Smartphone und Tablet.
 - Einstieg: die nächste Stufe (N+1), zuerst Klassen ohne Zauber.
-- Leveler (MIT) wird als Kernlogik übernommen, das sind etwa 20.000 Zeilen ohne Oberfläche, mit Lizenzhinweis. Die Oberfläche wird neu gebaut. Plan: Projektdatei `plans/Stufenaufstieg-mobil-plan.md`.
+- Leveler (MIT) wird als Kernlogik übernommen, das sind etwa 20.000 Zeilen ohne Oberfläche, mit Lizenzhinweis. Die Oberfläche wird neu gebaut. Plan: Projektdatei `plans/Stufenaufstieg-mobil-plan.md`. L1 erledigt; als Nächstes L2 (Talente und Kompendium-Zugriff trennen).
 
 ## Nächste Schritte
 
