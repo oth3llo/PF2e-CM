@@ -52,6 +52,11 @@ async function getAdditionalCompendiumKeys() {
     ? moduleSetting('customCompendiums').feats
     : [];
   const baseKeys = getCompendiumKeysForCategory('feats');
+  // Added for this module: Foundry already holds every compendium's index (with the document
+  // type) in memory. Leveler's discovery below fetches a fresh index of every pack in the
+  // world, one after another, which took many seconds on a phone (Foundry test 0.1.9).
+  const loadedKeys = configuredKeys.length > 0 ? null : featPackKeysFromLoadedIndex();
+  if (loadedKeys) return filterAllowedFeatCompendiumKeys([...new Set([...baseKeys, ...loadedKeys])]);
   const discovered = await discoverCompendiumsByCategory().catch(() => null);
   const officialDiscoveredKeys = (discovered?.feats ?? [])
     .filter((pack) => pack?.packageName === runtimeRoot().game?.system?.id)
@@ -75,6 +80,27 @@ async function getAdditionalCompendiumKeys() {
 
 function filterAllowedFeatCompendiumKeys(keys) {
   return getAllowedCompendiumKeysForCurrentUser('feats', [], keys);
+}
+
+// Item packs whose in-memory index lists a feat; null when no item pack has an index in memory
+// (then Leveler's discovery runs).
+function featPackKeysFromLoadedIndex() {
+  const keys = [];
+  let indexed = 0;
+  for (const pack of getAllPacks()) {
+    if (!isItemPack(pack)) continue;
+    const key = pack.collection ?? pack.metadata?.id ?? '';
+    const index = pack.index;
+    if (!key || !index || (index.size ?? index.length ?? 0) === 0) continue;
+    indexed += 1;
+    for (const entry of index.values?.() ?? index) {
+      if (String(entry?.type ?? '').toLowerCase() === 'feat') {
+        keys.push(key);
+        break;
+      }
+    }
+  }
+  return indexed > 0 ? keys : null;
 }
 
 async function discoverRawFeatPackKeys() {

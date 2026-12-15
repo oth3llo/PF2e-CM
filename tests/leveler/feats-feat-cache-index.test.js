@@ -129,4 +129,38 @@ describe('feat cache reads compendium indexes', () => {
     expect(index[2].system.category).toBe('archetype');
     expect(index[0].sourcePack).toBeUndefined();
   });
+
+  test('L4 Foundry test 0.1.9: feat packs come from the in-memory index, no index fetch for other packs', async () => {
+    const memory = (entries) => new Map(entries.map((e) => [e._id, e]));
+    pack.documentName = 'Item';
+    pack.index = memory([{ _id: 'toughness', name: 'Toughness', type: 'feat' }]);
+    const extra = {
+      collection: 'my-module.feats', documentName: 'Item', metadata: { packageName: 'my-module' },
+      index: memory([{ _id: 'x', name: 'Homebrew', type: 'feat' }]),
+      getIndex: jest.fn(async () => [indexEntry('homebrew', 'Homebrew', { category: 'general', level: { value: 1 }, traits: { value: [], rarity: 'common' } })]),
+    };
+    const equipment = {
+      collection: 'pf2e.equipment-srd', documentName: 'Item', metadata: { packageName: 'pf2e' },
+      index: memory([{ _id: 'sword', name: 'Sword', type: 'weapon' }]),
+      getIndex: jest.fn(async () => { throw new Error('equipment index must not be fetched'); }),
+    };
+    const bestiary = {
+      collection: 'pf2e.pathfinder-bestiary', documentName: 'Actor', metadata: { packageName: 'pf2e' },
+      index: memory([{ _id: 'goblin', name: 'Goblin', type: 'npc' }]),
+      getIndex: jest.fn(async () => { throw new Error('actor index must not be fetched'); }),
+    };
+    const all = [pack, extra, equipment, bestiary];
+    const originalValues = game.packs.values;
+    game.packs.values = () => all.values();
+    game.packs.get = jest.fn((key) => all.find((p) => p.collection === key) ?? null);
+    try {
+      const feats = await loadFeats();
+      expect(feats.map((feat) => feat.name)).toContain('Homebrew');
+      expect(feats.map((feat) => feat.name)).toContain('Toughness');
+      expect(equipment.getIndex).not.toHaveBeenCalled();
+      expect(bestiary.getIndex).not.toHaveBeenCalled();
+    } finally {
+      game.packs.values = originalValues;
+    }
+  });
 });
