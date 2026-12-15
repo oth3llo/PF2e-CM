@@ -124,20 +124,43 @@ export function nameSample() {
 }
 
 /**
- * The loaded catalog matches the sampled names: true unless a sampled feat has another name
- * there (e.g. Babele translated the index but not yet the catalog, or the other way round).
+ * The loaded catalog matches the sampled names: at least one sampled feat is in it and none
+ * has another name there (e.g. Babele translated the index but not yet the catalog).
  */
 export function catalogMatchesSample(feats, sample) {
   const names = new Map(feats.map((feat) => [String(feat?.uuid ?? ""), feat?.name]));
-  return sample.every(([id, name]) => {
+  let compared = 0;
+  for (const [id, name] of sample) {
     const loaded = names.get(id);
-    return loaded === undefined || loaded === name;
-  });
+    if (loaded === undefined) continue;
+    if (loaded !== name) return false;
+    compared += 1;
+  }
+  return compared > 0;
 }
 
-async function save(key, feats) {
+// Babele: hooked at module load (main.js), so it is not missed when it fires before "ready".
+let babeleReadySeen = false;
+export function markBabeleReady() {
+  babeleReadySeen = true;
+  log("babele.ready seen");
+}
+
+/** Babele active on a non-English client: a catalog may only be kept once translated. */
+function needsTranslation() {
+  const g = globalThis.game;
+  return Boolean(g?.modules?.get?.("babele")?.active) && !String(g?.i18n?.lang ?? "en").startsWith("en");
+}
+
+const hasBabeleFlags = (feats) => feats.some((feat) => feat?.flags?.babele);
+
+async function save(key, feats, { sample, translated }) {
   try {
-    if (!catalogMatchesSample(feats, nameSample())) {
+    if (!translated && !hasBabeleFlags(feats)) {
+      log("not saved: Babele had not finished when loading started");
+      return;
+    }
+    if (!catalogMatchesSample(feats, sample) || currentCatalogKey() !== key) {
       log("not saved: names differ from the compendium index (translation still running?)");
       return;
     }
@@ -164,6 +187,8 @@ export async function loadFeatsCached() {
   }
   if (!key) return loadFeats();
   const started = Date.now();
+  const sample = nameSample();
+  const translated = !needsTranslation() || babeleReadySeen;
   try {
     const record = await withTimeout(readEntry());
     if (record?.key === key && Array.isArray(record.feats) && record.feats.length) {
@@ -177,6 +202,6 @@ export async function loadFeatsCached() {
   }
   const feats = await loadFeats();
   log(`loaded ${feats.length} feats in ${Date.now() - started} ms`);
-  save(key, feats);
+  save(key, feats, { sample, translated });
   return feats;
 }

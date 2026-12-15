@@ -212,3 +212,22 @@ test("L4b cache: a world compendium with feats disables the cache, one without f
   setup(game2, idb);
   assert.equal(typeof currentCatalogKey(), "string");
 });
+
+test("L4b Foundry test 0.1.12: with Babele on a German client only a catalog loaded after babele.ready is kept", async () => {
+  const store = await import("../scripts/foundry/feat-store.js");
+  const idb = fakeIndexedDB();
+  const game = makeGame();
+  game.modules.set("babele", { active: true, version: "1" });
+  setup(game, idb);
+  await store.loadFeatsCached();
+  await new Promise((r) => setTimeout(r, 20));
+  assert.equal(idb.data.size, 0, "not kept before babele.ready");
+  assert.ok(logs.some((l) => l.includes("Babele had not finished")), logs.join("\n"));
+
+  invalidateCache();
+  store.markBabeleReady();
+  setup(game, idb);
+  await store.loadFeatsCached();
+  await new Promise((r) => setTimeout(r, 20));
+  assert.equal(idb.data.size, 1, "kept after babele.ready");
+});

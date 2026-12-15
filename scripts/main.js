@@ -10,6 +10,10 @@ import { MobileShell, isMobileViewport } from "./ui/shell.js";
 import { SetupApp } from "./ui/setup-app.js";
 import { prepareFeatNames, resetFeatCatalog } from "./foundry/planning.js";
 import { schedulePreload } from "./foundry/preload.js";
+import { markBabeleReady } from "./foundry/feat-store.js";
+
+// Registered when the module loads, before "ready": Babele may announce itself early.
+Hooks.once("babele.ready", markBabeleReady);
 import { suppressLowResolutionWarning, watchForLowResolutionWarning } from "./foundry/usability.js";
 
 function rerenderOpenApps() {
