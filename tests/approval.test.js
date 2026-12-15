@@ -17,7 +17,8 @@ const meta = { userId: "gm", now: 1 };
 function validPlan(actual, through) {
   let plan = emptyPlan(actual);
   for (let level = actual + 1; level <= through; level += 1) {
-    plan = setValidation(setDecisions(plan, actual, level, {}), level, "valid");
+    plan = setDecisions(plan, actual, level, {});
+    plan = setValidation(plan, level, "valid", plan.levels[String(level)].revision);
   }
   return plan;
 }
@@ -31,6 +32,7 @@ function commitInput(overrides = {}) {
     baseRevision: 3,
     currentRevision: 3,
     playerConfirmed: true,
+    isOwner: true,
     ...overrides,
   };
 }
@@ -119,4 +121,14 @@ test("GM-001: actor status classification", async () => {
   assert.equal(classifyActor({ actualLevel: 7, ledgerLevel: 5, approval }).status, S.UNTRACKED_CHANGE);
   // A stale approval (actor already past it) is not shown as open.
   assert.equal(classifyActor({ actualLevel: 6, ledgerLevel: 6, approval }).status, S.IN_SYNC);
+});
+
+test("review/LVL-02: a missing actor revision blocks instead of comparing equal", () => {
+  const r = checkCommit(commitInput({ baseRevision: null, currentRevision: null }));
+  assert.ok(r.reasons.includes(REASON.ACTOR_CHANGED));
+});
+
+test("review/LVL-002: commit needs the owner and a plan based on the actual level", () => {
+  assert.ok(checkCommit(commitInput({ isOwner: false })).reasons.includes(REASON.NOT_OWNER));
+  assert.ok(checkCommit(commitInput({ plan: validPlan(4, 8), actualLevel: 5 })).reasons.includes(REASON.PLAN_OUTDATED));
 });

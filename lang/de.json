@@ -34,7 +34,7 @@
       "NoCharacters": "In dieser Welt gibt es noch keine Charakter-Actors.",
       "UsersWithout": "Ohne eigenen Charakter: {names}",
       "Finish": "Ausgangsstand erfassen",
-      "FinishHint": "Beim Abschluss wird die aktuelle Stufe jedes Charakters als Ausgangsstand gespeichert. Spätere Stufenänderungen ohne Freigabe werden dir danach angezeigt.",
+      "FinishHint": "Beim Abschluss wird für jeden noch nicht erfassten Charakter die aktuelle Stufe als Ausgangsstand gespeichert. Bereits erfasste Stände und offene Abweichungen bleiben unverändert; diese bestätigst du einzeln in der Übersicht.",
       "Complete": "Einrichtung abschließen",
       "Done": "Einrichtung abgeschlossen.",
       "Reopen": "Einrichtung erneut öffnen"
@@ -75,14 +75,17 @@
       "already-applied": "Dieser Vorgang wurde bereits angewendet.",
       "actor-changed": "Der Charakter wurde seit der Prüfung geändert.",
       "not-confirmed": "Noch nicht bestätigt.",
-      "max-level": "Höchststufe erreicht."
+      "max-level": "Höchststufe erreicht.",
+      "not-owner": "Du besitzt diesen Charakter nicht.",
+      "plan-outdated": "Die Planung beruht auf einer anderen Stufe und muss neu geprüft werden."
     },
     "GM": {
       "SetupFirst": "PF2e Character Manager: Bitte zuerst die Einrichtung abschließen.",
       "Approve": "Stufe {level} freigeben",
       "Revoke": "Freigabe zurückziehen",
       "Acknowledge": "Aktuelle Stufe übernehmen",
-      "DevelopmentLater": "Die Gruppenansicht der Planungen folgt mit dem Planungseditor."
+      "DevelopmentLater": "Die Gruppenansicht der Planungen folgt mit dem Planungseditor.",
+      "Book": "Jetzt verbuchen"
     },
     "Status": {
       "unrecorded": "Kein Ausgangsstand erfasst.",

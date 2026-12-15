@@ -13,7 +13,6 @@ const t = (key, data) => (data ? game.i18n.format(key, data) : game.i18n.localiz
  */
 export class SetupApp extends ApplicationV2 {
   static DEFAULT_OPTIONS = {
-    id: `${MODULE_ID}-setup`,
     classes: [MODULE_ID, `${MODULE_ID}-setup`],
     tag: "section",
     window: { title: "PF2ECM.Setup.Title", resizable: true },
@@ -73,7 +72,7 @@ export class SetupApp extends ApplicationV2 {
   }
 
   static async #onComplete() {
-    await recordLevels();
+    await recordLevels({ onlyUnrecorded: true });
     const setup = getSetting(SETTING.SETUP);
     await setSetting(SETTING.SETUP, { ...setup, complete: true, revision: setup.revision + 1, completedAt: Date.now() });
     ui.notifications.info(t("PF2ECM.Setup.Done"));

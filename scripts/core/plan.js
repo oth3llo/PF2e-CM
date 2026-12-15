@@ -10,13 +10,16 @@ import { LEVEL_STATE, MAX_LEVEL } from "./constants.js";
  *     schema: 1,
  *     baseLevel: 5,            // actual actor level the plan was last rebased on
  *     levels: {
- *       "6": { decisions: {...}, state: "valid", stale: false },
+ *       "6": { decisions: {...}, state: "valid", stale: false, revision: 3 },
  *       ...
  *     }
  *   }
  *
  * "stale" means: an earlier level changed after this level was validated, so
  * its stored state can no longer be trusted. Decisions are kept (PLAN-004).
+ *
+ * "revision" increases with every change of a level's decisions. A validation
+ * result is only accepted for the revision it was computed on.
  */
 
 export const PLAN_SCHEMA = 1;
@@ -72,11 +75,16 @@ export function frontierLevel(plan, actualLevel) {
 /**
  * May the user open the given level for editing?
  * New levels only at the frontier; already stored levels stay editable even
- * behind an invalid level (PLAN-001, PLAN-03).
+ * behind an invalid level (PLAN-001, PLAN-03), but only while every level
+ * between the actual level and them is stored. After the actor's level was
+ * lowered, levels beyond such a gap stay locked (no gaps, PLAN-001).
  */
 export function canEditLevel(plan, actualLevel, level) {
   if (!Number.isInteger(level) || level <= actualLevel || level > MAX_LEVEL) return false;
-  if (entry(plan, level)) return true;
+  if (entry(plan, level)) {
+    for (let l = actualLevel + 1; l < level; l += 1) if (!entry(plan, l)) return false;
+    return true;
+  }
   return level === frontierLevel(plan, actualLevel);
 }
 
@@ -89,18 +97,22 @@ export function setDecisions(plan, actualLevel, level, decisions) {
     throw new Error(`level ${level} is locked for planning`);
   }
   const levels = { ...plan.levels };
-  levels[String(level)] = { decisions: structuredClone(decisions), state: LEVEL_STATE.INCOMPLETE, stale: false };
+  const revision = (entry(plan, level)?.revision ?? 0) + 1;
+  levels[String(level)] = { decisions: structuredClone(decisions), state: LEVEL_STATE.INCOMPLETE, stale: false, revision };
   return { ...plan, levels: markStaleAbove(levels, level) };
 }
 
 /**
- * Store the validation result for one level. The result is only accepted for
- * the decisions it was computed on (compare by revision of the caller).
+ * Store the validation result for one level. revision is the level revision
+ * the result was computed on; a result for older decisions is discarded and
+ * the plan returned unchanged (an asynchronous check must not validate
+ * decisions it never saw).
  */
-export function setValidation(plan, level, state) {
+export function setValidation(plan, level, state, revision) {
   if (!Object.values(LEVEL_STATE).includes(state)) throw new Error(`unknown level state ${state}`);
   const current = entry(plan, level);
   if (!current) throw new Error(`level ${level} is not planned`);
+  if (revision !== current.revision) return plan;
   const levels = { ...plan.levels, [String(level)]: { ...current, state, stale: false } };
   // A level whose verdict changes invalidates what was built on top of it.
   const next = current.state === state && !current.stale ? levels : markStaleAbove(levels, level);

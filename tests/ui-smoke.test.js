@@ -105,3 +105,35 @@ test("setup view renders for the GM", async () => {
   assert.ok(out.includes("Valeros"));
   assert.ok(!out.includes("MISSING:"));
 });
+
+test("review: GM sees a book button for a reached approval", async () => {
+  const a2 = actors.find((a) => a.id === "a2");
+  a2.level = 6;
+  try {
+    const out = await renderAs(gm, "character");
+    assert.ok(out.includes('data-action="book" data-uuid="Actor.a2"'));
+  } finally {
+    a2.level = 5;
+  }
+});
+
+test("review: reopening setup hides an already opened character from the player", async () => {
+  game.user = player;
+  const { MobileShell } = await import("../scripts/ui/shell.js");
+  const app = new MobileShell();
+  app.actorId = "a2";
+  settings.set("setup", { complete: false, revision: 2 });
+  try {
+    const out = await app._renderHTML(await app._prepareContext());
+    assert.ok(!out.includes("Valeros"));
+    assert.ok(out.includes("noch nicht eingerichtet"));
+  } finally {
+    settings.set("setup", { complete: true, revision: 3 });
+  }
+});
+
+test("review: inactive tabs carry aria-selected=false", async () => {
+  const out = await renderAs(player, "more", "a2");
+  assert.ok(out.includes('aria-selected="false"'));
+  assert.ok(!out.includes('aria-selected=""'));
+});

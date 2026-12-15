@@ -13,11 +13,13 @@ import {
   SLOT,
 } from "../scripts/core/plan.js";
 
+const validate = (plan, level, state) => setValidation(plan, level, state, plan.levels[String(level)].revision);
+
 function planValidThrough(actual, through) {
   let plan = emptyPlan(actual);
   for (let level = actual + 1; level <= through; level += 1) {
     plan = setDecisions(plan, actual, level, { feat: `f${level}` });
-    plan = setValidation(plan, level, "valid");
+    plan = validate(plan, level, "valid");
   }
   return plan;
 }
@@ -42,7 +44,7 @@ test("PLAN-02: level 6 complete and valid opens level 7 without GM approval", ()
 
 test("unknown is not valid: no planning beyond an unknown level (RULE-003)", () => {
   let plan = setDecisions(emptyPlan(5), 5, 6, {});
-  plan = setValidation(plan, 6, "unknown");
+  plan = validate(plan, 6, "unknown");
   assert.equal(validatedThroughLevel(plan, 5), 5);
   assert.equal(canEditLevel(plan, 5, 7), false);
 });
@@ -50,7 +52,7 @@ test("unknown is not valid: no planning beyond an unknown level (RULE-003)", () 
 test("PLAN-03: level 7 becomes invalid, level 8 stays stored but stale, level 9 locked", () => {
   let plan = planValidThrough(5, 8);
   assert.equal(validatedThroughLevel(plan, 5), 8);
-  plan = setValidation(plan, 7, "invalid");
+  plan = validate(plan, 7, "invalid");
   assert.equal(plan.levels["8"].decisions.feat, "f8");
   assert.equal(plan.levels["8"].stale, true);
   assert.equal(validatedThroughLevel(plan, 5), 6);
@@ -70,9 +72,9 @@ test("PLAN-004: changing an earlier level keeps later decisions and marks them s
 test("revalidating a stale level with the same verdict clears only that level", () => {
   let plan = planValidThrough(5, 8);
   plan = setDecisions(plan, 5, 6, { feat: "changed" });
-  plan = setValidation(plan, 6, "valid");
+  plan = validate(plan, 6, "valid");
   assert.equal(plan.levels["7"].stale, true);
-  plan = setValidation(plan, 7, "valid");
+  plan = validate(plan, 7, "valid");
   assert.equal(plan.levels["7"].stale, false);
   assert.equal(plan.levels["8"].stale, true);
   assert.equal(validatedThroughLevel(plan, 5), 7);
@@ -82,7 +84,7 @@ test("functions do not mutate their input plan", () => {
   const plan = planValidThrough(5, 7);
   const copy = structuredClone(plan);
   setDecisions(plan, 5, 6, { feat: "other" });
-  setValidation(plan, 7, "invalid");
+  validate(plan, 7, "invalid");
   rebase(plan, 6);
   assert.deepEqual(plan, copy);
 });
@@ -113,4 +115,22 @@ test("normalizePlan discards unknown shapes and rebases stored plans", () => {
   assert.deepEqual(normalizePlan({ foo: 1 }, 4), emptyPlan(4));
   const stored = planValidThrough(4, 6);
   assert.equal(normalizePlan(stored, 5).levels["6"].stale, true);
+});
+
+test("review: a validation result for older decisions is discarded", () => {
+  let plan = setDecisions(emptyPlan(5), 5, 6, { feat: "A" });
+  const revisionA = plan.levels["6"].revision;
+  plan = setDecisions(plan, 5, 6, { feat: "B" });
+  const after = setValidation(plan, 6, "valid", revisionA);
+  assert.equal(after, plan);
+  assert.equal(after.levels["6"].state, "incomplete");
+  assert.equal(validatedThroughLevel(after, 5), 5);
+});
+
+test("review/PLAN-001: after lowering the actor level, stored levels beyond the gap are locked", () => {
+  const plan = rebase(planValidThrough(5, 8), 3);
+  assert.equal(canEditLevel(plan, 3, 4), true, "frontier");
+  assert.equal(canEditLevel(plan, 3, 6), false, "levels 4 and 5 are missing");
+  assert.equal(validatedThroughLevel(plan, 3), 3);
+  assert.equal(levelSlots(plan, 3)[5].status, SLOT.STALE);
 });

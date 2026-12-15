@@ -3,7 +3,7 @@
 **Version:** 0.2, Arbeitsfassung  
 **Stand:** 15. Dezember 2026  
 **Status:** Konzept; Gate G1 (Mobile Runtime) in Umsetzung, siehe `docs/ENTWICKLUNGSSTAND.md`  
-**Änderungen gegenüber 0.1:** Autoritätsmodell nach `docs/adr/ADR-001-autoritaetsmodell.md` (Abschnitt 4, LVL-001, LVL-004, LVL-007); Zielversion Foundry mindestens v13.  
+**Änderungen gegenüber 0.1:** Autoritätsmodell nach `docs/adr/ADR-001-autoritaetsmodell.md` (Abschnitt 4, LVL-001, LVL-004, LVL-007); Zielplattform Foundry v14 (ab 14.371) mit PF2e 8.7.2.  
 **Grundlage:** `PF2e_Character_Planner_Projektbriefing.md` und die anschließend im Gespräch getroffenen Produktentscheidungen.
 
 ## 1. Zweck und Produktgrenze

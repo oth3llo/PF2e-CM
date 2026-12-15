@@ -5,7 +5,7 @@ import { levelSlots, frontierLevel } from "../core/plan.js";
 import { checkCommit, ACTOR_STATUS } from "../core/approval.js";
 import { SETTING, getSetting } from "../foundry/settings.js";
 import { ownedCharacters, readDraft, readPlan, actorLevel, lastOpened } from "../foundry/actors.js";
-import { overviewRows, approve, revoke, recordLevels } from "../foundry/gm.js";
+import { overviewRows, approve, revoke, recordLevels, bookApplied } from "../foundry/gm.js";
 
 const { ApplicationV2 } = foundry.applications.api;
 const t = (key, data) => (data ? game.i18n.format(key, data) : game.i18n.localize(key));
@@ -37,6 +37,7 @@ export class MobileShell extends ApplicationV2 {
       approve: MobileShell.#onApprove,
       revoke: MobileShell.#onRevoke,
       acknowledge: MobileShell.#onAcknowledge,
+      book: MobileShell.#onBook,
       logout: MobileShell.#onLogout,
     },
   };
@@ -72,6 +73,7 @@ export class MobileShell extends ApplicationV2 {
       lastOpenedId: lastOpened.get(),
     });
     if (entry.route === ROUTE.OPEN) this.actorId = entry.actorId;
+    else if (entry.route !== ROUTE.SELECT) this.actorId = null;
     if (this.actorId && !owned.some((a) => a.id === this.actorId)) this.actorId = null;
     const actor = this.actorId ? game.actors.get(this.actorId) : null;
     return { entry, owned, actor, isGM: game.user.isGM, version: game.modules.get(MODULE_ID)?.version };
@@ -81,7 +83,7 @@ export class MobileShell extends ApplicationV2 {
     const nav = html`<nav class="pf2e-cm-tabs" role="tablist">
       ${TABS.map(
         (id) => html`<button type="button" role="tab" data-action="tab" data-tab="${id}"
-          aria-selected="${this.tab === id}" class="${this.tab === id ? "active" : ""}">${t(`PF2ECM.Tab.${id}`)}</button>`,
+          aria-selected="${String(this.tab === id)}" class="${this.tab === id ? "active" : ""}">${t(`PF2ECM.Tab.${id}`)}</button>`,
       )}
     </nav>`;
     let body;
@@ -157,10 +159,11 @@ export class MobileShell extends ApplicationV2 {
       actualLevel: level,
       plan,
       appliedOperations: actor.getFlag(MODULE_ID, "appliedOperations") ?? [],
-      // Preview only: conflict and confirmation are checked again at commit time (LVL-002).
+      // Preview only: conflict, confirmation and ownership are checked again at commit time (LVL-002).
       baseRevision: 0,
       currentRevision: 0,
       playerConfirmed: true,
+      isOwner: actor.isOwner,
     });
     return html`<h2>${t("PF2ECM.Development.Plan")}</h2>
       <p class="pf2e-cm-muted">${t("PF2ECM.Development.Frontier", { level: frontierLevel(plan, level) ?? "-" })}</p>
@@ -214,6 +217,8 @@ export class MobileShell extends ApplicationV2 {
       case ACTOR_STATUS.UNRECORDED:
       case ACTOR_STATUS.UNTRACKED_CHANGE:
         return html`<button type="button" data-action="acknowledge" data-uuid="${uuid}">${t("PF2ECM.GM.Acknowledge")}</button>`;
+      case ACTOR_STATUS.APPROVAL_APPLIED:
+        return html`<button type="button" data-action="book" data-uuid="${uuid}">${t("PF2ECM.GM.Book")}</button>`;
       case ACTOR_STATUS.APPROVAL_OPEN:
         return html`<button type="button" data-action="revoke" data-uuid="${uuid}">${t("PF2ECM.GM.Revoke")}</button>`;
       case ACTOR_STATUS.IN_SYNC:
@@ -282,7 +287,11 @@ export class MobileShell extends ApplicationV2 {
   }
 
   static async #onAcknowledge(_event, target) {
-    await guarded(() => recordLevels([target.dataset.uuid]));
+    await guarded(() => recordLevels({ actorUuids: [target.dataset.uuid] }));
+  }
+
+  static async #onBook(_event, target) {
+    await guarded(async () => bookApplied(await fromUuid(target.dataset.uuid)));
   }
 
   static #onLogout() {

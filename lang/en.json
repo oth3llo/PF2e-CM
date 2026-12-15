@@ -34,7 +34,7 @@
       "NoCharacters": "This world has no character actors yet.",
       "UsersWithout": "Without a character: {names}",
       "Finish": "Record baseline",
-      "FinishHint": "Completing setup stores each character's current level as the baseline. Later level changes without approval will be shown to you.",
+      "FinishHint": "Completing setup stores the current level of every character not yet recorded as its baseline. Existing baselines and pending deviations stay unchanged; acknowledge those one by one in the overview.",
       "Complete": "Complete setup",
       "Done": "Setup complete.",
       "Reopen": "Reopen setup"
@@ -75,14 +75,17 @@
       "already-applied": "This operation was already applied.",
       "actor-changed": "The character changed since it was checked.",
       "not-confirmed": "Not confirmed yet.",
-      "max-level": "Maximum level reached."
+      "max-level": "Maximum level reached.",
+      "not-owner": "You do not own this character.",
+      "plan-outdated": "The plan is based on another level and must be checked again."
     },
     "GM": {
       "SetupFirst": "PF2e Character Manager: please complete setup first.",
       "Approve": "Approve level {level}",
       "Revoke": "Revoke approval",
       "Acknowledge": "Accept current level",
-      "DevelopmentLater": "The group view of plans follows with the planning editor."
+      "DevelopmentLater": "The group view of plans follows with the planning editor.",
+      "Book": "Book now"
     },
     "Status": {
       "unrecorded": "No baseline recorded.",

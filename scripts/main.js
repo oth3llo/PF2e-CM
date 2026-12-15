@@ -3,7 +3,7 @@ import * as entry from "./core/entry.js";
 import * as plan from "./core/plan.js";
 import * as approval from "./core/approval.js";
 import { registerSettings, getSetting, SETTING } from "./foundry/settings.js";
-import { reconcile } from "./foundry/gm.js";
+import { reconcile, reconcileAll } from "./foundry/gm.js";
 import { MobileShell, isMobileViewport } from "./ui/shell.js";
 import { SetupApp } from "./ui/setup-app.js";
 
@@ -30,6 +30,9 @@ Hooks.once("ready", () => {
   if (game.user.isGM && !setupDone) {
     ui.notifications.info(game.i18n.localize("PF2ECM.GM.SetupFirst"));
   }
+  if (game.user.isGM && setupDone) {
+    reconcileAll().catch((err) => console.error(`${MODULE_ID} | reconcile failed`, err));
+  }
   if (!game.user.isGM && getSetting(SETTING.AUTO_OPEN) && isMobileViewport()) {
     MobileShell.open();
   }
@@ -50,7 +53,10 @@ Hooks.on("renderActorDirectory", (_app, element) => {
   const button = document.createElement("button");
   button.type = "button";
   button.className = `${MODULE_ID}-open`;
-  button.innerHTML = `<i class="fa-solid fa-mobile-screen" inert></i> ${game.i18n.localize("PF2ECM.Title")}`;
+  const icon = document.createElement("i");
+  icon.className = "fa-solid fa-mobile-screen";
+  icon.setAttribute("inert", "");
+  button.append(icon, ` ${game.i18n.localize("PF2ECM.Title")}`);
   button.addEventListener("click", () => MobileShell.open());
   target.append(button);
 });

@@ -4,7 +4,7 @@
   "type": "module",
   "description": "Development tooling for the PF2e Character Manager Foundry module. The module itself has no runtime dependencies.",
   "scripts": {
-    "test": "node --test \"tests/**/*.test.js\""
+    "test": "node --test tests/*.test.js"
   },
   "engines": {
     "node": ">=20"

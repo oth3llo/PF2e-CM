@@ -21,6 +21,8 @@ export const REASON = Object.freeze({
   ALREADY_APPLIED: "already-applied",
   ACTOR_CHANGED: "actor-changed",
   NOT_CONFIRMED: "not-confirmed",
+  NOT_OWNER: "not-owner",
+  PLAN_OUTDATED: "plan-outdated",
   MAX_LEVEL: "max-level",
 });
 
@@ -85,6 +87,7 @@ export function pruneSpentApprovals(store, levelByUuid) {
  * @param {string|number} input.baseRevision  actor revision the plan was validated against
  * @param {string|number} input.currentRevision
  * @param {boolean} input.playerConfirmed
+ * @param {boolean} input.isOwner            the committing user owns the actor (checked again here, LVL-002)
  * @returns {{ok: boolean, reasons: string[], toLevel: number|null}}
  */
 export function checkCommit({
@@ -95,16 +98,22 @@ export function checkCommit({
   baseRevision,
   currentRevision,
   playerConfirmed,
+  isOwner,
 }) {
   const reasons = [];
+  if (isOwner !== true) reasons.push(REASON.NOT_OWNER);
   if (!approval) reasons.push(REASON.NO_APPROVAL);
   else {
     if (!isApprovalCurrent(approval, actualLevel)) reasons.push(REASON.APPROVAL_LEVEL_MISMATCH);
     if (appliedOperations.includes(approval.operationId)) reasons.push(REASON.ALREADY_APPLIED);
   }
   const toLevel = actualLevel + 1;
-  if (validatedThroughLevel(plan, actualLevel) < toLevel) reasons.push(REASON.PLAN_NOT_VALID);
-  if (baseRevision === undefined || baseRevision !== currentRevision) reasons.push(REASON.ACTOR_CHANGED);
+  if (plan.baseLevel !== actualLevel) reasons.push(REASON.PLAN_OUTDATED);
+  else if (validatedThroughLevel(plan, actualLevel) < toLevel) reasons.push(REASON.PLAN_NOT_VALID);
+  // A missing revision must block, never compare equal to another missing one.
+  if (baseRevision == null || currentRevision == null || baseRevision !== currentRevision) {
+    reasons.push(REASON.ACTOR_CHANGED);
+  }
   if (!playerConfirmed) reasons.push(REASON.NOT_CONFIRMED);
   return { ok: reasons.length === 0, reasons, toLevel: reasons.length === 0 ? toLevel : null };
 }
