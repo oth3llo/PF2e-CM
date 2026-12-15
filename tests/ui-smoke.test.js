@@ -119,6 +119,19 @@ test("review: GM sees a book button for a reached approval", async () => {
   }
 });
 
+test("UX: player with a reached but unbooked approval is not told to change the level again", async () => {
+  const a2 = actors.find((a) => a.id === "a2");
+  a2.level = 6;
+  try {
+    const dev = await renderAs(player, "development", "a2");
+    assert.ok(dev.includes("Stufe 6 ist übernommen"));
+    assert.ok(!dev.includes("am Rechner im PF2e-Charakterbogen"));
+    assert.ok(!dev.includes("ist von der Spielleitung freigegeben"));
+  } finally {
+    a2.level = 5;
+  }
+});
+
 test("review: reopening setup hides an already opened character from the player", async () => {
   game.user = player;
   const { MobileShell } = await import("../scripts/ui/shell.js");

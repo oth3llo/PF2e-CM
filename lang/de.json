@@ -54,6 +54,7 @@
       "EditorLater": "Die Planung einzelner Stufen folgt in einer späteren Version.",
       "LevelUp": "Stufenaufstieg",
       "Approved": "Stufe {level} ist von der Spielleitung freigegeben.",
+      "Reached": "Stufe {level} ist übernommen. Die Spielleitung verbucht sie, sobald sie angemeldet ist.",
       "NotApproved": "Keine Freigabe für die nächste Stufe.",
       "Apply": "Stufe übernehmen",
       "ApplyLater": "Die Übernahme im Modul ist noch in Arbeit.",
@@ -78,7 +79,8 @@
       "not-confirmed": "Noch nicht bestätigt.",
       "max-level": "Höchststufe erreicht.",
       "not-owner": "Du besitzt diesen Charakter nicht.",
-      "plan-outdated": "Die Planung beruht auf einer anderen Stufe und muss neu geprüft werden."
+      "plan-outdated": "Die Planung beruht auf einer anderen Stufe und muss neu geprüft werden.",
+      "operation-pending": "Eine Übernahme läuft bereits oder muss geprüft werden."
     },
     "GM": {
       "SetupFirst": "PF2e Character Manager: Bitte zuerst die Einrichtung abschließen.",

@@ -1,32 +1,39 @@
 /**
  * Level-only commit as a two-step transaction (POC-TXN, LVL-004 to LVL-006).
  *
- * Step A writes a pending marker on the actor, step B writes the new level,
+ * Step A writes a pending marker on the actor. Step B writes the new level,
  * records the operation id and clears the marker in one update. PF2e creates
  * the class features of the new level in its own _preUpdate, before the level
  * is stored; if step B fails, those features may remain without the level.
- * The states below make that visible instead of guessing.
+ * PF2e skips features whose sourceId already exists, so a retry of step B does
+ * not duplicate them (CharacterPF2e._preUpdate, PF2e 8.7.2).
  *
  * This file is pure logic. The Foundry adapter maps the returned data to
  * actor paths and flags.
  */
 
+/** A pending marker older than this is treated as a failed step B, not as running. */
+export const PENDING_TIMEOUT_MS = 60_000;
+
 export const TXN_STATE = Object.freeze({
   /** No operation in flight. */
   IDLE: "idle",
-  /** Step B went through: level reached and the operation is recorded. */
+  /** Step A written, step B may still be running. Show "läuft", do not recover. */
+  IN_PROGRESS: "in-progress",
+  /** Level reached and the operation recorded. */
   APPLIED: "applied",
-  /** Level reached, but the record is missing (crash between update and flag). Safe to record. */
-  APPLIED_UNRECORDED: "applied-unrecorded",
-  /** Step A written, level still the old one: step B failed or never ran. GM must look. */
+  /** Marker set, target level reached, operation not recorded: someone else set the level (sheet, GM). */
+  REACHED_ELSEWHERE: "reached-elsewhere",
+  /** Marker older than the timeout and level still the old one: step B failed. Retry or abort. */
   RECOVERY_REQUIRED: "recovery-required",
-  /** Level is neither the old nor the target level: someone else changed the actor. */
+  /** Level is neither the old nor the target level, or went back after being recorded. */
   CONFLICT: "conflict",
 });
 
 /** Step A: the marker that is written before the level changes. */
 export function beginOperation({ approval, actualLevel, userId, now }) {
   if (!approval?.operationId) throw new Error("approval with operationId required");
+  if (!Number.isFinite(now)) throw new Error("now is required");
   if (approval.toLevel !== actualLevel + 1) throw new RangeError("approval does not match the current level");
   return { operationId: approval.operationId, fromLevel: actualLevel, toLevel: approval.toLevel, userId, startedAt: now };
 }
@@ -39,25 +46,24 @@ export function commitChanges(pending, appliedOperations = []) {
   return { level: pending.toLevel, appliedOperations: ops, pendingOperation: null };
 }
 
+/** Abort: clear the marker without touching level or records. For RECOVERY_REQUIRED and REACHED_ELSEWHERE. */
+export function abortChanges() {
+  return { pendingOperation: null };
+}
+
 /**
  * State of the operation from what the actor shows right now. Called after
- * step B (verification) and whenever the shell or GM overview opens (recovery).
+ * step B (verification) and whenever the shell or GM overview renders.
  */
-export function classifyOperation({ pending, actualLevel, appliedOperations = [] }) {
+export function classifyOperation({ pending, actualLevel, appliedOperations = [], now, timeoutMs = PENDING_TIMEOUT_MS }) {
   if (!pending) return { state: TXN_STATE.IDLE };
   const recorded = appliedOperations.includes(pending.operationId);
   if (actualLevel === pending.toLevel) {
-    return { state: recorded ? TXN_STATE.APPLIED : TXN_STATE.APPLIED_UNRECORDED, pending };
+    return { state: recorded ? TXN_STATE.APPLIED : TXN_STATE.REACHED_ELSEWHERE, pending };
   }
-  if (actualLevel === pending.fromLevel) {
-    // Recorded but level back at the old value means a later change, not a failed step B.
-    return { state: recorded ? TXN_STATE.CONFLICT : TXN_STATE.RECOVERY_REQUIRED, pending };
+  if (actualLevel === pending.fromLevel && !recorded) {
+    const age = Number.isFinite(now) && Number.isFinite(pending.startedAt) ? now - pending.startedAt : Infinity;
+    return { state: age < timeoutMs ? TXN_STATE.IN_PROGRESS : TXN_STATE.RECOVERY_REQUIRED, pending };
   }
   return { state: TXN_STATE.CONFLICT, pending };
-}
-
-/** Changes that finish a pending operation whose level already arrived (APPLIED / APPLIED_UNRECORDED). */
-export function completeRecord(pending, appliedOperations = []) {
-  const { level: _level, ...rest } = commitChanges(pending, appliedOperations);
-  return rest;
 }

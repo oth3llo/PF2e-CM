@@ -54,6 +54,7 @@
       "EditorLater": "Planning individual levels follows in a later version.",
       "LevelUp": "Level up",
       "Approved": "Level {level} is approved by the GM.",
+      "Reached": "Level {level} is applied. The GM books it the next time they are logged in.",
       "NotApproved": "No approval for the next level.",
       "Apply": "Apply level",
       "ApplyLater": "Applying a level in the module is still in progress.",
@@ -78,7 +79,8 @@
       "not-confirmed": "Not confirmed yet.",
       "max-level": "Maximum level reached.",
       "not-owner": "You do not own this character.",
-      "plan-outdated": "The plan is based on another level and must be checked again."
+      "plan-outdated": "The plan is based on another level and must be checked again.",
+      "operation-pending": "An apply operation is already running or needs to be checked."
     },
     "GM": {
       "SetupFirst": "PF2e Character Manager: please complete setup first.",

@@ -31,6 +31,10 @@ Umsetzung:
 
 Option B bleibt als späterer Ausbau möglich (zum Beispiel als Welteinstellung "Commit nur bei anwesendem GM"), ändert aber nichts an der Umgehbarkeit über den normalen Bogen.
 
+## Nachtrag 15.12.2026: schmaler Umfang von POC-TXN
+
+Entscheidung Jules: Die erste Übernahme im Modul schreibt nur die Stufenzahl. Die Prüfung des Plans in Punkt 3 entfällt dafür (`checkCommit` mit `requirePlan: false`), alle anderen Prüfungen bleiben. PF2e legt Trefferpunkte und Klassenmerkmale selbst an; Talente und Steigerungen wählt der Spieler danach im PF2e-Bogen. Sobald ein Planungseditor existiert, gilt Punkt 3 wieder vollständig. Ablauf in Schritten: `scripts/core/transaction.js`.
+
 ## Folgen für die Anforderungen
 
 - LVL-001 bis LVL-005 gelten für den Weg über das Modul. Das PRD formuliert sie entsprechend.

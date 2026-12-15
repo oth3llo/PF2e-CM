@@ -37,7 +37,7 @@ Die Spielrunde nutzt nach eigener Angabe die jeweils aktuellen Versionen. Bei ei
 
 Bewusst **nicht** umgesetzt, weil ein PoC vorausgeht: Quellenauswahl (SET-004/005), Charaktererstellung, Planungseditor, Regelprüfung gegen PF2e-Daten, Übernahme eines Level-ups.
 
-POC-TXN, schmaler Umfang (Entscheidung Jules, 15.12.2026): Das Modul schreibt nach Freigabe und Bestätigung nur `system.details.level.value`. PF2e 8.7.2 passt dabei Trefferpunkte an und legt Klassenmerkmale der neuen Stufe an (`CharacterPF2e._preUpdate`), und zwar bevor die Stufe gespeichert ist. Talente und Steigerungen bleiben leer, bis sie im PF2e-Bogen gewählt werden. Ablauf: Schritt A setzt das Flag `pendingOperation`, Schritt B schreibt Stufe, `appliedOperations` und löscht das Flag in einem Update. Unabhängig von ADR-002.
+POC-TXN, schmaler Umfang (Entscheidung Jules, 15.12.2026): Das Modul schreibt nach Freigabe und Bestätigung nur `system.details.level.value`. PF2e 8.7.2 passt dabei Trefferpunkte an und legt Klassenmerkmale der neuen Stufe an (`CharacterPF2e._preUpdate`), und zwar bevor die Stufe gespeichert ist. Talente und Steigerungen bleiben leer, bis sie im PF2e-Bogen gewählt werden. Ablauf: Schritt A setzt das Flag `pendingOperation`, Schritt B schreibt Stufe, `appliedOperations` und löscht das Flag in einem Update. Ein gesetztes Flag blockiert eine zweite Übernahme. Ist es älter als 60 Sekunden und die Stufe unverändert, gilt der Vorgang als gescheitert (Wiederholen oder Abbrechen); hat jemand anderes die Stufe gesetzt, wird nichts als Modulvorgang verbucht. Nachtrag in ADR-001. Unabhängig von ADR-002.
 
 ## Architektur
 
@@ -94,7 +94,7 @@ Installation über die Manifest-URL nach dem ersten Release, oder vorher den Ord
 | 15.12.2026 | 0.1.2 | Kernwarnung am Handy | teilweise: erscheint kurz und wird nach etwa einer Sekunde entfernt. 0.1.3 entfernt sie schon beim Einfügen ins DOM |
 | 15.12.2026 | 0.1.3 | Kernwarnung am Handy, kein Bogen-Button am Handy | bestanden (im Inkognito-Tab; im normalen Tab lief noch das alte Skript aus dem Browser-Cache, obwohl der Tab "Mehr" 0.1.3 zeigte) |
 | | 0.1.4 | Nach Update am Handy im normalen Tab (nicht Inkognito) neue Skripte geladen | offen |
-| | 0.1.5 | Tab Entwicklung bei erteilter Freigabe: kein "nicht vollständig und gültig geplant" mehr, stattdessen Hinweis auf den PF2e-Bogen am Rechner | offen |
+| | 0.1.5 | Tab Entwicklung bei erteilter Freigabe: kein "nicht vollständig und gültig geplant" mehr, stattdessen Hinweis auf den PF2e-Bogen am Rechner. Nach Umstellen bei abgemeldetem GM: "Stufe N ist übernommen", kein erneuter Hinweis | offen |
 
 Hinweis für künftige Tests: Der Tab "Mehr" zeigt die Version vom Server, nicht die des geladenen Skripts. Nach einem Update am Handy Websitedaten der Foundry-Adresse löschen oder im Inkognito-Tab testen. Ab 0.1.4 hängt das Release-Paket die Version an alle relativen Imports (`shell.js?v=0.1.4`), sodass Browser nach einem Update die neuen Skripte holen. Ausgenommen sind `scripts/main.js` und die CSS-Datei, die Foundry direkt aus `module.json` lädt; dort bleibt der Cache ein Restrisiko.
 

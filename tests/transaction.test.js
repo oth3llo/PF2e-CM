@@ -6,7 +6,8 @@ import {
   beginOperation,
   commitChanges,
   classifyOperation,
-  completeRecord,
+  abortChanges,
+  PENDING_TIMEOUT_MS,
   TXN_STATE,
 } from "../scripts/core/transaction.js";
 
@@ -42,35 +43,45 @@ test("POC-TXN-02 level-only commit keeps every other gate", () => {
   }
 });
 
-test("POC-TXN-03 double apply: recorded operation id blocks a second commit", () => {
+test("POC-TXN-03 double apply: a pending marker or a recorded id blocks a second commit", () => {
   const pending = beginOperation({ approval, actualLevel: 5, userId: "p", now: 2 });
+  // Second tap while step B runs: level and records are still old, only the marker is set.
+  const during = checkCommit({ ...base, requirePlan: false, pendingOperation: pending });
+  assert.deepEqual(during.reasons, [REASON.OPERATION_PENDING]);
   const changes = commitChanges(pending, []);
   assert.deepEqual(changes, { level: 6, appliedOperations: ["op-1"], pendingOperation: null });
-  // Second tap before the actor re-renders: same approval, level not yet updated locally.
-  const again = checkCommit({ ...base, requirePlan: false, appliedOperations: changes.appliedOperations });
-  assert.ok(again.reasons.includes(REASON.ALREADY_APPLIED));
-  // After the update the approval no longer matches the level either.
+  // After step B: recorded id and level mismatch both block.
   const after = checkCommit({ ...base, requirePlan: false, actualLevel: 6, appliedOperations: ["op-1"] });
   assert.ok(after.reasons.includes(REASON.APPROVAL_LEVEL_MISMATCH));
+  assert.ok(after.reasons.includes(REASON.ALREADY_APPLIED));
   assert.deepEqual(commitChanges(pending, ["op-1"]).appliedOperations, ["op-1"]);
 });
 
 test("POC-TXN-04 step A refuses an approval that does not match the level", () => {
   assert.throws(() => beginOperation({ approval, actualLevel: 6, userId: "p", now: 2 }), RangeError);
-  assert.throws(() => beginOperation({ approval: null, actualLevel: 5 }), Error);
+  assert.throws(() => beginOperation({ approval: null, actualLevel: 5, now: 2 }), Error);
+  assert.throws(() => beginOperation({ approval, actualLevel: 5, userId: "p" }), /now/);
 });
 
-test("POC-TXN-05 recovery: states after a crash between the steps", () => {
-  const pending = beginOperation({ approval, actualLevel: 5, userId: "p", now: 2 });
+test("POC-TXN-05 recovery: running, failed and reached elsewhere are told apart", () => {
+  const pending = beginOperation({ approval, actualLevel: 5, userId: "p", now: 1000 });
+  const at = (actualLevel, now, appliedOperations = []) =>
+    classifyOperation({ pending, actualLevel, appliedOperations, now }).state;
   assert.equal(classifyOperation({ pending: null, actualLevel: 5 }).state, TXN_STATE.IDLE);
+  assert.equal(at(5, 1000 + PENDING_TIMEOUT_MS - 1), TXN_STATE.IN_PROGRESS);
+  assert.equal(at(5, 1000 + PENDING_TIMEOUT_MS), TXN_STATE.RECOVERY_REQUIRED);
   assert.equal(classifyOperation({ pending, actualLevel: 5 }).state, TXN_STATE.RECOVERY_REQUIRED);
-  assert.equal(classifyOperation({ pending, actualLevel: 6 }).state, TXN_STATE.APPLIED_UNRECORDED);
-  assert.equal(classifyOperation({ pending, actualLevel: 6, appliedOperations: ["op-1"] }).state, TXN_STATE.APPLIED);
-  assert.deepEqual(completeRecord(pending, []), { appliedOperations: ["op-1"], pendingOperation: null });
+  // Level set by someone else while the marker stood: never recorded as a module operation.
+  assert.equal(at(6, 1001), TXN_STATE.REACHED_ELSEWHERE);
+  assert.equal(at(6, 1001, ["op-1"]), TXN_STATE.APPLIED);
+  assert.deepEqual(abortChanges(), { pendingOperation: null });
 });
 
 test("POC-TXN-06 conflict: level changed by someone else while an operation was pending", () => {
   const pending = beginOperation({ approval, actualLevel: 5, userId: "p", now: 2 });
-  assert.equal(classifyOperation({ pending, actualLevel: 7 }).state, TXN_STATE.CONFLICT);
-  assert.equal(classifyOperation({ pending, actualLevel: 5, appliedOperations: ["op-1"] }).state, TXN_STATE.CONFLICT);
+  assert.equal(classifyOperation({ pending, actualLevel: 7, now: 3 }).state, TXN_STATE.CONFLICT);
+  assert.equal(
+    classifyOperation({ pending, actualLevel: 5, appliedOperations: ["op-1"], now: 3 }).state,
+    TXN_STATE.CONFLICT,
+  );
 });
