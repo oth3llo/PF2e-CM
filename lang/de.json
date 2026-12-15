@@ -18,6 +18,10 @@
         "Name": "Einrichtung",
         "Label": "Einrichtung öffnen",
         "Hint": "Spieler, Charaktere und Ausgangsstufen erfassen."
+      },
+      "CommitEnabled": {
+        "Name": "Stufenübernahme im Modul erlauben (Test)",
+        "Hint": "Spieler können eine freigegebene Stufe im Character Manager selbst übernehmen. Das Modul setzt nur die Stufenzahl; PF2e ergänzt Trefferpunkte und Klassenmerkmale. Noch im Test, zuerst in einer Testwelt ausprobieren."
       }
     },
     "Error": {
@@ -58,7 +62,19 @@
       "NotApproved": "Keine Freigabe für die nächste Stufe.",
       "Apply": "Stufe übernehmen",
       "ApplyLater": "Die Übernahme im Modul ist noch in Arbeit.",
-      "ApplyManually": "Die Übernahme im Modul ist noch in Arbeit. Bis dahin stellst du die Stufe am Rechner im PF2e-Charakterbogen um; die Spielleitung sieht das automatisch."
+      "ApplyManually": "Die Übernahme im Modul ist noch in Arbeit. Bis dahin stellst du die Stufe am Rechner im PF2e-Charakterbogen um; die Spielleitung sieht das automatisch.",
+      "ApplyHint": "Das Modul setzt nur die Stufe. Trefferpunkte und Klassenmerkmale ergänzt PF2e. Talente und Steigerungen wählst du danach im PF2e-Bogen am Rechner.",
+      "ConfirmTitle": "Stufe {level} übernehmen",
+      "ConfirmText": "{name} steigt auf Stufe {level}. Talente und Steigerungen bleiben offen, bis du sie im PF2e-Bogen am Rechner wählst. Fortfahren?",
+      "Applied": "{name} ist jetzt auf Stufe {level}.",
+      "Failed": "Die Übernahme hat nicht geklappt: {reason}",
+      "InProgress": "Eine Übernahme läuft gerade.",
+      "Abort": "Vorgang verwerfen",
+      "Txn": {
+        "recovery-required": "Die letzte Übernahme wurde nicht abgeschlossen. Die Stufe ist unverändert. Verwirf den Vorgang und versuche es erneut, oder sag der Spielleitung Bescheid.",
+        "reached-elsewhere": "Die Stufe wurde außerhalb des Moduls gesetzt, während eine Übernahme offen war. Verwirf den Vorgang.",
+        "conflict": "Die Stufe passt nicht zur letzten Übernahme. Verwirf den Vorgang und sag der Spielleitung Bescheid."
+      }
     },
     "Slot": {
       "actual": "erreicht",
@@ -80,7 +96,9 @@
       "max-level": "Höchststufe erreicht.",
       "not-owner": "Du besitzt diesen Charakter nicht.",
       "plan-outdated": "Die Planung beruht auf einer anderen Stufe und muss neu geprüft werden.",
-      "operation-pending": "Eine Übernahme läuft bereits oder muss geprüft werden."
+      "operation-pending": "Eine Übernahme läuft bereits oder muss geprüft werden.",
+      "commit-disabled": "Die Übernahme im Modul ist ausgeschaltet.",
+      "verify-failed": "Die neue Stufe ließ sich nach dem Speichern nicht bestätigen."
     },
     "GM": {
       "SetupFirst": "PF2e Character Manager: Bitte zuerst die Einrichtung abschließen.",
@@ -88,7 +106,8 @@
       "Revoke": "Freigabe zurückziehen",
       "Acknowledge": "Aktuelle Stufe übernehmen",
       "DevelopmentLater": "Die Gruppenansicht der Planungen folgt mit dem Planungseditor.",
-      "Book": "Jetzt verbuchen"
+      "Book": "Jetzt verbuchen",
+      "Txn": "Übernahme im Modul offen: {state}"
     },
     "Status": {
       "unrecorded": "Kein Ausgangsstand erfasst.",
@@ -100,8 +119,16 @@
     "More": {
       "User": "Angemeldet als",
       "Version": "Modulversion",
-      "Scope": "Entwicklungsstand: Routing, Einrichtung und Freigaben. Charaktererstellung, Planungseditor und Übernahme sind noch nicht enthalten.",
+      "Scope": "Entwicklungsstand: Routing, Einrichtung, Freigaben und als Test die Übernahme der Stufenzahl (Welteinstellung, Standard aus). Charaktererstellung und Planungseditor sind noch nicht enthalten.",
       "Logout": "Abmelden"
+    },
+    "TxnState": {
+      "in-progress": "läuft",
+      "recovery-required": "nicht abgeschlossen, Stufe unverändert",
+      "reached-elsewhere": "Stufe außerhalb des Moduls gesetzt",
+      "conflict": "Stufe passt nicht zum Vorgang",
+      "applied": "abgeschlossen",
+      "idle": "keiner"
     }
   }
 }

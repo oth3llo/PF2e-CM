@@ -4,8 +4,10 @@ import { resolveEntry, ROUTE } from "../core/entry.js";
 import { levelSlots, frontierLevel } from "../core/plan.js";
 import { ACTOR_STATUS, isApprovalCurrent } from "../core/approval.js";
 import { SETTING, getSetting } from "../foundry/settings.js";
-import { ownedCharacters, readDraft, readPlan, actorLevel, lastOpened } from "../foundry/actors.js";
+import { ownedCharacters, readDraft, readPlan, actorLevel, actorRevision, lastOpened } from "../foundry/actors.js";
 import { overviewRows, approve, revoke, recordLevels, bookApplied } from "../foundry/gm.js";
+import { TXN_STATE, canAbort, PENDING_TIMEOUT_MS } from "../core/transaction.js";
+import { commitEnabled, operationState, applyApprovedLevel, abortOperation, now } from "../foundry/commit.js";
 
 const { ApplicationV2 } = foundry.applications.api;
 const t = (key, data) => (data ? game.i18n.format(key, data) : game.i18n.localize(key));
@@ -19,7 +21,8 @@ export function isMobileViewport() {
 
 /**
  * Mobile application shell (UX-001, POC-MOB). One window with three tabs.
- * The shell never writes to an actor. GM actions only write world settings.
+ * GM actions only write world settings. The only actor writes are the
+ * level-only commit and its abort in foundry/commit.js, off by default.
  */
 export class MobileShell extends ApplicationV2 {
   static DEFAULT_OPTIONS = {
@@ -39,6 +42,8 @@ export class MobileShell extends ApplicationV2 {
       revoke: MobileShell.#onRevoke,
       acknowledge: MobileShell.#onAcknowledge,
       book: MobileShell.#onBook,
+      applyLevel: MobileShell.#onApplyLevel,
+      abortTxn: MobileShell.#onAbortTxn,
       logout: MobileShell.#onLogout,
     },
   };
@@ -160,9 +165,6 @@ export class MobileShell extends ApplicationV2 {
     // An approval the actor already reached stays until a GM client books it (ADR-001).
     const reached = Boolean(stored) && level >= stored.toLevel;
     const approval = stored && isApprovalCurrent(stored, level) ? stored : null;
-    // Until POC-TXN the module cannot apply a level. The checkCommit reasons
-    // ("not validly planned") would read as an error to players, because no
-    // plan editor exists yet; show what to do instead.
     return html`<h2>${t("PF2ECM.Development.Plan")}</h2>
       <p class="pf2e-cm-muted">${t("PF2ECM.Development.Frontier", { level: frontierLevel(plan, level) ?? "-" })}</p>
       <ol class="pf2e-cm-levels">
@@ -175,15 +177,45 @@ export class MobileShell extends ApplicationV2 {
       </ol>
       <p class="pf2e-cm-muted">${t("PF2ECM.Development.EditorLater")}</p>
       <h2>${t("PF2ECM.Development.LevelUp")}</h2>
-      ${reached
-        ? html`<p>${t("PF2ECM.Development.Reached", { level: stored.toLevel })}</p>`
-        : approval
-          ? html`<p>${t("PF2ECM.Development.Approved", { level: approval.toLevel })}</p>`
-          : html`<p>${t("PF2ECM.Development.NotApproved")}</p>`}
-      ${reached
-        ? ""
-        : html`<button type="button" disabled>${t("PF2ECM.Development.Apply")}</button>
-            <p class="pf2e-cm-muted">${t(approval ? "PF2ECM.Development.ApplyManually" : "PF2ECM.Development.ApplyLater")}</p>`}`;
+      ${this.#renderLevelUp(actor, { stored, approval, reached })}`;
+  }
+
+  #rerenderTimer = null;
+  #scheduleRerender(ms) {
+    if (this.#rerenderTimer) return;
+    this.#rerenderTimer = setTimeout(() => {
+      this.#rerenderTimer = null;
+      if (this.rendered) this.render();
+    }, Math.max(ms, 500));
+  }
+
+  #renderLevelUp(actor, { stored, approval, reached }) {
+    const txn = operationState(actor);
+    if (txn.state === TXN_STATE.IN_PROGRESS) {
+      // Nothing else re-renders when a stuck marker times out; check again once it has.
+      this.#scheduleRerender(txn.pending.startedAt + PENDING_TIMEOUT_MS - now() + 500);
+      return html`<p>${t("PF2ECM.Development.InProgress")}</p>`;
+    }
+    if (canAbort(txn.state)) {
+      return html`<p class="pf2e-cm-note">${t(`PF2ECM.Development.Txn.${txn.state}`)}</p>
+        <div class="pf2e-cm-actions">
+          <button type="button" data-action="abortTxn">${t("PF2ECM.Development.Abort")}</button>
+        </div>`;
+    }
+    if (reached) return html`<p>${t("PF2ECM.Development.Reached", { level: stored.toLevel })}</p>`;
+    if (!approval) {
+      return html`<p>${t("PF2ECM.Development.NotApproved")}</p>
+        <button type="button" disabled>${t("PF2ECM.Development.Apply")}</button>
+        ${commitEnabled() ? "" : html`<p class="pf2e-cm-muted">${t("PF2ECM.Development.ApplyLater")}</p>`}`;
+    }
+    if (!commitEnabled()) {
+      return html`<p>${t("PF2ECM.Development.Approved", { level: approval.toLevel })}</p>
+        <button type="button" disabled>${t("PF2ECM.Development.Apply")}</button>
+        <p class="pf2e-cm-muted">${t("PF2ECM.Development.ApplyManually")}</p>`;
+    }
+    return html`<p>${t("PF2ECM.Development.Approved", { level: approval.toLevel })}</p>
+      <button type="button" class="pf2e-cm-primary" data-action="applyLevel">${t("PF2ECM.Development.Apply")}</button>
+      <p class="pf2e-cm-muted">${t("PF2ECM.Development.ApplyHint")}</p>`;
   }
 
   // -------------------------------------------------------------------- GM
@@ -205,12 +237,21 @@ export class MobileShell extends ApplicationV2 {
           <span>${t("PF2ECM.Level", { level: r.level })}</span>
         </div>
         <p class="pf2e-cm-status">${t(`PF2ECM.Status.${r.status}`, { level: r.toLevel ?? "", from: r.from ?? "", to: r.to ?? "" })}</p>
+        ${r.txn === TXN_STATE.IDLE ? "" : html`<p class="pf2e-cm-note">${t("PF2ECM.GM.Txn", { state: t(`PF2ECM.TxnState.${r.txn}`) })}</p>`}
         <div class="pf2e-cm-actions">${this.#gmActions(r)}</div>
       </li>`)}
     </ul>`;
   }
 
   #gmActions(r) {
+    const uuid = r.uuid;
+    const abort = canAbort(r.txn)
+      ? html`<button type="button" data-action="abortTxn" data-uuid="${uuid}">${t("PF2ECM.Development.Abort")}</button>`
+      : "";
+    return html`${abort}${this.#gmLevelActions(r)}`;
+  }
+
+  #gmLevelActions(r) {
     const uuid = r.uuid;
     switch (r.status) {
       case ACTOR_STATUS.UNRECORDED:
@@ -291,6 +332,36 @@ export class MobileShell extends ApplicationV2 {
 
   static async #onBook(_event, target) {
     await guarded(async () => bookApplied(await fromUuid(target.dataset.uuid)));
+  }
+
+  static async #onApplyLevel() {
+    const actor = game.actors.get(this.actorId);
+    if (!actor) return;
+    // Conflicts while the dialog is open are caught by comparing this revision (LVL-002).
+    const baseRevision = actorRevision(actor);
+    const level = actorLevel(actor) + 1;
+    const confirmed = await foundry.applications.api.DialogV2.confirm({
+      window: { title: t("PF2ECM.Development.ConfirmTitle", { level }) },
+      content: html`<p>${t("PF2ECM.Development.ConfirmText", { name: actor.name, level })}</p>`.text,
+      rejectClose: false,
+    });
+    if (!confirmed) return;
+    const result = await applyApprovedLevel(actor.uuid, { baseRevision, confirmed: true });
+    if (result.ok) {
+      ui.notifications.info(t("PF2ECM.Development.Applied", { name: actor.name, level: result.toLevel }));
+    } else {
+      const reason = result.reasons?.length
+        ? result.reasons.map((r) => t(`PF2ECM.Reason.${r}`)).join(" ")
+        : (result.error?.message ?? "?");
+      ui.notifications.error(t("PF2ECM.Development.Failed", { reason }));
+    }
+    this.render();
+  }
+
+  static async #onAbortTxn(_event, target) {
+    const uuid = target?.dataset?.uuid ?? game.actors.get(this.actorId)?.uuid;
+    if (uuid) await guarded(() => abortOperation(uuid));
+    this.render();
   }
 
   static #onLogout() {

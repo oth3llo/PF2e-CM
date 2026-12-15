@@ -20,7 +20,10 @@ function makeActor(id, name, level, owners) {
     type: "character",
     level,
     flags: {},
-    getFlag: () => undefined,
+    isOwner: owners.includes("p1"),
+    getFlag(scope, key) {
+      return this.flags[scope]?.[key];
+    },
     testUserPermission: (user) => user.isGM || owners.includes(user.id),
   };
 }
@@ -53,6 +56,7 @@ before(async () => {
   settings.set("setup", { complete: true, revision: 1 });
   settings.set("approvals", { "Actor.a2": { toLevel: 6, operationId: "op" } });
   settings.set("levelLedger", { "Actor.a1": 3, "Actor.a2": 5, "Actor.a3": 19 });
+  settings.set("commitInModule", false);
 });
 
 async function renderAs(user, tab, actorId = null) {
@@ -174,4 +178,33 @@ test("Foundry test 15.12. M7: no link to the desktop sheet on phones (PROD-005)"
   const desktop = await renderAs(player, "character", "a2");
   assert.ok(desktop.includes('data-action="openSheet"'));
   delete globalThis.matchMedia;
+});
+
+test("POC-TXN: with the world setting on, an approved level gets an active apply button", async () => {
+  settings.set("commitInModule", true);
+  try {
+    const dev = await renderAs(player, "development", "a2");
+    assert.ok(dev.includes('data-action="applyLevel"'));
+    assert.ok(dev.includes("Talente und Steigerungen wählst du danach"));
+    assert.ok(!dev.includes("noch in Arbeit"));
+  } finally {
+    settings.set("commitInModule", false);
+  }
+  const off = await renderAs(player, "development", "a2");
+  assert.ok(!off.includes('data-action="applyLevel"'));
+});
+
+test("POC-TXN: a stuck operation shows the abort button to the player and a note to the GM", async () => {
+  const a2 = actors.find((a) => a.id === "a2");
+  a2.flags["pf2e-cm"] = { pendingOperation: { operationId: "op", fromLevel: 5, toLevel: 6, startedAt: 0 } };
+  try {
+    const dev = await renderAs(player, "development", "a2");
+    assert.ok(dev.includes('data-action="abortTxn"'));
+    assert.ok(dev.includes("nicht abgeschlossen"));
+    assert.ok(!dev.includes('data-action="applyLevel"'));
+    const gmView = await renderAs(gm, "character");
+    assert.ok(gmView.includes("Übernahme im Modul offen: nicht abgeschlossen, Stufe unverändert"));
+  } finally {
+    a2.flags = {};
+  }
 });

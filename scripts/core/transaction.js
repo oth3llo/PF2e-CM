@@ -31,11 +31,19 @@ export const TXN_STATE = Object.freeze({
 });
 
 /** Step A: the marker that is written before the level changes. */
-export function beginOperation({ approval, actualLevel, userId, now }) {
+export function beginOperation({ approval, actualLevel, userId, now, attemptId }) {
   if (!approval?.operationId) throw new Error("approval with operationId required");
   if (!Number.isFinite(now)) throw new Error("now is required");
   if (approval.toLevel !== actualLevel + 1) throw new RangeError("approval does not match the current level");
-  return { operationId: approval.operationId, fromLevel: actualLevel, toLevel: approval.toLevel, userId, startedAt: now };
+  return {
+    operationId: approval.operationId,
+    // Distinguishes two devices that start the same approved operation at once.
+    attemptId: attemptId ?? null,
+    fromLevel: actualLevel,
+    toLevel: approval.toLevel,
+    userId,
+    startedAt: now,
+  };
 }
 
 /** Step B: everything that changes in the single level update. */
@@ -66,4 +74,23 @@ export function classifyOperation({ pending, actualLevel, appliedOperations = []
     return { state: age < timeoutMs ? TXN_STATE.IN_PROGRESS : TXN_STATE.RECOVERY_REQUIRED, pending };
   }
   return { state: TXN_STATE.CONFLICT, pending };
+}
+
+/** After step B: did exactly this operation arrive? Reads the actor as stored, not as sent. */
+export function verifyCommitted({ operationId, toLevel, actualLevel, appliedOperations = [], pending }) {
+  return actualLevel === toLevel && appliedOperations.includes(operationId) && !pending;
+}
+
+/**
+ * States in which the owner may clear the marker. Never while step B may still
+ * run. APPLIED with a marker left over (a second device's step A after the
+ * first one's step B) only needs the marker removed.
+ */
+export function canAbort(state) {
+  return [TXN_STATE.RECOVERY_REQUIRED, TXN_STATE.REACHED_ELSEWHERE, TXN_STATE.CONFLICT, TXN_STATE.APPLIED].includes(state);
+}
+
+/** After step A: is the stored marker still ours? If not, another device started too and we stop. */
+export function ownsMarker(stored, attemptId) {
+  return Boolean(stored) && Boolean(attemptId) && stored.attemptId === attemptId;
 }
