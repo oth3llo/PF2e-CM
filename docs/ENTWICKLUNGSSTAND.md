@@ -42,6 +42,8 @@ POC-TXN, schmaler Umfang (Entscheidung Jules, 15.12.2026): Das Modul schreibt na
 
 Bekanntes Restrisiko (Review 15.12.2026): Foundry kennt kein Compare-and-swap. Bestätigen zwei Geräte desselben Spielers innerhalb etwa einer Netzwerk-Rundreise, können beide Schritt B ausführen. Die Stufe bleibt richtig (absolut gesetzt), aber PF2e kann Klassenmerkmale doppelt anlegen, weil es nur die lokale Kopie auf vorhandene Merkmale prüft. Eine Versuchs-ID im Marker (`attemptId`) bricht ab, wenn ein anderes Gerät seinen Marker danach geschrieben hat; das verkleinert das Fenster, schließt es aber nicht. Zeitgrenze 60 s nach Serverzeit (`game.time.serverTime`).
 
+Entscheidung Jules (15.12.2026): Die Konfliktprüfung vergleicht weiter den gesamten Bearbeitungsstand des Actors (`_stats.modifiedTime`), nicht nur Stufe und Klasse. Eine Ablehnung entsteht nur bei einer Änderung zwischen Antippen und Bestätigen; das gilt als selten genug. Aktuelle LP bleiben bei der Übernahme erhalten (PF2e addiert die Differenz der maximalen LP).
+
 ## Architektur
 
 ```
