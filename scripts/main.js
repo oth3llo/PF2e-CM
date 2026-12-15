@@ -50,8 +50,13 @@ Hooks.once("ready", () => {
     MobileShell.open();
   }
   // Load the feat catalog in the background, so planning and the GM overview have it when
-  // opened. Delayed a little so the world finishes drawing first. Never throws.
-  if (setupDone) setTimeout(() => prepareFeatNames(), 3000);
+  // opened. Delayed a little so the world finishes drawing first; with Babele only after it
+  // has translated the compendiums, or the session would keep untranslated names. Never throws.
+  if (setupDone) {
+    const preload = () => setTimeout(() => prepareFeatNames(), 3000);
+    if (game.modules.get("babele")?.active && !game.babele?.initialized) Hooks.once("babele.ready", preload);
+    else preload();
+  }
 });
 
 Hooks.on("updateActor", (actor) => {

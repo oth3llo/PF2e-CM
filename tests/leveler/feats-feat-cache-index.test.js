@@ -149,7 +149,12 @@ describe('feat cache reads compendium indexes', () => {
       index: memory([{ _id: 'goblin', name: 'Goblin', type: 'npc' }]),
       getIndex: jest.fn(async () => { throw new Error('actor index must not be fetched'); }),
     };
-    const all = [pack, extra, equipment, bestiary];
+    const features = {
+      collection: 'pf2e.classfeatures', documentName: 'Item', metadata: { packageName: 'pf2e' },
+      index: memory([{ _id: 'arcane-school', name: 'Arcane School', type: 'feat' }]),
+      getIndex: jest.fn(async () => { throw new Error('class features must not be fetched'); }),
+    };
+    const all = [pack, extra, equipment, bestiary, features];
     const originalValues = game.packs.values;
     game.packs.values = () => all.values();
     game.packs.get = jest.fn((key) => all.find((p) => p.collection === key) ?? null);
@@ -159,6 +164,7 @@ describe('feat cache reads compendium indexes', () => {
       expect(feats.map((feat) => feat.name)).toContain('Toughness');
       expect(equipment.getIndex).not.toHaveBeenCalled();
       expect(bestiary.getIndex).not.toHaveBeenCalled();
+      expect(features.getIndex).not.toHaveBeenCalled();
     } finally {
       game.packs.values = originalValues;
     }
