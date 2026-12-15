@@ -1,4 +1,39 @@
-/* PF2e Character Manager. Touch targets at least 44px (PRD 4, Barrierefreiheit). */
+/* PF2e Character Manager. Touch targets at least 44px (PRD 4, Barrierefreiheit).
+   Own opaque palette from DESIGN.md, independent of Foundry's light/dark scheme:
+   the dark scheme's translucent window background let other windows show through. */
+
+.pf2e-cm {
+  --pf2e-cm-bg: #f8f4f1;
+  --pf2e-cm-surface: #ffffff;
+  --pf2e-cm-ink: #1f1a17;
+  --pf2e-cm-muted: #5a4b40;
+  --pf2e-cm-line: #d9cfc4;
+  --pf2e-cm-primary: var(--color-pf-primary, #5e0000);
+  color-scheme: light;
+}
+
+.pf2e-cm .window-content {
+  background: var(--pf2e-cm-bg);
+  color: var(--pf2e-cm-ink);
+}
+
+.pf2e-cm .window-content button {
+  background: var(--pf2e-cm-surface);
+  color: var(--pf2e-cm-ink);
+  border: 1px solid var(--pf2e-cm-line);
+  border-radius: 3px;
+  box-shadow: none;
+}
+
+.pf2e-cm .window-content button.pf2e-cm-primary {
+  background: var(--pf2e-cm-primary);
+  border-color: var(--pf2e-cm-primary);
+  color: #ffffff;
+}
+
+.pf2e-cm .window-content button:disabled {
+  opacity: 0.55;
+}
 
 .pf2e-cm .window-content {
   padding: 0;
@@ -18,24 +53,30 @@
 
 .pf2e-cm-tabs {
   display: flex;
-  border-bottom: 1px solid var(--color-border, #999);
+  border-bottom: 1px solid var(--pf2e-cm-line);
   position: sticky;
   top: 0;
   z-index: 1;
-  background: inherit;
+  background: var(--pf2e-cm-bg);
 }
 
 .pf2e-cm-tabs button {
   flex: 1;
   min-height: 48px;
-  border: none;
-  border-radius: 0;
-  background: none;
   font-size: 1rem;
 }
 
-.pf2e-cm-tabs button.active {
-  border-bottom: 3px solid currentColor;
+.pf2e-cm .window-content .pf2e-cm-tabs button {
+  border: none;
+  border-bottom: 3px solid transparent;
+  border-radius: 0;
+  background: none;
+  color: var(--pf2e-cm-muted);
+}
+
+.pf2e-cm .window-content .pf2e-cm-tabs button.active {
+  border-bottom-color: var(--pf2e-cm-primary);
+  color: var(--pf2e-cm-primary);
   font-weight: 700;
 }
 
@@ -110,7 +151,7 @@
 }
 
 .pf2e-cm-muted {
-  opacity: 0.75;
+  color: var(--pf2e-cm-muted);
   font-size: 0.9rem;
 }
 

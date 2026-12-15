@@ -29,7 +29,8 @@ export class MobileShell extends ApplicationV2 {
     window: { title: "PF2ECM.Title", resizable: true },
     position: { width: 480, height: 760 },
     actions: {
-      tab: MobileShell.#onTab,
+      // Not "tab": ApplicationV2 handles data-action="tab" itself and needs a tab group.
+      switchTab: MobileShell.#onTab,
       selectActor: MobileShell.#onSelectActor,
       switchActor: MobileShell.#onSwitchActor,
       openSheet: MobileShell.#onOpenSheet,
@@ -82,7 +83,7 @@ export class MobileShell extends ApplicationV2 {
   async _renderHTML(ctx) {
     const nav = html`<nav class="pf2e-cm-tabs" role="tablist">
       ${TABS.map(
-        (id) => html`<button type="button" role="tab" data-action="tab" data-tab="${id}"
+        (id) => html`<button type="button" role="tab" data-action="switchTab" data-tab="${id}"
           aria-selected="${String(this.tab === id)}" class="${this.tab === id ? "active" : ""}">${t(`PF2ECM.Tab.${id}`)}</button>`,
       )}
     </nav>`;
