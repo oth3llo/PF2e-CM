@@ -34,6 +34,7 @@ Die Spielrunde nutzt nach eigener Angabe die jeweils aktuellen Versionen. Bei ei
 | POC-TXN Pakete 2/3: Commit-Adapter mit Schritt A/B und Nachprüfung, Abbruch, Welteinstellung `commitInModule`, Schaltfläche mit Bestätigung, Zustandsanzeige für Spieler und GM | `scripts/foundry/commit.js`, `scripts/ui/shell.js` | `tests/transaction.test.js` (POC-TXN-07), `tests/ui-smoke.test.js`; Foundry offen |
 | RULE-001 (Teil, S1): Wahlplätze der nächsten Stufe aus der PF2e-Klasse (Talente, Fertigkeitssteigerung, Attributsteigerungen), Anzeige im Tab Entwicklung, nur lesend | `scripts/core/slots.js`, `scripts/foundry/actors.js` | `tests/slots.test.js`, `tests/ui-smoke.test.js` |
 | L1: Leveler-Kernlogik (Klassen, Daten, Voraussetzungen, Systemprofile) übernommen, ohne direkte Foundry-Globals; noch nicht in der Oberfläche genutzt | `scripts/core/leveler/` (Herkunft und Änderungen in `README.md`, Lizenz MIT) | `tests/leveler/` (568 Leveler-Tests auf `node:test` plus Prüfung auf Foundry-Globals) |
+| L2: Leveler-Talentlogik (Filter, Cache, Archetyp-Sperren) und Kompendium-Katalog übernommen; noch nicht in der Oberfläche genutzt | `scripts/core/leveler/feats/`, `compendiums/`, `access/player-content.js` | `tests/leveler/feats-*`, `compendiums-*` |
 | GM-001 Übersicht mit Freigaben und Abweichungen | `scripts/ui/shell.js`, `scripts/foundry/gm.js` | `tests/ui-smoke.test.js` (nur mit nachgebauten Foundry-Objekten) |
 | SET-001 (Teil), SET-003 Einrichtung ohne Änderung an Usern/Actors | `scripts/ui/setup-app.js` | `tests/ui-smoke.test.js` |
 | UX-001 Shell mit drei Tabs, 44px Touch-Ziele | `scripts/ui/shell.js`, `styles/pf2e-cm.css` | nur in Foundry prüfbar |
@@ -116,11 +117,11 @@ Bitte für jeden Schritt Gerät, Browser, Ergebnis und bei Fehlern die Konsolena
 - PF2e Leveler wird in Foundry weder installiert noch vorausgesetzt. Seine Kernlogik wird übernommen und selbst gepflegt (ADR-002, Entscheidung).
 - Zielbild: Alles, was Leveler kann, soweit sinnvoll, mit einer Oberfläche für Smartphone und Tablet.
 - Einstieg: die nächste Stufe (N+1), zuerst Klassen ohne Zauber.
-- Leveler (MIT) wird als Kernlogik übernommen, das sind etwa 20.000 Zeilen ohne Oberfläche, mit Lizenzhinweis. Die Oberfläche wird neu gebaut. Plan: Projektdatei `plans/Stufenaufstieg-mobil-plan.md`. L1 erledigt; als Nächstes L2 (Talente und Kompendium-Zugriff trennen).
+- Leveler (MIT) wird als Kernlogik übernommen, das sind etwa 20.000 Zeilen ohne Oberfläche, mit Lizenzhinweis. Die Oberfläche wird neu gebaut. Plan: Projektdatei `plans/Stufenaufstieg-mobil-plan.md`. L1 und L2 erledigt; als Nächstes L3.
 
 ## Nächste Schritte
 
-1. **L2:** Talente und Kompendium-Zugriff aus Leveler übernehmen, reine Filterlogik nach `scripts/core/leveler/`, Zugriff auf Kompendien in einen Adapter. Danach L3 (Planformat, PLAN-001), L4 (mobile Talentauswahl für N+1), L5 (Übernahme mit Talenten).
+1. **L3:** Levelers Planformat übernehmen und mit `scripts/core/plan.js` zusammenführen; PLAN-001 (lückenlose Planung) als Prüfung darüber. Danach L4 (mobile Talentauswahl für N+1) und L5 (Übernahme mit Talenten).
 2. G0 abschließen: Hosting, Testgeräte und Browser, Testwelt.
 3. In der Testwelt POC-MOB (M1 bis M11) durchführen und zusätzlich pf2e-leveler am Smartphone ausprobieren (Wizard öffnen, Klasse wählen, Planer öffnen, eine Stufe planen).
 4. Erstes Release `v0.1.0` taggen, sobald M1 bis M5 bestehen.

@@ -266,6 +266,23 @@
     },
     "WIZARD": {
       "NAME": "Magier"
+    },
+    "FEAT_PICKER": {
+      "ARCHETYPE_ARTIFACT_REQUIREMENT": "{artifact} (Archetyp-Artefakt)"
+    },
+    "SETTINGS": {
+      "COMPENDIUM_CATEGORIES": {
+        "ACTIONS": "Aktionen",
+        "ANCESTRIES": "Abstammungen",
+        "BACKGROUNDS": "Hintergründe",
+        "CLASSES": "Klassen",
+        "CLASS_FEATURES": "Klassenmerkmale",
+        "DEITIES": "Gottheiten",
+        "EQUIPMENT": "Gegenstände und Ausrüstung",
+        "FEATS": "Talente",
+        "HERITAGES": "Herkünfte",
+        "SPELLS": "Zauber"
+      }
     }
   }
 }

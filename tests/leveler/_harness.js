@@ -7,7 +7,7 @@
 import { describe, test as nodeTest, beforeEach, afterEach, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { inspect } from "node:util";
-import { setRuntimeRoot, setModuleSettings } from "../../scripts/core/leveler/context.js";
+import { setRuntimeRoot, setModuleSettings, setModuleSettingsStore } from "../../scripts/core/leveler/context.js";
 
 // ------------------------------------------------------------- test / each
 function format(name, args) {
@@ -39,6 +39,16 @@ export const jest = {
       return impl(...args);
     };
     mock.mock = { calls: [] };
+    mock.mockClear = () => {
+      mock.mock.calls = [];
+      return mock;
+    };
+    mock.mockImplementation = (fn) => {
+      impl = fn;
+      return mock;
+    };
+    mock.mockReturnValue = (v) => mock.mockImplementation(() => v);
+    mock.mockResolvedValue = (v) => mock.mockImplementation(() => Promise.resolve(v));
     return mock;
   },
 };
@@ -71,6 +81,17 @@ function equals(actual, expected) {
     return true;
   }
   return false;
+}
+
+function matchesObject(actual, expected) {
+  if (expected && expected[ASYM]) return expected.check(actual);
+  if (Array.isArray(expected)) {
+    return Array.isArray(actual) && actual.length === expected.length && expected.every((e, i) => matchesObject(actual[i], e));
+  }
+  if (expected && typeof expected === "object" && !(expected instanceof Date)) {
+    return Boolean(actual) && typeof actual === "object" && Object.entries(expected).every(([k, v]) => k in actual && matchesObject(actual[k], v));
+  }
+  return equals(actual, expected);
 }
 
 export function expect(actual) {
@@ -108,6 +129,9 @@ export function expect(actual) {
         ok(threw && matches, "expected function to throw");
       },
       toHaveBeenCalled: () => ok(actual?.mock?.calls.length > 0, "expected mock to be called"),
+      toBeLessThan: (n) => ok(actual < n, `expected ${show(actual)} < ${n}`),
+      toBeGreaterThan: (n) => ok(actual > n, `expected ${show(actual)} > ${n}`),
+      toMatchObject: (e) => ok(matchesObject(actual, e), `expected ${show(actual)} to match ${show(e)}`),
       toHaveBeenCalledWith: (...args) =>
         ok(actual?.mock?.calls.some((c) => equals(c, args)), `expected a call with ${show(args)}, got ${show(actual?.mock?.calls)}`),
       toHaveBeenCalledTimes: (n) => ok(actual?.mock?.calls.length === n, `expected ${n} calls`),
@@ -138,20 +162,35 @@ beforeEach(() => {
 globalThis.game = {
   modules: { get: () => ({ api: {}, version: "1.0.0" }) },
   settings: {
-    get: (moduleId, settingId) => globalThis._testSettings?.[moduleId]?.[settingId] ?? defaults[moduleId]?.[settingId] ?? false,
-    set: (moduleId, settingId, value) => {
+    get: jest.fn((moduleId, settingId) => globalThis._testSettings?.[moduleId]?.[settingId] ?? defaults[moduleId]?.[settingId] ?? false),
+    set: jest.fn((moduleId, settingId, value) => {
       (globalThis._testSettings[moduleId] ??= {})[settingId] = value;
-    },
+    }),
   },
   user: { isGM: true, id: "test-user-id", character: null },
   system: { id: "pf2e", version: "7.0.0" },
   i18n: {
-    has: () => false,
-    localize: (key) => key,
-    format: (key, data) => Object.entries(data ?? {}).reduce((r, [k, v]) => r.replace(`{${k}}`, v), key),
+    has: jest.fn(() => false),
+    localize: jest.fn((key) => key),
+    format: jest.fn((key, data) => Object.entries(data ?? {}).reduce((r, [k, v]) => r.replace(`{${k}}`, v), key)),
   },
   packs: { get: () => undefined },
   pf2e: { settings: { variants: { fa: false } } },
 };
+// Leveler's tests set its settings under the "pf2e-leveler" namespace; read them from there.
+setModuleSettingsStore({
+  get: (key) => globalThis._testSettings?.["pf2e-leveler"]?.[key],
+  set: (key, value) => globalThis.game.settings.set("pf2e-leveler", key, value),
+});
+// jsdom provided localStorage under Jest.
+if (!globalThis.localStorage) {
+  const data = new Map();
+  globalThis.localStorage = {
+    getItem: (k) => (data.has(k) ? data.get(k) : null),
+    setItem: (k, v) => data.set(k, String(v)),
+    removeItem: (k) => data.delete(k),
+    clear: () => data.clear(),
+  };
+}
 setRuntimeRoot(globalThis);
 setModuleSettings({ enableDualClassSupport: true });
