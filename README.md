@@ -38,9 +38,10 @@ Aufbau:
 
 ## Release
 
-1. `version` in `module.json` erhöhen und auf `main` bringen.
-2. Tag `vX.Y.Z` mit derselben Version pushen. Der Workflow testet, baut `module.zip` und erstellt das GitHub Release.
+1. `version` in `module.json` erhöhen (zum Beispiel 0.1.0 auf 0.1.1) und auf `main` bringen.
+2. Auf GitHub unter **Actions > Publish Foundry module > Run workflow** den Branch `main` wählen und starten.
+3. Der Workflow testet, baut `module.zip`, legt Tag `vX.Y.Z` und Release an. Foundry zeigt das Update danach über die Manifest-URL an.
 
-Ein Tag, der nicht zur Version in `module.json` passt, bricht den Build ab. Veröffentlichte Tags nicht überschreiben, sondern eine höhere Version taggen.
+Ist die Version schon veröffentlicht, bricht der Workflow ab. Alternativ startet ein gepushter Tag `vX.Y.Z` denselben Ablauf; er muss zur Version in `module.json` passen.
 
-Alternativ aus einem ZIP unter Windows: `tools/Publish-PF2eCM.ps1 -ZipPath <datei.zip> -Preview`.
+Aus einem ZIP unter Windows: `tools/Publish-PF2eCM.ps1 -ZipPath <datei.zip> -Preview`.

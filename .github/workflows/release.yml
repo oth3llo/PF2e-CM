@@ -3,6 +3,9 @@ on:
   push:
     tags:
       - 'v*'
+  # Button in GitHub under Actions > Publish Foundry module > Run workflow.
+  # Releases the version from module.json of the chosen branch.
+  workflow_dispatch:
 permissions:
   contents: write
 jobs:
@@ -13,10 +16,25 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Determine tag
+        id: tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ "$GITHUB_REF_TYPE" = "tag" ]; then
+            tag="$GITHUB_REF_NAME"
+          else
+            tag="v$(python3 -c "import json;print(json.load(open('module.json'))['version'])")"
+            if gh release view "$tag" > /dev/null 2>&1 || git ls-remote --exit-code --tags origin "refs/tags/$tag" > /dev/null; then
+              echo "::error::$tag already exists. Raise the version in module.json first."
+              exit 1
+            fi
+          fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
       - name: Unit tests
         run: npm test
       - name: Build release artifacts
-        run: python3 tools/build_release.py "$GITHUB_REF_NAME"
+        run: python3 tools/build_release.py "${{ steps.tag.outputs.tag }}"
       - name: Validate manifest and zip
         run: |
           python3 -m json.tool dist/module.json > /dev/null
@@ -24,7 +42,9 @@ jobs:
       - name: Create GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.tag.outputs.tag }}
         run: |
-          gh release create "$GITHUB_REF_NAME" dist/module.json dist/module.zip \
-            --title "$GITHUB_REF_NAME" \
+          gh release create "$TAG" dist/module.json dist/module.zip \
+            --target "$GITHUB_SHA" \
+            --title "$TAG" \
             --notes "Paket-Release. Funktionsumfang und Grenzen siehe README."
