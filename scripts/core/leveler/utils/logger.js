@@ -18,6 +18,6 @@ export function notify(message, type = 'info') {
 }
 
 export function notifyLocalized(key, data = {}, type = 'info') {
-  const message = runtimeRoot().game.i18n.format(`PF2E_LEVELER.${key}`, data);
+  const message = runtimeRoot().game?.i18n.format(`PF2E_LEVELER.${key}`, data);
   runtimeRoot().ui?.notifications?.[type]?.(message);
 }

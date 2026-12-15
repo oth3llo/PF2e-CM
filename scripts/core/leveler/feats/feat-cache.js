@@ -54,13 +54,13 @@ async function getAdditionalCompendiumKeys() {
   const baseKeys = getCompendiumKeysForCategory('feats');
   const discovered = await discoverCompendiumsByCategory().catch(() => null);
   const officialDiscoveredKeys = (discovered?.feats ?? [])
-    .filter((pack) => pack?.packageName === runtimeRoot().game.system?.id)
+    .filter((pack) => pack?.packageName === runtimeRoot().game?.system?.id)
     .map((pack) => pack.key)
     .filter(Boolean);
   const rawDiscoveredKeys = await discoverRawFeatPackKeys();
   if (configuredKeys.length > 0) {
     // Once the GM picks feat packs, only the system's own packs are added on top of that choice.
-    const systemPrefix = `${runtimeRoot().game.system?.id}.`;
+    const systemPrefix = `${runtimeRoot().game?.system?.id}.`;
     const officialRawKeys = rawDiscoveredKeys.filter((key) => key.startsWith(systemPrefix));
     return filterAllowedFeatCompendiumKeys([
       ...new Set([...baseKeys, ...officialDiscoveredKeys, ...officialRawKeys]),
@@ -151,10 +151,10 @@ async function getPackIndex(pack) {
 }
 
 function getAllPacks() {
-  if (!runtimeRoot().game.packs) return [];
-  if (typeof runtimeRoot().game.packs.values === 'function') return [...runtimeRoot().game.packs.values()];
-  if (Array.isArray(runtimeRoot().game.packs.contents)) return [...runtimeRoot().game.packs.contents];
-  if (Array.isArray(runtimeRoot().game.packs)) return [...runtimeRoot().game.packs];
+  if (!runtimeRoot().game?.packs) return [];
+  if (typeof runtimeRoot().game?.packs.values === 'function') return [...runtimeRoot().game?.packs.values()];
+  if (Array.isArray(runtimeRoot().game?.packs.contents)) return [...runtimeRoot().game?.packs.contents];
+  if (Array.isArray(runtimeRoot().game?.packs)) return [...runtimeRoot().game?.packs];
   return [];
 }
 
@@ -184,7 +184,7 @@ function isEligibleFeatDocument(item) {
 }
 
 async function loadCompendiumFeats(key) {
-  const compendium = runtimeRoot().game.packs.get(key);
+  const compendium = runtimeRoot().game?.packs.get(key);
   if (!compendium) {
     warn(`Compendium not found: ${key}`);
     return [];
@@ -312,22 +312,22 @@ export function invalidateCache() {
 }
 
 function getAllWorldItems() {
-  if (!runtimeRoot().game.items) return [];
-  if (Array.isArray(runtimeRoot().game.items)) return [...runtimeRoot().game.items];
-  if (Array.isArray(runtimeRoot().game.items.contents)) return [...runtimeRoot().game.items.contents];
-  if (typeof runtimeRoot().game.items.filter === 'function') return runtimeRoot().game.items.filter(() => true);
-  return Array.from(runtimeRoot().game.items);
+  if (!runtimeRoot().game?.items) return [];
+  if (Array.isArray(runtimeRoot().game?.items)) return [...runtimeRoot().game?.items];
+  if (Array.isArray(runtimeRoot().game?.items.contents)) return [...runtimeRoot().game?.items.contents];
+  if (typeof runtimeRoot().game?.items.filter === 'function') return runtimeRoot().game?.items.filter(() => true);
+  return Array.from(runtimeRoot().game?.items);
 }
 
 function getSourceOwnerLabel(packageKey) {
   if (!packageKey) return '';
-  if (runtimeRoot().game.system?.id === packageKey)
-    return compactSourceOwnerLabel(runtimeRoot().game.system.title ?? packageKey);
-  return compactSourceOwnerLabel(runtimeRoot().game.modules?.get?.(packageKey)?.title ?? packageKey);
+  if (runtimeRoot().game?.system?.id === packageKey)
+    return compactSourceOwnerLabel(runtimeRoot().game?.system.title ?? packageKey);
+  return compactSourceOwnerLabel(runtimeRoot().game?.modules?.get?.(packageKey)?.title ?? packageKey);
 }
 
 function getWorldSourceLabel() {
-  return compactSourceOwnerLabel(runtimeRoot().game.world?.title ?? 'World');
+  return compactSourceOwnerLabel(runtimeRoot().game?.world?.title ?? 'World');
 }
 
 function compactSourceOwnerLabel(label) {

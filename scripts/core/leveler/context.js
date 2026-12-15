@@ -52,8 +52,9 @@ export function setModuleSettingsStore(value) {
 
 /** Change single settings and keep the others (Leveler migrates its compendium setting this way). */
 export async function updateModuleSettings(values = {}) {
-  moduleSettings = { ...moduleSettings, ...values };
+  // Store first: if it refuses (e.g. no SETTINGS_MODIFY), memory stays consistent with it.
   if (store) for (const [key, value] of Object.entries(values)) await store.set(key, value);
+  moduleSettings = { ...moduleSettings, ...values };
 }
 
 export function moduleSetting(key) {

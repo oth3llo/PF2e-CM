@@ -65,7 +65,7 @@ export function checkArchetypeFeatGate(feat, gates, { dedications = new Set(), o
   const requirements = featGates.flatMap((gate) => [
     ...gate.dedications.map((dedication) => dedication.name),
     ...gate.artifacts.map((artifact) =>
-      runtimeRoot().game.i18n.format('PF2E_LEVELER.FEAT_PICKER.ARCHETYPE_ARTIFACT_REQUIREMENT', { artifact: artifact.name })),
+      runtimeRoot().game?.i18n.format('PF2E_LEVELER.FEAT_PICKER.ARCHETYPE_ARTIFACT_REQUIREMENT', { artifact: artifact.name })),
   ]);
   return { met, text: formatAlternatives([...new Set(requirements)]) };
 }
@@ -128,5 +128,5 @@ function slugify(value) {
 
 function formatAlternatives(values) {
   if (values.length <= 1) return values[0] ?? '';
-  return new Intl.ListFormat(runtimeRoot().game.i18n.lang || undefined, { type: 'disjunction' }).format(values);
+  return new Intl.ListFormat(runtimeRoot().game?.i18n.lang || undefined, { type: 'disjunction' }).format(values);
 }

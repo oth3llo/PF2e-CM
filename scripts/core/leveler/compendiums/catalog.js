@@ -187,10 +187,10 @@ async function getPackIndex(pack) {
 }
 
 function getAllPacks() {
-  if (!runtimeRoot().game.packs) return [];
-  if (typeof runtimeRoot().game.packs.values === 'function') return [...runtimeRoot().game.packs.values()];
-  if (Array.isArray(runtimeRoot().game.packs.contents)) return [...runtimeRoot().game.packs.contents];
-  if (Array.isArray(runtimeRoot().game.packs)) return [...runtimeRoot().game.packs];
+  if (!runtimeRoot().game?.packs) return [];
+  if (typeof runtimeRoot().game?.packs.values === 'function') return [...runtimeRoot().game?.packs.values()];
+  if (Array.isArray(runtimeRoot().game?.packs.contents)) return [...runtimeRoot().game?.packs.contents];
+  if (Array.isArray(runtimeRoot().game?.packs)) return [...runtimeRoot().game?.packs];
   return [];
 }
 
@@ -429,16 +429,16 @@ function getNormalizedEntryCategory(entry) {
 
 function resolvePackageLabel(packageName) {
   if (!packageName) return '';
-  if (runtimeRoot().game.system?.id === packageName) return runtimeRoot().game.system.title ?? packageName;
-  return runtimeRoot().game.modules?.get?.(packageName)?.title ?? packageName;
+  if (runtimeRoot().game?.system?.id === packageName) return runtimeRoot().game?.system.title ?? packageName;
+  return runtimeRoot().game?.modules?.get?.(packageName)?.title ?? packageName;
 }
 
 function resolvePackageAuthors(packageName) {
   if (!packageName) return '';
-  if (runtimeRoot().game.system?.id === packageName) {
-    return normalizeAuthors(runtimeRoot().game.system?.authors);
+  if (runtimeRoot().game?.system?.id === packageName) {
+    return normalizeAuthors(runtimeRoot().game?.system?.authors);
   }
-  return normalizeAuthors(runtimeRoot().game.modules?.get?.(packageName)?.authors);
+  return normalizeAuthors(runtimeRoot().game?.modules?.get?.(packageName)?.authors);
 }
 
 function normalizeAuthors(authors) {

@@ -5,7 +5,7 @@ import { getCompendiumCategoryKeys } from '../compendiums/catalog.js';
 const PLAYER_RARITIES = ['common', 'uncommon', 'rare', 'unique'];
 
 export function shouldRestrictContentForUser() {
-  return !!runtimeRoot().game.user && !runtimeRoot().game.user.isGM;
+  return !!runtimeRoot().game?.user && !runtimeRoot().game?.user.isGM;
 }
 
 export function canCurrentUserAddCustomFeats() {

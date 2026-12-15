@@ -446,7 +446,7 @@ function getSkillLabels(skillSlugs) {
       ? rawEntry
       : rawEntry?.label ?? rawEntry?.short ?? rawEntry?.long ?? null;
     if (!rawLabel) continue;
-    const localized = typeof rawLabel === 'string' && runtimeRoot().game?.i18n?.has?.(rawLabel) ? runtimeRoot().game.i18n.localize(rawLabel) : rawLabel;
+    const localized = typeof rawLabel === 'string' && runtimeRoot().game?.i18n?.has?.(rawLabel) ? runtimeRoot().game?.i18n.localize(rawLabel) : rawLabel;
     labels.set(skill, String(localized).toLowerCase());
   }
   return labels;
