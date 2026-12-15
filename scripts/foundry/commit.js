@@ -7,6 +7,7 @@ import {
   classifyOperation,
   verifyCommitted,
   canAbort,
+  ownsMarker,
 } from "../core/transaction.js";
 import { SETTING, getSetting } from "./settings.js";
 import { actorLevel, actorRevision, readPlan } from "./actors.js";
@@ -24,6 +25,9 @@ import { actorLevel, actorRevision, readPlan } from "./actors.js";
 const LEVEL_PATH = "system.details.level.value";
 const FLAG = (key) => `flags.${MODULE_ID}.${key}`;
 
+/** Server time where available, so devices with skewed clocks agree on the timeout. */
+export const now = () => game.time?.serverTime ?? Date.now();
+
 /** Guards against a double tap on this client before step A is visible. */
 const inFlight = new Set();
 
@@ -38,9 +42,9 @@ export function readTxn(actor) {
   };
 }
 
-export function operationState(actor, now = Date.now()) {
+export function operationState(actor, at = now()) {
   const { pending, appliedOperations } = readTxn(actor);
-  return classifyOperation({ pending, actualLevel: actorLevel(actor), appliedOperations, now });
+  return classifyOperation({ pending, actualLevel: actorLevel(actor), appliedOperations, now: at });
 }
 
 /** Gate as the button sees it. baseRevision is the revision the player confirmed against. */
@@ -80,10 +84,17 @@ export async function applyApprovedLevel(actorUuid, { baseRevision, confirmed })
       approval,
       actualLevel: actorLevel(actor),
       userId: game.user.id,
-      now: Date.now(),
+      now: now(),
+      attemptId: foundry.utils.randomID(16),
     });
     // Step A
     await actor.setFlag(MODULE_ID, "pendingOperation", pending);
+    // Foundry has no compare-and-swap. If another device wrote its marker after ours,
+    // stop here: this narrows, but cannot close, the window for a double step B
+    // (residual risk: duplicate class features, see ENTWICKLUNGSSTAND).
+    if (!ownsMarker(readTxn(actor).pending, pending.attemptId)) {
+      return { ok: false, reasons: [REASON.OPERATION_PENDING] };
+    }
     // Step B
     const changes = commitChanges(pending, readTxn(actor).appliedOperations);
     await actor.update({

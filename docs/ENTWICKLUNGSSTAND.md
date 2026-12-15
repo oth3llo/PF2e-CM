@@ -40,6 +40,8 @@ Bewusst **nicht** umgesetzt, weil ein PoC vorausgeht: Quellenauswahl (SET-004/00
 
 POC-TXN, schmaler Umfang (Entscheidung Jules, 15.12.2026): Das Modul schreibt nach Freigabe und Bestätigung nur `system.details.level.value`. PF2e 8.7.2 passt dabei Trefferpunkte an und legt Klassenmerkmale der neuen Stufe an (`CharacterPF2e._preUpdate`), und zwar bevor die Stufe gespeichert ist. Talente und Steigerungen bleiben leer, bis sie im PF2e-Bogen gewählt werden. Ablauf: Schritt A setzt das Flag `pendingOperation`, Schritt B schreibt Stufe, `appliedOperations` und löscht das Flag in einem Update. Ein gesetztes Flag blockiert eine zweite Übernahme. Ist es älter als 60 Sekunden und die Stufe unverändert, gilt der Vorgang als gescheitert (Wiederholen oder Abbrechen); hat jemand anderes die Stufe gesetzt, wird nichts als Modulvorgang verbucht. Nachtrag in ADR-001. Unabhängig von ADR-002.
 
+Bekanntes Restrisiko (Review 15.12.2026): Foundry kennt kein Compare-and-swap. Bestätigen zwei Geräte desselben Spielers innerhalb etwa einer Netzwerk-Rundreise, können beide Schritt B ausführen. Die Stufe bleibt richtig (absolut gesetzt), aber PF2e kann Klassenmerkmale doppelt anlegen, weil es nur die lokale Kopie auf vorhandene Merkmale prüft. Eine Versuchs-ID im Marker (`attemptId`) bricht ab, wenn ein anderes Gerät seinen Marker danach geschrieben hat; das verkleinert das Fenster, schließt es aber nicht. Zeitgrenze 60 s nach Serverzeit (`game.time.serverTime`).
+
 ## Architektur
 
 ```

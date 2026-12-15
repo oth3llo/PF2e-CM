@@ -72,10 +72,11 @@ Voraussetzung: Testwelt oder Kopie, nicht die laufende Kampagne. GM schaltet unt
 | T1 | | Einstellung an, GM gibt N+1 frei, B tippt "Stufe übernehmen", bestätigt | Dialog nennt Stufe N+1 und offene Talente. Danach Meldung "ist jetzt auf Stufe N+1". Am Rechner im PF2e-Bogen: Stufe N+1, maximale TP höher, Klassenmerkmale der Stufe N+1 vorhanden (einmal, nicht doppelt). GM-Übersicht verbucht wie bei M7 | |
 | T1b | | Im Dialog "Nein" | Nichts passiert, Stufe unverändert | |
 | T2 | | Neue Freigabe, B tippt zweimal schnell auf "Stufe übernehmen" und bestätigt beide Dialoge, falls zwei erscheinen | Genau eine Stufe mehr; der zweite Versuch meldet "läuft bereits" oder "Freigabe passt nicht" | |
-| T3 | | Neue Freigabe, B auf Handy und Rechner gleichzeitig angemeldet, auf beiden "Stufe übernehmen" bis zum Dialog, dann kurz nacheinander bestätigen | Genau eine Stufe mehr, das zweite Gerät meldet einen Grund. Klassenmerkmale nicht doppelt | |
+| T3 | | Neue Freigabe, B auf Handy und Rechner gleichzeitig angemeldet, auf beiden "Stufe übernehmen" bis zum Dialog, dann kurz nacheinander bestätigen | Genau eine Stufe mehr, das zweite Gerät meldet einen Grund. Klassenmerkmale im PF2e-Bogen zählen: doppelte Merkmale sind das bekannte Restrisiko (ENTWICKLUNGSSTAND), bitte notieren | |
 | T4 | | Neue Freigabe, B öffnet den Dialog, GM ändert in der Zeit etwas am Actor (z. B. TP), B bestätigt | Meldung "Der Charakter wurde seit der Prüfung geändert", Stufe unverändert | |
 | T5 | | Neue Freigabe, B tippt, bestätigt und schaltet sofort den Flugmodus ein; nach 1 Minute wieder online, Seite neu laden | Entweder Stufe N+1 ohne Hinweis, oder "Die letzte Übernahme wurde nicht abgeschlossen" mit "Vorgang verwerfen"; GM sieht "Übernahme im Modul offen". Nach Verwerfen lässt sich erneut übernehmen | |
 | T6 | | Kein GM angemeldet (Freigabe vorher erteilt), B übernimmt | Übernahme klappt; Tab zeigt "Stufe N+1 ist übernommen"; nach GM-Anmeldung verbucht | |
+| T6b | | Zustand aus T5 als GM ansehen | GM-Übersicht zeigt den offenen Vorgang und "Vorgang verwerfen"; Verwerfen räumt ihn ab | |
 | T7 | | Einstellung wieder aus | Schaltfläche wieder ausgegraut | |
 
 ## Tab "Charakter", GM-Übersicht

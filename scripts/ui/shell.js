@@ -6,8 +6,8 @@ import { ACTOR_STATUS, isApprovalCurrent } from "../core/approval.js";
 import { SETTING, getSetting } from "../foundry/settings.js";
 import { ownedCharacters, readDraft, readPlan, actorLevel, actorRevision, lastOpened } from "../foundry/actors.js";
 import { overviewRows, approve, revoke, recordLevels, bookApplied } from "../foundry/gm.js";
-import { TXN_STATE, canAbort } from "../core/transaction.js";
-import { commitEnabled, operationState, applyApprovedLevel, abortOperation } from "../foundry/commit.js";
+import { TXN_STATE, canAbort, PENDING_TIMEOUT_MS } from "../core/transaction.js";
+import { commitEnabled, operationState, applyApprovedLevel, abortOperation, now } from "../foundry/commit.js";
 
 const { ApplicationV2 } = foundry.applications.api;
 const t = (key, data) => (data ? game.i18n.format(key, data) : game.i18n.localize(key));
@@ -180,9 +180,22 @@ export class MobileShell extends ApplicationV2 {
       ${this.#renderLevelUp(actor, { stored, approval, reached })}`;
   }
 
+  #rerenderTimer = null;
+  #scheduleRerender(ms) {
+    if (this.#rerenderTimer) return;
+    this.#rerenderTimer = setTimeout(() => {
+      this.#rerenderTimer = null;
+      if (this.rendered) this.render();
+    }, Math.max(ms, 500));
+  }
+
   #renderLevelUp(actor, { stored, approval, reached }) {
     const txn = operationState(actor);
-    if (txn.state === TXN_STATE.IN_PROGRESS) return html`<p>${t("PF2ECM.Development.InProgress")}</p>`;
+    if (txn.state === TXN_STATE.IN_PROGRESS) {
+      // Nothing else re-renders when a stuck marker times out; check again once it has.
+      this.#scheduleRerender(txn.pending.startedAt + PENDING_TIMEOUT_MS - now() + 500);
+      return html`<p>${t("PF2ECM.Development.InProgress")}</p>`;
+    }
     if (canAbort(txn.state)) {
       return html`<p class="pf2e-cm-note">${t(`PF2ECM.Development.Txn.${txn.state}`)}</p>
         <div class="pf2e-cm-actions">
@@ -231,6 +244,14 @@ export class MobileShell extends ApplicationV2 {
   }
 
   #gmActions(r) {
+    const uuid = r.uuid;
+    const abort = canAbort(r.txn)
+      ? html`<button type="button" data-action="abortTxn" data-uuid="${uuid}">${t("PF2ECM.Development.Abort")}</button>`
+      : "";
+    return html`${abort}${this.#gmLevelActions(r)}`;
+  }
+
+  #gmLevelActions(r) {
     const uuid = r.uuid;
     switch (r.status) {
       case ACTOR_STATUS.UNRECORDED:
@@ -337,9 +358,9 @@ export class MobileShell extends ApplicationV2 {
     this.render();
   }
 
-  static async #onAbortTxn() {
-    const actor = game.actors.get(this.actorId);
-    if (actor) await guarded(() => abortOperation(actor.uuid));
+  static async #onAbortTxn(_event, target) {
+    const uuid = target?.dataset?.uuid ?? game.actors.get(this.actorId)?.uuid;
+    if (uuid) await guarded(() => abortOperation(uuid));
     this.render();
   }
 
