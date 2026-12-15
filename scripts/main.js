@@ -1,4 +1,5 @@
 import { MODULE_ID } from "./core/constants.js";
+import { invalidateCache } from "./core/leveler/feats/feat-cache.js";
 import { setRuntimeRoot } from "./core/leveler/context.js";
 import * as entry from "./core/entry.js";
 import * as plan from "./core/plan.js";
@@ -7,7 +8,7 @@ import { registerSettings, getSetting, SETTING } from "./foundry/settings.js";
 import { reconcile, reconcileAll } from "./foundry/gm.js";
 import { MobileShell, isMobileViewport } from "./ui/shell.js";
 import { SetupApp } from "./ui/setup-app.js";
-import { prepareFeatNames } from "./foundry/planning.js";
+import { prepareFeatNames, resetFeatCatalog } from "./foundry/planning.js";
 import { schedulePreload } from "./foundry/preload.js";
 import { suppressLowResolutionWarning, watchForLowResolutionWarning } from "./foundry/usability.js";
 
@@ -53,13 +54,26 @@ Hooks.once("ready", () => {
   // Load the feat catalog in the background, so planning and the GM overview have it when
   // opened. Delayed a little so the world finishes drawing first; with Babele only after it
   // has translated the compendiums, or the session would keep untranslated names. If
-  // "babele.ready" does not arrive within 10 s (it may have fired already), load anyway.
+  // "babele.ready" does not arrive within 10 s (it may have fired already), load anyway; a
+  // later "babele.ready" then discards that result and loads again.
   // Never throws.
   if (setupDone) {
     schedulePreload({
       waitForBabele: Boolean(game.modules.get("babele")?.active && !game.babele?.initialized),
       onBabeleReady: (callback) => Hooks.once("babele.ready", callback),
-      run: () => prepareFeatNames(),
+      isBabeleInitialized: () => game.babele?.initialized === true,
+      run: () => {
+        // Logged once: whether Babele has this field at all is still to be confirmed in Foundry.
+        console.info(`${MODULE_ID} | preload: babele active ${Boolean(game.modules.get("babele")?.active)}, game.babele?.initialized = ${String(game.babele?.initialized)}`);
+        return prepareFeatNames();
+      },
+      // "babele.ready" after a fallback load: drop the possibly untranslated catalog and load again.
+      reload: () => {
+        console.info(`${MODULE_ID} | babele.ready after the fallback, reloading the feat catalog`);
+        resetFeatCatalog();
+        invalidateCache();
+        return prepareFeatNames();
+      },
     });
   }
 });

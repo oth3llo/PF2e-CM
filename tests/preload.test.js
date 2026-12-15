@@ -39,3 +39,48 @@ test("L4b preload: babele.ready that never arrives still loads after the 10 s fa
   h.flush();
   assert.equal(h.runs.length, 1);
 });
+
+function lateHarness(initializedAtFallback) {
+  const timers = [];
+  const calls = [];
+  let ready = null;
+  let finishRun;
+  schedulePreload({
+    waitForBabele: true,
+    onBabeleReady: (cb) => { ready = cb; },
+    run: () => { calls.push("run"); return new Promise((r) => { finishRun = r; }); },
+    reload: () => calls.push("reload"),
+    isBabeleInitialized: () => initializedAtFallback,
+    setTimer: (fn, ms) => timers.push({ fn, ms }),
+  });
+  return { timers, calls, fire: () => ready?.(), finish: () => finishRun?.() };
+}
+const tick = () => new Promise((r) => setImmediate(r));
+
+test("L4b preload: babele.ready after a provisional fallback load reloads once, after the first load finished", async () => {
+  const h = lateHarness(false);
+  h.timers[0].fn();
+  h.timers[1].fn();
+  await tick();
+  assert.deepEqual(h.calls, ["run"]);
+  h.fire();
+  await tick();
+  assert.deepEqual(h.calls, ["run"], "waits for the running load");
+  h.finish();
+  await tick();
+  assert.deepEqual(h.calls, ["run", "reload"]);
+  h.fire();
+  await tick();
+  assert.deepEqual(h.calls, ["run", "reload"], "only once");
+});
+
+test("L4b preload: fallback with Babele already initialized is not provisional, a later ready does nothing", async () => {
+  const h = lateHarness(true);
+  h.timers[0].fn();
+  h.timers[1].fn();
+  await tick();
+  h.fire();
+  h.finish();
+  await tick();
+  assert.deepEqual(h.calls, ["run"]);
+});
