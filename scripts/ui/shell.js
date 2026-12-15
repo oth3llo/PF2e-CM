@@ -115,7 +115,8 @@ export class MobileShell extends ApplicationV2 {
     const actor = this.actorId ? game.actors.get(this.actorId) : null;
     const ctx = { entry, owned, actor, isGM: game.user.isGM, version: game.modules.get(MODULE_ID)?.version };
     // Prerequisite checks (planner and GM plan overview) need the feat catalog first.
-    if (ctx.isGM || (actor && this.tab === "development")) await prepareFeatNames();
+    const gmOverview = ctx.isGM && entry.route !== ROUTE.GM_SETUP;
+    if (gmOverview || (actor && !ctx.isGM && this.tab === "development")) await prepareFeatNames();
     if (actor && !ctx.isGM && this.tab === "development") ctx.planner = await this.#preparePlanner(actor);
     return ctx;
   }

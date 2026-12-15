@@ -127,7 +127,10 @@ let gatesPromise = null;
 export function featCatalog() {
   featsPromise ??= loadFeats().then((feats) => {
     // Translated prerequisite texts need the catalog (feat-names.js).
-    setFeatNames(feats, { translated: !!game.modules.get("babele")?.active || null });
+    // Translated catalog only with Babele active and this client not on English;
+    // otherwise Leveler's rules stay unchanged.
+    const translated = !!game.modules.get("babele")?.active && !String(game.i18n?.lang ?? "en").startsWith("en");
+    setFeatNames(feats, { translated: translated ? true : false });
     return feats;
   }).catch((err) => {
     featsPromise = null;
@@ -139,6 +142,7 @@ export function featCatalog() {
 /** Drop the loaded catalog so the next call loads it again (tests). */
 export function resetFeatCatalog() {
   featsPromise = null;
+  catalogFailed = false;
   gatesPromise = null;
 }
 
@@ -165,10 +169,15 @@ export function languageList() {
  * Load the feat catalog before checking prerequisites, so translated texts are
  * read correctly. Never throws: without the catalog Leveler's own rules apply.
  */
+let catalogFailed = false;
+
 export async function prepareFeatNames() {
+  // A failed load is not retried on every render; the picker retries it when opened.
+  if (catalogFailed) return;
   try {
     await featCatalog();
   } catch (err) {
+    catalogFailed = true;
     console.error(`${MODULE_ID} | feat catalog failed`, err);
   }
 }

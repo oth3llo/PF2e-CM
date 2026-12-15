@@ -1,4 +1,5 @@
-import { test, before } from "node:test";
+import { test, before, afterEach } from "node:test";
+import { clearFeatNames } from "../scripts/core/leveler/prerequisites/feat-names.js";
 import assert from "node:assert/strict";
 import { ClassRegistry } from "../scripts/core/leveler/classes/registry.js";
 import { ALCHEMIST } from "../scripts/core/leveler/classes/alchemist.js";
@@ -24,6 +25,9 @@ before(() => {
   // A player session: rarity limits apply (Leveler defaults: uncommon yes, rare no).
   setRuntimeRoot({ game: { user: { isGM: false }, i18n: { localize: (k) => k, format: (k) => k } } });
 });
+
+// featOptions registers its catalog for prerequisite checks; no test sees another's.
+afterEach(() => clearFeatNames());
 
 const SKILLS = ["acrobatics", "arcana", "athletics", "crafting", "deception", "diplomacy", "intimidation", "medicine",
   "nature", "occultism", "performance", "religion", "society", "stealth", "survival", "thievery"];
