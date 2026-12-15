@@ -83,7 +83,8 @@ Installation über die Manifest-URL nach dem ersten Release, oder vorher den Ord
 | 15.12.2026 | 0.1.1 | M7 am Rechner (Player3) | bestanden (Stufe im PF2e-Bogen auf 2, GM-Übersicht wieder "entspricht dem erfassten Stand") |
 | 15.12.2026 | 0.1.1 | M8 | bestanden ("Stufe ohne Freigabe geändert") |
 | 15.12.2026 | 0.1.1 | M9 | bestanden (Server verweigert: "SocketError: User Player2 lacks permission to update Setting", Freigabe bei A bleibt in der GM-Übersicht) |
-| | 0.1.2 | M6 ohne Neuladen, Hintergrund, M7 am Handy, M10, M11 | offen |
+| 15.12.2026 | 0.1.1 | M10 am Handy quer (725x331) | bestanden (Tabs bedienbar, Shell öffnet nach Reload von selbst). Störung: Foundrys Kernwarnung "requires usable window dimensions of 1024px by 768px" liegt über den Tabs und kommt bei jedem Laden wieder; Unterdrücken im Handymodus geplant für 0.1.2 |
+| | 0.1.2 | M6 ohne Neuladen, Hintergrund, M7 am Handy, M11, Kernwarnung im Handymodus | offen |
 
 Bitte für jeden Schritt Gerät, Browser, Ergebnis und bei Fehlern die Konsolenausgabe (F12) notieren. Das Ergebnis entscheidet, ob G1 bestanden ist.
 
