@@ -7,6 +7,7 @@ import {
 import { SETTING, getSetting, setSetting, canWriteWorldState } from "./settings.js";
 import { actorLevel, characterActors, playerOwners, summarize } from "./actors.js";
 import { operationState } from "./commit.js";
+import { planSummary } from "./planning.js";
 
 /**
  * GM-side operations. Every function re-checks write permission, because the
@@ -30,6 +31,7 @@ export function overviewRows() {
       approval,
       ...classifyActor({ actualLevel, ledgerLevel: ledger[actor.uuid], approval }),
       txn: operationState(actor).state,
+      plan: planSummary(actor),
     };
   });
 }

@@ -1,6 +1,6 @@
 # Entwicklungsstand
 
-**Stand:** 15. Dezember 2026, Modulversion 0.1.7
+**Stand:** 15. Dezember 2026, Modulversion 0.1.8
 
 ## Gates
 
@@ -32,9 +32,10 @@ Die Spielrunde nutzt nach eigener Angabe die jeweils aktuellen Versionen. Bei ei
 | LVL-001 bis 004, LVL-007 Freigabe und Commit-Prüfung | `scripts/core/approval.js` | `tests/approval.test.js` (LVL-01 bis LVL-03) |
 | POC-TXN Paket 1: `checkCommit` ohne Plan (`requirePlan: false`), Zweischritt-Übernahme und Wiederherstellungszustände | `scripts/core/approval.js`, `scripts/core/transaction.js` | `tests/transaction.test.js` (POC-TXN-01 bis 06) |
 | POC-TXN Pakete 2/3: Commit-Adapter mit Schritt A/B und Nachprüfung, Abbruch, Welteinstellung `commitInModule`, Schaltfläche mit Bestätigung, Zustandsanzeige für Spieler und GM | `scripts/foundry/commit.js`, `scripts/ui/shell.js` | `tests/transaction.test.js` (POC-TXN-07), `tests/ui-smoke.test.js`; Foundry offen |
-| RULE-001 (Teil, S1): Wahlplätze der nächsten Stufe aus der PF2e-Klasse (Talente, Fertigkeitssteigerung, Attributsteigerungen), Anzeige im Tab Entwicklung, nur lesend | `scripts/core/slots.js`, `scripts/foundry/actors.js` | `tests/slots.test.js`, `tests/ui-smoke.test.js` |
+| RULE-001 (Teil, S1): Wahlplätze der nächsten Stufe aus der PF2e-Klasse (Talente, Fertigkeitssteigerung, Attributsteigerungen), Anzeige im Tab Entwicklung, nur lesend | `scripts/core/slots.js` (seit L4 nur noch in Tests; die Oberfläche nutzt `level-choices.js`) | `tests/slots.test.js` |
 | L1: Leveler-Kernlogik (Klassen, Daten, Voraussetzungen, Systemprofile) übernommen, ohne direkte Foundry-Globals; noch nicht in der Oberfläche genutzt | `scripts/core/leveler/` (Herkunft und Änderungen in `README.md`, Lizenz MIT) | `tests/leveler/` (568 Leveler-Tests auf `node:test` plus Prüfung auf Foundry-Globals) |
 | L2: Leveler-Talentlogik (Filter, Cache, Archetyp-Sperren) und Kompendium-Katalog übernommen; noch nicht in der Oberfläche genutzt | `scripts/core/leveler/feats/`, `compendiums/`, `access/player-content.js` | `tests/leveler/feats-*`, `compendiums-*` |
+| L4: Planung der nächsten Stufe am Handy: Wahlen laut Klasse (Klassen-, Fertigkeits-, Allgemein-, Abstammungs-, Freier-Archetyp-Talent, Fertigkeitssteigerung, Attributsteigerungen mit Intelligenz-Bonus), Talentliste mit Levelers Sperren (unerfüllte Voraussetzung, schon genommen, offene Widmung, Archetyp-Sperre aus dem Journal, Seltenheit laut Einstellung) und "bitte prüfen"; GM-Übersicht zeigt Plan und Prüfliste. Plan im Benutzer-Flag `plans` (JSON je Actor-ID), nicht am Actor. Fertigkeitstalent-Einschränkung der Klasse (z. B. Stylish Tricks) wird durchgesetzt. Nicht enthalten: Zauber (Zauberklassen bleiben „unvollständig“), Zweitklasse, Mythic, ABP, schrittweise Attributsteigerungen, Auswahl innerhalb von Talenten (ChoiceSets: „gültig“ heißt deshalb noch nicht, dass Assurance o. Ä. eine Fertigkeit hat), Talentbeschreibung, Sprach-Seltenheit beim Intelligenz-Bonus | `scripts/core/level-choices.js`, `scripts/foundry/planning.js`, `scripts/ui/shell.js` | `tests/level-choices.test.js` (RULE-001 bis 003), `tests/ui-smoke.test.js` (L4); Foundry-Test SMOKETEST P1 bis P14 offen |
 | L3: Levelers Planmodell und Planprüfung übernommen (ohne Schreibzugriffe auf Actors); Brücke zu `plan.js`: Levelers Prüfung bewertet jede Stufe (Warnungen blockieren; nicht prüfbare Voraussetzungen blockieren nicht, sondern gehen als „bitte prüfen“ an die GM-Freigabe; `featPrerequisites` für die Talentauswahl), PLAN-001 erzwingt die Reihenfolge; noch nicht in der Oberfläche genutzt, Speicherort der Pläne offen | `scripts/core/leveler/plan/`, `scripts/core/plan-leveler.js` | `tests/plan-leveler.test.js` (PLAN-001, PLAN-004, RULE-003), `tests/leveler/plan-*` |
 | GM-001 Übersicht mit Freigaben und Abweichungen | `scripts/ui/shell.js`, `scripts/foundry/gm.js` | `tests/ui-smoke.test.js` (nur mit nachgebauten Foundry-Objekten) |
 | SET-001 (Teil), SET-003 Einrichtung ohne Änderung an Usern/Actors | `scripts/ui/setup-app.js` | `tests/ui-smoke.test.js` |
@@ -118,12 +119,14 @@ Bitte für jeden Schritt Gerät, Browser, Ergebnis und bei Fehlern die Konsolena
 - PF2e Leveler wird in Foundry weder installiert noch vorausgesetzt. Seine Kernlogik wird übernommen und selbst gepflegt (ADR-002, Entscheidung).
 - Zielbild: Alles, was Leveler kann, soweit sinnvoll, mit einer Oberfläche für Smartphone und Tablet.
 - Einstieg: die nächste Stufe (N+1), zuerst Klassen ohne Zauber.
+- Pläne liegen im Benutzer-Flag des planenden Spielers (L4), nicht am Actor: Bis L5 schreibt das Modul außer der Stufenübernahme nichts auf Actors. Ein Plan ist Vorbereitung; maßgeblich bleibt die Freigabe in den Welteinstellungen (ADR-001). Bei mehreren Besitzern zeigt die GM-Übersicht den zuletzt geänderten Plan.
 - Voraussetzungen wie in Levelers Talentauswahl (Jules, Karte am 15.12.2026): Talente mit unerfüllter Voraussetzung sind nicht wählbar; Talente mit nicht prüfbarer Voraussetzung sind wählbar, als „bitte prüfen“ markiert und in der GM-Freigabe sichtbar. Die Stufe blockiert nur bei Levelers Warnungen, etwa wenn eine spätere Änderung ein gewähltes Talent ungültig macht. RULE-003 gilt damit je Talent (Status „unbekannt“), nicht je Stufe; das ist eine bewusste Auslegung des PRD.
 - Leveler (MIT) wird als Kernlogik übernommen, das sind etwa 20.000 Zeilen ohne Oberfläche, mit Lizenzhinweis. Die Oberfläche wird neu gebaut. Plan: Projektdatei `plans/Stufenaufstieg-mobil-plan.md`. L1 bis L3 erledigt; als Nächstes L4.
 
 ## Nächste Schritte
 
-1. **L4:** Mobile Talentauswahl für Stufe N+1 (Klassen ohne Zauber) auf `plan-leveler.js`; dabei entscheiden, wo Pläne gespeichert werden (ADR-001: Freigaben nie in Actor-Flags; für Pläne offen). Der Foundry-Adapter muss Levelers Variantenoptionen (Freier Archetyp, schrittweise Steigerungen, ABP, Mythic, Dual Class, Ancestral Paragon) und den Actor an `validateWithLeveler` geben; ohne Actor wird keine Stufe gültig. Talentauswahl nutzt `featPrerequisites` (unerfüllt nicht wählbar, unbekannt markiert) und muss Levelers übrige Sperren ergänzen (Archetyp-Sperren, offene Widmung, schon genommen, Build-State für Zusatz-Archetypen). `review` („bitte prüfen“) wird nicht im Plan gespeichert: Die GM-Freigabe muss es selbst neu berechnen und anzeigen, sonst gehen nicht prüfbare Talente unbemerkt durch. Levelers Prüftexte sind englisch und fest im Code, für die Oberfläche brauchen sie Schlüssel in `lang/de.json` und `lang/en.json`. Sichtbare Änderung, daher mit Release und Testschritten. Danach L5 (Übernahme mit Talenten).
-2. G0 abschließen: Hosting, Testgeräte und Browser, Testwelt.
-3. In der Testwelt POC-MOB (M1 bis M11) durchführen und zusätzlich pf2e-leveler am Smartphone ausprobieren (Wizard öffnen, Klasse wählen, Planer öffnen, eine Stufe planen).
-4. Erstes Release `v0.1.0` taggen, sobald M1 bis M5 bestehen.
+1. Foundry-Test 0.1.8 (SMOKETEST P1 bis P14).
+2. **L5:** Übernahme mit Talenten: geplante Talente und Steigerungen beim Übernehmen auf den Actor schreiben (erweitert POC-TXN). Vorher: Talentbeschreibung im Picker, Auswahl innerhalb von Talenten (ChoiceSets), Levelers Prüftexte übersetzen. Bekannte Abweichung: Talente aus Zusatz-Archetypen nutzen noch nicht Levelers eigenen Build-State und `waivedPrerequisites`.
+3. G0 abschließen: Hosting, Testgeräte und Browser, Testwelt.
+4. In der Testwelt POC-MOB (M1 bis M11) durchführen und zusätzlich pf2e-leveler am Smartphone ausprobieren (Wizard öffnen, Klasse wählen, Planer öffnen, eine Stufe planen).
+5. Erstes Release `v0.1.0` taggen, sobald M1 bis M5 bestehen.

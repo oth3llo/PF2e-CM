@@ -53,9 +53,6 @@
     },
     "Development": {
       "NoActor": "Wähle zuerst einen Charakter.",
-      "Plan": "Planung",
-      "Frontier": "Als Nächstes planbar: Stufe {level}",
-      "EditorLater": "Die Planung einzelner Stufen folgt in einer späteren Version.",
       "LevelUp": "Stufenaufstieg",
       "Approved": "Stufe {level} ist von der Spielleitung freigegeben.",
       "Reached": "Stufe {level} ist übernommen. Die Spielleitung verbucht sie, sobald sie angemeldet ist.",
@@ -105,9 +102,11 @@
       "Approve": "Stufe {level} freigeben",
       "Revoke": "Freigabe zurückziehen",
       "Acknowledge": "Aktuelle Stufe übernehmen",
-      "DevelopmentLater": "Die Gruppenansicht der Planungen folgt mit dem Planungseditor.",
+      "DevelopmentLater": "Die Pläne der Spieler siehst du in der Übersicht im Tab Charakter.",
       "Book": "Jetzt verbuchen",
-      "Txn": "Übernahme im Modul offen: {state}"
+      "Txn": "Übernahme im Modul offen: {state}",
+      "Plan": "Plan für Stufe {level} von {user}: {state}",
+      "PlanReview": "Bitte prüfen, bevor du freigibst:"
     },
     "Status": {
       "unrecorded": "Kein Ausgangsstand erfasst.",
@@ -119,7 +118,7 @@
     "More": {
       "User": "Angemeldet als",
       "Version": "Modulversion",
-      "Scope": "Entwicklungsstand: Routing, Einrichtung, Freigaben und als Test die Übernahme der Stufenzahl (Welteinstellung, Standard aus). Charaktererstellung und Planungseditor sind noch nicht enthalten.",
+      "Scope": "Entwicklungsstand: Routing, Einrichtung, Freigaben, Planung der nächsten Stufe (Talente, Fertigkeit, Attribute; ohne Zauber) und als Test die Übernahme der Stufenzahl (Welteinstellung, Standard aus). Die geplanten Talente übernimmt das Modul noch nicht; Charaktererstellung fehlt noch.",
       "Logout": "Abmelden"
     },
     "TxnState": {
@@ -131,18 +130,61 @@
       "idle": "keiner"
     },
     "Choices": {
-      "Heading": "Stufe {level} bringt:",
       "None": "Stufe {level} bringt keine Wahl laut Klasse.",
-      "NoClass": "Der Charakter hat keine Klasse; die Wahlen der nächsten Stufe lassen sich nicht ermitteln.",
-      "Later": "Auswählen kannst du diese Punkte in einer späteren Version.",
+      "NoClass": "Der Charakter hat keine Klasse; die Wahlen der nächsten Stufe lassen sich nicht ermitteln."
+    },
+    "Plan": {
+      "Heading": "Stufe {level} planen",
+      "State": "Stand: {state}",
+      "Issues": "{count} Punkte offen oder fehlerhaft (englische Prüftexte aus Leveler)",
+      "Review": "Bitte prüfen: Diese Voraussetzungen kann das Modul nicht selbst prüfen. Die Spielleitung sieht sie bei der Freigabe.",
+      "Hint": "Der Plan ist eine Vorbereitung. Übernommen wird zunächst nur die Stufe; Talente und Steigerungen trägst du bis auf Weiteres im PF2e-Bogen am Rechner ein. Auswahlen innerhalb eines Talents (z. B. die Fertigkeit bei Assurance) und Zauber plant das Modul noch nicht; Zauberklassen bleiben deshalb „unvollständig“.",
+      "Desktop": "am Rechner wählen",
+      "Open": "offen",
+      "Optional": "optional, frei",
+      "Choose": "Wählen",
+      "Change": "Ändern",
+      "Back": "Zurück",
+      "Clear": "Auswahl entfernen",
+      "Search": "Talent suchen",
+      "EligibleOnly": "Nur wählbare",
+      "Count": "{shown} von {total} Talenten. Mit der Suche eingrenzen.",
+      "CheckTag": "bitte prüfen",
+      "SkillTo": "{skill}: {rank}",
+      "BoostHint": "Wähle {count} verschiedene Attribute ({selected} gewählt).",
+      "IntSkills": "Intelligenz steigt: wähle {count} Fertigkeit(en), in der du geübt wirst.",
+      "IntLanguages": "Und {count} Sprache(n):",
+      "Save": "Speichern",
+      "Error": "Die Planung konnte nicht geladen werden: {error}",
       "Type": {
-        "ancestry": "Abstammungstalent",
-        "class": "Klassentalent",
-        "general": "Allgemeines Talent",
-        "skill": "Fertigkeitstalent",
+        "classFeat": "Klassentalent",
+        "skillFeat": "Fertigkeitstalent",
+        "generalFeat": "Allgemeines Talent",
+        "ancestryFeat": "Abstammungstalent",
+        "archetypeFeat": "Archetyp-Talent (Freier Archetyp)",
         "skillIncrease": "Fertigkeitssteigerung",
-        "attributeBoosts": "{count} Attributsteigerungen"
-      }
+        "skillIncreaseFrom": "Fertigkeitssteigerung ({label})",
+        "abilityBoosts": "{count} Attributsteigerung(en)",
+        "spells": "Zauber",
+        "dualClassFeat": "Talent der Zweitklasse",
+        "mythicFeat": "Mythisches Talent",
+        "abpPotency": "Automatische Bonusprogression"
+      },
+      "Blocked": {
+        "Prerequisite": "Voraussetzung fehlt: {text}",
+        "Taken": "schon gewählt",
+        "Dedication": "erst die offene Widmung abschließen",
+        "Restriction": "auf dieser Stufe nur Fertigkeitstalente für: {skills}",
+        "PrerequisiteUnknown": "Voraussetzung nicht erfüllt"
+      },
+      "NotSelectable": "Diese Wahl ist nicht mehr möglich. Bitte neu wählen."
+    },
+    "Rank": {
+      "untrained": "ungeübt",
+      "trained": "geübt",
+      "expert": "Experte",
+      "master": "Meister",
+      "legendary": "Legende"
     }
   },
   "PF2E_LEVELER": {

@@ -2,7 +2,7 @@
 
 Kurzprüfung von Hand nach jedem Build, der in eine Welt geht. Sie deckt jeden Tab, jede Schaltfläche und die Darstellung ab, Dauer etwa 20 Minuten. Der ausführliche Abnahmetest für G1 bleibt POC-MOB (M1 bis M11 in `ENTWICKLUNGSSTAND.md`); die Spalte "M" verweist darauf, wo sich ein Schritt überschneidet.
 
-Stand des Codes: 0.1.7. Wenn sich Tabs, Aktionen oder Texte ändern, diese Datei im selben Commit anpassen.
+Stand des Codes: 0.1.8. Wenn sich Tabs, Aktionen oder Texte ändern, diese Datei im selben Commit anpassen.
 
 ## Aufbau
 
@@ -18,7 +18,7 @@ Zum Zurücksetzen auf "nicht eingerichtet": als GM in der Konsole `game.settings
 
 | Nr | M | Schritt | Erwartung | ok |
 |---|---|---|---|---|
-| S1 | M1 | GM lädt die Welt im Zustand "nicht eingerichtet" | Hinweis "Bitte zuerst die Einrichtung abschließen"; Konsole zeigt `pf2e-cm \| ready (0.1.7)` | |
+| S1 | M1 | GM lädt die Welt im Zustand "nicht eingerichtet" | Hinweis "Bitte zuerst die Einrichtung abschließen"; Konsole zeigt `pf2e-cm \| ready (0.1.8)` | |
 | S2 | | Seitenleiste Actors, als GM und als Spieler | Schaltfläche "Character Manager" mit Handy-Symbol im Kopf der Liste, genau einmal (auch nach Wechsel zwischen Seitenleisten-Tabs) | |
 | S3 | | Spieler am Desktop lädt die Welt | Shell öffnet sich nicht von selbst | |
 | S4 | M4 | Spieler am Smartphone lädt die Welt | Shell öffnet sich von selbst, bildschirmfüllend | |
@@ -55,13 +55,34 @@ Zum Zurücksetzen auf "nicht eingerichtet": als GM in der Konsole `game.settings
 | Nr | M | Schritt | Erwartung | ok |
 |---|---|---|---|---|
 | D1 | | Tab antippen, ohne gewählten Charakter (A in der Auswahl) | "Wähle zuerst einen Charakter." | |
-| D2 | | Mit Charakter auf Stufe N | Überschrift "Planung", "Als Nächstes planbar: Stufe N+1", Liste der Stufen N+1 bis 20 mit Status, Hinweis "Die Planung einzelner Stufen folgt in einer späteren Version." | |
-| D2b | | Charakter mit Klasse auf Stufe N | Unter "Stufenaufstieg": "Stufe N+1 bringt:" mit den Wahlen laut Klasse (z. B. Stufe 2: Klassentalent, Fertigkeitstalent; Stufe 5: Abstammungstalent, Fertigkeitssteigerung, 4 Attributsteigerungen), darunter "Auswählen kannst du diese Punkte in einer späteren Version." | |
+| D2 | | Charakter mit Klasse auf Stufe N | Überschrift "Stufe N+1 planen" mit einer Zeile je Wahl laut Klasse (z. B. Stufe 2: Klassentalent, Fertigkeitstalent; Stufe 5: Abstammungstalent, Fertigkeitssteigerung, 4 Attributsteigerungen), jeweils "offen" und "Wählen". Zauber und andere nicht unterstützte Wahlen zeigen "am Rechner wählen" | |
 | D3 | | Ohne Freigabe | "Keine Freigabe für die nächste Stufe.", darunter "Die Übernahme im Modul ist noch in Arbeit." Keine Gründeliste | |
 | D4 | M6 | GM gibt N+1 frei, Spieler hat den Tab offen | Ohne Neuladen: "Stufe N+1 ist von der Spielleitung freigegeben." und der Hinweis, die Stufe am Rechner im PF2e-Charakterbogen umzustellen. Der Satz "nicht vollständig und gültig geplant" erscheint nicht (ab 0.1.5) | |
 | D5 | | "Stufe übernehmen" | Schaltfläche ist ausgegraut, Hinweis "Die Übernahme im Modul ist noch in Arbeit." darunter | |
 | D6 | | GM zieht die Freigabe zurück | Spieleransicht fällt ohne Neuladen auf "Keine Freigabe" zurück | |
 | D7 | M7 | GM erteilt Freigabe und meldet sich ab, Spieler stellt die Stufe am Rechner um | Am Handy: "Stufe N+1 ist übernommen. Die Spielleitung verbucht sie, sobald sie angemeldet ist." Kein Hinweis zum Umstellen, keine Schaltfläche | |
+
+## Planung der nächsten Stufe am Handy (L4, ab 0.1.8)
+
+Vorher am Handy einen privaten Tab nutzen oder die Seite neu laden, damit 0.1.8 läuft (Tab "Mehr" zeigt die Version).
+
+| Nr | M | Schritt | Erwartung | ok |
+|---|---|---|---|---|
+| P1 | | Bei "Klassentalent" auf "Wählen" | Beim ersten Mal kurze Ladezeit. Dann Liste mit Suchfeld, "Nur wählbare", Talentname und Stufe; höchstens 80 Einträge, Hinweis "x von y Talenten" | |
+| P2 | | Ins Suchfeld tippen, auch schnell mehrere Buchstaben | Liste filtert sich beim Tippen, kein Zeichen geht verloren, die Tastatur bleibt offen (auch auf dem iPhone) | |
+| P2b | | Swashbuckler auf einer Stufe mit Stylish Tricks, Fertigkeitstalent | Talente anderer Fertigkeiten ausgegraut mit "auf dieser Stufe nur Fertigkeitstalente für: ..." | |
+| P3 | | Ein Talent mit unerfüllter Voraussetzung suchen (z. B. ein Talent, das "Experte in ..." verlangt, bei geübter Fertigkeit) | Eintrag ausgegraut, nicht antippbar, darunter "Voraussetzung fehlt: ..." | |
+| P4 | | Ein Talent mit Freitext-Voraussetzung suchen (z. B. "you have a familiar") | Eintrag wählbar, Markierung "bitte prüfen" mit dem Voraussetzungstext | |
+| P5 | | "Nur wählbare" antippen | Ausgegraute Talente verschwinden; erneut antippen zeigt sie wieder | |
+| P6 | | Ein wählbares Talent antippen | Zurück zur Übersicht, die Zeile zeigt den Talentnamen und "Ändern" | |
+| P7 | | Fertigkeitssteigerung wählen (Charakter auf Stufe 2, 4, 6 ...) | Liste aller Fertigkeiten mit "Rang → neuer Rang"; Steigerungen über das Maximum der Stufe sind ausgegraut (Meister erst ab 7, Legende ab 15) | |
+| P8 | | Attributsteigerungen (Charakter auf Stufe 4, 9, 14 oder 19) | Sechs Schalter, "Speichern" erst bei genau 4. Wird Intelligenz gewählt und steigt der Modifikator, erscheinen zusätzlich Fertigkeiten und Sprachen zur Auswahl; "Speichern" erst, wenn beide vollständig sind | |
+| P9 | | Alle Wahlen der Stufe gefüllt (Klasse ohne Zauber) | "Stand: gültig". Zauberklassen bleiben "unvollständig", weil Zauber noch am Rechner gewählt werden. Fehlt etwas, "unvollständig" und ausklappbar "x Punkte offen oder fehlerhaft" (englische Texte) | |
+| P10 | | Ein gewähltes Talent hat eine nicht prüfbare Voraussetzung | Unter der Liste "Bitte prüfen: ..." mit Talent und Voraussetzung | |
+| P11 | | Seite neu laden, Tab wieder öffnen | Auswahl ist noch da (gespeichert beim Spieler, nicht am Charakter) | |
+| P12 | | GM öffnet die Übersicht | Beim Charakter: "Plan für Stufe N+1 von (Spieler): (Stand)" und, falls vorhanden, "Bitte prüfen, bevor du freigibst:" mit Talent und Voraussetzung | |
+| P13 | | Welt mit Variante "Freier Archetyp" | Zusätzliche Zeile "Archetyp-Talent (Freier Archetyp)" auf geraden Stufen, als "optional, frei" | |
+| P14 | | Stufe übernehmen (falls Übernahme an) | Nur die Stufe ändert sich; die geplanten Talente stehen danach nicht am Charakter (kommt mit L5). Die Planung zeigt nun Stufe N+2 | |
 
 ## Stufenübernahme im Modul (POC-TXN, ab 0.1.6)
 
@@ -102,7 +123,7 @@ Jede Zeile: Bild, Name, Spieler-Besitzer, Stufe, Statustext, passende Schaltflä
 
 | Nr | M | Schritt | Erwartung | ok |
 |---|---|---|---|---|
-| X1 | | Als Spieler öffnen | Angemeldet als (Name), Modulversion 0.1.7, PF2e-Version, Foundry-Version, Hinweis zum Entwicklungsstand; nur "Abmelden", keine Einrichtung | |
+| X1 | | Als Spieler öffnen | Angemeldet als (Name), Modulversion 0.1.8, PF2e-Version, Foundry-Version, Hinweis zum Entwicklungsstand; nur "Abmelden", keine Einrichtung | |
 | X2 | | Als GM öffnen | Zusätzlich "Einrichtung öffnen", öffnet das Einrichtungsfenster | |
 | X3 | M11 | "Abmelden" | Zurück auf der Join-Seite | |
 
