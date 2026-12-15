@@ -59,6 +59,16 @@ Folgen bei Annahme:
 - Gates: G2 bis G4 entfallen als eigene PoCs. Neu ist ein Gate "Leveler auf Smartphone und Tablet" (Bedienbarkeit von Wizard und Planer, Ergebnis als Grundlage für Upstream-Issues).
 - Code: `scripts/core/plan.js` wird nicht weiterentwickelt. Routing, Shell, Freigaben und Ledger bleiben.
 
+## Abgrenzung zur späteren Charakterverwaltung
+
+Charakterbogen, Inventar, Zauber und Ressourcen (PROD-005) bleiben Kern von PF2e-CM; Leveler bietet davon nichts. Für diese Bereiche liegt die Regellogik bereits im PF2e-System (abgeleitete Werte, Zauberplätze, Traglast, Ausrüsten). PF2e-CM liefert dort eine mobile Oberfläche über die vorhandenen PF2e-Dokumentmethoden, keine eigene Regelberechnung. Erstellung und Level-up dagegen erfordern eigene Regellogik oberhalb des Systems; genau die bringt Leveler mit.
+
+Kosten dieser Aufteilung: ein Bruch in der Bedienung, weil Erstellung und Level-up in Levelers Fenstern stattfinden. Umgang damit, in dieser Reihenfolge:
+
+1. Mobile Anpassungen als Beitrag an Leveler.
+2. Leveler-Fenster aus der PF2e-CM-Shell öffnen und mit eigenem CSS für kleine Bildschirme ergänzen (bricht möglicherweise bei Leveler-Updates).
+3. Eigene mobile Oberfläche auf Levelers Logik, sobald Leveler eine öffentliche API anbietet (heute nicht vorhanden; als Upstream-Anfrage stellen).
+
 ## Was die Entscheidung noch braucht
 
 1. Ein Test von Leveler 3.13.5 in der Testwelt am Smartphone. Ist es dort unbrauchbar und lehnt der Autor mobile Anpassungen ab, wird B wieder interessanter.
