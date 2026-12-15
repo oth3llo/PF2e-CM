@@ -75,9 +75,9 @@ function hasFeatEntry(index) {
 export function currentCatalogKey() {
   const g = globalThis.game;
   if (!g?.packs || !g.world?.id) return null;
-  // Babele translates the compendium indexes after "ready"; a catalog built before that has
-  // untranslated names and must not be kept for later sessions.
-  if (g.modules?.get?.("babele")?.active && !g.babele?.initialized) return null;
+  // Babele translates the compendium names after "ready". game.babele.initialized does not
+  // exist in Jules' Babele (Foundry test 0.1.12), so instead a sample of feat names from the
+  // in-memory index goes into the key: before and after translation the keys differ.
   const packs = [];
   for (const pack of g.packs.values?.() ?? []) {
     if (pack?.documentName !== "Item") continue;
@@ -86,6 +86,7 @@ export function currentCatalogKey() {
     const world = pack.metadata?.packageType === "world" && hasFeatEntry(pack.index);
     packs.push({ key: pack.collection ?? pack.metadata?.id, size: pack.index?.size, world });
   }
+  const sample = nameSample();
   const modules = [];
   for (const [id, mod] of g.modules ?? []) if (mod?.active) modules.push(`${id}@${mod.version ?? ""}`);
   return catalogKey({
@@ -95,6 +96,7 @@ export function currentCatalogKey() {
     lang: g.i18n?.lang,
     packs,
     modules,
+    names: sample.map(([id, name]) => `${id}=${name}`).join("|"),
     // What the current user may see: rarity and compendium restrictions change the list.
     settings: JSON.stringify({
       rarities: [...getAllowedRaritiesForCurrentUser()].sort(),
@@ -106,8 +108,62 @@ export function currentCatalogKey() {
   });
 }
 
-async function save(key, feats) {
+/** Up to 10 [id, name] pairs per feat pack from the in-memory index. */
+export function nameSample() {
+  const out = [];
+  for (const pack of globalThis.game?.packs?.values?.() ?? []) {
+    if (pack?.documentName !== "Item") continue;
+    let n = 0;
+    for (const entry of pack.index?.values?.() ?? []) {
+      if (entry?.type !== "feat") continue;
+      out.push([`Compendium.${pack.collection}.Item.${entry._id}`, entry.name]);
+      if (++n >= 10) break;
+    }
+  }
+  return out;
+}
+
+/**
+ * The loaded catalog matches the sampled names: at least one sampled feat is in it and none
+ * has another name there (e.g. Babele translated the index but not yet the catalog).
+ */
+export function catalogMatchesSample(feats, sample) {
+  const names = new Map(feats.map((feat) => [String(feat?.uuid ?? ""), feat?.name]));
+  let compared = 0;
+  for (const [id, name] of sample) {
+    const loaded = names.get(id);
+    if (loaded === undefined) continue;
+    if (loaded !== name) return false;
+    compared += 1;
+  }
+  return compared > 0;
+}
+
+// Babele: hooked at module load (main.js), so it is not missed when it fires before "ready".
+let babeleReadySeen = false;
+export function markBabeleReady() {
+  babeleReadySeen = true;
+  log("babele.ready seen");
+}
+
+/** Babele active on a non-English client: a catalog may only be kept once translated. */
+function needsTranslation() {
+  const g = globalThis.game;
+  return Boolean(g?.modules?.get?.("babele")?.active) && !String(g?.i18n?.lang ?? "en").startsWith("en");
+}
+
+const hasBabeleFlags = (feats) => feats.some((feat) => feat?.flags?.babele);
+
+async function save(key, feats, { sample, translated }) {
   try {
+    if (!translated && !hasBabeleFlags(feats)) {
+      log("not saved: Babele had not finished when loading started");
+      return;
+    }
+    if (!catalogMatchesSample(feats, sample) || currentCatalogKey() !== key) {
+      log("not saved: names differ from the compendium index (translation still running?)");
+      return;
+    }
     const stored = exportCompendiumFeats(feats);
     if (!stored.length) return;
     await withTimeout(writeEntry({ key, savedAt: Date.now(), feats: stored }));
@@ -131,6 +187,8 @@ export async function loadFeatsCached() {
   }
   if (!key) return loadFeats();
   const started = Date.now();
+  const sample = nameSample();
+  const translated = !needsTranslation() || babeleReadySeen;
   try {
     const record = await withTimeout(readEntry());
     if (record?.key === key && Array.isArray(record.feats) && record.feats.length) {
@@ -143,6 +201,7 @@ export async function loadFeatsCached() {
     console.warn(`${MODULE_ID} | feat catalog cache not readable`, err);
   }
   const feats = await loadFeats();
-  save(key, feats);
+  log(`loaded ${feats.length} feats in ${Date.now() - started} ms`);
+  save(key, feats, { sample, translated });
   return feats;
 }

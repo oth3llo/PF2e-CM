@@ -136,13 +136,27 @@ test("L4b cache: IndexedDB errors never stop the load", async () => {
   assert.equal((await loadFeatsCached()).length, 2);
 });
 
-test("L4b cache: no key while Babele has not translated yet", () => {
+test("L4b Foundry test 0.1.12: Babele without game.babele.initialized still gets a key; translating the index changes it", () => {
   const game = makeGame();
   game.modules.set("babele", { active: true, version: "1" });
   setup(game, fakeIndexedDB());
-  assert.equal(currentCatalogKey(), null);
-  game.babele = { initialized: true };
-  assert.equal(typeof currentCatalogKey(), "string");
+  const before = currentCatalogKey();
+  assert.equal(typeof before, "string");
+  const pack = game.packs.get("t.feats");
+  pack.index.values = () => [entry("a", "Alpha (de)"), entry("b", "Beta (de)")].values();
+  assert.notEqual(currentCatalogKey(), before);
+});
+
+test("L4b Foundry test 0.1.12: a catalog whose names differ from the index is not saved", async () => {
+  const idb = fakeIndexedDB();
+  const game = makeGame();
+  // Index already translated, catalog still English (loaded before Babele finished).
+  game.packs.get("t.feats").index.values = () => [entry("a", "Alpha (de)"), entry("b", "Beta (de)")].values();
+  setup(game, idb);
+  await loadFeatsCached();
+  await new Promise((r) => setTimeout(r, 20));
+  assert.equal(idb.data.size, 0);
+  assert.ok(logs.some((l) => l.includes("not saved")), logs.join("\n"));
 });
 
 test("L4b cache: world feats are never stored, class instances are reduced to clonable data", () => {
@@ -197,4 +211,23 @@ test("L4b cache: a world compendium with feats disables the cache, one without f
   });
   setup(game2, idb);
   assert.equal(typeof currentCatalogKey(), "string");
+});
+
+test("L4b Foundry test 0.1.12: with Babele on a German client only a catalog loaded after babele.ready is kept", async () => {
+  const store = await import("../scripts/foundry/feat-store.js");
+  const idb = fakeIndexedDB();
+  const game = makeGame();
+  game.modules.set("babele", { active: true, version: "1" });
+  setup(game, idb);
+  await store.loadFeatsCached();
+  await new Promise((r) => setTimeout(r, 20));
+  assert.equal(idb.data.size, 0, "not kept before babele.ready");
+  assert.ok(logs.some((l) => l.includes("Babele had not finished")), logs.join("\n"));
+
+  invalidateCache();
+  store.markBabeleReady();
+  setup(game, idb);
+  await store.loadFeatsCached();
+  await new Promise((r) => setTimeout(r, 20));
+  assert.equal(idb.data.size, 1, "kept after babele.ready");
 });
