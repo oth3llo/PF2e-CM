@@ -121,11 +121,17 @@ export async function storeDecisions(actor, decisions) {
 }
 
 let featsPromise = null;
+let featLoader = loadFeats;
+
+/** Tests: replace the catalog loader (null restores Leveler's loadFeats). */
+export function setFeatLoaderForTests(loader) {
+  featLoader = loader ?? loadFeats;
+}
 let gatesPromise = null;
 
 /** All feats from the configured compendiums, loaded once per session. */
 export function featCatalog() {
-  featsPromise ??= loadFeats().then((feats) => {
+  featsPromise ??= featLoader().then((feats) => {
     // Translated prerequisite texts need the catalog (feat-names.js).
     // Translated catalog only with Babele active and this client not on English;
     // otherwise Leveler's rules stay unchanged.

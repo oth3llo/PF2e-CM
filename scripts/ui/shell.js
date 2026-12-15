@@ -122,7 +122,7 @@ export class MobileShell extends ApplicationV2 {
     const gmOverview = ctx.isGM && entry.route !== ROUTE.GM_SETUP;
     if ((gmOverview || (actor && !ctx.isGM && this.tab === "development")) && !featNamesReady() && !this.#loadingCatalog) {
       this.#loadingCatalog = prepareFeatNames().then(() => {
-        if (this.rendered && !this.picker) this.render();
+        if (this.rendered && !this.picker) this.render()?.catch?.((err) => console.error(`${MODULE_ID} |`, err));
       });
     }
     if (actor && !ctx.isGM && this.tab === "development") ctx.planner = await this.#preparePlanner(actor);

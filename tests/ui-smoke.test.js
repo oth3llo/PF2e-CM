@@ -228,6 +228,27 @@ test("RULE-001 development tab lists the choices of the next level", async () =>
   }
 });
 
+test("L4 Foundry test 0.1.9: tabs render without waiting for the feat catalog", async () => {
+  const planning = await import("../scripts/foundry/planning.js");
+  planning.resetFeatCatalog();
+  planning.setFeatLoaderForTests(() => new Promise(() => {})); // never loads
+  try {
+    const { MobileShell } = await import("../scripts/ui/shell.js");
+    const settle = (p) => Promise.race([p.then(() => "done"), new Promise((r) => setTimeout(() => r("hung"), 500))]);
+    game.user = player;
+    const app = new MobileShell();
+    app.tab = "development";
+    app.actorId = "a2";
+    assert.equal(await settle(app._prepareContext()), "done");
+    game.user = gm;
+    assert.equal(await settle(new MobileShell()._prepareContext()), "done");
+  } finally {
+    planning.setFeatLoaderForTests(null);
+    planning.resetFeatCatalog();
+    game.user = player;
+  }
+});
+
 test("L4: feat picker lists feats with blocked and review markers, names escaped", async () => {
   const { setCachedFeatsForTests } = await import("../scripts/core/leveler/feats/feat-cache.js");
   const mk = (name, prerequisites) => ({
