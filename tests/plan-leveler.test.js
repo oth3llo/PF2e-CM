@@ -188,7 +188,9 @@ test("RULE-003: feat picker status: unmet not selectable, unknown selectable wit
 
 test("RULE-003: without the actor no level becomes valid", () => {
   let plan = setDecisions(emptyPlan(1), 1, 2, alchemistLevel(2, true));
-  ({ plan } = validateWithLeveler(plan, 1, context));
+  const result = validateWithLeveler(plan, 1, context);
+  plan = result.plan;
+  assert.deepEqual(result.review, {});
   assert.equal(plan.levels["2"].state, "unknown");
   assert.equal(frontierLevel(plan, 1), 2);
 });
@@ -205,4 +207,21 @@ test("PLAN-004: a result older than a change at level 2 is dropped for level 3 t
   assert.equal(plan.levels["2"].state, "incomplete");
   assert.equal(plan.levels["3"].stale, true);
   assert.equal(frontierLevel(plan, 1), 2);
+});
+
+test("RULE-003: an 'or' prerequisite already met by one branch needs no review (unlike Leveler's hint)", () => {
+  const lp = toLevelerPlan(emptyPlan(3), context);
+  const state = computeBuildState(mockActor(3, { stealth: 2 }), lp, 4);
+  const result = featPrerequisites(quietAllies("expert in Stealth or you have a familiar"), state);
+  assert.deepEqual(result, { status: "met", selectable: true, unmet: [], unknown: [] });
+});
+
+test("RULE-003: an unmet prerequisite next to an unverifiable one blocks the feat", () => {
+  const lp = toLevelerPlan(emptyPlan(3), context);
+  const state = computeBuildState(mockActor(3), lp, 4);
+  const feat = { ...quietAllies(""), system: { prerequisites: { value: [{ value: "trained in Athletics" }, { value: "you have a familiar" }] } } };
+  const result = featPrerequisites(feat, state);
+  assert.equal(result.status, "unmet");
+  assert.equal(result.selectable, false);
+  assert.deepEqual(result.unmet, ["trained in Athletics"]);
 });

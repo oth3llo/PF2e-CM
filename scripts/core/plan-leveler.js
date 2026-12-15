@@ -64,6 +64,13 @@ export function levelStateFromLeveler(result) {
  * Prerequisite status of one feat against a Leveler build state, for the feat
  * picker: "met", "unmet" (not selectable) or "unknown" (selectable, needs the
  * GM's review). unmet and unknown list the prerequisite texts concerned.
+ *
+ * Only the prerequisites. Leveler's picker also blocks archetype gates
+ * (checkArchetypeFeatGate), a new dedication while one is open, feats already
+ * taken (maxTakable 1) and guidance blocks, and uses its own build state plus
+ * waivedPrerequisites for additional archetype feats; the L4 picker must add
+ * those. Unlike Leveler, an "or" prerequisite that one branch already meets
+ * is "met" even when another branch cannot be checked.
  */
 export function featPrerequisites(feat, buildState, { waivedPrerequisites = null } = {}) {
   const check = checkPrerequisites(feat, buildState, { waivedPrerequisites });
