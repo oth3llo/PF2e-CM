@@ -1,0 +1,106 @@
+# Smoke-Test in Foundry
+
+Kurzprüfung von Hand nach jedem Build, der in eine Welt geht. Sie deckt jeden Tab, jede Schaltfläche und die Darstellung ab, Dauer etwa 20 Minuten. Der ausführliche Abnahmetest für G1 bleibt POC-MOB (M1 bis M11 in `ENTWICKLUNGSSTAND.md`); die Spalte "M" verweist darauf, wo sich ein Schritt überschneidet.
+
+Stand des Codes: 0.1.1. Wenn sich Tabs, Aktionen oder Texte ändern, diese Datei im selben Commit anpassen.
+
+## Aufbau
+
+- Testwelt mit PF2e 8.7.2 auf Foundry 14 (ab 14.371), Modul aktiv, Sprache Deutsch.
+- Konten: GM, Spieler A (besitzt zwei Charaktere), Spieler B (besitzt einen, Observer auf einen von A), Spieler C (besitzt keinen).
+- Ein Charakter heißt `<b>Test</b> & "Quote"`, damit die Escape-Prüfung (V8) etwas zu sehen hat.
+- Geräte: Desktop-Browser für den GM, ein Smartphone hochkant, ein Tablet quer.
+- Konsole (F12, am Handy über Remote-Debugging) offen lassen. Jede rote Meldung mit `pf2e-cm` ist ein Fehler, auch wenn die Oberfläche richtig aussieht.
+
+Zum Zurücksetzen auf "nicht eingerichtet": als GM in der Konsole `game.settings.set("pf2e-cm","setup",{complete:false,revision:0,completedAt:null})`, außerdem `approvals` und `levelLedger` auf `{}`.
+
+## Start und Einstieg
+
+| Nr | M | Schritt | Erwartung | ok |
+|---|---|---|---|---|
+| S1 | M1 | GM lädt die Welt im Zustand "nicht eingerichtet" | Hinweis "Bitte zuerst die Einrichtung abschließen"; Konsole zeigt `pf2e-cm \| ready (0.1.1)` | |
+| S2 | | Seitenleiste Actors, als GM und als Spieler | Schaltfläche "Character Manager" mit Handy-Symbol im Kopf der Liste, genau einmal (auch nach Wechsel zwischen Seitenleisten-Tabs) | |
+| S3 | | Spieler am Desktop lädt die Welt | Shell öffnet sich nicht von selbst | |
+| S4 | M4 | Spieler am Smartphone lädt die Welt | Shell öffnet sich von selbst, bildschirmfüllend | |
+| S5 | | Spieler: Einstellungen, Modul, "Auf Mobilgeräten automatisch öffnen" aus, neu laden am Smartphone | Shell öffnet sich nicht; über die Seitenleisten-Schaltfläche weiter erreichbar | |
+
+## Einrichtung (nur GM)
+
+| Nr | M | Schritt | Erwartung | ok |
+|---|---|---|---|---|
+| E1 | M2 | Einstellungen, Modul, "Einrichtung öffnen" | Fenster "Einrichtung" mit Hinweistext, Abschnitt "Quellen und Varianten" (nur Text), Liste aller Charaktere mit Stufe und Spieler-Besitzern | |
+| E2 | | Charakter ohne Spieler-Besitzer in der Liste | Zeigt "kein Spieler als Besitzer" | |
+| E3 | | Spieler C existiert | Zeile "Ohne eigenen Charakter: C" | |
+| E4 | M3 | "Einrichtung abschließen" | Meldung "Einrichtung abgeschlossen.", Fenster zeigt den Status und "Einrichtung erneut öffnen". Kein Actor geändert (Änderungszeit im Actor unverändert) | |
+| E5 | | "Einrichtung erneut öffnen" | Schaltfläche wechselt zurück auf "Einrichtung abschließen"; eine offene Spieler-Shell zeigt ohne Neuladen "noch nicht eingerichtet" | |
+| E6 | | Wieder abschließen | Bereits erfasste Stufen bleiben, offene Abweichungen bleiben offen (LVL-007) | |
+| E7 | | Als Spieler in der Konsole `game.modules.get("pf2e-cm").api.openSetup()` und "Einrichtung abschließen" | Fehler als Meldung oder in der Konsole, Einstellung `setup` bleibt unverändert | |
+
+## Tab "Charakter", Spieler
+
+| Nr | M | Schritt | Erwartung | ok |
+|---|---|---|---|---|
+| C1 | | Spieler, Einrichtung nicht abgeschlossen | "Die Spielleitung hat den Character Manager noch nicht eingerichtet." | |
+| C2 | M4 | Spieler A (zwei Charaktere) | "Charakter wählen", zwei Zeilen mit Bild, Name, Stufe; zuletzt geöffneter oder zugewiesener Charakter hervorgehoben | |
+| C3 | | A tippt einen Charakter | Karte mit Bild, Name, Stufe, Abstammung · Klasse, Schaltflächen "Charakterbogen öffnen" und "Charakter wechseln" | |
+| C4 | | "Charakterbogen öffnen" | PF2e-Bogen erscheint vor der Shell, nicht dahinter; auf dem Handy bedienbar oder wenigstens schließbar | |
+| C5 | | "Charakter wechseln" | Zurück zur Auswahl, vorher gewählter Charakter hervorgehoben | |
+| C6 | | Shell schließen, neu öffnen | Auswahl wieder da, letzte Wahl hervorgehoben | |
+| C7 | M5 | Spieler B (ein eigener, ein Observer) | Eigener Charakter öffnet direkt, keine Wechsel-Schaltfläche, Observer-Charakter nirgends sichtbar | |
+| C8 | | Spieler C (kein Charakter) | "Du besitzt noch keinen Charakter" und Hinweis, dass die Erstellung noch fehlt | |
+| C9 | | GM ändert Stufe oder Namen des offenen Charakters | Karte aktualisiert sich ohne Neuladen | |
+
+## Tab "Entwicklung", Spieler
+
+| Nr | M | Schritt | Erwartung | ok |
+|---|---|---|---|---|
+| D1 | | Tab antippen, ohne gewählten Charakter (A in der Auswahl) | "Wähle zuerst einen Charakter." | |
+| D2 | | Mit Charakter auf Stufe N | Überschrift "Planung", "Als Nächstes planbar: Stufe N+1", Liste der Stufen N+1 bis 20 mit Status, Hinweis auf POC-SIM | |
+| D3 | | Ohne Freigabe | "Keine Freigabe für die nächste Stufe.", Gründe enthalten "Keine Freigabe der Spielleitung." | |
+| D4 | M6 | GM gibt N+1 frei, Spieler hat den Tab offen | Ohne Neuladen: "Stufe N+1 ist von der Spielleitung freigegeben."; Grund "Keine Freigabe" verschwindet, "nicht vollständig und gültig geplant" bleibt (erwartet, es gibt noch keinen Planungseditor) | |
+| D5 | | "Stufe übernehmen" | Schaltfläche ist ausgegraut, Hinweis auf POC-TXN darunter | |
+| D6 | | GM zieht die Freigabe zurück | Spieleransicht fällt ohne Neuladen auf "Keine Freigabe" zurück | |
+
+## Tab "Charakter", GM-Übersicht
+
+Jede Zeile: Bild, Name, Spieler-Besitzer, Stufe, Statustext, passende Schaltfläche.
+
+| Nr | M | Schritt | Erwartung | ok |
+|---|---|---|---|---|
+| G1 | | GM öffnet Shell vor der Einrichtung | Überschrift "Einrichtung", Schaltfläche "Einrichtung öffnen" öffnet das Einrichtungsfenster | |
+| G2 | M3 | Nach der Einrichtung | Alle Charaktere "Stufe entspricht dem erfassten Stand." mit Schaltfläche "Stufe N+1 freigeben"; auf Stufe 20 keine Schaltfläche | |
+| G3 | M6 | "Stufe N+1 freigeben" | Status "Stufe N+1 freigegeben, noch nicht übernommen.", Schaltfläche "Freigabe zurückziehen" | |
+| G4 | | "Freigabe zurückziehen" | Zurück auf "entspricht dem erfassten Stand" | |
+| G5 | M7 | Freigabe erteilen, Spieler setzt die Stufe im PF2e-Bogen auf N+1, GM online | Wird automatisch verbucht, Zeile wieder "entspricht dem erfassten Stand" mit N+1 | |
+| G6 | | Wie G5, aber GM erst danach einloggen | Beim Laden der Welt verbucht. Falls die Zeile doch "wird verbucht" zeigt: "Jetzt verbuchen" bringt sie auf den erfassten Stand | |
+| G7 | M8 | Stufe ohne Freigabe ändern | "Stufe ohne Freigabe geändert: N auf M.", Schaltfläche "Aktuelle Stufe übernehmen" | |
+| G8 | | "Aktuelle Stufe übernehmen" | Status "entspricht dem erfassten Stand" mit der neuen Stufe | |
+| G9 | | Neuen Charakter nach der Einrichtung anlegen | "Kein Ausgangsstand erfasst.", "Aktuelle Stufe übernehmen" erfasst ihn | |
+| G10 | | GM-Tab "Entwicklung" | Nur der Hinweis, dass die Gruppenansicht später kommt | |
+| G11 | M9 | Spieler in der Konsole `game.settings.set("pf2e-cm","approvals",{})` | Foundry verweigert, GM-Übersicht unverändert | |
+
+## Tab "Mehr"
+
+| Nr | M | Schritt | Erwartung | ok |
+|---|---|---|---|---|
+| X1 | | Als Spieler öffnen | Angemeldet als (Name), Modulversion 0.1.1, PF2e-Version, Foundry-Version, Hinweis zum Entwicklungsstand; nur "Abmelden", keine Einrichtung | |
+| X2 | | Als GM öffnen | Zusätzlich "Einrichtung öffnen", öffnet das Einrichtungsfenster | |
+| X3 | M11 | "Abmelden" | Zurück auf der Join-Seite | |
+
+## Darstellung
+
+| Nr | M | Schritt | Erwartung | ok |
+|---|---|---|---|---|
+| V1 | | Tabs nacheinander antippen | Aktiver Tab hervorgehoben, Inhalt wechselt sofort, kein Fehler in der Konsole (Fehler aus 0.1.0) | |
+| V2 | | Foundry dunkles Schema, Handy | Shell-Hintergrund deckend hell, nichts scheint durch, Text gut lesbar (Fehler aus 0.1.0) | |
+| V3 | | Helles Schema, Desktop | Gleiche Farben wie V2, normales verschiebbares Fenster 480 × 760 | |
+| V4 | | Smartphone hochkant | Tableiste bleibt beim Scrollen oben, keine waagrechte Scrollleiste, Schaltflächen mit dem Daumen gut treffbar (mindestens 44 px) | |
+| V5 | M10 | Tablet quer, dann drehen | Shell füllt nach dem Drehen weiter den Bildschirm, bleibt bedienbar | |
+| V6 | M10 | Reload mitten in der Shell | Shell wieder da (automatisch oder über die Seitenleiste), gleicher Charakter vorgewählt | |
+| V7 | | Shell am Handy schließen | Fensterkopf mit Schließen erreichbar; danach Seitenleisten-Schaltfläche erreichbar | |
+| V8 | | Charakter `<b>Test</b> & "Quote"` in Auswahl, Karte, GM-Übersicht und Einrichtung | Name erscheint wörtlich mit Klammern und Anführungszeichen, nichts fett | |
+| V9 | | Foundry auf Englisch umstellen, alle Tabs durchgehen | Überall englische Texte, nirgends ein roher Schlüssel wie `PF2ECM.…` | |
+
+## Ergebnis festhalten
+
+Pro Durchgang eine Zeile in die Ergebnistabelle in `ENTWICKLUNGSSTAND.md`: Datum, Version, Geräte und Browser, Nummern der fehlgeschlagenen Schritte mit Konsolenausgabe.
