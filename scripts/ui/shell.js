@@ -2,7 +2,7 @@ import { MODULE_ID } from "../core/constants.js";
 import { html } from "../core/html.js";
 import { resolveEntry, ROUTE } from "../core/entry.js";
 import { levelSlots, frontierLevel } from "../core/plan.js";
-import { checkCommit, ACTOR_STATUS } from "../core/approval.js";
+import { ACTOR_STATUS, isApprovalCurrent } from "../core/approval.js";
 import { SETTING, getSetting } from "../foundry/settings.js";
 import { ownedCharacters, readDraft, readPlan, actorLevel, lastOpened } from "../foundry/actors.js";
 import { overviewRows, approve, revoke, recordLevels, bookApplied } from "../foundry/gm.js";
@@ -156,18 +156,13 @@ export class MobileShell extends ApplicationV2 {
     const level = actorLevel(actor);
     const plan = readPlan(actor);
     const slots = levelSlots(plan, level).filter((s) => s.level > level);
-    const approval = getSetting(SETTING.APPROVALS)[actor.uuid] ?? null;
-    const gate = checkCommit({
-      approval,
-      actualLevel: level,
-      plan,
-      appliedOperations: actor.getFlag(MODULE_ID, "appliedOperations") ?? [],
-      // Preview only: conflict, confirmation and ownership are checked again at commit time (LVL-002).
-      baseRevision: 0,
-      currentRevision: 0,
-      playerConfirmed: true,
-      isOwner: actor.isOwner,
-    });
+    const stored = getSetting(SETTING.APPROVALS)[actor.uuid] ?? null;
+    // An approval the actor already reached stays until a GM client books it (ADR-001).
+    const reached = Boolean(stored) && level >= stored.toLevel;
+    const approval = stored && isApprovalCurrent(stored, level) ? stored : null;
+    // Until POC-TXN the module cannot apply a level. The checkCommit reasons
+    // ("not validly planned") would read as an error to players, because no
+    // plan editor exists yet; show what to do instead.
     return html`<h2>${t("PF2ECM.Development.Plan")}</h2>
       <p class="pf2e-cm-muted">${t("PF2ECM.Development.Frontier", { level: frontierLevel(plan, level) ?? "-" })}</p>
       <ol class="pf2e-cm-levels">
@@ -180,14 +175,15 @@ export class MobileShell extends ApplicationV2 {
       </ol>
       <p class="pf2e-cm-muted">${t("PF2ECM.Development.EditorLater")}</p>
       <h2>${t("PF2ECM.Development.LevelUp")}</h2>
-      ${approval
-        ? html`<p>${t("PF2ECM.Development.Approved", { level: approval.toLevel })}</p>`
-        : html`<p>${t("PF2ECM.Development.NotApproved")}</p>`}
-      <ul class="pf2e-cm-reasons">
-        ${gate.reasons.map((r) => html`<li>${t(`PF2ECM.Reason.${r}`)}</li>`)}
-      </ul>
-      <button type="button" disabled>${t("PF2ECM.Development.Apply")}</button>
-      <p class="pf2e-cm-muted">${t("PF2ECM.Development.ApplyLater")}</p>`;
+      ${reached
+        ? html`<p>${t("PF2ECM.Development.Reached", { level: stored.toLevel })}</p>`
+        : approval
+          ? html`<p>${t("PF2ECM.Development.Approved", { level: approval.toLevel })}</p>`
+          : html`<p>${t("PF2ECM.Development.NotApproved")}</p>`}
+      ${reached
+        ? ""
+        : html`<button type="button" disabled>${t("PF2ECM.Development.Apply")}</button>
+            <p class="pf2e-cm-muted">${t(approval ? "PF2ECM.Development.ApplyManually" : "PF2ECM.Development.ApplyLater")}</p>`}`;
   }
 
   // -------------------------------------------------------------------- GM

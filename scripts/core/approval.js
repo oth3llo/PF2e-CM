@@ -24,6 +24,7 @@ export const REASON = Object.freeze({
   NOT_OWNER: "not-owner",
   PLAN_OUTDATED: "plan-outdated",
   MAX_LEVEL: "max-level",
+  OPERATION_PENDING: "operation-pending",
 });
 
 /** GM approves exactly the next level of one actor (LVL-001). */
@@ -88,6 +89,9 @@ export function pruneSpentApprovals(store, levelByUuid) {
  * @param {string|number} input.currentRevision
  * @param {boolean} input.playerConfirmed
  * @param {boolean} input.isOwner            the committing user owns the actor (checked again here, LVL-002)
+ * @param {object|null} [input.pendingOperation] marker of a running two-step commit (transaction.js); blocks a second one
+ * @param {boolean} [input.requirePlan=true] false for the level-only commit (POC-TXN, narrow scope):
+ *   the module writes only the level number and PF2e derives HP and class features.
  * @returns {{ok: boolean, reasons: string[], toLevel: number|null}}
  */
 export function checkCommit({
@@ -99,8 +103,11 @@ export function checkCommit({
   currentRevision,
   playerConfirmed,
   isOwner,
+  requirePlan = true,
+  pendingOperation = null,
 }) {
   const reasons = [];
+  if (pendingOperation) reasons.push(REASON.OPERATION_PENDING);
   if (isOwner !== true) reasons.push(REASON.NOT_OWNER);
   if (!approval) reasons.push(REASON.NO_APPROVAL);
   else {
@@ -108,7 +115,9 @@ export function checkCommit({
     if (appliedOperations.includes(approval.operationId)) reasons.push(REASON.ALREADY_APPLIED);
   }
   const toLevel = actualLevel + 1;
-  if (plan.baseLevel !== actualLevel) reasons.push(REASON.PLAN_OUTDATED);
+  if (!requirePlan) {
+    // Level-only commit: no plan check.
+  } else if (plan.baseLevel !== actualLevel) reasons.push(REASON.PLAN_OUTDATED);
   else if (validatedThroughLevel(plan, actualLevel) < toLevel) reasons.push(REASON.PLAN_NOT_VALID);
   // A missing revision must block, never compare equal to another missing one.
   if (baseRevision == null || currentRevision == null || baseRevision !== currentRevision) {

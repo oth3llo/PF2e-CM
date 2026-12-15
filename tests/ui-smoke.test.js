@@ -79,7 +79,9 @@ test("player views for an opened character render", async () => {
   assert.ok((await renderAs(player, "character", "a2")).includes("Valeros"));
   const dev = await renderAs(player, "development", "a2");
   assert.ok(dev.includes("Stufe 6 ist von der Spielleitung freigegeben"));
-  assert.ok(dev.includes("nicht vollständig und gültig geplant"));
+  // UX: no "not validly planned" error while no plan editor exists.
+  assert.ok(!dev.includes("nicht vollständig und gültig geplant"));
+  assert.ok(dev.includes("am Rechner im PF2e-Charakterbogen"));
   await renderAs(player, "more", "a2");
 });
 
@@ -112,6 +114,19 @@ test("review: GM sees a book button for a reached approval", async () => {
   try {
     const out = await renderAs(gm, "character");
     assert.ok(out.includes('data-action="book" data-uuid="Actor.a2"'));
+  } finally {
+    a2.level = 5;
+  }
+});
+
+test("UX: player with a reached but unbooked approval is not told to change the level again", async () => {
+  const a2 = actors.find((a) => a.id === "a2");
+  a2.level = 6;
+  try {
+    const dev = await renderAs(player, "development", "a2");
+    assert.ok(dev.includes("Stufe 6 ist übernommen"));
+    assert.ok(!dev.includes("am Rechner im PF2e-Charakterbogen"));
+    assert.ok(!dev.includes("ist von der Spielleitung freigegeben"));
   } finally {
     a2.level = 5;
   }

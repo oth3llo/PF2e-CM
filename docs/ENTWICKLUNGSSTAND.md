@@ -1,6 +1,6 @@
 # Entwicklungsstand
 
-**Stand:** 15. Dezember 2026, Modulversion 0.1.0 (noch nicht veröffentlicht)
+**Stand:** 15. Dezember 2026, Modulversion 0.1.5
 
 ## Gates
 
@@ -10,7 +10,7 @@
 | G1 Mobile Runtime (POC-MOB) | Code fertig, **nicht in Foundry getestet** | Manueller Test nach der Checkliste unten |
 | G2 Creation (POC-CRE) | nicht begonnen | |
 | G3 Simulation (POC-SIM, POC-CHO) | nicht begonnen | Voraussetzung für den Planungseditor |
-| G4 Commit (POC-TXN) | Prüflogik `checkCommit` fertig und getestet, Ausführung fehlt | |
+| G4 Commit (POC-TXN) | Schmaler Umfang beschlossen (15.12.2026): nur Stufenzahl übernehmen. Paket 1 (Prüf- und Zustandslogik) fertig und getestet | Paket 2 Commit-Adapter mit Welteinstellung, Paket 3 Oberfläche, Paket 4 Test in Foundry (T1 bis T7) |
 | G5 MVP-Abnahme | | |
 
 ## Referenzversionen (G0)
@@ -30,11 +30,14 @@ Die Spielrunde nutzt nach eigener Angabe die jeweils aktuellen Versionen. Bei ei
 | PLAN-001 bis 005, sequenzielle Planung | `scripts/core/plan.js` | `tests/plan.test.js` (PLAN-01 bis PLAN-03) |
 | RULE-003/004, `unknown` ist nie `valid` | `scripts/core/eligibility.js` | `tests/approval.test.js` |
 | LVL-001 bis 004, LVL-007 Freigabe und Commit-Prüfung | `scripts/core/approval.js` | `tests/approval.test.js` (LVL-01 bis LVL-03) |
+| POC-TXN Paket 1: `checkCommit` ohne Plan (`requirePlan: false`), Zweischritt-Übernahme und Wiederherstellungszustände | `scripts/core/approval.js`, `scripts/core/transaction.js` | `tests/transaction.test.js` (POC-TXN-01 bis 06) |
 | GM-001 Übersicht mit Freigaben und Abweichungen | `scripts/ui/shell.js`, `scripts/foundry/gm.js` | `tests/ui-smoke.test.js` (nur mit nachgebauten Foundry-Objekten) |
 | SET-001 (Teil), SET-003 Einrichtung ohne Änderung an Usern/Actors | `scripts/ui/setup-app.js` | `tests/ui-smoke.test.js` |
 | UX-001 Shell mit drei Tabs, 44px Touch-Ziele | `scripts/ui/shell.js`, `styles/pf2e-cm.css` | nur in Foundry prüfbar |
 
 Bewusst **nicht** umgesetzt, weil ein PoC vorausgeht: Quellenauswahl (SET-004/005), Charaktererstellung, Planungseditor, Regelprüfung gegen PF2e-Daten, Übernahme eines Level-ups.
+
+POC-TXN, schmaler Umfang (Entscheidung Jules, 15.12.2026): Das Modul schreibt nach Freigabe und Bestätigung nur `system.details.level.value`. PF2e 8.7.2 passt dabei Trefferpunkte an und legt Klassenmerkmale der neuen Stufe an (`CharacterPF2e._preUpdate`), und zwar bevor die Stufe gespeichert ist. Talente und Steigerungen bleiben leer, bis sie im PF2e-Bogen gewählt werden. Ablauf: Schritt A setzt das Flag `pendingOperation`, Schritt B schreibt Stufe, `appliedOperations` und löscht das Flag in einem Update. Ein gesetztes Flag blockiert eine zweite Übernahme. Ist es älter als 60 Sekunden und die Stufe unverändert, gilt der Vorgang als gescheitert (Wiederholen oder Abbrechen); hat jemand anderes die Stufe gesetzt, wird nichts als Modulvorgang verbucht. Nachtrag in ADR-001. Unabhängig von ADR-002.
 
 ## Architektur
 
@@ -91,6 +94,7 @@ Installation über die Manifest-URL nach dem ersten Release, oder vorher den Ord
 | 15.12.2026 | 0.1.2 | Kernwarnung am Handy | teilweise: erscheint kurz und wird nach etwa einer Sekunde entfernt. 0.1.3 entfernt sie schon beim Einfügen ins DOM |
 | 15.12.2026 | 0.1.3 | Kernwarnung am Handy, kein Bogen-Button am Handy | bestanden (im Inkognito-Tab; im normalen Tab lief noch das alte Skript aus dem Browser-Cache, obwohl der Tab "Mehr" 0.1.3 zeigte) |
 | | 0.1.4 | Nach Update am Handy im normalen Tab (nicht Inkognito) neue Skripte geladen | offen |
+| | 0.1.5 | Tab Entwicklung bei erteilter Freigabe: kein "nicht vollständig und gültig geplant" mehr, stattdessen Hinweis auf den PF2e-Bogen am Rechner. Nach Umstellen bei abgemeldetem GM: "Stufe N ist übernommen", kein erneuter Hinweis | offen |
 
 Hinweis für künftige Tests: Der Tab "Mehr" zeigt die Version vom Server, nicht die des geladenen Skripts. Nach einem Update am Handy Websitedaten der Foundry-Adresse löschen oder im Inkognito-Tab testen. Ab 0.1.4 hängt das Release-Paket die Version an alle relativen Imports (`shell.js?v=0.1.4`), sodass Browser nach einem Update die neuen Skripte holen. Ausgenommen sind `scripts/main.js` und die CSS-Datei, die Foundry direkt aus `module.json` lädt; dort bleibt der Cache ein Restrisiko.
 

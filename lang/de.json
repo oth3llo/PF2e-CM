@@ -51,12 +51,14 @@
       "NoActor": "Wähle zuerst einen Charakter.",
       "Plan": "Planung",
       "Frontier": "Als Nächstes planbar: Stufe {level}",
-      "EditorLater": "Die Bearbeitung einzelner Stufen folgt nach dem Simulations-Prüfstand (POC-SIM).",
+      "EditorLater": "Die Planung einzelner Stufen folgt in einer späteren Version.",
       "LevelUp": "Stufenaufstieg",
       "Approved": "Stufe {level} ist von der Spielleitung freigegeben.",
+      "Reached": "Stufe {level} ist übernommen. Die Spielleitung verbucht sie, sobald sie angemeldet ist.",
       "NotApproved": "Keine Freigabe für die nächste Stufe.",
       "Apply": "Stufe übernehmen",
-      "ApplyLater": "Die Übernahme ist erst nach dem Transaktions-Prüfstand (POC-TXN) aktiv."
+      "ApplyLater": "Die Übernahme im Modul ist noch in Arbeit.",
+      "ApplyManually": "Die Übernahme im Modul ist noch in Arbeit. Bis dahin stellst du die Stufe am Rechner im PF2e-Charakterbogen um; die Spielleitung sieht das automatisch."
     },
     "Slot": {
       "actual": "erreicht",
@@ -77,7 +79,8 @@
       "not-confirmed": "Noch nicht bestätigt.",
       "max-level": "Höchststufe erreicht.",
       "not-owner": "Du besitzt diesen Charakter nicht.",
-      "plan-outdated": "Die Planung beruht auf einer anderen Stufe und muss neu geprüft werden."
+      "plan-outdated": "Die Planung beruht auf einer anderen Stufe und muss neu geprüft werden.",
+      "operation-pending": "Eine Übernahme läuft bereits oder muss geprüft werden."
     },
     "GM": {
       "SetupFirst": "PF2e Character Manager: Bitte zuerst die Einrichtung abschließen.",
