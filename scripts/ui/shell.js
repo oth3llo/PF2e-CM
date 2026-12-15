@@ -4,7 +4,7 @@ import { resolveEntry, ROUTE } from "../core/entry.js";
 import { ACTOR_STATUS, isApprovalCurrent } from "../core/approval.js";
 import { SETTING, getSetting } from "../foundry/settings.js";
 import { ownedCharacters, readDraft, actorLevel, actorRevision, lastOpened } from "../foundry/actors.js";
-import { planContext, storeDecisions, featCatalog, archetypeGates, languageList, prepareFeatNames } from "../foundry/planning.js";
+import { planContext, storeDecisions, featCatalog, archetypeGates, languageList, prepareFeatNames, featNamesReady } from "../foundry/planning.js";
 import {
   featOptions,
   skillIncreaseOptions,
@@ -69,6 +69,7 @@ export class MobileShell extends ApplicationV2 {
   };
 
   tab = "character";
+  #loadingCatalog = null;
   actorId = null;
   /** Open choice picker of the next level: { id } or null. */
   picker = null;
@@ -114,9 +115,16 @@ export class MobileShell extends ApplicationV2 {
     if (this.actorId && !owned.some((a) => a.id === this.actorId)) this.actorId = null;
     const actor = this.actorId ? game.actors.get(this.actorId) : null;
     const ctx = { entry, owned, actor, isGM: game.user.isGM, version: game.modules.get(MODULE_ID)?.version };
-    // Prerequisite checks (planner and GM plan overview) need the feat catalog first.
+    // Translated prerequisites (planner, GM plan overview) are read correctly once the feat
+    // catalog is loaded. Never wait for it here: loading takes seconds on a phone, and
+    // ApplicationV2 queues every later render (tab switches) behind this one (0.1.9 bug).
+    // Render now, render again when it is there.
     const gmOverview = ctx.isGM && entry.route !== ROUTE.GM_SETUP;
-    if (gmOverview || (actor && !ctx.isGM && this.tab === "development")) await prepareFeatNames();
+    if ((gmOverview || (actor && !ctx.isGM && this.tab === "development")) && !featNamesReady() && !this.#loadingCatalog) {
+      this.#loadingCatalog = prepareFeatNames().then(() => {
+        if (this.rendered && !this.picker) this.render();
+      });
+    }
     if (actor && !ctx.isGM && this.tab === "development") ctx.planner = await this.#preparePlanner(actor);
     return ctx;
   }

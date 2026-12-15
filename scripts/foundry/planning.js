@@ -143,6 +143,7 @@ export function featCatalog() {
 export function resetFeatCatalog() {
   featsPromise = null;
   catalogFailed = false;
+  catalogLoaded = false;
   gatesPromise = null;
 }
 
@@ -170,12 +171,19 @@ export function languageList() {
  * read correctly. Never throws: without the catalog Leveler's own rules apply.
  */
 let catalogFailed = false;
+let catalogLoaded = false;
+
+/** True once the catalog has loaded or failed, so prerequisite checks need no waiting. */
+export function featNamesReady() {
+  return catalogLoaded || catalogFailed;
+}
 
 export async function prepareFeatNames() {
   // A failed load is not retried on every render; the picker retries it when opened.
   if (catalogFailed) return;
   try {
     await featCatalog();
+    catalogLoaded = true;
   } catch (err) {
     catalogFailed = true;
     console.error(`${MODULE_ID} | feat catalog failed`, err);
