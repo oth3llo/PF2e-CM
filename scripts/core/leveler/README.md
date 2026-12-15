@@ -37,9 +37,25 @@ Kompendium-Zugriffe (`game.packs`, `fromUuid`, `game.items`, `localStorage`) lau
 
 `context.js` hat dafür `setModuleSettingsStore()`: Registriert dieses Modul später eigene Einstellungen für Kompendien oder Spielerzugriff, liest und schreibt die Logik darüber.
 
+## Umfang (Paket L3)
+
+`plan/` (Planmodell, Planspeicher, Planprüfung, Bauzustand, Talent-Gewährungen, Zauberbuch-Talente) und ihre Abhängigkeiten `utils/feat-aliases.js`, `feat-skill-rules.js`, `predicate.js`, `sf2e-spellcasting.js`, `signature-spells.js`, `skill-retrains.js`, `spellcasting-support.js`.
+
+| Datei | Änderung |
+|---|---|
+| `plan/build-state.js` | `globalThis.fromUuidSync` über `runtimeRoot()`; `foundry.utils.getProperty` durch eine lokale Punktpfad-Funktion ersetzt |
+| `plan/feat-grants.js` | `fromUuid` über `runtimeRoot()`; ohne Foundry liefert die Auflösung `null` statt zu werfen |
+| `plan/plan-validator.js` | Einstellung `enforceSubclassDedicationRequirement` über `moduleSetting()` (Standard `false` wie Leveler) |
+| `plan/plan-store.js` | `savePlan` und `clearPlan` entfernt (schrieben Actor-Flags); `getPlan` liest null-sicher |
+| `utils/spellcasting-support.js` | `ensureActorHasSpellbook` entfernt (legte ein Item am Actor an) |
+
+Die Brücke zu diesem Modul liegt außerhalb dieses Ordners in `scripts/core/plan-leveler.js`: Die Entscheidungen jeder geplanten Stufe sind Levelers Stufendaten, Levelers Prüfung bewertet sie, und `scripts/core/plan.js` erzwingt darüber die Reihenfolge (PLAN-001, keine Lücken). Wo Pläne gespeichert werden, entscheidet ein späteres Paket.
+
 ## Tests
 
 `tests/leveler/` enthält die zugehörigen Leveler-Tests, umgestellt von Jest auf `node:test` über `tests/leveler/_harness.js` (Jest-ähnliches `expect`). Die Testnamen sind die Originalnamen aus Leveler und beginnen deshalb nicht mit einer ID aus Testplan oder PRD. Angepasst: Importpfade und `global` zu `globalThis` in allen Dateien; inhaltlich `utils-pf2e-api.test.js` (Einstellung über `setModuleSettings`), `flexible-spellcasting.test.js` (Test der entfernten Schreibfunktion entfällt) und `feats-feat-filter.test.js` (`jest.mock` durch `setCachedFeatsForTests` ersetzt). Das Harness liest Levelers Einstellungen in Tests aus dem Namensraum `pf2e-leveler` (`setModuleSettingsStore`). Nicht gesetzte Einstellungen haben dabei Levelers echte Standardwerte, nicht `false` wie in Levelers `tests/setup.js` (betrifft `playerAllowUncommon`, `playerAllowCustomFeats`). Der Migrationstest in `compendiums-catalog.test.js` prüft deshalb den Weg mit Store; ohne Store schreibt die Migration nur in den Speicher.
+
+L3: `plan-*.test.js`, `utils-predicate`, `utils-signature-spells`, `utils-archetype-spellcasting`. `plan-plan-store.test.js` ohne die Tests der entfernten Schreibfunktionen, dafür zwei für `importPlan`/`exportPlan`. In `plan-plan-validator.test.js` wird die Einstellung über das Harness gesetzt statt `game.settings.get` zu ersetzen; ein Test entfällt, weil er mit `jest.spyOn` einen Modul-Export ersetzt, was ES-Module unter `node:test` nicht erlauben. `utils/spellcasting-support.test.js` und `plan/impossible-magic-features.test.js` entfallen (entfernte Schreibfunktion bzw. Levelers Oberfläche).
 
 Teilweise übernommen: `feats-feat-cache-index.test.js` (3 von 6 Tests) und `access-player-content.test.js` (1 von 3). Die übrigen prüfen Levelers Oberfläche (`FeatPicker`, Wizard-Loader), die nicht übernommen wird; `resolveFeatDocument` hat deshalb noch keinen eigenen Test. `tests/leveler/no-globals.test.js` stellt sicher, dass `scripts/core` keine Foundry-Globals direkt anspricht, weil das Harness ein globales `game` setzt.
 

@@ -48,10 +48,30 @@ export const jest = {
       return mock;
     };
     mock.mockReturnValue = (v) => mock.mockImplementation(() => v);
+    mock.mockReset = () => {
+      mock.mock.calls = [];
+      impl = () => undefined;
+      return mock;
+    };
     mock.mockResolvedValue = (v) => mock.mockImplementation(() => Promise.resolve(v));
     return mock;
   },
+  // Works on plain objects only. ES module namespaces are frozen under node:test,
+  // so Leveler tests that spy on a module export were not ported.
+  spyOn(object, key) {
+    const original = object[key];
+    const spy = jest.fn((...args) => original.apply(object, args));
+    object[key] = spy;
+    spies.push(() => {
+      object[key] = original;
+    });
+    return spy;
+  },
+  restoreAllMocks() {
+    while (spies.length) spies.pop()();
+  },
 };
+const spies = [];
 
 // ------------------------------------------------------------- matching
 const ASYM = Symbol("asymmetric");
@@ -143,6 +163,8 @@ export function expect(actual) {
 }
 expect.arrayContaining = (items) =>
   asymmetric(`ArrayContaining ${inspect(items)}`, (a) => Array.isArray(a) && items.every((i) => a.some((x) => equals(x, i))));
+expect.stringContaining = (text) =>
+  asymmetric(`StringContaining ${inspect(text)}`, (a) => typeof a === "string" && a.includes(text));
 expect.objectContaining = (obj) =>
   asymmetric(`ObjectContaining ${inspect(obj)}`, (a) => a && typeof a === "object" && Object.entries(obj).every(([k, v]) => k in a && equals(a[k], v)));
 expect.any = (ctor) =>
@@ -182,6 +204,61 @@ setModuleSettingsStore({
   get: (key) => globalThis._testSettings?.["pf2e-leveler"]?.[key],
   set: (key, value) => globalThis.game.settings.set("pf2e-leveler", key, value),
 });
+globalThis.fromUuidSync = jest.fn((uuid) => ({ uuid, name: "Mock Item", slug: "mock-item" }));
+// Leveler tests/setup.js createMockActor; functions are shared, data is copied.
+function cloneData(value) {
+  if (Array.isArray(value)) return value.map(cloneData);
+  if (value && typeof value === "object" && Object.getPrototypeOf(value) === Object.prototype) {
+    return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, cloneData(v)]));
+  }
+  return value;
+}
+globalThis.createMockActor = (overrides = {}) => {
+  const defaults = {
+    id: "mock-actor-id",
+    name: "Test Character",
+    type: "character",
+    system: {
+      details: { level: { value: 1 }, xp: { value: 0, max: 1000 } },
+      build: {
+        attributes: {
+          boosts: { 1: [], 5: [], 10: [], 15: [], 20: [] },
+          allowedBoosts: { 5: 4, 10: 4, 15: 4, 20: 4 },
+          flaws: { ancestry: [] },
+        },
+      },
+      abilities: { str: { mod: 0 }, dex: { mod: 0 }, con: { mod: 0 }, int: { mod: 0 }, wis: { mod: 0 }, cha: { mod: 0 } },
+      skills: Object.fromEntries(
+        ["acrobatics", "arcana", "athletics", "crafting", "deception", "diplomacy", "intimidation", "medicine", "nature",
+          "occultism", "performance", "religion", "society", "stealth", "survival", "thievery"].map((s) => [s, { rank: 0, value: 0 }]),
+      ),
+    },
+    class: {
+      name: "Alchemist",
+      slug: "alchemist",
+      system: {
+        classFeatLevels: { value: [1, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20] },
+        skillFeatLevels: { value: [2, 4, 6, 8, 10, 12, 14, 16, 18, 20] },
+        generalFeatLevels: { value: [3, 7, 11, 15, 19] },
+        skillIncreaseLevels: { value: [3, 5, 7, 9, 11, 13, 15, 17, 19] },
+        items: {},
+        spellcasting: 0,
+      },
+    },
+    ancestry: { name: "Human", slug: "human" },
+    heritage: { name: "Versatile Heritage", slug: "versatile-heritage" },
+    items: { filter: jest.fn(() => []), find: jest.fn(), map: jest.fn(() => []) },
+    skills: {},
+    getFlag: jest.fn(),
+    setFlag: jest.fn(() => Promise.resolve()),
+    unsetFlag: jest.fn(() => Promise.resolve()),
+    update: jest.fn(() => Promise.resolve()),
+    createEmbeddedDocuments: jest.fn(() => Promise.resolve([])),
+    deleteEmbeddedDocuments: jest.fn(() => Promise.resolve([])),
+    updateEmbeddedDocuments: jest.fn(() => Promise.resolve([])),
+  };
+  return cloneData({ ...defaults, ...overrides });
+};
 // jsdom provided localStorage under Jest.
 if (!globalThis.localStorage) {
   const data = new Map();
