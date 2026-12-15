@@ -8,7 +8,7 @@ const tool = new URL("../tools/", import.meta.url).pathname;
 function versioned(source) {
   return execFileSync(
     "python3",
-    ["-I", "-c", "import sys; sys.path.insert(0, sys.argv[1]); from build_release import version_imports; print(version_imports(sys.stdin.read(), '9.9.9'), end='')", tool],
+    ["-I", "-B", "-c", "import sys; sys.path.insert(0, sys.argv[1]); from build_release import version_imports; print(version_imports(sys.stdin.read(), '9.9.9'), end='')", tool],
     { input: source, encoding: "utf8" },
   );
 }
