@@ -78,7 +78,9 @@ Installation über die Manifest-URL nach dem ersten Release, oder vorher den Ord
 | 15.12.2026 | 0.1.0 | Handy, dunkles Foundry-Schema | Fehler: Shell-Hintergrund durchsichtig, andere Fenster scheinen durch. Behoben in 0.1.1 |
 | 15.12.2026 | 0.1.1 | Tabs am Handy | bestanden (Tab Entwicklung öffnet sich; vorher lief nach dem Release noch 0.1.0, erst Modul-Update in Foundry und Neuladen am Handy laden die neue Version) |
 | 15.12.2026 | 0.1.1 | M6, GM-Seite | bestanden (Übersicht zeigt "Stufe 2 freigegeben, noch nicht übernommen") |
-| | 0.1.1 | Hintergrund, M6 Spielerseite, M7 bis M11 | offen |
+| 15.12.2026 | 0.1.1 | M6, Spielerseite | Anzeige bestanden ("Stufe 2 ist von der Spielleitung freigegeben"); Aktualisierung ohne Neuladen noch zu bestätigen |
+| 15.12.2026 | 0.1.1 | M7 am Handy | Fehler: PF2e-Bogen behält Desktopgröße, ragt über den Bildschirm und lässt sich nicht scrollen, Stufe im Kopf nicht erreichbar. Behoben in 0.1.2 (Bögen werden im Handymodus auf Bildschirmgröße gesetzt) |
+| | 0.1.2 | M6 ohne Neuladen, Hintergrund, M7 bis M11 | offen |
 
 Bitte für jeden Schritt Gerät, Browser, Ergebnis und bei Fehlern die Konsolenausgabe (F12) notieren. Das Ergebnis entscheidet, ob G1 bestanden ist.
 

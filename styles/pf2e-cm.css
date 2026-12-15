@@ -51,6 +51,24 @@
   border-radius: 0;
 }
 
+/* Sheets opened from the mobile shell (e.g. the PF2e character sheet) keep their
+   desktop size and run past the screen edge, so their inner scroll areas never
+   scroll. Fit them to the screen; wide layouts can be panned sideways. */
+body.pf2e-cm-mobile .window-app.sheet,
+body.pf2e-cm-mobile .application.sheet {
+  inset: 0 !important;
+  width: 100vw !important;
+  height: 100dvh !important;
+  max-width: none !important;
+  max-height: none !important;
+  border-radius: 0;
+}
+
+body.pf2e-cm-mobile .window-app.sheet > .window-content,
+body.pf2e-cm-mobile .application.sheet > .window-content {
+  overflow-x: auto;
+}
+
 .pf2e-cm-tabs {
   display: flex;
   border-bottom: 1px solid var(--pf2e-cm-line);

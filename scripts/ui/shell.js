@@ -12,6 +12,8 @@ const t = (key, data) => (data ? game.i18n.format(key, data) : game.i18n.localiz
 
 const TABS = ["character", "development", "more"];
 const MOBILE_QUERY = "(max-width: 900px), (pointer: coarse)";
+/** Body class while the shell runs full-screen; styles/pf2e-cm.css fits sheets opened from it to the screen. */
+export const MOBILE_BODY_CLASS = "pf2e-cm-mobile";
 
 export function isMobileViewport() {
   return globalThis.matchMedia?.(MOBILE_QUERY).matches ?? false;
@@ -57,9 +59,15 @@ export class MobileShell extends ApplicationV2 {
     await app.render({ force: true });
     if (isMobileViewport()) {
       app.element.classList.add("pf2e-cm-fullscreen");
+      document.body.classList.add(MOBILE_BODY_CLASS);
       app.setPosition({ left: 0, top: 0, width: window.innerWidth, height: window.innerHeight });
     }
     return app;
+  }
+
+  _onClose(options) {
+    super._onClose?.(options);
+    document.body.classList.remove(MOBILE_BODY_CLASS);
   }
 
   async _prepareContext() {
