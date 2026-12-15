@@ -85,7 +85,8 @@ Installation über die Manifest-URL nach dem ersten Release, oder vorher den Ord
 | 15.12.2026 | 0.1.1 | M9 | bestanden (Server verweigert: "SocketError: User Player2 lacks permission to update Setting", Freigabe bei A bleibt in der GM-Übersicht) |
 | 15.12.2026 | 0.1.1 | M10 am Handy quer (725x331) | bestanden (Tabs bedienbar, Shell öffnet nach Reload von selbst). Störung: Foundrys Kernwarnung "requires usable window dimensions of 1024px by 768px" liegt über den Tabs und kommt bei jedem Laden wieder; Unterdrücken im Handymodus geplant für 0.1.2 |
 | 15.12.2026 | 0.1.1 | M11 | bestanden (Abmelden führt auf die Join-Seite) |
-| | 0.1.2 | M6 ohne Neuladen, Hintergrund im dunklen Schema, M7 am Handy, Kernwarnung im Handymodus | offen |
+| 15.12.2026 | 0.1.1 | Hintergrund am Handy, Schema Interface und Application "dark" | bestanden (Shell deckend hell, nichts scheint durch) |
+| | 0.1.2 | M6 ohne Neuladen, M7 am Handy, Kernwarnung im Handymodus | offen |
 
 Bitte für jeden Schritt Gerät, Browser, Ergebnis und bei Fehlern die Konsolenausgabe (F12) notieren. Das Ergebnis entscheidet, ob G1 bestanden ist.
 
