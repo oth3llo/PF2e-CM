@@ -12,8 +12,6 @@ const t = (key, data) => (data ? game.i18n.format(key, data) : game.i18n.localiz
 
 const TABS = ["character", "development", "more"];
 const MOBILE_QUERY = "(max-width: 900px), (pointer: coarse)";
-/** Body class while the shell runs full-screen; styles/pf2e-cm.css fits sheets opened from it to the screen. */
-export const MOBILE_BODY_CLASS = "pf2e-cm-mobile";
 
 export function isMobileViewport() {
   return globalThis.matchMedia?.(MOBILE_QUERY).matches ?? false;
@@ -59,15 +57,9 @@ export class MobileShell extends ApplicationV2 {
     await app.render({ force: true });
     if (isMobileViewport()) {
       app.element.classList.add("pf2e-cm-fullscreen");
-      document.body.classList.add(MOBILE_BODY_CLASS);
       app.setPosition({ left: 0, top: 0, width: window.innerWidth, height: window.innerHeight });
     }
     return app;
-  }
-
-  _onClose(options) {
-    super._onClose?.(options);
-    document.body.classList.remove(MOBILE_BODY_CLASS);
   }
 
   async _prepareContext() {
@@ -141,6 +133,8 @@ export class MobileShell extends ApplicationV2 {
     }
   }
 
+  // Phones and tablets get no link to the desktop PF2e sheet: it cannot be scrolled there
+  // (Foundry test 15.12.2026). A mobile sheet is a later stage (PROD-005).
   #renderActorCard(actor, canSwitch) {
     return html`<div class="pf2e-cm-card">
         <img src="${actor.img}" alt="" width="96" height="96">
@@ -151,7 +145,7 @@ export class MobileShell extends ApplicationV2 {
         </div>
       </div>
       <div class="pf2e-cm-actions">
-        <button type="button" data-action="openSheet">${t("PF2ECM.OpenSheet")}</button>
+        ${isMobileViewport() ? "" : html`<button type="button" data-action="openSheet">${t("PF2ECM.OpenSheet")}</button>`}
         ${canSwitch ? html`<button type="button" data-action="switchActor">${t("PF2ECM.SwitchCharacter")}</button>` : ""}
       </div>`;
   }
