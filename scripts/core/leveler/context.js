@@ -23,6 +23,8 @@ const LEVELER_SETTING_DEFAULTS = Object.freeze({
   playerAllowUnique: false,
   playerCompendiumAccess: { enabled: false, selections: {} },
   restrictPlayerCompendiumAccess: false,
+  // Plan validation (Leveler settings.js default).
+  enforceSubclassDedicationRequirement: false,
 });
 
 let root = {};

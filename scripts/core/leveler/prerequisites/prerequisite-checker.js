@@ -55,7 +55,7 @@ export function checkPrerequisites(feat, buildState, { waivedPrerequisites = nul
   );
 
   if (parsed.length === 0) {
-    return { met: true, results: [], tree: null };
+    return { met: true, evaluated: true, results: [], tree: null };
   }
 
   const root = parsed.length === 1
@@ -64,7 +64,8 @@ export function checkPrerequisites(feat, buildState, { waivedPrerequisites = nul
   const evaluation = evaluateRequirementNode(root, buildState);
   const met = evaluation.met !== false;
 
-  return { met, results: evaluation.results, tree: evaluation.tree };
+  // evaluated keeps the three-valued result (null = could not be checked); added for this module.
+  return { met, evaluated: evaluation.met ?? null, results: evaluation.results, tree: evaluation.tree };
 }
 
 // Multitalented: "If you have the aiuvarin versatile heritage, you don't need to meet the feat's
