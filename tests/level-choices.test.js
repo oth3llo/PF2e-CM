@@ -1,5 +1,5 @@
 import { test, before, afterEach } from "node:test";
-import { clearFeatNames } from "../scripts/core/leveler/prerequisites/feat-names.js";
+import { clearFeatNames, looksTranslated } from "../scripts/core/leveler/prerequisites/feat-names.js";
 import assert from "node:assert/strict";
 import { ClassRegistry } from "../scripts/core/leveler/classes/registry.js";
 import { ALCHEMIST } from "../scripts/core/leveler/classes/alchemist.js";
@@ -294,4 +294,35 @@ test("RULE-003: untranslated catalog keeps Leveler's rule (unknown feat name sta
   const [row] = featOptions({ feats: [order], actor: mockActor(1), levelerPlan: levelerPlan(), level: 2, choice });
   assert.equal(row.selectable, false);
   assert.deepEqual(row.blocked, ["Order of the Chain"]);
+});
+
+test("RULE-003 Foundry test 0.1.10: a translated catalog is recognised by its content", () => {
+  const english = Array.from({ length: 25 }, (_, i) => ({ name: `Feat Number ${i}`, system: { slug: `feat-number-${i}` } }));
+  const german = Array.from({ length: 25 }, (_, i) => ({ name: `Talent Nummer ${i}`, system: { slug: `feat-number-${i}` } }));
+  assert.equal(looksTranslated(english), false);
+  assert.equal(looksTranslated(german), true);
+  assert.equal(looksTranslated([{ name: "Vertrauter", flags: { babele: { originalName: "Familiar" } } }]), true);
+  // PF2e packs mostly carry no slug: undecided, the client language decides.
+  assert.equal(looksTranslated([{ name: "Vertrauter", system: { slug: null } }]), null);
+});
+
+test("RULE-003 Foundry test 0.1.10: German \"Ein Vertrauter\" needs the feat Familiar (Vertrauter)", () => {
+  const translated = (name, original, level, traits, prerequisites = []) => {
+    const base = feat(name, level, traits, { category: "class", prerequisites });
+    return { ...base, slug: null, system: { ...base.system, slug: null }, flags: { babele: { originalName: original } } };
+  };
+  const familiar = translated("Vertrauter", "Familiar", 1, ["alchemist"]);
+  const enhanced = translated("Verbesserter Vertrauter", "Enhanced Familiar", 2, ["alchemist"], ["Ein Vertrauter"]);
+  const choice = levelChoices(ALCHEMIST, 2).find((c) => c.type === "classFeat");
+  const rowFor = (actor) => featOptions({ feats: [familiar, enhanced], actor, levelerPlan: levelerPlan(), level: 2, choice })
+    .find((r) => r.name === "Verbesserter Vertrauter");
+  const without = rowFor(mockActor(1));
+  assert.equal(without.selectable, false);
+  assert.deepEqual(without.blocked, ["Ein Vertrauter"]);
+  const actor = mockActor(1);
+  actor.items = [{ type: "feat", name: "Vertrauter", slug: "familiar",
+    system: { slug: "familiar", level: { value: 1 }, traits: { value: ["alchemist"] }, category: "class" } }];
+  const owning = rowFor(actor);
+  assert.equal(owning.selectable, true);
+  assert.equal(owning.review, false);
 });

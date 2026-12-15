@@ -5,7 +5,7 @@
 // of them fall through to "feat named <text>": "Ein Vertrauter" became the feat
 // "ein-vertrauter", which nobody owns, so Enhanced Familiar looked unmet (Foundry test 0.1.8).
 //
-// Only for a translated catalog (Babele): the registry knows the feat catalog. A prerequisite naming a feat by any of its names
+// Only for a translated catalog (Babele or another translation module): the registry knows the feat catalog. A prerequisite naming a feat by any of its names
 // (slug, English name, translated name) is checked against all of them, and a "feat" the
 // catalog does not know is reported as not checkable instead of unmet.
 import { slugify } from '../utils/pf2e-api.js';
@@ -15,7 +15,7 @@ let index = null;
 
 /**
  * Register the feat catalog (Foundry index entries or plain objects). Same array: no work.
- * translated: the caller knows a translation is active (Babele); otherwise detected from
+ * translated: whether the catalog is translated (see looksTranslated); null detects it from
  * flags.babele.originalName on the entries.
  */
 export function setFeatNames(feats, { translated = null } = {}) {
@@ -41,6 +41,26 @@ export function setFeatNames(feats, { translated = null } = {}) {
   }
 }
 
+/**
+ * Whether the catalog's feat names are translated: true with Babele flags, or when most
+ * feats that carry an English slug have a name that does not slugify to it. null when the
+ * catalog cannot tell (too few slugs); the caller then decides by the client language.
+ */
+export function looksTranslated(feats) {
+  if (!Array.isArray(feats) || feats.length === 0) return null;
+  if (feats.some((feat) => feat?.flags?.babele?.originalName)) return true;
+  let slugged = 0;
+  let differing = 0;
+  for (const feat of feats) {
+    const slug = feat?.system?.slug ?? feat?.slug;
+    if (!slug || !feat?.name) continue;
+    slugged += 1;
+    if (slugify(String(feat.name)) !== slug) differing += 1;
+  }
+  if (slugged < 20) return null;
+  return differing / slugged > 0.5;
+}
+
 /** True when translated prerequisites are checked against the catalog. */
 export function featNamesActive() {
   return index !== null;
@@ -58,6 +78,13 @@ export function clearFeatNames() {
  */
 export function resolveFeatSlugs(slug) {
   if (!index) return { slugs: [slug], known: true };
-  const group = index.get(slug);
+  // "Ein Vertrauter": a translated "a familiar" names the feat Familiar (Vertrauter) with an
+  // article. Without the article it is checked like the feat itself (Jules, 15.12.2026: the
+  // familiar feats need a familiar).
+  const bare = String(slug ?? '').replace(ARTICLE_PREFIX, '');
+  const group = index.get(slug) ?? (bare !== slug ? index.get(bare) : undefined);
   return group ? { slugs: [slug, ...group.filter((s) => s !== slug)], known: true } : { slugs: [slug], known: false };
 }
+
+// German indefinite and definite articles, as slug prefixes.
+const ARTICLE_PREFIX = /^(?:ein|eine|einen|einem|einer|der|die|das|den|dem)-/u;
