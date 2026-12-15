@@ -137,3 +137,16 @@ test("review: inactive tabs carry aria-selected=false", async () => {
   assert.ok(out.includes('aria-selected="false"'));
   assert.ok(!out.includes('aria-selected=""'));
 });
+
+test("Foundry test 15.12.: shell actions avoid names ApplicationV2 handles itself", async () => {
+  const { MobileShell } = await import("../scripts/ui/shell.js");
+  const { SetupApp } = await import("../scripts/ui/setup-app.js");
+  // ApplicationV2 routes data-action="tab" to _onClickTab, which needs a tab group.
+  const reserved = ["tab", "close", "toggleControls", "copyUuid", "minimize", "maximize"];
+  for (const cls of [MobileShell, SetupApp]) {
+    const clash = Object.keys(cls.DEFAULT_OPTIONS.actions).filter((a) => reserved.includes(a));
+    assert.deepEqual(clash, [], cls.name);
+  }
+  const out = await renderAs(player, "character", "a2");
+  assert.ok(!out.includes('data-action="tab"'));
+});

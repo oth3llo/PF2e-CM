@@ -69,6 +69,15 @@ Installation über die Manifest-URL nach dem ersten Release, oder vorher den Ord
 | M10 | Spieler am Tablet quer, Reload mitten in der Shell | Shell bedienbar, nach Reload wieder erreichbar (Button in der Actor-Seitenleiste) |
 | M11 | Tab "Mehr", Abmelden | Zurück auf die Join-Seite |
 
+### Ergebnisse
+
+| Datum | Version | Schritte | Ergebnis |
+|---|---|---|---|
+| 15.12.2026 | 0.1.0 | M1 bis M5 | bestanden (Shell öffnet sich am Handy automatisch, Observer-Actor wird ausgeblendet) |
+| 15.12.2026 | 0.1.0 | Tabs | Fehler: Tab "Entwicklung" ließ sich nicht öffnen (Aktionsname `tab` kollidiert mit ApplicationV2). Behoben in 0.1.1 |
+| 15.12.2026 | 0.1.0 | Handy, dunkles Foundry-Schema | Fehler: Shell-Hintergrund durchsichtig, andere Fenster scheinen durch. Behoben in 0.1.1 |
+| | 0.1.1 | Tabs, Hintergrund, M6 bis M11 | offen |
+
 Bitte für jeden Schritt Gerät, Browser, Ergebnis und bei Fehlern die Konsolenausgabe (F12) notieren. Das Ergebnis entscheidet, ob G1 bestanden ist.
 
 ## Nächste Schritte
