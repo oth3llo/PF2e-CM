@@ -299,10 +299,11 @@ test("RULE-003: untranslated catalog keeps Leveler's rule (unknown feat name sta
 test("RULE-003 Foundry test 0.1.10: a translated catalog is recognised by its content", () => {
   const english = Array.from({ length: 25 }, (_, i) => ({ name: `Feat Number ${i}`, system: { slug: `feat-number-${i}` } }));
   const german = Array.from({ length: 25 }, (_, i) => ({ name: `Talent Nummer ${i}`, system: { slug: `feat-number-${i}` } }));
-  assert.equal(looksTranslated(english), false);
+  assert.equal(looksTranslated(english), null);
   assert.equal(looksTranslated(german), true);
   assert.equal(looksTranslated([{ name: "Vertrauter", flags: { babele: { originalName: "Familiar" } } }]), true);
-  // PF2e packs mostly carry no slug: undecided, the client language decides.
+  // PF2e pack entries mostly carry no slug: undecided, the client language decides; an
+  // English-looking catalog never switches it off.
   assert.equal(looksTranslated([{ name: "Vertrauter", system: { slug: null } }]), null);
 });
 
@@ -325,4 +326,37 @@ test("RULE-003 Foundry test 0.1.10: German \"Ein Vertrauter\" needs the feat Fam
   const owning = rowFor(actor);
   assert.equal(owning.selectable, true);
   assert.equal(owning.review, false);
+});
+
+test("RULE-003 review 0.1.11: a familiar from a class feature satisfies \"Ein Vertrauter\"", () => {
+  const translated = (name, original, level, traits, prerequisites = []) => {
+    const base = feat(name, level, traits, { category: "class", prerequisites });
+    return { ...base, slug: null, system: { ...base.system, slug: null }, flags: { babele: { originalName: original } } };
+  };
+  const familiar = translated("Vertrauter", "Familiar", 1, ["alchemist"]);
+  const enhanced = translated("Verbesserter Vertrauter", "Enhanced Familiar", 2, ["alchemist"], ["Ein Vertrauter"]);
+  const choice = levelChoices(ALCHEMIST, 2).find((c) => c.type === "classFeat");
+  const actor = mockActor(1);
+  actor.items = [{ type: "feat", name: "Hexenvertrauter", slug: "witch-familiar",
+    system: { slug: "witch-familiar", level: { value: 1 }, traits: { value: ["witch"] }, category: "classfeature" } }];
+  const row = featOptions({ feats: [familiar, enhanced], actor, levelerPlan: levelerPlan(), level: 2, choice })
+    .find((r) => r.name === "Verbesserter Vertrauter");
+  assert.equal(row.selectable, true);
+});
+
+test("RULE-003 review 0.1.11: an exact feat name wins over the name without article", () => {
+  const translated = (name, original, prerequisites = []) => {
+    const base = feat(name, 2, ["alchemist"], { category: "class", prerequisites });
+    return { ...base, slug: null, system: { ...base.system, slug: null }, flags: { babele: { originalName: original } } };
+  };
+  const plain = translated("Weg", "Way");
+  const withArticle = translated("Der Weg", "The Way");
+  const needs = translated("Wegfinder", "Pathfinder", ["Der Weg"]);
+  const choice = levelChoices(ALCHEMIST, 2).find((c) => c.type === "classFeat");
+  const actor = mockActor(1);
+  actor.items = [{ type: "feat", name: "Weg", slug: "way", system: { slug: "way", level: { value: 1 }, traits: { value: [] }, category: "class" } }];
+  const row = featOptions({ feats: [plain, withArticle, needs], actor, levelerPlan: levelerPlan(), level: 2, choice })
+    .find((r) => r.name === "Wegfinder");
+  // "Der Weg" is its own feat, which the actor lacks; owning "Weg" does not count.
+  assert.equal(row.selectable, false);
 });

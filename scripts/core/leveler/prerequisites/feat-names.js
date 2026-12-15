@@ -57,8 +57,10 @@ export function looksTranslated(feats) {
     slugged += 1;
     if (slugify(String(feat.name)) !== slug) differing += 1;
   }
+  // Most PF2e pack entries carry no slug, so the slugged ones are mostly world items: they can
+  // show a translation, but too few or English ones must not switch it off (review 0.1.11).
   if (slugged < 20) return null;
-  return differing / slugged > 0.5;
+  return differing / slugged > 0.5 ? true : null;
 }
 
 /** True when translated prerequisites are checked against the catalog. */
@@ -82,9 +84,11 @@ export function resolveFeatSlugs(slug) {
   // article. Without the article it is checked like the feat itself (Jules, 15.12.2026: the
   // familiar feats need a familiar).
   const bare = String(slug ?? '').replace(ARTICLE_PREFIX, '');
-  const group = index.get(slug) ?? (bare !== slug ? index.get(bare) : undefined);
-  return group ? { slugs: [slug, ...group.filter((s) => s !== slug)], known: true } : { slugs: [slug], known: false };
+  const exact = index.get(slug);
+  const group = exact ?? (bare !== slug ? index.get(bare) : undefined);
+  if (!group) return { slugs: [slug], known: false };
+  return { slugs: [slug, ...group.filter((s) => s !== slug)], known: true, described: !exact };
 }
 
 // German indefinite and definite articles, as slug prefixes.
-const ARTICLE_PREFIX = /^(?:ein|eine|einen|einem|einer|der|die|das|den|dem)-/u;
+const ARTICLE_PREFIX = /^(?:ein|eine|einen|einem|einer|eines|der|die|das|den|dem|des)-/u;
