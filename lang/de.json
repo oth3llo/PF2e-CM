@@ -181,7 +181,8 @@
       "Group": {
         "class": "Talente deiner Klasse",
         "archetype": "Archetyp-Talente und Widmungen"
-      }
+      },
+      "Empty": "Keine Treffer. Für diesen Platz gibt es {rows} Talente ohne Suche; geladen sind {catalog} Talente insgesamt, gefiltert für die Klasse \"{cls}\"."
     },
     "Rank": {
       "untrained": "ungeübt",

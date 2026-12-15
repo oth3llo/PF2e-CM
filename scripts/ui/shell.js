@@ -79,6 +79,8 @@ export class MobileShell extends ApplicationV2 {
   /** Feat rows of the open picker and the key they were computed for (search filters them in place). */
   #featRows = [];
   #featRowsKey = null;
+  /** For the empty-list hint: feats loaded in total and the class they were filtered for. */
+  #catalogInfo = { size: 0, classSlug: "" };
 
   static #instance = null;
   static get instance() {
@@ -139,6 +141,7 @@ export class MobileShell extends ApplicationV2 {
           const [feats, gates] = await Promise.all([featCatalog(), archetypeGates()]);
           this.#featRows = featOptions({ ...base, feats, gates, classDef: planner.classDef });
           this.#featRowsKey = key;
+          this.#catalogInfo = { size: feats.length, classSlug: planner.classDef?.slug ?? "" };
         }
         planner.featRows = this.#featRows;
       } else if (choice.type === "skillIncrease") {
@@ -347,7 +350,15 @@ export class MobileShell extends ApplicationV2 {
     const base = this.eligibleOnly ? this.#featRows.filter((r) => r.selectable) : this.#featRows;
     const visible = searchRows(base, this.search);
     const shown = visible.slice(0, FEAT_LIST_LIMIT);
-    return html`<p class="pf2e-cm-muted">${t("PF2ECM.Plan.Count", { shown: shown.length, total: visible.length })}</p>
+    // An empty list says what was searched in, so a test report shows whether feats loaded at all.
+    const empty = visible.length === 0
+      ? html`<p class="pf2e-cm-note">${t("PF2ECM.Plan.Empty", {
+          rows: this.#featRows.length,
+          catalog: this.#catalogInfo.size,
+          cls: this.#catalogInfo.classSlug || "-",
+        })}</p>`
+      : "";
+    return html`<p class="pf2e-cm-muted">${t("PF2ECM.Plan.Count", { shown: shown.length, total: visible.length })}</p>${empty}
       <ul class="pf2e-cm-list pf2e-cm-feats">
         ${shown.map((r, i) => html`${r.group && r.group !== shown[i - 1]?.group
           ? html`<li class="pf2e-cm-group">${t(`PF2ECM.Plan.Group.${r.group}`)}</li>`

@@ -250,6 +250,10 @@ test("L4: feat picker lists feats with blocked and review markers, names escaped
   assert.ok(out.includes("Voraussetzung fehlt: expert in Stealth"));
   assert.ok(out.includes("bitte prüfen"));
   assert.ok(out.includes('name="pf2e-cm-search"'));
+  app.search = "nothing matches this";
+  const empty = await app._renderHTML(await app._prepareContext());
+  assert.ok(empty.includes("Keine Treffer. Für diesen Platz gibt es 2 Talente"), empty.match(/Keine[^<]*/)?.[0]);
+  assert.ok(empty.includes("&quot;alchemist&quot;") || empty.includes('"alchemist"'));
   setCachedFeatsForTests(null);
 });
 

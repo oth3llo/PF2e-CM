@@ -181,7 +181,8 @@
       "Group": {
         "class": "Your class feats",
         "archetype": "Archetype feats and dedications"
-      }
+      },
+      "Empty": "No matches. This slot has {rows} feats without a search; {catalog} feats are loaded in total, filtered for class \"{cls}\"."
     },
     "Rank": {
       "untrained": "untrained",
