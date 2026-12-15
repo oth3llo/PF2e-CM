@@ -34,6 +34,20 @@ def referenced_files(manifest: dict) -> list[str]:
     return paths
 
 
+# Relative imports in static and dynamic form: from "./x.js", import "./x.js", import("./x.js").
+IMPORT_SPECIFIER = re.compile(r"""((?:\bfrom|\bimport)\s*\(?\s*)(["'])(\.{1,2}/[^"'?]+\.js)\2""")
+
+
+def version_imports(source: str, version: str) -> str:
+    """Append ?v=<version> to relative module imports so browsers fetch new files after an update.
+
+    Phones keep module files cached across Foundry updates (Foundry test 15.12.2026).
+    Every relative import gets the same suffix, so each file still loads as one module instance.
+    The entry file named in module.json keeps its plain URL.
+    """
+    return IMPORT_SPECIFIER.sub(lambda m: f"{m.group(1)}{m.group(2)}{m.group(3)}?v={version}{m.group(2)}", source)
+
+
 def main(argv: list[str]) -> None:
     if len(argv) == 2 and argv[1] == "--print-package-dirs":
         print("\n".join(PACKAGE_DIRS))
@@ -72,7 +86,10 @@ def main(argv: list[str]) -> None:
     with zipfile.ZipFile(DIST / "module.zip", "w", zipfile.ZIP_DEFLATED) as archive:
         archive.writestr("module.json", manifest_bytes)
         for arcname, path in members.items():
-            archive.write(path, arcname)
+            if arcname.startswith("scripts/") and arcname.endswith(".js"):
+                archive.writestr(arcname, version_imports(path.read_text(encoding="utf-8"), version))
+            else:
+                archive.write(path, arcname)
     with zipfile.ZipFile(DIST / "module.zip") as archive:
         if archive.namelist()[0] != "module.json":
             fail("module.json is not the first archive entry")
