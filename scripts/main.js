@@ -7,6 +7,7 @@ import { registerSettings, getSetting, SETTING } from "./foundry/settings.js";
 import { reconcile, reconcileAll } from "./foundry/gm.js";
 import { MobileShell, isMobileViewport } from "./ui/shell.js";
 import { SetupApp } from "./ui/setup-app.js";
+import { prepareFeatNames } from "./foundry/planning.js";
 import { suppressLowResolutionWarning, watchForLowResolutionWarning } from "./foundry/usability.js";
 
 function rerenderOpenApps() {
@@ -47,6 +48,14 @@ Hooks.once("ready", () => {
   }
   if (!game.user.isGM && getSetting(SETTING.AUTO_OPEN) && isMobileViewport()) {
     MobileShell.open();
+  }
+  // Load the feat catalog in the background, so planning and the GM overview have it when
+  // opened. Delayed a little so the world finishes drawing first; with Babele only after it
+  // has translated the compendiums, or the session would keep untranslated names. Never throws.
+  if (setupDone) {
+    const preload = () => setTimeout(() => prepareFeatNames(), 3000);
+    if (game.modules.get("babele")?.active && !game.babele?.initialized) Hooks.once("babele.ready", preload);
+    else preload();
   }
 });
 

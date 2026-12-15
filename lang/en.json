@@ -182,7 +182,8 @@
         "class": "Your class feats",
         "archetype": "Archetype feats and dedications"
       },
-      "Empty": "No matches. This slot has {rows} feats without a search; {catalog} feats are loaded in total, filtered for class \"{cls}\"."
+      "Empty": "No matches. This slot has {rows} feats without a search; {catalog} feats are loaded in total, filtered for class \"{cls}\".",
+      "Loading": "Loading feats. The first time can take a few seconds."
     },
     "Rank": {
       "untrained": "untrained",

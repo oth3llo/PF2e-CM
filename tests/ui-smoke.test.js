@@ -228,6 +228,29 @@ test("RULE-001 development tab lists the choices of the next level", async () =>
   }
 });
 
+test("L4 Foundry test 0.1.9: tabs render without waiting for the feat catalog", async () => {
+  const planning = await import("../scripts/foundry/planning.js");
+  planning.resetFeatCatalog();
+  planning.setFeatLoaderForTests(() => new Promise(() => {})); // never loads
+  try {
+    const { MobileShell } = await import("../scripts/ui/shell.js");
+    const settle = (p) => Promise.race([p.then(() => "done"), new Promise((r) => setTimeout(() => r("hung"), 500))]);
+    game.user = player;
+    const app = new MobileShell();
+    app.tab = "development";
+    app.actorId = "a2";
+    assert.equal(await settle(app._prepareContext()), "done");
+    app.picker = { id: "skillFeat" };
+    assert.equal(await settle(app._prepareContext()), "done");
+    game.user = gm;
+    assert.equal(await settle(new MobileShell()._prepareContext()), "done");
+  } finally {
+    planning.setFeatLoaderForTests(null);
+    planning.resetFeatCatalog();
+    game.user = player;
+  }
+});
+
 test("L4: feat picker lists feats with blocked and review markers, names escaped", async () => {
   const { setCachedFeatsForTests } = await import("../scripts/core/leveler/feats/feat-cache.js");
   const mk = (name, prerequisites) => ({
@@ -245,6 +268,10 @@ test("L4: feat picker lists feats with blocked and review markers, names escaped
   app.tab = "development";
   app.actorId = "a2";
   app.picker = { id: "skillFeat" };
+  // First render: loading note, the catalog loads in the background (like Leveler's picker).
+  const loading = await app._renderHTML(await app._prepareContext());
+  assert.ok(loading.includes("Talente werden geladen"), loading);
+  for (let i = 0; i < 20; i += 1) await new Promise((r) => setTimeout(r, 0));
   const out = await app._renderHTML(await app._prepareContext());
   assert.ok(!out.includes("MISSING:"), out.match(/MISSING:[^<"]*/)?.[0]);
   assert.ok(out.includes("Quiet &lt;i&gt;Allies&lt;/i&gt;"));
