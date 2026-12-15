@@ -82,7 +82,7 @@ Installation über die Manifest-URL nach dem ersten Release, oder vorher den Ord
 | 15.12.2026 | 0.1.1 | M7 am Handy | Fehler: PF2e-Bogen behält Desktopgröße, ragt über den Bildschirm und lässt sich nicht scrollen, Stufe im Kopf nicht erreichbar. Behoben in 0.1.2 (Bögen werden im Handymodus auf Bildschirmgröße gesetzt) |
 | 15.12.2026 | 0.1.1 | M7 am Rechner (Player3) | bestanden (Stufe im PF2e-Bogen auf 2, GM-Übersicht wieder "entspricht dem erfassten Stand") |
 | 15.12.2026 | 0.1.1 | M8 | bestanden ("Stufe ohne Freigabe geändert") |
-| 15.12.2026 | 0.1.1 | M9 | bestanden (Server verweigert: "SocketError: User Player2 lacks permission to update Setting") |
+| 15.12.2026 | 0.1.1 | M9 | bestanden (Server verweigert: "SocketError: User Player2 lacks permission to update Setting", Freigabe bei A bleibt in der GM-Übersicht) |
 | | 0.1.2 | M6 ohne Neuladen, Hintergrund, M7 am Handy, M10, M11 | offen |
 
 Bitte für jeden Schritt Gerät, Browser, Ergebnis und bei Fehlern die Konsolenausgabe (F12) notieren. Das Ergebnis entscheidet, ob G1 bestanden ist.
