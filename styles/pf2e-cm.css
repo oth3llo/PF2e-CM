@@ -92,6 +92,20 @@
   border: none;
 }
 
+/* Foundry's dark theme colours headings and inputs light; the shell has a light background
+   (Foundry test 0.1.8: picker title was almost invisible). */
+.pf2e-cm .window-content h2,
+.pf2e-cm .window-content h3,
+.pf2e-cm .window-content summary {
+  color: var(--pf2e-cm-ink);
+}
+
+.pf2e-cm .window-content input[type="search"] {
+  background: var(--pf2e-cm-surface);
+  color: var(--pf2e-cm-ink);
+  border: 1px solid var(--pf2e-cm-line);
+}
+
 .pf2e-cm button {
   min-height: 44px;
   min-width: 44px;
