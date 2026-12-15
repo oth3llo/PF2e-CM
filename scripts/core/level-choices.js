@@ -174,8 +174,19 @@ export function featOptions(ctx) {
       unknown: prereq.unknown,
     });
   }
+  // Class feats include every archetype dedication (hundreds at level 2). Own class feats
+  // come first so they are not pushed out of the shortened list (Foundry test 0.1.8).
+  if (choice.category === "class") {
+    for (const row of rows) row.group = isArchetypeFeat(row.feat) ? "archetype" : "class";
+    rows.sort((a, b) => (a.group === b.group ? 0 : a.group === "class" ? -1 : 1));
+  }
   return rows;
 }
+
+const isArchetypeFeat = (feat) => {
+  const traits = (feat.system?.traits?.value ?? []).map((t) => String(t).toLowerCase());
+  return traits.includes("archetype") || traits.includes("dedication");
+};
 
 /**
  * Skills for a skill increase: current rank (with everything planned before,

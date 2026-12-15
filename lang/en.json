@@ -177,7 +177,11 @@
         "Restriction": "at this level only skill feats for: {skills}",
         "PrerequisiteUnknown": "prerequisite not met"
       },
-      "NotSelectable": "This choice is no longer possible. Please choose again."
+      "NotSelectable": "This choice is no longer possible. Please choose again.",
+      "Group": {
+        "class": "Your class feats",
+        "archetype": "Archetype feats and dedications"
+      }
     },
     "Rank": {
       "untrained": "untrained",

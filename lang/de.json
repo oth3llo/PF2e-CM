@@ -177,7 +177,11 @@
         "Restriction": "auf dieser Stufe nur Fertigkeitstalente für: {skills}",
         "PrerequisiteUnknown": "Voraussetzung nicht erfüllt"
       },
-      "NotSelectable": "Diese Wahl ist nicht mehr möglich. Bitte neu wählen."
+      "NotSelectable": "Diese Wahl ist nicht mehr möglich. Bitte neu wählen.",
+      "Group": {
+        "class": "Talente deiner Klasse",
+        "archetype": "Archetyp-Talente und Widmungen"
+      }
     },
     "Rank": {
       "untrained": "ungeübt",

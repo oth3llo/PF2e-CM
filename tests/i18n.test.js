@@ -37,6 +37,7 @@ const dynamicKeys = [
   ...["classFeat", "skillFeat", "generalFeat", "ancestryFeat", "archetypeFeat", "skillIncrease", "abilityBoosts", "spells",
     "dualClassFeat", "mythicFeat", "abpPotency"].map((s) => `PF2ECM.Plan.Type.${s}`),
   ...["untrained", "trained", "expert", "master", "legendary"].map((s) => `PF2ECM.Rank.${s}`),
+  ...["class", "archetype"].map((s) => `PF2ECM.Plan.Group.${s}`),
 ];
 
 for (const [lang, data] of langs) {

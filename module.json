@@ -2,7 +2,7 @@
   "id": "pf2e-cm",
   "title": "PF2e Character Manager",
   "description": "Mobile Charakterverwaltung für Pathfinder 2e. Entwicklungsstand: Login-Routing, GM-Einrichtung, Stufenfreigaben, Planung der nächsten Stufe am Handy (Talente, Fertigkeit, Attribute) und als Test die Übernahme der Stufenzahl im Modul (Welteinstellung, Standard aus). Noch keine Charaktererstellung.",
-  "version": "0.1.8",
+  "version": "0.1.9",
   "authors": [
     {
       "name": "oth3llo"

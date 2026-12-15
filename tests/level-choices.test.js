@@ -230,3 +230,15 @@ test("RULE-001: Intelligence bonus languages exclude known ones", () => {
     languages: [{ slug: "common", label: "Common" }, { slug: "draconic", label: "Draconic" }, { slug: "elven", label: "Elven" }] });
   assert.deepEqual(options.map((l) => l.slug), ["elven"]);
 });
+
+test("RULE-001 Foundry test 0.1.8: own class feats come before the many dedications", () => {
+  const dedications = Array.from({ length: 120 }, (_, i) =>
+    feat(`A${String(i).padStart(3, "0")} Dedication`, 2, ["archetype", "dedication"], { category: "class" }));
+  const enhanced = feat("Enhanced Familiar", 2, ["alchemist", "wizard"], { category: "class", prerequisites: ["a familiar"] });
+  const choice = levelChoices(ALCHEMIST, 2).find((c) => c.type === "classFeat");
+  const rows = featOptions({ feats: [...dedications, enhanced], actor: mockActor(1), levelerPlan: levelerPlan(), level: 2, choice });
+  assert.equal(rows[0].name, "Enhanced Familiar");
+  assert.equal(rows[0].group, "class");
+  assert.equal(rows[0].review, true);
+  assert.equal(rows[1].group, "archetype");
+});

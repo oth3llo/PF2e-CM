@@ -349,7 +349,9 @@ export class MobileShell extends ApplicationV2 {
     const shown = visible.slice(0, FEAT_LIST_LIMIT);
     return html`<p class="pf2e-cm-muted">${t("PF2ECM.Plan.Count", { shown: shown.length, total: visible.length })}</p>
       <ul class="pf2e-cm-list pf2e-cm-feats">
-        ${shown.map((r) => html`<li>
+        ${shown.map((r, i) => html`${r.group && r.group !== shown[i - 1]?.group
+          ? html`<li class="pf2e-cm-group">${t(`PF2ECM.Plan.Group.${r.group}`)}</li>`
+          : ""}<li>
           <button type="button" class="pf2e-cm-feat ${r.selectable ? "" : "is-blocked"} ${r.uuid === current ? "is-current" : ""}"
             data-action="chooseFeat" data-uuid="${r.uuid}" ${r.selectable ? "" : "disabled"}>
             <span class="pf2e-cm-feat-head"><strong class="pf2e-cm-grow">${r.name}</strong>

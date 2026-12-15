@@ -1,6 +1,6 @@
 # Entwicklungsstand
 
-**Stand:** 15. Dezember 2026, Modulversion 0.1.8
+**Stand:** 15. Dezember 2026, Modulversion 0.1.9
 
 ## Gates
 
@@ -107,6 +107,7 @@ Installation über die Manifest-URL nach dem ersten Release, oder vorher den Ord
 | 15.12.2026 | 0.1.5 | Tab Entwicklung bei erteilter Freigabe: kein "nicht vollständig und gültig geplant" mehr, stattdessen Hinweis auf den PF2e-Bogen am Rechner. Nach Umstellen bei abgemeldetem GM: "Stufe N ist übernommen", kein erneuter Hinweis | bestanden (Handy im privaten Tab, Kurzprüfung D2 bis D7 und Verbuchung nach GM-Anmeldung) |
 | 15.12.2026 | 0.1.6 | POC-TXN in Testwelt: Einstellung an, Übernahme am Handy, Doppeltippen, Änderung während des Dialogs, Flugmodus mit Wiederherstellung, Einstellung aus (SMOKETEST T0, T1, T2, T4, T5, T7) | bestanden; bei T4 abgelehnt mit "Charakter wurde seit der Prüfung geändert" (erwartet). Offen: T3 (zwei Geräte gleichzeitig), Zusammenspiel mit PF2e Leveler. Hinweis: Option erschien erst nach dem Laden des neuen Codes |
 | 15.12.2026 | 0.1.7 | Tab Entwicklung zeigt die Wahlen der nächsten Stufe (D2b) | bestanden |
+| 15.12.2026 | 0.1.8 | Planung am Handy, Magier 1 → 2, Klassentalent | Fehler: Enhanced Familiar fehlte in der Liste. Ursache: Klassentalente enthalten alle Widmungen der Stufe, alphabetisch sortiert, und die Liste zeigt nur 80. Behoben in 0.1.9 (eigene Klassentalente zuerst). Familiar Conduit ist ein Talent des Archetyps Familiar Master (Stufe 4) und gehört nicht in diese Liste |
 
 Hinweis für künftige Tests: Der Tab "Mehr" zeigt die Version vom Server, nicht die des geladenen Skripts. Nach einem Update am Handy Websitedaten der Foundry-Adresse löschen oder im Inkognito-Tab testen. Ab 0.1.4 hängt das Release-Paket die Version an alle relativen Imports (`shell.js?v=0.1.4`), sodass Browser nach einem Update die neuen Skripte holen. Ausgenommen sind `scripts/main.js` und die CSS-Datei, die Foundry direkt aus `module.json` lädt; dort bleibt der Cache ein Restrisiko.
 
