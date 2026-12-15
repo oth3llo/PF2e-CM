@@ -1,0 +1,25 @@
+name: Publish Foundry module
+on:
+  push:
+    tags:
+      - 'v*'
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build release artifacts
+        run: python3 tools/build_release.py "$GITHUB_REF_NAME"
+      - name: Validate manifest and zip
+        run: |
+          python3 -m json.tool dist/module.json > /dev/null
+          unzip -t dist/module.zip
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" dist/module.json dist/module.zip \
+            --title "$GITHUB_REF_NAME" \
+            --notes "Technischer Paket-Release. Funktionsumfang siehe README."
