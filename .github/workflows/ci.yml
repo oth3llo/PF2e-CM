@@ -1,0 +1,22 @@
+name: CI
+on:
+  push:
+    branches: ['**']
+  pull_request:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Unit tests
+        run: npm test
+      - name: Syntax check of all module scripts
+        run: for f in $(find scripts -name '*.js'); do node --check "$f"; done
+      - name: Package build (dry run with manifest version)
+        run: |
+          version=$(python3 -c "import json;print(json.load(open('module.json'))['version'])")
+          python3 tools/build_release.py "v$version"
+          unzip -t dist/module.zip

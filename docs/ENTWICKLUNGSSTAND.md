@@ -1,0 +1,79 @@
+# Entwicklungsstand
+
+**Stand:** 15. Dezember 2026, Modulversion 0.1.0 (noch nicht veröffentlicht)
+
+## Gates
+
+| Gate | Stand | Was fehlt |
+|---|---|---|
+| G0 Grundlagen | teilweise | Referenzversionen festgelegt (unten). Offen: Hosting, Testgeräte und Browser, Testwelt mit Vergleichs-Actors. `compatibility.verified` wird erst nach bestandenem POC-MOB gesetzt. |
+| G1 Mobile Runtime (POC-MOB) | Code fertig, **nicht in Foundry getestet** | Manueller Test nach der Checkliste unten |
+| G2 Creation (POC-CRE) | nicht begonnen | |
+| G3 Simulation (POC-SIM, POC-CHO) | nicht begonnen | Voraussetzung für den Planungseditor |
+| G4 Commit (POC-TXN) | Prüflogik `checkCommit` fertig und getestet, Ausführung fehlt | |
+| G5 MVP-Abnahme | | |
+
+## Referenzversionen (G0)
+
+| Komponente | Version | Beleg |
+|---|---|---|
+| PF2e-System | 8.7.2 | neuester Tag `pf2e-8.7.2` in `foundryvtt/pf2e`, geprüft am 15.12.2026 |
+| Foundry VTT | 14, mindestens Build 14.371 | `compatibility` in `system.pf2e.json` von PF2e 8.7.2: minimum und verified 14.371, maximum 14 |
+
+Die Spielrunde nutzt nach eigener Angabe die jeweils aktuellen Versionen. Bei einem PF2e-Update vor dem Release die Tabelle und die Schnittstellenmatrix erneut prüfen, weil die PF2e-Interna (PF-01 bis PF-05) nicht als stabile API gelten.
+
+## Umgesetzt
+
+| Anforderung | Modul | Nachweis |
+|---|---|---|
+| ENTRY-001 bis 004, Start-Routing | `scripts/core/entry.js` | `tests/entry.test.js` (EN-01 bis EN-04) |
+| PLAN-001 bis 005, sequenzielle Planung | `scripts/core/plan.js` | `tests/plan.test.js` (PLAN-01 bis PLAN-03) |
+| RULE-003/004, `unknown` ist nie `valid` | `scripts/core/eligibility.js` | `tests/approval.test.js` |
+| LVL-001 bis 004, LVL-007 Freigabe und Commit-Prüfung | `scripts/core/approval.js` | `tests/approval.test.js` (LVL-01 bis LVL-03) |
+| GM-001 Übersicht mit Freigaben und Abweichungen | `scripts/ui/shell.js`, `scripts/foundry/gm.js` | `tests/ui-smoke.test.js` (nur mit nachgebauten Foundry-Objekten) |
+| SET-001 (Teil), SET-003 Einrichtung ohne Änderung an Usern/Actors | `scripts/ui/setup-app.js` | `tests/ui-smoke.test.js` |
+| UX-001 Shell mit drei Tabs, 44px Touch-Ziele | `scripts/ui/shell.js`, `styles/pf2e-cm.css` | nur in Foundry prüfbar |
+
+Bewusst **nicht** umgesetzt, weil ein PoC vorausgeht: Quellenauswahl (SET-004/005), Charaktererstellung, Planungseditor, Regelprüfung gegen PF2e-Daten, Übernahme eines Level-ups.
+
+## Architektur
+
+```
+scripts/core/     reine Logik, keine Foundry-Globals, in Node getestet
+scripts/foundry/  Lese-Adapter und GM-Operationen (schreiben nur Welteinstellungen)
+scripts/ui/       ApplicationV2-Fenster, rendern HTML über core/html.js (escaped)
+scripts/main.js   Hooks: init, ready, updateActor, renderActorDirectory
+```
+
+Kein Code in `scripts/` schreibt auf einen Actor. Die einzigen Schreibvorgänge sind die drei Welteinstellungen `setup`, `approvals` und `levelLedger`, ausgelöst durch GM-Aktionen.
+
+Autoritätsmodell: `docs/adr/ADR-001-autoritaetsmodell.md`.
+
+## POC-MOB: manuelle Prüfung in Foundry
+
+Voraussetzung: Kopie einer Welt oder eine leere Testwelt mit PF2e, mindestens ein GM, zwei Spielerkonten, drei Charakter-Actors (Spieler A besitzt zwei, Spieler B einen, Spieler B hat zusätzlich Observer-Recht auf einen von A).
+
+Installation über die Manifest-URL nach dem ersten Release, oder vorher den Ordner `pf2e-cm` (Inhalt von `dist/module.zip`) nach `Data/modules/` kopieren.
+
+| Nr | Schritt | Erwartung |
+|---|---|---|
+| M1 | GM aktiviert Modul, lädt Welt | Hinweis "bitte zuerst die Einrichtung abschließen" |
+| M2 | GM: Einstellungen, Modul, "Einrichtung öffnen" | Liste aller Charaktere mit Stufe und Besitzern, kein Actor verändert |
+| M3 | GM schließt Einrichtung ab | Übersicht zeigt alle Charaktere "Stufe entspricht dem erfassten Stand" |
+| M4 | Spieler A meldet sich am Smartphone an | Shell öffnet sich bildschirmfüllend, Auswahl mit zwei Charakteren |
+| M5 | Spieler B am Smartphone | Eigener Charakter öffnet direkt, der Observer-Actor erscheint nicht (EN-04) |
+| M6 | GM gibt für Spieler B Stufe N+1 frei | Bei Spieler B erscheint im Tab Entwicklung "Stufe N+1 ist freigegeben", ohne Neuladen |
+| M7 | Spieler B ändert die Stufe über den normalen PF2e-Bogen auf N+1 | GM-Übersicht: Freigabe verbucht, wieder "entspricht dem erfassten Stand" |
+| M8 | Spieler A ändert die Stufe ohne Freigabe | GM-Übersicht: "Stufe ohne Freigabe geändert" (LVL-05) |
+| M9 | Spieler A in der Browserkonsole: `game.settings.set("pf2e-cm","approvals",{})` | Foundry verweigert (LVL-06) |
+| M10 | Spieler am Tablet quer, Reload mitten in der Shell | Shell bedienbar, nach Reload wieder erreichbar (Button in der Actor-Seitenleiste) |
+| M11 | Tab "Mehr", Abmelden | Zurück auf die Join-Seite |
+
+Bitte für jeden Schritt Gerät, Browser, Ergebnis und bei Fehlern die Konsolenausgabe (F12) notieren. Das Ergebnis entscheidet, ob G1 bestanden ist.
+
+## Nächste Schritte
+
+1. **Entscheidung zu ADR-002** (`docs/adr/ADR-002-verhaeltnis-zu-pf2e-leveler.md`): Die Prüfung von pf2e-leveler 3.13.5 zeigt, dass es Erstellung, Planung und Regelprüfung für alle Klassen bereits abdeckt. Empfohlen wird, darauf aufzubauen statt G2 bis G4 selbst zu bauen. Bis zur Entscheidung keine Arbeit an Erstellung, Planungseditor oder Regelprüfung.
+2. G0 abschließen: Hosting, Testgeräte und Browser, Testwelt.
+3. In der Testwelt POC-MOB (M1 bis M11) durchführen und zusätzlich pf2e-leveler am Smartphone ausprobieren (Wizard öffnen, Klasse wählen, Planer öffnen, eine Stufe planen).
+4. Erstes Release `v0.1.0` taggen, sobald M1 bis M5 bestehen.

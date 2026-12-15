@@ -1,4 +1,62 @@
-// Installations- und Update-Test; keine Charakterverwaltung implementiert.
+import { MODULE_ID } from "./core/constants.js";
+import * as entry from "./core/entry.js";
+import * as plan from "./core/plan.js";
+import * as approval from "./core/approval.js";
+import { registerSettings, getSetting, SETTING } from "./foundry/settings.js";
+import { reconcile, reconcileAll } from "./foundry/gm.js";
+import { MobileShell, isMobileViewport } from "./ui/shell.js";
+import { SetupApp } from "./ui/setup-app.js";
+
+function rerenderOpenApps() {
+  if (MobileShell.instance.rendered) MobileShell.instance.render();
+}
+
+Hooks.once("init", () => {
+  registerSettings({ SetupApp, onWorldStateChange: rerenderOpenApps });
+  game.modules.get(MODULE_ID).api = {
+    open: () => MobileShell.open(),
+    openSetup: () => new SetupApp().render({ force: true }),
+    core: { entry, plan, approval },
+  };
+});
+
 Hooks.once("ready", () => {
-  console.info("PF2e Character Manager: Grundgeruest geladen (v0.1.0).");
+  console.info(`${MODULE_ID} | ready (${game.modules.get(MODULE_ID).version})`);
+  if (game.system.id !== "pf2e") {
+    ui.notifications.warn(game.i18n.localize("PF2ECM.Error.WrongSystem"));
+    return;
+  }
+  const setupDone = getSetting(SETTING.SETUP).complete;
+  if (game.user.isGM && !setupDone) {
+    ui.notifications.info(game.i18n.localize("PF2ECM.GM.SetupFirst"));
+  }
+  if (game.user.isGM && setupDone) {
+    reconcileAll().catch((err) => console.error(`${MODULE_ID} | reconcile failed`, err));
+  }
+  if (!game.user.isGM && getSetting(SETTING.AUTO_OPEN) && isMobileViewport()) {
+    MobileShell.open();
+  }
+});
+
+Hooks.on("updateActor", (actor) => {
+  reconcile(actor).catch((err) => console.error(`${MODULE_ID} | reconcile failed`, err));
+  rerenderOpenApps();
+});
+Hooks.on("updateUser", rerenderOpenApps);
+
+/** Entry button in the actor sidebar. In v13+ the hook passes an HTMLElement. */
+Hooks.on("renderActorDirectory", (_app, element) => {
+  const root = element instanceof HTMLElement ? element : element?.[0];
+  if (!root || root.querySelector(`.${MODULE_ID}-open`)) return;
+  const target = root.querySelector(".header-actions") ?? root.querySelector(".directory-header");
+  if (!target) return;
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = `${MODULE_ID}-open`;
+  const icon = document.createElement("i");
+  icon.className = "fa-solid fa-mobile-screen";
+  icon.setAttribute("inert", "");
+  button.append(icon, ` ${game.i18n.localize("PF2ECM.Title")}`);
+  button.addEventListener("click", () => MobileShell.open());
+  target.append(button);
 });

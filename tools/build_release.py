@@ -1,30 +1,85 @@
 #!/usr/bin/env python3
-"""Build a Foundry module release archive and version-specific manifest."""
+"""Build a Foundry module release archive and version-specific manifest.
+
+Usage: build_release.py vX.Y.Z
+
+The tag must match "version" in module.json. The script refuses to build when
+the manifest references a file (esmodules, styles, languages) that would not be
+inside the archive.
+"""
 import json
-import os
 import pathlib
+import re
 import sys
 import zipfile
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 DIST = ROOT / "dist"
-TAG = sys.argv[1] if len(sys.argv) > 1 else "v0.1.0"
-if not TAG.startswith("v") or not TAG[1:] or any(c not in "0123456789." for c in TAG[1:]):
-    raise SystemExit("Expected a tag like v0.1.0")
-version = TAG[1:]
-manifest = json.loads((ROOT / "module.json").read_text(encoding="utf-8"))
-manifest["version"] = version
-manifest["manifest"] = "https://github.com/oth3llo/PF2e-CM/releases/latest/download/module.json"
-manifest["download"] = f"https://github.com/oth3llo/PF2e-CM/releases/download/{TAG}/module.zip"
-DIST.mkdir(exist_ok=True)
-(DIST / "module.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-with zipfile.ZipFile(DIST / "module.zip", "w", zipfile.ZIP_DEFLATED) as z:
-    z.write(DIST / "module.json", "module.json")
-    for subdir in ("scripts",):
-        for path in (ROOT / subdir).rglob("*"):
-            if path.is_file():
-                z.write(path, str(path.relative_to(ROOT)))
-with zipfile.ZipFile(DIST / "module.zip") as z:
-    assert z.namelist()[0] == "module.json"
-    assert z.read("module.json") == (DIST / "module.json").read_bytes()
-print(f"Built {TAG}: dist/module.json and dist/module.zip")
+REPO = "https://github.com/oth3llo/PF2e-CM"
+
+# Single source of truth for what ships in module.zip.
+# tools/Publish-PF2eCM.ps1 keeps a copy in $managedFolders; change both together.
+PACKAGE_DIRS = ("scripts", "styles", "templates", "lang", "assets", "packs")
+PACKAGE_FILES = ("README.md", "LICENSE")
+
+
+def fail(message: str) -> None:
+    raise SystemExit(f"build_release: {message}")
+
+
+def referenced_files(manifest: dict) -> list[str]:
+    paths = list(manifest.get("esmodules", [])) + list(manifest.get("scripts", []))
+    paths += list(manifest.get("styles", []))
+    paths += [lang["path"] for lang in manifest.get("languages", [])]
+    return paths
+
+
+def main(argv: list[str]) -> None:
+    if len(argv) == 2 and argv[1] == "--print-package-dirs":
+        print("\n".join(PACKAGE_DIRS))
+        return
+    if len(argv) != 2:
+        fail("expected exactly one argument, a tag like v0.1.0")
+    tag = argv[1]
+    if not re.fullmatch(r"v\d+\.\d+\.\d+", tag):
+        fail(f"tag {tag!r} is not of the form vX.Y.Z")
+    version = tag[1:]
+
+    manifest = json.loads((ROOT / "module.json").read_text(encoding="utf-8"))
+    if manifest.get("version") != version:
+        fail(f"tag {tag} does not match module.json version {manifest.get('version')!r}")
+    manifest["manifest"] = f"{REPO}/releases/latest/download/module.json"
+    manifest["download"] = f"{REPO}/releases/download/{tag}/module.zip"
+
+    members: dict[str, pathlib.Path] = {}
+    for subdir in PACKAGE_DIRS:
+        base = ROOT / subdir
+        if base.is_dir():
+            for path in sorted(base.rglob("*")):
+                if path.is_file():
+                    members[path.relative_to(ROOT).as_posix()] = path
+    for name in PACKAGE_FILES:
+        if (ROOT / name).is_file():
+            members[name] = ROOT / name
+
+    missing = [p for p in referenced_files(manifest) if p not in members]
+    if missing:
+        fail("module.json references files missing from the package: " + ", ".join(missing))
+
+    DIST.mkdir(exist_ok=True)
+    manifest_bytes = (json.dumps(manifest, ensure_ascii=False, indent=2) + "\n").encode("utf-8")
+    (DIST / "module.json").write_bytes(manifest_bytes)
+    with zipfile.ZipFile(DIST / "module.zip", "w", zipfile.ZIP_DEFLATED) as archive:
+        archive.writestr("module.json", manifest_bytes)
+        for arcname, path in members.items():
+            archive.write(path, arcname)
+    with zipfile.ZipFile(DIST / "module.zip") as archive:
+        if archive.namelist()[0] != "module.json":
+            fail("module.json is not the first archive entry")
+        if archive.read("module.json") != manifest_bytes:
+            fail("archived module.json differs from dist/module.json")
+    print(f"Built {tag}: dist/module.json and dist/module.zip ({len(members) + 1} files)")
+
+
+if __name__ == "__main__":
+    main(sys.argv)

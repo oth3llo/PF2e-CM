@@ -1,0 +1,183 @@
+/* PF2e Character Manager. Touch targets at least 44px (PRD 4, Barrierefreiheit). */
+
+.pf2e-cm .window-content {
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  font-size: 1rem;
+  line-height: 1.4;
+}
+
+.pf2e-cm-fullscreen {
+  inset: 0 !important;
+  width: 100vw !important;
+  height: 100dvh !important;
+  max-width: none;
+  border-radius: 0;
+}
+
+.pf2e-cm-tabs {
+  display: flex;
+  border-bottom: 1px solid var(--color-border, #999);
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: inherit;
+}
+
+.pf2e-cm-tabs button {
+  flex: 1;
+  min-height: 48px;
+  border: none;
+  border-radius: 0;
+  background: none;
+  font-size: 1rem;
+}
+
+.pf2e-cm-tabs button.active {
+  border-bottom: 3px solid currentColor;
+  font-weight: 700;
+}
+
+.pf2e-cm-body {
+  padding: 0.75rem 1rem 1.5rem;
+  overflow-y: auto;
+  flex: 1;
+}
+
+.pf2e-cm h2 {
+  font-size: 1.15rem;
+  margin: 1rem 0 0.5rem;
+  border: none;
+}
+
+.pf2e-cm button {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 1rem;
+  font-size: 1rem;
+}
+
+.pf2e-cm button:focus-visible {
+  outline: 3px solid var(--color-warm-2, #c50);
+  outline-offset: 2px;
+}
+
+.pf2e-cm-primary {
+  font-weight: 700;
+}
+
+.pf2e-cm-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0.75rem 0;
+}
+
+.pf2e-cm-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.pf2e-cm-list > li {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.5rem 0;
+  border-bottom: 1px solid var(--color-border-light, #ccc);
+}
+
+.pf2e-cm-gm > li {
+  display: block;
+}
+
+.pf2e-cm-gm-head,
+.pf2e-cm-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  text-align: start;
+}
+
+.pf2e-cm-row.preselected {
+  font-weight: 700;
+}
+
+.pf2e-cm-grow {
+  flex: 1;
+}
+
+.pf2e-cm-muted {
+  opacity: 0.75;
+  font-size: 0.9rem;
+}
+
+.pf2e-cm-note {
+  padding: 0.5rem 0.75rem;
+  border-inline-start: 4px solid currentColor;
+}
+
+.pf2e-cm-card {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+}
+
+.pf2e-cm-card img,
+.pf2e-cm-list img {
+  object-fit: cover;
+  border: none;
+  border-radius: 4px;
+}
+
+/* Planning grid. Status is always shown as text, never by colour alone. */
+.pf2e-cm-levels {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 0.5rem;
+}
+
+.pf2e-cm-slot {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 0.5rem;
+  border: 1px solid var(--color-border-light, #ccc);
+  border-radius: 4px;
+}
+
+.pf2e-cm-slot-level {
+  font-weight: 700;
+  min-width: 1.75rem;
+}
+
+.pf2e-cm-slot.is-valid { border-inline-start: 6px solid #2e7d32; }
+.pf2e-cm-slot.is-invalid { border-inline-start: 6px solid #c62828; }
+.pf2e-cm-slot.is-unknown,
+.pf2e-cm-slot.is-stale { border-inline-start: 6px solid #ef6c00; }
+.pf2e-cm-slot.is-open { border-inline-start: 6px dashed currentColor; }
+.pf2e-cm-slot.is-locked { opacity: 0.55; }
+
+.pf2e-cm-gm-row.status-untracked-change .pf2e-cm-status,
+.pf2e-cm-gm-row.status-unrecorded .pf2e-cm-status {
+  font-weight: 700;
+}
+
+.pf2e-cm-facts {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.25rem 1rem;
+}
+
+.pf2e-cm-facts dd {
+  margin: 0;
+}
+
+.pf2e-cm-open {
+  flex: 1 1 100%;
+}

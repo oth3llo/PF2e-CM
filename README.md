@@ -1,32 +1,47 @@
 # PF2e Character Manager
 
-Technisches Startgeruest fuer die Installation und Aktualisierung eines Foundry-VTT-Moduls.
+Mobile Charakterverwaltung für Pathfinder 2e in Foundry VTT v14 mit PF2e 8.7.2 oder neuer.
 
-**Noch kein mobiler Character Manager:** Das Modul meldet beim Laden lediglich seinen Start in der Browserkonsole. Es implementiert weder Setup, Charaktererkennung, Logout noch Warnungsunterdrueckung.
+**Entwicklungsstand 0.1.0:** Login-Routing für Spieler, GM-Einrichtung, GM-Übersicht mit Stufenfreigaben und Erkennung von Stufenänderungen ohne Freigabe. Charaktererstellung, Planungseditor und Übernahme von Level-ups fehlen noch. Details und offene Prüfungen: [`docs/ENTWICKLUNGSSTAND.md`](docs/ENTWICKLUNGSSTAND.md).
+
+Die GM-Freigabe ist eine Bedienführung, keine Sperre: Spieler mit Besitzrecht können ihren Actor weiterhin am Modul vorbei ändern. Das Modul zeigt solche Änderungen dem GM an. Begründung: [`docs/adr/ADR-001-autoritaetsmodell.md`](docs/adr/ADR-001-autoritaetsmodell.md).
 
 ## Installation
 
-Nach dem ersten **oeffentlichen** GitHub Release (`v0.1.0`) in Foundry unter **Setup > Add-on Modules > Install Module > Manifest URL** eingeben:
+Nach dem ersten öffentlichen Release in Foundry unter **Setup > Add-on Modules > Install Module > Manifest URL**:
 
+```
 https://github.com/oth3llo/PF2e-CM/releases/latest/download/module.json
-
-Das Release muss die Assets `module.json` und `module.zip` enthalten.
-
-## Erstes Release
-
-1. Inhalt dieses Ordners ins Repository `oth3llo/PF2e-CM` committen und nach `main` pushen.
-2. In GitHub Actions sicherstellen, dass der Workflow Schreibberechtigungen fuer Releases besitzt.
-3. Einen Tag `v0.1.0` erstellen und pushen. Der Workflow veroeffentlicht die Paketdateien.
-4. Release-Assets kontrollieren, Manifest-URL im Browser pruefen und danach in einer **separaten Foundry-Testwelt** installieren.
-5. Fuer ein Update eine hoehere Version taggen, z. B. `v0.1.1`. Foundry liest das stabile Manifest und erkennt anhand der Version das Update.
-
-Bei unveraendertem Versionswert wird kein normales Update ausgeloest. Bereits veroeffentlichte Tags und Assets nicht stillschweigend austauschen.
-
-## Lokaler Paket-Test
-
-```sh
-python3 tools/build_release.py v0.1.0
-unzip -t dist/module.zip
 ```
 
-Die Archivwurzel enthaelt `module.json`, wie von Foundry erwartet.
+Erst in einer separaten Testwelt installieren.
+
+## Entwicklung
+
+Voraussetzungen: Node.js 20 oder neuer, Python 3.10 oder neuer. Keine npm-Abhängigkeiten.
+
+```sh
+npm test                                   # Unit- und Rauchtests
+python3 tools/build_release.py v0.1.0      # Paket bauen, Tag muss zur Version in module.json passen
+```
+
+Aufbau:
+
+| Pfad | Inhalt |
+|---|---|
+| `scripts/core/` | Reine Logik ohne Foundry-Abhängigkeit (Routing, Planung, Freigaben) |
+| `scripts/foundry/` | Adapter zu Foundry und PF2e, GM-Operationen |
+| `scripts/ui/` | ApplicationV2-Fenster |
+| `tests/` | `node:test`, Testnamen verweisen auf IDs aus dem Testplan |
+| `docs/` | PRD, Testplan, Schnittstellenmatrix, Briefing, ADRs |
+| `tools/` | Release-Build, Publish-Skript für Windows |
+
+## Release
+
+1. `version` in `module.json` erhöhen (zum Beispiel 0.1.0 auf 0.1.1) und auf `main` bringen.
+2. Auf GitHub unter **Actions > Publish Foundry module > Run workflow** den Branch `main` wählen und starten.
+3. Der Workflow testet, baut `module.zip`, legt Tag `vX.Y.Z` und Release an. Foundry zeigt das Update danach über die Manifest-URL an.
+
+Ist die Version schon veröffentlicht, bricht der Workflow ab. Alternativ startet ein gepushter Tag `vX.Y.Z` denselben Ablauf; er muss zur Version in `module.json` passen.
+
+Aus einem ZIP unter Windows: `tools/Publish-PF2eCM.ps1 -ZipPath <datei.zip> -Preview`.

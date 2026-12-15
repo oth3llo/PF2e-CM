@@ -1,0 +1,104 @@
+{
+  "PF2ECM": {
+    "Title": "Character Manager",
+    "Level": "Stufe {level}",
+    "OpenSheet": "Charakterbogen öffnen",
+    "SwitchCharacter": "Charakter wechseln",
+    "Tab": {
+      "character": "Charakter",
+      "development": "Entwicklung",
+      "more": "Mehr"
+    },
+    "Settings": {
+      "AutoOpen": {
+        "Name": "Auf Mobilgeräten automatisch öffnen",
+        "Hint": "Öffnet den Character Manager nach dem Login, wenn ein schmaler Bildschirm oder Touch-Eingabe erkannt wird."
+      },
+      "SetupMenu": {
+        "Name": "Einrichtung",
+        "Label": "Einrichtung öffnen",
+        "Hint": "Spieler, Charaktere und Ausgangsstufen erfassen."
+      }
+    },
+    "Error": {
+      "GMOnly": "Nur die Spielleitung darf diese Aktion ausführen.",
+      "WrongSystem": "PF2e Character Manager benötigt das Pathfinder-2e-System."
+    },
+    "Setup": {
+      "Title": "Einrichtung",
+      "Intro": "Die Einrichtung liest Benutzer und Charaktere nur aus. Sie legt keine Benutzer oder Actors an und ändert keine Besitzrechte.",
+      "Sources": "Quellen und Varianten",
+      "SourcesLater": "Die Auswahl zugelassener Publikationen und der Abgleich der Variantenregeln folgen in einem späteren Schritt. Bis dahin sind keine Optionen eingeschränkt.",
+      "Characters": "Charaktere und Besitzer",
+      "NoOwner": "kein Spieler als Besitzer",
+      "NoCharacters": "In dieser Welt gibt es noch keine Charakter-Actors.",
+      "UsersWithout": "Ohne eigenen Charakter: {names}",
+      "Finish": "Ausgangsstand erfassen",
+      "FinishHint": "Beim Abschluss wird für jeden noch nicht erfassten Charakter die aktuelle Stufe als Ausgangsstand gespeichert. Bereits erfasste Stände und offene Abweichungen bleiben unverändert; diese bestätigst du einzeln in der Übersicht.",
+      "Complete": "Einrichtung abschließen",
+      "Done": "Einrichtung abgeschlossen.",
+      "Reopen": "Einrichtung erneut öffnen"
+    },
+    "Entry": {
+      "SetupPending": "Die Spielleitung hat den Character Manager noch nicht eingerichtet.",
+      "NoCharacter": "Du besitzt noch keinen Charakter",
+      "CreationLater": "Die Charaktererstellung ist noch nicht verfügbar. Bitte wende dich an die Spielleitung.",
+      "DraftFound": "Es gibt einen gespeicherten Entwurf.",
+      "Select": "Charakter wählen",
+      "Unknown": "Unbekannter Zustand."
+    },
+    "Development": {
+      "NoActor": "Wähle zuerst einen Charakter.",
+      "Plan": "Planung",
+      "Frontier": "Als Nächstes planbar: Stufe {level}",
+      "EditorLater": "Die Bearbeitung einzelner Stufen folgt nach dem Simulations-Prüfstand (POC-SIM).",
+      "LevelUp": "Stufenaufstieg",
+      "Approved": "Stufe {level} ist von der Spielleitung freigegeben.",
+      "NotApproved": "Keine Freigabe für die nächste Stufe.",
+      "Apply": "Stufe übernehmen",
+      "ApplyLater": "Die Übernahme ist erst nach dem Transaktions-Prüfstand (POC-TXN) aktiv."
+    },
+    "Slot": {
+      "actual": "erreicht",
+      "valid": "gültig",
+      "invalid": "ungültig",
+      "unknown": "ungeklärt",
+      "incomplete": "unvollständig",
+      "stale": "neu prüfen",
+      "open": "planbar",
+      "locked": "gesperrt"
+    },
+    "Reason": {
+      "no-approval": "Keine Freigabe der Spielleitung.",
+      "approval-level-mismatch": "Die Freigabe passt nicht zur aktuellen Stufe.",
+      "plan-not-valid": "Die nächste Stufe ist nicht vollständig und gültig geplant.",
+      "already-applied": "Dieser Vorgang wurde bereits angewendet.",
+      "actor-changed": "Der Charakter wurde seit der Prüfung geändert.",
+      "not-confirmed": "Noch nicht bestätigt.",
+      "max-level": "Höchststufe erreicht.",
+      "not-owner": "Du besitzt diesen Charakter nicht.",
+      "plan-outdated": "Die Planung beruht auf einer anderen Stufe und muss neu geprüft werden."
+    },
+    "GM": {
+      "SetupFirst": "PF2e Character Manager: Bitte zuerst die Einrichtung abschließen.",
+      "Approve": "Stufe {level} freigeben",
+      "Revoke": "Freigabe zurückziehen",
+      "Acknowledge": "Aktuelle Stufe übernehmen",
+      "DevelopmentLater": "Die Gruppenansicht der Planungen folgt mit dem Planungseditor.",
+      "Book": "Jetzt verbuchen"
+    },
+    "Status": {
+      "unrecorded": "Kein Ausgangsstand erfasst.",
+      "in-sync": "Stufe entspricht dem erfassten Stand.",
+      "approval-open": "Stufe {level} freigegeben, noch nicht übernommen.",
+      "approval-applied": "Freigegebene Stufe {level} übernommen, wird verbucht.",
+      "untracked-change": "Stufe ohne Freigabe geändert: {from} auf {to}."
+    },
+    "More": {
+      "User": "Angemeldet als",
+      "Version": "Modulversion",
+      "Scope": "Entwicklungsstand: Routing, Einrichtung und Freigaben. Charaktererstellung, Planungseditor und Übernahme sind noch nicht enthalten.",
+      "Logout": "Abmelden"
+    }
+  }
+}

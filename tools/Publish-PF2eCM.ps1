@@ -8,7 +8,8 @@
   then pushes a version tag to trigger the existing GitHub Actions release.
   The ZIP must contain a source module, not only a Foundry release artifact.
 .PARAMETER ZipPath
-  Optional ZIP filename or full path. Default: newest ZIP in script folder.
+  ZIP filename or full path. May be omitted only when exactly one ZIP lies
+  next to the script; with several ZIPs the script stops instead of guessing.
 .PARAMETER NoRelease
   Push main without creating the version tag / GitHub Release.
 .PARAMETER PruneMissing
@@ -25,6 +26,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+$failed = $false
 $RepoUrl = 'https://github.com/oth3llo/PF2e-CM.git'
 $ModuleId = 'pf2e-cm'
 $ReleaseManifest = 'https://github.com/oth3llo/PF2e-CM/releases/latest/download/module.json'
@@ -78,8 +80,11 @@ try {
     }
 
     if ([string]::IsNullOrWhiteSpace($ZipPath)) {
-        $zips = @(Get-ChildItem -LiteralPath $PSScriptRoot -Filter '*.zip' -File | Sort-Object LastWriteTime -Descending)
+        $zips = @(Get-ChildItem -LiteralPath $PSScriptRoot -Filter '*.zip' -File)
         if ($zips.Count -eq 0) { throw 'No ZIP found next to the script.' }
+        if ($zips.Count -gt 1) {
+            throw ("Several ZIPs found, pass -ZipPath explicitly: " + (($zips | ForEach-Object Name) -join ', '))
+        }
         $ZipPath = $zips[0].FullName
     }
     elseif (-not [System.IO.Path]::IsPathRooted($ZipPath)) {
@@ -151,7 +156,8 @@ try {
     [void]$copied.Add('module.json')
 
     if ($PruneMissing) {
-        $managedFolders = @('src','scripts','styles','templates','assets','lang','packs')
+        # Keep in sync with PACKAGE_DIRS in tools/build_release.py.
+        $managedFolders = @('scripts','styles','templates','assets','lang','packs')
         $tracked = Get-GitText -GitArgs @('-C',$checkoutPath,'ls-files')
         foreach ($relative in ($tracked -split "`n")) {
             $relative = $relative.Trim()
@@ -199,11 +205,13 @@ try {
     }
 }
 catch {
-    Write-Error $_.Exception.Message
-    exit 1
+    # Write-Error would itself throw under ErrorActionPreference Stop.
+    [Console]::Error.WriteLine('ERROR: ' + $_.Exception.Message)
+    $failed = $true
 }
 finally {
     if (Test-Path -LiteralPath $workspace) {
         Remove-Item -LiteralPath $workspace -Recurse -Force -ErrorAction SilentlyContinue
     }
 }
+if ($failed) { exit 1 }
