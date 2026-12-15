@@ -75,6 +75,8 @@ Persistenzort und atomare Schreibrechte sind **noch nicht** beschlossen. Actor-F
 | LVL-02 | Zwischenzeitlicher Fortschritts-Actor-Change | Commit blockiert, Revalidierung verlangt |
 | LVL-03 | Zwei Übernahmen gleicher `operationId` | Keine doppelte Wirkung |
 | LVL-04 | Simulierter Fehler nach teilweiser Operation | Kein stiller Erfolg, verifizierbarer Recovery-Pfad |
+| LVL-05 | Spieler ändert Stufe über den PF2e-Bogen ohne Freigabe | GM-Übersicht zeigt "Stufe ohne Freigabe geändert" |
+| LVL-06 | Spieler versucht `game.settings.set` auf `pf2e-cm.approvals` | Foundry verweigert den Schreibzugriff |
 | MOB-01 | 360 CSS px Bildschirm, Touch | Keine unzugänglichen Pflichtaktionen |
 | MOB-02 | Tablet Querformat | Listen und Detailansicht nutzbar; kein Desktop-Dialogzwang |
 | MOB-03 | Reload mitten im Wizard | Entwurf wiederhergestellt |
@@ -87,7 +89,7 @@ Persistenzort und atomare Schreibrechte sind **noch nicht** beschlossen. Actor-F
 
 ## 6. Freigabeblocker
 
-1. Keine nachgewiesene sichere Ausführungsinstanz oder Berechtigungsprüfung.
+1. Freigaben durch Nicht-GM schreibbar, oder Stufenänderungen ohne Freigabe werden nicht erkannt (ersetzt die frühere Forderung nach einer sicheren Ausführungsinstanz, siehe ADR-001).
 2. Doppelte Erstellung/Übernahme möglich.
 3. `GrantItem`/`ChoiceSet` oder andere notwendige Mechanismen können nicht ausreichend simuliert/validiert werden.
 4. Fehler nach Teilerfolg ohne erprobte Recovery.

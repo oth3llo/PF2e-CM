@@ -4,7 +4,7 @@
 
 ## 1. Grundlage und Grenzen
 
-Die Matrix erweitert `PF2e_Character_Manager_PRD_v0.1.md` und `PF2e_Character_Manager_MVP_und_Testplan_v0.1.md`, ohne deren P0-Anforderungen aufzuweichen.
+Die Matrix erweitert `PF2e_Character_Manager_PRD_v0.2.md` und `PF2e_Character_Manager_MVP_und_Testplan_v0.1.md`, ohne deren P0-Anforderungen aufzuweichen.
 
 - **Referenzstand:** Foundry VTT API v14; PF2e-Tag `pf2e-8.7.2` (Release vom 28. November 2026).
 - **Nicht als Zielinstallation bestätigt:** Versionen des Nutzers, Hosting, Browser, eingesetzte weitere Module.
@@ -31,7 +31,7 @@ Die Matrix erweitert `PF2e_Character_Manager_PRD_v0.1.md` und `PF2e_Character_Ma
 | EXT-01 | Prerequisite-Predicates | `fvtt-pf2e-feat-filter` | Externe Referenz | optional `PredicateCatalogAdapter` | Version, Lizenz, reale Vollständigkeitsquote, nicht abgedeckte Voraussetzungen |
 | EXT-02 | Creation-/Level-up-Wizard | `pf2e-leveler` | Externe Referenz | nur Architektur- und Implementierungsvergleich | Sicherheitsmodell, Klassenabdeckung, Lizenz und Übernahmequalität auditieren |
 | OWN-01 | Sequenzielle Zukunftsplanung | keine generische PF2e-API nachgewiesen | E | `PlanStore`, `validatedThroughLevel`, `revalidateFromLevel` | Vollständigkeits- und Invalidierungstests |
-| OWN-02 | GM-Freigaben / Audit | nur grundlegende Foundry-Speichermechanismen nachgewiesen | E / P | `AuthorizationStore`, `LevelUpTransaction` | Geschützte Autorität und exklusive Reservierung noch offen |
+| OWN-02 | GM-Freigaben / Audit | Welteinstellungen (`scope: world`, nur `SETTINGS_MODIFY`) | E / P | `approvals`, `levelLedger`, `classifyActor` (ADR-001) | Schreibverbot für Spieler in Testwelt bestätigen; mehrere GMs |
 | OWN-03 | Vollständige Zukunftssimulation | keine öffentliche End-to-End-Schnittstelle nachgewiesen | P | `SimulationBackend`, `EligibilityReport` | Nachweis ohne persistente Seiteneffekte (POC-SIM) |
 | OWN-04 | Recovery | Snapshot ≠ Rollback | E / P | `RecoveryCoordinator` | Erzwungener Teilerfolg und Wiederherstellung (POC-TXN) |
 

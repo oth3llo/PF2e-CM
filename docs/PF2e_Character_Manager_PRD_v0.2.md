@@ -1,8 +1,9 @@
 # PF2e Character Manager: konsolidiertes Product Requirements Document
 
-**Version:** 0.1, Arbeitsfassung  
+**Version:** 0.2, Arbeitsfassung  
 **Stand:** 15. Dezember 2026  
-**Status:** Konzept, noch nicht zur Implementierung freigegeben  
+**Status:** Konzept; Gate G1 (Mobile Runtime) in Umsetzung, siehe `docs/ENTWICKLUNGSSTAND.md`  
+**Änderungen gegenüber 0.1:** Autoritätsmodell nach `docs/adr/ADR-001-autoritaetsmodell.md` (Abschnitt 4, LVL-001, LVL-004, LVL-007); Zielversion Foundry mindestens v13.  
 **Grundlage:** `PF2e_Character_Planner_Projektbriefing.md` und die anschließend im Gespräch getroffenen Produktentscheidungen.
 
 ## 1. Zweck und Produktgrenze
@@ -55,12 +56,13 @@ Ein mobile-first Foundry-VTT-Modul für Pathfinder 2e. Die erste Produktstufe er
 | RULE-003 | P0 | B | Unverifizierbare Voraussetzungen ergeben `unknown`, nicht stillschweigend `valid`. |
 | RULE-004 | P0 | B | Bei unvollständiger Simulation keine vollständige Regelkonformität behaupten. |
 | RULE-005 | P1 | E | Predicate-Daten aus Feat Filter als optionale Referenz/Datenquelle, mit Versionierungs- und Abdeckungsprüfung. |
-| LVL-001 | P0 | B | GM gibt nur nächste zulässige Stufe pro Actor frei; Gruppenaktionen bearbeiten Actors unabhängig. |
+| LVL-001 | P0 | B | GM gibt nur nächste zulässige Stufe pro Actor frei; Gruppenaktionen bearbeiten Actors unabhängig. Die Freigabe steuert den Weg über das Modul; sie ist laut ADR-001 keine Sperre gegen Änderungen des Besitzers am Bogen vorbei. |
 | LVL-002 | P0 | B | Vor Übernahme nochmals Berechtigung, Actor-Zustand, Regeln, Freigabe und Entscheidungen prüfen. |
 | LVL-003 | P0 | B | Bestätigung des Spielers vor regulärem Commit. |
-| LVL-004 | P0 | B | Ein Vorgang wird nicht doppelt angewandt; alle Schreibvorgänge sind nachvollziehbar. |
+| LVL-004 | P0 | B | Ein Vorgang wird nicht doppelt angewandt; alle Schreibvorgänge des Moduls sind nachvollziehbar. |
 | LVL-005 | P0 | B | Tatsächliche Änderungen verifizieren; künftige Planungen niemals zusammen mit freigegebener Stufe übertragen. |
 | LVL-006 | P0 | B | Fehlgeschlagene Übernahme darf keinen unbemerkten inkonsistenten Actor hinterlassen; Wiederherstellung muss nachweisbar sein. |
+| LVL-007 | P0 | B | Stufenänderungen ohne passende Freigabe werden erkannt und dem GM angezeigt; der GM bestätigt sie bewusst (ADR-001). |
 | UX-001 | P0 | B | Gemeinsame mobile Shell mit Charakter, Entwicklung und Mehr; zukünftige Tabs ergänzbar. |
 | UX-002 | P0 | B | Touch-Bedienung, verständliche Voraussetzungen und Fehler, keine Hover-Abhängigkeit, Zwischenspeicherung. |
 | GM-001 | P0 | B | GM-Übersicht zeigt tatsächliche, freigegebene, geplante Stufen, offene Entscheidungen und Transaktionsstatus. |
@@ -78,7 +80,7 @@ Ein mobile-first Foundry-VTT-Modul für Pathfinder 2e. Die erste Produktstufe er
 
 ## 4. Nichtfunktionale Anforderungen
 
-- **Sicherheit:** Keine eigenständige Authentifizierung; manipulierbare Client-Daten sind keine Autorität für GM-Freigaben. Sicherheitsmodell für eigentliche Schreiboperationen ist vor Release nachzuweisen.
+- **Sicherheit:** Keine eigenständige Authentifizierung. Freigaben und Ausgangsstand liegen in Welteinstellungen, die nur GM-berechtigte Benutzer schreiben; Actor-Flags sind keine Autorität für Freigaben. Foundry kennt keinen serverseitigen Modulcode, deshalb gilt ADR-001: Das Modul verhindert versehentliche Level-ups und macht Abweichungen sichtbar, verhindert aber keine absichtliche Änderung durch den Besitzer. Texte im Modul dürfen keine weitergehende Absicherung behaupten.
 - **Datenintegrität:** Einmalige Übernahme, Konflikterkennung, Vorher-/Nachher-Prüfung, geprüfte Recovery. Snapshots sind kein garantiertes Rollback.
 - **Kompatibilität:** Zielmatrix für Foundry, PF2e und unterstützte Mobilbrowser wird vor Implementierung festgelegt; interne PF2e-Schnittstellen versioniert kapseln.
 - **Barrierefreiheit:** Touch-Ziele mindestens 44 x 44 CSS px (Entwurfsziel), sichtbare Labels und Fehler, Tastaturnavigation, keine reine Farbcodierung, variable Textgröße.
