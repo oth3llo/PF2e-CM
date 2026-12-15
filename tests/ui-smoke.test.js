@@ -192,7 +192,7 @@ test("POC-TXN: with the world setting on, an approved level gets an active apply
   try {
     const dev = await renderAs(player, "development", "a2");
     assert.ok(dev.includes('data-action="applyLevel"'));
-    assert.ok(dev.includes("Talente und Steigerungen wählst du danach"));
+    assert.ok(dev.includes("Ohne Planung setzt es nur die Stufe"));
     assert.ok(!dev.includes("noch in Arbeit"));
   } finally {
     settings.set("commitInModule", false);

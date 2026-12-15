@@ -60,7 +60,7 @@
       "Apply": "Apply level",
       "ApplyLater": "Applying a level in the module is still in progress.",
       "ApplyManually": "Applying a level in the module is still in progress. Until then, change the level on a computer in the PF2e character sheet; the GM sees it automatically.",
-      "ApplyHint": "The module only sets the level. PF2e adds hit points and class features. Choose feats and increases afterwards in the PF2e sheet on a computer.",
+      "ApplyHint": "The module applies what you planned for the level (feats, increases, languages). Without a plan it only sets the level. PF2e adds hit points and class features.",
       "ConfirmTitle": "Apply level {level}",
       "ConfirmText": "{name} goes to level {level}. Feats and increases stay open until you choose them in the PF2e sheet on a computer. Continue?",
       "Applied": "{name} is now level {level}.",
@@ -71,6 +71,20 @@
         "recovery-required": "The last apply operation did not finish. The level is unchanged. Discard the operation and try again, or tell the GM.",
         "reached-elsewhere": "The level was set outside the module while an operation was open. Discard the operation.",
         "conflict": "The level does not match the last apply operation. Discard the operation and tell the GM."
+      },
+      "ConfirmFull": "{name} goes to level {level}. The module applies:",
+      "ConfirmFullNote": "PF2e adds class features and hit points itself.",
+      "FailedItems": "Affected: {items}.",
+      "RolledBack": "Everything was undone, nothing was applied.",
+      "RolledBackClassFeatures": "Undone. PF2e may have created class features of the new level, please check the sheet.",
+      "AbortFailed": "The operation could not be discarded. Please tell the GM.",
+      "RollbackFailed": "Undoing was not fully successful; please use \"Discard operation\" in the Development tab.",
+      "Summary": {
+        "feat": "Feat",
+        "skill": "Skill",
+        "boost": "Attribute boost",
+        "language": "Language",
+        "lore": "Lore"
       }
     },
     "Slot": {
@@ -95,7 +109,13 @@
       "plan-outdated": "The plan is based on another level and must be checked again.",
       "operation-pending": "An apply operation is already running or needs to be checked.",
       "commit-disabled": "Applying levels in the module is switched off.",
-      "verify-failed": "The new level could not be confirmed after saving."
+      "verify-failed": "The new level could not be confirmed after saving.",
+      "choices-missing": "A planned feat still lacks its choice inside the feat.",
+      "choice-desktop": "A planned feat needs its choice on the desktop in the PF2e sheet.",
+      "manual-attributes": "The character uses manual attribute values; the module cannot apply attribute boosts.",
+      "choice-prompt": "PF2e asked for a choice inside a feat after all.",
+      "item-missing": "A planned feat could not be created.",
+      "skills-missing": "The skill ranks did not arrive after saving."
     },
     "GM": {
       "SetupFirst": "PF2e Character Manager: please complete setup first.",
@@ -120,7 +140,7 @@
     "More": {
       "User": "Logged in as",
       "Version": "Module version",
-      "Scope": "Development status: routing, setup, approvals, planning of the next level (feats, skill, attributes; no spells) and, as a test, applying the level number (world setting, off by default). The module does not apply planned feats yet; character creation is still missing.",
+      "Scope": "Development status: routing, setup, approvals, planning of the next level (feats, skill, attributes; no spells) and, as a test, applying the level number (world setting, off by default). Applying a planned level with feats and increases (L5) is new and untested in Foundry; character creation is still missing.",
       "Logout": "Log out"
     },
     "TxnState": {

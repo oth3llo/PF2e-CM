@@ -60,7 +60,7 @@
       "Apply": "Stufe übernehmen",
       "ApplyLater": "Die Übernahme im Modul ist noch in Arbeit.",
       "ApplyManually": "Die Übernahme im Modul ist noch in Arbeit. Bis dahin stellst du die Stufe am Rechner im PF2e-Charakterbogen um; die Spielleitung sieht das automatisch.",
-      "ApplyHint": "Das Modul setzt nur die Stufe. Trefferpunkte und Klassenmerkmale ergänzt PF2e. Talente und Steigerungen wählst du danach im PF2e-Bogen am Rechner.",
+      "ApplyHint": "Das Modul übernimmt, was du für die Stufe geplant hast (Talente, Steigerungen, Sprachen). Ohne Planung setzt es nur die Stufe. Trefferpunkte und Klassenmerkmale ergänzt PF2e.",
       "ConfirmTitle": "Stufe {level} übernehmen",
       "ConfirmText": "{name} steigt auf Stufe {level}. Talente und Steigerungen bleiben offen, bis du sie im PF2e-Bogen am Rechner wählst. Fortfahren?",
       "Applied": "{name} ist jetzt auf Stufe {level}.",
@@ -71,6 +71,20 @@
         "recovery-required": "Die letzte Übernahme wurde nicht abgeschlossen. Die Stufe ist unverändert. Verwirf den Vorgang und versuche es erneut, oder sag der Spielleitung Bescheid.",
         "reached-elsewhere": "Die Stufe wurde außerhalb des Moduls gesetzt, während eine Übernahme offen war. Verwirf den Vorgang.",
         "conflict": "Die Stufe passt nicht zur letzten Übernahme. Verwirf den Vorgang und sag der Spielleitung Bescheid."
+      },
+      "ConfirmFull": "{name} steigt auf Stufe {level}. Das Modul übernimmt:",
+      "ConfirmFullNote": "PF2e ergänzt Klassenmerkmale und Trefferpunkte selbst.",
+      "FailedItems": "Betroffen: {items}.",
+      "RolledBack": "Alles wurde zurückgesetzt, nichts übernommen.",
+      "RolledBackClassFeatures": "Zurückgesetzt. PF2e hat eventuell Klassenmerkmale der neuen Stufe angelegt, bitte im Bogen prüfen.",
+      "AbortFailed": "Der Vorgang konnte nicht verworfen werden. Bitte die Spielleitung informieren.",
+      "RollbackFailed": "Das Zurücksetzen ist nicht vollständig gelungen; bitte im Tab Entwicklung „Vorgang verwerfen“ nutzen.",
+      "Summary": {
+        "feat": "Talent",
+        "skill": "Fertigkeit",
+        "boost": "Attributssteigerung",
+        "language": "Sprache",
+        "lore": "Wissensfertigkeit"
       }
     },
     "Slot": {
@@ -95,7 +109,13 @@
       "plan-outdated": "Die Planung beruht auf einer anderen Stufe und muss neu geprüft werden.",
       "operation-pending": "Eine Übernahme läuft bereits oder muss geprüft werden.",
       "commit-disabled": "Die Übernahme im Modul ist ausgeschaltet.",
-      "verify-failed": "Die neue Stufe ließ sich nach dem Speichern nicht bestätigen."
+      "verify-failed": "Die neue Stufe ließ sich nach dem Speichern nicht bestätigen.",
+      "choices-missing": "Für ein geplantes Talent fehlt noch die Auswahl im Talent.",
+      "choice-desktop": "Ein geplantes Talent braucht seine Auswahl am Rechner im PF2e-Bogen.",
+      "manual-attributes": "Der Charakter nutzt manuelle Attributswerte; Attributssteigerungen kann das Modul nicht übernehmen.",
+      "choice-prompt": "PF2e hat bei einem Talent doch nach einer Auswahl gefragt.",
+      "item-missing": "Ein geplantes Talent konnte nicht angelegt werden.",
+      "skills-missing": "Die Fertigkeitsränge sind nach dem Speichern nicht angekommen."
     },
     "GM": {
       "SetupFirst": "PF2e Character Manager: Bitte zuerst die Einrichtung abschließen.",
@@ -120,7 +140,7 @@
     "More": {
       "User": "Angemeldet als",
       "Version": "Modulversion",
-      "Scope": "Entwicklungsstand: Routing, Einrichtung, Freigaben, Planung der nächsten Stufe (Talente, Fertigkeit, Attribute; ohne Zauber) und als Test die Übernahme der Stufenzahl (Welteinstellung, Standard aus). Die geplanten Talente übernimmt das Modul noch nicht; Charaktererstellung fehlt noch.",
+      "Scope": "Entwicklungsstand: Routing, Einrichtung, Freigaben, Planung der nächsten Stufe (Talente, Fertigkeit, Attribute; ohne Zauber) und als Test die Übernahme der Stufenzahl (Welteinstellung, Standard aus). Die Übernahme der geplanten Stufe mit Talenten und Steigerungen (L5) ist neu und in Foundry noch nicht getestet; Charaktererstellung fehlt noch.",
       "Logout": "Abmelden"
     },
     "TxnState": {
