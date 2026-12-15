@@ -21,7 +21,7 @@ function createFeat(overrides = {}) {
 
 describe('feat grant requirements', () => {
   beforeEach(() => {
-    global.fromUuid = jest.fn(async (uuid) => {
+    globalThis.fromUuid = jest.fn(async (uuid) => {
       const docs = {
         'feat-spells': createFeat({
           uuid: 'feat-spells',
@@ -372,7 +372,7 @@ describe('feat grant requirements', () => {
   });
 
   test('leaves Basic Spellcasting spells per new slot rank to the archetype spellbook section', async () => {
-    global.fromUuid = jest.fn(async () => createFeat({
+    globalThis.fromUuid = jest.fn(async () => createFeat({
       uuid: 'basic-wizard-spellcasting',
       name: 'Basic Wizard Spellcasting',
       system: {
@@ -536,7 +536,7 @@ describe('feat grant requirements', () => {
         },
       }),
     };
-    global.fromUuid = jest.fn(async (uuid) => docs[uuid] ?? null);
+    globalThis.fromUuid = jest.fn(async (uuid) => docs[uuid] ?? null);
 
     const requirements = await buildFeatGrantRequirements({
       feats: [{ uuid: 'feat-munitions-vehicle', name: 'Munitions Crafter' }],
@@ -944,7 +944,7 @@ describe('feat grant requirements', () => {
       name: 'Inventor',
       system: { description: { value: description }, rules: [] },
     });
-    global.fromUuid = jest.fn(async () => feat);
+    globalThis.fromUuid = jest.fn(async () => feat);
 
     expect(await buildFeatGrantRequirements({ feats: [{ uuid: feat.uuid }] })).toEqual([]);
   });

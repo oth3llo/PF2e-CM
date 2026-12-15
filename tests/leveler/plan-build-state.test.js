@@ -48,7 +48,7 @@ describe('computeBuildState', () => {
   beforeEach(() => {
     mockActor = createMockActor();
     plan = createPlan('alchemist');
-    global._testSettings = {};
+    globalThis._testSettings = {};
   });
 
   test('returns basic state at level 2', () => {
@@ -226,7 +226,7 @@ describe('computeBuildState', () => {
   });
 
   test('includes the secondary class in tracked classes when dual class is enabled', () => {
-    global._testSettings = {
+    globalThis._testSettings = {
       pf2e: { dualClassVariant: true },
       'pf2e-leveler': { enableDualClassSupport: true },
     };
@@ -238,7 +238,7 @@ describe('computeBuildState', () => {
   });
 
   test('uses the best proficiency progression across primary and dual classes', () => {
-    global._testSettings = {
+    globalThis._testSettings = {
       pf2e: { dualClassVariant: true },
       'pf2e-leveler': { enableDualClassSupport: true },
     };
@@ -248,7 +248,7 @@ describe('computeBuildState', () => {
   });
 
   test('includes secondary rogue class features in dual class state', () => {
-    global._testSettings = {
+    globalThis._testSettings = {
       pf2e: { dualClassVariant: true },
       'pf2e-leveler': { enableDualClassSupport: true },
     };
@@ -261,7 +261,7 @@ describe('computeBuildState', () => {
   });
 
   test('includes secondary wizard spell tradition in dual class state', () => {
-    global._testSettings = {
+    globalThis._testSettings = {
       pf2e: { dualClassVariant: true },
       'pf2e-leveler': { enableDualClassSupport: true },
     };

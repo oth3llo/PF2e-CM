@@ -27,7 +27,7 @@ function assertEnigmaAccess(state) {
 
 beforeEach(() => {
   ClassRegistry.register(BARD);
-  global.fromUuidSync.mockReset();
+  globalThis.fromUuidSync.mockReset();
 });
 
 test.each(['choiceSets', 'grantChoiceSets'])('same-level muse uses selected %s option metadata', (key) => {
@@ -42,7 +42,7 @@ test.each(['choiceSets', 'grantChoiceSets'])('same-level muse uses selected %s o
 });
 
 test.each([false, true])('UUID muse resolves cached document when choice metadata absent (owned=%s)', (owned) => {
-  global.fromUuidSync.mockImplementation((uuid) => uuid === ENIGMA_UUID
+  globalThis.fromUuidSync.mockImplementation((uuid) => uuid === ENIGMA_UUID
     ? { name: 'Enigma', system: { slug: 'enigma' } } : null);
   assertEnigmaAccess(buildState({
     name: 'Multifarious Muse', slug: 'multifarious-muse',
@@ -61,7 +61,7 @@ test.each(['choices', 'pf2e', 'system'])('preserves legacy slug choice in %s', (
 });
 
 test('unresolved UUID grants no fabricated muse alias and tolerates unavailable compendium', () => {
-  global.fromUuidSync.mockImplementation(() => { throw new Error('Compendium unavailable'); });
+  globalThis.fromUuidSync.mockImplementation(() => { throw new Error('Compendium unavailable'); });
   const state = buildState({
     name: 'Multifarious Muse', slug: 'multifarious-muse',
     choices: { muse: ENIGMA_UUID, feat: 'maestro' },

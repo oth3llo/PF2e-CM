@@ -48,8 +48,9 @@ Kompendium-Zugriffe (`game.packs`, `fromUuid`, `game.items`, `localStorage`) lau
 | `plan/plan-validator.js` | Einstellung `enforceSubclassDedicationRequirement` über `moduleSetting()` (Standard `false` wie Leveler) |
 | `plan/plan-store.js` | `savePlan` und `clearPlan` entfernt (schrieben Actor-Flags); `getPlan` liest null-sicher |
 | `utils/spellcasting-support.js` | `ensureActorHasSpellbook` entfernt (legte ein Item am Actor an) |
+| `prerequisites/prerequisite-checker.js` | `checkPrerequisites` gibt zusätzlich `evaluated` zurück (`null` = nicht prüfbar); `met` unverändert |
 
-Die Brücke zu diesem Modul liegt außerhalb dieses Ordners in `scripts/core/plan-leveler.js`: Die Entscheidungen jeder geplanten Stufe sind Levelers Stufendaten, Levelers Prüfung bewertet sie, und `scripts/core/plan.js` erzwingt darüber die Reihenfolge (PLAN-001, keine Lücken). Wo Pläne gespeichert werden, entscheidet ein späteres Paket.
+Die Brücke zu diesem Modul liegt außerhalb dieses Ordners in `scripts/core/plan-leveler.js`: Die Entscheidungen jeder geplanten Stufe sind Levelers Stufendaten, Levelers Prüfung bewertet sie, und `scripts/core/plan.js` erzwingt darüber die Reihenfolge (PLAN-001, keine Lücken). Die Brücke ist strenger als Leveler, weil PLAN-001 und RULE-003 die nächste Stufe erst nach einer vollständig geprüften öffnen: Levelers Warnungen (unerfüllte Voraussetzungen, Rang über dem Maximum, fehlendes Original beim Umlernen, offene Gewährungen, bereits geübte Fertigkeit) gelten als ungültig; eine Voraussetzung, die Leveler nicht prüfen kann, und jede Prüfung ohne Actor ergeben „unbekannt“. Dafür liefert `checkPrerequisites` zusätzlich `evaluated` (dreiwertig). Wo Pläne gespeichert werden, entscheidet ein späteres Paket.
 
 ## Tests
 

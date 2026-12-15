@@ -30,9 +30,47 @@ function alchemistLevel(level, filled) {
 
 const context = { classSlug: "alchemist" };
 
+const SKILLS = ["acrobatics", "arcana", "athletics", "crafting", "deception", "diplomacy", "intimidation", "medicine",
+  "nature", "occultism", "performance", "religion", "society", "stealth", "survival", "thievery"];
+
+/** Minimal PF2e character as Leveler's build state reads it (Leveler tests/setup.js createMockActor). */
+function mockActor(level, skillRanks = {}) {
+  return {
+    type: "character",
+    system: {
+      details: { level: { value: level } },
+      build: { attributes: { boosts: { 1: [], 5: [], 10: [], 15: [], 20: [] }, flaws: { ancestry: [] } } },
+      abilities: Object.fromEntries(["str", "dex", "con", "int", "wis", "cha"].map((a) => [a, { mod: 0 }])),
+      skills: Object.fromEntries(SKILLS.map((s) => [s, { rank: skillRanks[s] ?? 0, value: skillRanks[s] ?? 0 }])),
+    },
+    class: { name: "Alchemist", slug: "alchemist", system: {} },
+    ancestry: { name: "Human", slug: "human" },
+    heritage: { name: "Versatile Heritage", slug: "versatile-heritage" },
+    items: [],
+    skills: {},
+    getFlag: () => undefined,
+  };
+}
+
+/** Alchemist level 4 with a class feat and the given skill feat (actor is level 3). */
+function alchemistLevel4(skillFeat) {
+  const lp = createPlan("alchemist");
+  setLevelFeat(lp, 4, "classFeats", feat("class-4"));
+  setLevelFeat(lp, 4, "skillFeats", skillFeat);
+  return structuredClone(lp.levels[4]);
+}
+
+const quietAllies = (prerequisite) => ({
+  uuid: "quiet-allies",
+  name: "Quiet Allies",
+  slug: "quiet-allies",
+  traits: ["general", "skill"],
+  system: { prerequisites: { value: [{ value: prerequisite }] } },
+});
+
 test("PLAN-001: level 2 complete by Leveler rules opens level 3 (actual level 1)", () => {
   let plan = setDecisions(emptyPlan(1), 1, 2, alchemistLevel(2, true));
-  ({ plan } = validateWithLeveler(plan, 1, context));
+  ({ plan } = validateWithLeveler(plan, 1, { ...context, actor: mockActor(1) }));
   assert.equal(plan.levels["2"].state, "valid");
   assert.equal(validatedThroughLevel(plan, 1), 2);
   assert.equal(frontierLevel(plan, 1), 3);
@@ -40,7 +78,7 @@ test("PLAN-001: level 2 complete by Leveler rules opens level 3 (actual level 1)
 
 test("PLAN-001: level 2 missing a feat stays incomplete and keeps level 3 locked", () => {
   let plan = setDecisions(emptyPlan(1), 1, 2, alchemistLevel(2, false));
-  const result = validateWithLeveler(plan, 1, context);
+  const result = validateWithLeveler(plan, 1, { ...context, actor: mockActor(1) });
   plan = result.plan;
   assert.equal(plan.levels["2"].state, "incomplete");
   assert.equal(result.validation.levelResults[2].status, "incomplete");
@@ -55,9 +93,9 @@ test("PLAN-001: unknown class leaves the level unknown, the next level stays loc
   assert.equal(frontierLevel(plan, 1), 2);
 });
 
-test("PLAN-001: Leveler status maps to level state (warning counts as valid, any error as incomplete)", () => {
+test("PLAN-001: Leveler status maps to level state (warning blocks as invalid, missing choice incomplete)", () => {
   assert.equal(levelStateFromLeveler({ status: "complete", issues: [] }), "valid");
-  assert.equal(levelStateFromLeveler({ status: "warning", issues: [{ severity: "warning" }] }), "valid");
+  assert.equal(levelStateFromLeveler({ status: "warning", issues: [{ severity: "warning" }] }), "invalid");
   assert.equal(levelStateFromLeveler({ status: "empty", issues: [] }), "valid");
   assert.equal(levelStateFromLeveler({ status: "incomplete", issues: ["No selections made"] }), "incomplete");
   assert.equal(levelStateFromLeveler({ status: "incomplete", issues: [{ severity: "error", message: "x" }] }), "incomplete");
@@ -96,4 +134,51 @@ test("PLAN-001: toLevelerPlan copies decisions and does not share them", () => {
   lp.levels["2"].classFeats.push(feat("extra"));
   assert.equal(plan.levels["2"].decisions.classFeats.length, 1);
   assert.throws(() => toLevelerPlan(plan, {}), /classSlug/);
+});
+
+test("PLAN-001: met feat prerequisite at N+1 makes the level valid", () => {
+  let plan = setDecisions(emptyPlan(3), 3, 4, alchemistLevel4(quietAllies("expert in Stealth")));
+  ({ plan } = validateWithLeveler(plan, 3, { ...context, actor: mockActor(3, { stealth: 2 }) }));
+  assert.equal(plan.levels["4"].state, "valid");
+  assert.equal(frontierLevel(plan, 3), 5);
+});
+
+test("RULE-003: unmet feat prerequisite (Leveler warning) blocks the next level", () => {
+  let plan = setDecisions(emptyPlan(3), 3, 4, alchemistLevel4(quietAllies("expert in Stealth")));
+  const result = validateWithLeveler(plan, 3, { ...context, actor: mockActor(3, { stealth: 1 }) });
+  plan = result.plan;
+  assert.equal(result.validation.levelResults[4].status, "warning");
+  assert.equal(plan.levels["4"].state, "invalid");
+  assert.equal(frontierLevel(plan, 3), 4);
+});
+
+test("RULE-003: prerequisite Leveler cannot check makes the level unknown, not valid", () => {
+  const text = "you don't have an animal companion, construct companion, or other companion that functions similarly";
+  let plan = setDecisions(emptyPlan(3), 3, 4, alchemistLevel4(quietAllies(text)));
+  const result = validateWithLeveler(plan, 3, { ...context, actor: mockActor(3, { stealth: 1 }) });
+  plan = result.plan;
+  assert.equal(result.validation.levelResults[4].status, "complete");
+  assert.equal(plan.levels["4"].state, "unknown");
+  assert.equal(frontierLevel(plan, 3), 4);
+});
+
+test("RULE-003: without the actor no level becomes valid", () => {
+  let plan = setDecisions(emptyPlan(1), 1, 2, alchemistLevel(2, true));
+  ({ plan } = validateWithLeveler(plan, 1, context));
+  assert.equal(plan.levels["2"].state, "unknown");
+  assert.equal(frontierLevel(plan, 1), 2);
+});
+
+test("PLAN-004: a result older than a change at level 2 is dropped for level 3 too", () => {
+  let plan = setDecisions(emptyPlan(1), 1, 2, alchemistLevel(2, true));
+  plan = applyLevelerValidation(plan, 1, { levelResults: { 2: { status: "complete", issues: [] } } });
+  plan = setDecisions(plan, 1, 3, {});
+  plan = applyLevelerValidation(plan, 1, { levelResults: { 3: { status: "complete", issues: [] } } }, null, { 2: "valid" });
+  const revisions = { 2: plan.levels["2"].revision, 3: plan.levels["3"].revision };
+  plan = setDecisions(plan, 1, 2, alchemistLevel(2, true));
+  const old = { levelResults: { 2: { status: "complete", issues: [] }, 3: { status: "complete", issues: [] } } };
+  plan = applyLevelerValidation(plan, 1, old, revisions);
+  assert.equal(plan.levels["2"].state, "incomplete");
+  assert.equal(plan.levels["3"].stale, true);
+  assert.equal(frontierLevel(plan, 1), 2);
 });
