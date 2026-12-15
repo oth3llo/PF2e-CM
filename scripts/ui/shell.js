@@ -11,6 +11,8 @@ import {
   applyChoice,
   intBonusCount,
   intBonusSkillOptions,
+  intBonusLanguageOptions,
+  searchRows,
   BOOST_ATTRIBUTES,
 } from "../core/level-choices.js";
 import { overviewRows, approve, revoke, recordLevels, bookApplied } from "../foundry/gm.js";
@@ -74,7 +76,9 @@ export class MobileShell extends ApplicationV2 {
   eligibleOnly = false;
   /** Boost picker draft: { boosts, intBonusSkills, intBonusLanguages }. */
   draft = null;
-  #refocusSearch = false;
+  /** Feat rows of the open picker and the key they were computed for (search filters them in place). */
+  #featRows = [];
+  #featRowsKey = null;
 
   static #instance = null;
   static get instance() {
@@ -129,8 +133,14 @@ export class MobileShell extends ApplicationV2 {
     const base = { actor, levelerPlan: planner.levelerPlan, level: planner.level, choice };
     try {
       if (choice.key) {
-        const [feats, gates] = await Promise.all([featCatalog(), archetypeGates()]);
-        planner.featRows = featOptions({ ...base, feats, gates, search: this.search });
+        // Recompute only when actor, plan or choice changed, not on every search or foreign update.
+        const key = [actor.id, actorRevision(actor), choice.id, JSON.stringify(planner.levelerPlan.levels)].join("|");
+        if (key !== this.#featRowsKey) {
+          const [feats, gates] = await Promise.all([featCatalog(), archetypeGates()]);
+          this.#featRows = featOptions({ ...base, feats, gates, classDef: planner.classDef });
+          this.#featRowsKey = key;
+        }
+        planner.featRows = this.#featRows;
       } else if (choice.type === "skillIncrease") {
         planner.skillRows = skillIncreaseOptions(base);
       } else if (choice.type === "abilityBoosts") {
@@ -144,7 +154,9 @@ export class MobileShell extends ApplicationV2 {
         draftPlan.levels[planner.level] = draftDecisions;
         planner.intCount = intBonusCount({ actor, levelerPlan: draftPlan, level: planner.level });
         planner.intSkills = planner.intCount ? intBonusSkillOptions({ actor, levelerPlan: draftPlan, level: planner.level }) : [];
-        planner.languages = planner.intCount ? languageList() : [];
+        planner.languages = planner.intCount
+          ? intBonusLanguageOptions({ actor, levelerPlan: draftPlan, level: planner.level, languages: languageList() })
+          : [];
       }
     } catch (err) {
       console.error(`${MODULE_ID} |`, err);
@@ -156,21 +168,17 @@ export class MobileShell extends ApplicationV2 {
   _onRender(context, options) {
     super._onRender?.(context, options);
     const input = this.element?.querySelector?.("input[name='pf2e-cm-search']");
-    if (!input) return;
+    const list = this.element?.querySelector?.(".pf2e-cm-featlist");
+    if (!input || !list) return;
+    // Filter in place: a full render would steal focus (and close the keyboard on iOS).
     let timer = null;
     input.addEventListener("input", () => {
       clearTimeout(timer);
       timer = setTimeout(() => {
         this.search = input.value;
-        this.#refocusSearch = true;
-        this.render();
-      }, 300);
+        list.innerHTML = this.#featList(list.dataset.current || null).text;
+      }, 150);
     });
-    if (this.#refocusSearch) {
-      this.#refocusSearch = false;
-      input.focus();
-      input.setSelectionRange?.(input.value.length, input.value.length);
-    }
   }
 
   async _renderHTML(ctx) {
@@ -324,16 +332,22 @@ export class MobileShell extends ApplicationV2 {
   }
 
   #renderFeatPicker(c, rows) {
-    const visible = this.eligibleOnly ? rows.filter((r) => r.selectable) : rows;
-    const shown = visible.slice(0, FEAT_LIST_LIMIT);
-    const current = c.selection?.uuid ?? null;
+    const current = c.selection?.uuid ?? "";
     return html`<div class="pf2e-cm-picker-tools">
         <input type="search" name="pf2e-cm-search" value="${this.search}" placeholder="${t("PF2ECM.Plan.Search")}" autocomplete="off">
         <button type="button" data-action="toggleEligible" aria-pressed="${String(this.eligibleOnly)}"
           class="${this.eligibleOnly ? "active" : ""}">${t("PF2ECM.Plan.EligibleOnly")}</button>
       </div>
       ${c.selection ? html`<button type="button" data-action="clearChoice">${t("PF2ECM.Plan.Clear")}</button>` : ""}
-      <p class="pf2e-cm-muted">${t("PF2ECM.Plan.Count", { shown: shown.length, total: visible.length })}</p>
+      <div class="pf2e-cm-featlist" data-current="${current}">${rows === this.#featRows ? this.#featList(current) : ""}</div>`;
+  }
+
+  /** Count line and feat rows for the current search; also used to filter in place. */
+  #featList(current) {
+    const base = this.eligibleOnly ? this.#featRows.filter((r) => r.selectable) : this.#featRows;
+    const visible = searchRows(base, this.search);
+    const shown = visible.slice(0, FEAT_LIST_LIMIT);
+    return html`<p class="pf2e-cm-muted">${t("PF2ECM.Plan.Count", { shown: shown.length, total: visible.length })}</p>
       <ul class="pf2e-cm-list pf2e-cm-feats">
         ${shown.map((r) => html`<li>
           <button type="button" class="pf2e-cm-feat ${r.selectable ? "" : "is-blocked"} ${r.uuid === current ? "is-current" : ""}"
@@ -355,7 +369,7 @@ export class MobileShell extends ApplicationV2 {
       <ul class="pf2e-cm-list">
         ${rows.map((r) => html`<li>
           <button type="button" class="pf2e-cm-row ${r.skill === current ? "is-current" : ""}" data-action="chooseSkill"
-            data-skill="${r.skill}" data-rank="${String(r.rank)}" ${r.selectable ? "" : "disabled"}>
+            data-skill="${r.skill}" ${r.selectable ? "" : "disabled"}>
             <span class="pf2e-cm-grow">${skillLabel(r.skill)}</span>
             <span>${rankLabel(r.rank)} → ${rankLabel(r.toRank)}</span>
           </button>
@@ -615,9 +629,9 @@ export class MobileShell extends ApplicationV2 {
   }
 
   static async #onChooseFeat(_event, target) {
-    const feats = await featCatalog();
-    const feat = feats.find((f) => f.uuid === target.dataset.uuid);
-    if (!feat) return;
+    const row = this.#featRows.find((r) => r.uuid === target.dataset.uuid);
+    if (!row?.selectable) return;
+    const feat = row.feat;
     await this.#store(({ planner, choice }) => applyChoice(planner.decisions, choice, feat));
   }
 
@@ -626,8 +640,14 @@ export class MobileShell extends ApplicationV2 {
   }
 
   static async #onChooseSkill(_event, target) {
-    const rank = Number(target.dataset.rank) || 0;
-    await this.#store(({ planner, choice }) => applyChoice(planner.decisions, choice, target.dataset.skill, { rank }));
+    const skill = target.dataset.skill;
+    await this.#store(({ actor, planner, choice }) => {
+      // Rank from the current plan, not from the rendered button: another device may have changed it.
+      const option = skillIncreaseOptions({ actor, levelerPlan: planner.levelerPlan, level: planner.level, choice })
+        .find((o) => o.skill === skill);
+      if (!option?.selectable) throw new Error(t("PF2ECM.Plan.NotSelectable"));
+      return applyChoice(planner.decisions, choice, skill, { rank: option.rank });
+    });
   }
 
   static #onToggleEligible() {
@@ -689,5 +709,7 @@ function blockedText(reason) {
   if (typeof reason === "string") return t("PF2ECM.Plan.Blocked.Prerequisite", { text: reason });
   if (reason?.taken) return t("PF2ECM.Plan.Blocked.Taken");
   if (reason?.dedicationLock) return t("PF2ECM.Plan.Blocked.Dedication");
+  if (reason?.restriction) return t("PF2ECM.Plan.Blocked.Restriction", { skills: reason.restriction.map(skillLabel).join(", ") });
+  if (reason?.prerequisite) return t("PF2ECM.Plan.Blocked.PrerequisiteUnknown");
   return "?";
 }

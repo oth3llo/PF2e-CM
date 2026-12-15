@@ -11,12 +11,16 @@ import {
   storedFeat,
   intBonusCount,
   intBonusSkillOptions,
+  intBonusLanguageOptions,
+  searchRows,
 } from "../scripts/core/level-choices.js";
+import { SWASHBUCKLER } from "../scripts/core/leveler/classes/swashbuckler.js";
 import { validateLevel } from "../scripts/core/leveler/plan/plan-validator.js";
 
 before(() => {
   ClassRegistry.clear();
   ClassRegistry.register(ALCHEMIST);
+  ClassRegistry.register(SWASHBUCKLER);
   // A player session: rarity limits apply (Leveler defaults: uncommon yes, rare no).
   setRuntimeRoot({ game: { user: { isGM: false }, i18n: { localize: (k) => k, format: (k) => k } } });
 });
@@ -179,4 +183,50 @@ test("RULE-003: stored feat keeps prerequisites for later checks", () => {
   assert.deepEqual(stored.system, { prerequisites: { value: [{ value: "expert in Stealth" }] } });
   assert.equal(stored.slug, "quiet-allies");
   assert.equal(stored.level, 2);
+});
+
+test("RULE-002: maxTakable null (any number) is never blocked as taken", () => {
+  const assurance = feat("Assurance", 1, ["general", "skill"], { maxTakable: null });
+  const actor = mockActor(3);
+  const choice = levelChoices(ALCHEMIST, 4).find((c) => c.type === "skillFeat");
+  const earlier = levelerPlan({ 2: applyChoice({}, { type: "skillFeat", key: "skillFeats" }, assurance) });
+  assert.equal(featOptions({ feats: [assurance], actor, levelerPlan: earlier, level: 4, choice })[0].selectable, true);
+});
+
+test("RULE-002: class skill feat restriction blocks other skill feats and the validator agrees", () => {
+  const level = SWASHBUCKLER.skillFeatRestriction.levels[0];
+  const skill = SWASHBUCKLER.skillFeatRestriction.skills[0];
+  const inSkill = feat("Cat Fall", 1, ["general", "skill"], { prerequisites: [`trained in ${skill}`] });
+  const other = feat("Battle Medicine", 1, ["general", "skill"], { prerequisites: ["trained in Medicine"] });
+  const actor = { ...mockActor(level - 1, { [skill]: 1, medicine: 1 }), class: { name: "Swashbuckler", slug: "swashbuckler", system: {} } };
+  const plan = { ...levelerPlan(), classSlug: "swashbuckler" };
+  const choice = levelChoices(SWASHBUCKLER, level).find((c) => c.type === "skillFeat");
+  const rows = featOptions({ feats: [inSkill, other], actor, levelerPlan: plan, level, choice, classDef: SWASHBUCKLER });
+  const byName = Object.fromEntries(rows.map((r) => [r.name, r]));
+  assert.equal(byName["Cat Fall"].selectable, true);
+  assert.equal(byName["Battle Medicine"].selectable, false);
+  assert.ok(byName["Battle Medicine"].blocked.some((b) => b.restriction));
+  const decisions = applyChoice({}, choice, other);
+  const result = validateLevel({ ...plan, levels: { [level]: decisions } }, SWASHBUCKLER, level, {}, actor);
+  assert.ok(result.issues.some((i) => /skill feat/.test(i.message ?? "")), JSON.stringify(result.issues));
+});
+
+test("RULE-001: gradual boosts are left to the desktop", () => {
+  const boosts = levelChoices(ALCHEMIST, 5, {}, { gradualBoosts: true }).find((c) => c.type === "abilityBoosts");
+  assert.equal(boosts.supported, false);
+});
+
+test("L4: search matches all words in name or traits", () => {
+  const rows = [{ search: "battle medicine general skill" }, { search: "cat fall general skill" }];
+  assert.equal(searchRows(rows, "").length, 2);
+  assert.equal(searchRows(rows, "Medicine").length, 1);
+  assert.equal(searchRows(rows, "skill cat").length, 1);
+});
+
+test("RULE-001: Intelligence bonus languages exclude known ones", () => {
+  const actor = mockActor(4);
+  actor.system.details.languages = { value: ["common", "draconic"] };
+  const options = intBonusLanguageOptions({ actor, levelerPlan: levelerPlan(), level: 5,
+    languages: [{ slug: "common", label: "Common" }, { slug: "draconic", label: "Draconic" }, { slug: "elven", label: "Elven" }] });
+  assert.deepEqual(options.map((l) => l.slug), ["elven"]);
 });

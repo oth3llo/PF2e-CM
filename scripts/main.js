@@ -10,7 +10,9 @@ import { SetupApp } from "./ui/setup-app.js";
 import { suppressLowResolutionWarning, watchForLowResolutionWarning } from "./foundry/usability.js";
 
 function rerenderOpenApps() {
-  if (MobileShell.instance.rendered) MobileShell.instance.render();
+  const shell = MobileShell.instance;
+  // An open choice picker shows nothing that other updates change; re-rendering would reset the search field.
+  if (shell.rendered && !shell.picker) shell.render();
 }
 
 Hooks.once("init", () => {

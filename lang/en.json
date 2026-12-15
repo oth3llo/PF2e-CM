@@ -102,7 +102,7 @@
       "Approve": "Approve level {level}",
       "Revoke": "Revoke approval",
       "Acknowledge": "Accept current level",
-      "DevelopmentLater": "The group view of plans follows with the planning editor.",
+      "DevelopmentLater": "You see the players' plans in the overview on the Character tab.",
       "Book": "Book now",
       "Txn": "Module apply operation open: {state}",
       "Plan": "Plan for level {level} by {user}: {state}",
@@ -138,7 +138,7 @@
       "State": "Status: {state}",
       "Issues": "{count} items open or invalid (English check texts from Leveler)",
       "Review": "Please check: the module cannot verify these prerequisites itself. The GM sees them when approving.",
-      "Hint": "The plan is preparation. For now only the level is applied; enter feats and increases in the PF2e sheet on a computer.",
+      "Hint": "The plan is preparation. For now only the level is applied; enter feats and increases in the PF2e sheet on a computer. Choices inside a feat (e.g. the skill for Assurance) and spells are not planned yet; spellcasting classes therefore stay \"incomplete\".",
       "Desktop": "choose on a computer",
       "Open": "open",
       "Optional": "optional, empty",
@@ -173,8 +173,11 @@
       "Blocked": {
         "Prerequisite": "Prerequisite missing: {text}",
         "Taken": "already taken",
-        "Dedication": "finish the open dedication first"
-      }
+        "Dedication": "finish the open dedication first",
+        "Restriction": "at this level only skill feats for: {skills}",
+        "PrerequisiteUnknown": "prerequisite not met"
+      },
+      "NotSelectable": "This choice is no longer possible. Please choose again."
     },
     "Rank": {
       "untrained": "untrained",

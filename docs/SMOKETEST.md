@@ -69,14 +69,15 @@ Vorher am Handy einen privaten Tab nutzen oder die Seite neu laden, damit 0.1.8 
 | Nr | M | Schritt | Erwartung | ok |
 |---|---|---|---|---|
 | P1 | | Bei "Klassentalent" auf "Wählen" | Beim ersten Mal kurze Ladezeit. Dann Liste mit Suchfeld, "Nur wählbare", Talentname und Stufe; höchstens 80 Einträge, Hinweis "x von y Talenten" | |
-| P2 | | Ins Suchfeld tippen | Liste filtert sich nach kurzer Pause, die Tastatur bleibt offen und der Cursor im Feld | |
+| P2 | | Ins Suchfeld tippen, auch schnell mehrere Buchstaben | Liste filtert sich beim Tippen, kein Zeichen geht verloren, die Tastatur bleibt offen (auch auf dem iPhone) | |
+| P2b | | Swashbuckler auf einer Stufe mit Stylish Tricks, Fertigkeitstalent | Talente anderer Fertigkeiten ausgegraut mit "auf dieser Stufe nur Fertigkeitstalente für: ..." | |
 | P3 | | Ein Talent mit unerfüllter Voraussetzung suchen (z. B. ein Talent, das "Experte in ..." verlangt, bei geübter Fertigkeit) | Eintrag ausgegraut, nicht antippbar, darunter "Voraussetzung fehlt: ..." | |
 | P4 | | Ein Talent mit Freitext-Voraussetzung suchen (z. B. "you have a familiar") | Eintrag wählbar, Markierung "bitte prüfen" mit dem Voraussetzungstext | |
 | P5 | | "Nur wählbare" antippen | Ausgegraute Talente verschwinden; erneut antippen zeigt sie wieder | |
 | P6 | | Ein wählbares Talent antippen | Zurück zur Übersicht, die Zeile zeigt den Talentnamen und "Ändern" | |
 | P7 | | Fertigkeitssteigerung wählen (Charakter auf Stufe 2, 4, 6 ...) | Liste aller Fertigkeiten mit "Rang → neuer Rang"; Steigerungen über das Maximum der Stufe sind ausgegraut (Meister erst ab 7, Legende ab 15) | |
 | P8 | | Attributsteigerungen (Charakter auf Stufe 4, 9, 14 oder 19) | Sechs Schalter, "Speichern" erst bei genau 4. Wird Intelligenz gewählt und steigt der Modifikator, erscheinen zusätzlich Fertigkeiten und Sprachen zur Auswahl; "Speichern" erst, wenn beide vollständig sind | |
-| P9 | | Alle Wahlen der Stufe gefüllt | "Stand: gültig". Fehlt etwas, "unvollständig" und ausklappbar "x Punkte offen oder fehlerhaft" (englische Texte) | |
+| P9 | | Alle Wahlen der Stufe gefüllt (Klasse ohne Zauber) | "Stand: gültig". Zauberklassen bleiben "unvollständig", weil Zauber noch am Rechner gewählt werden. Fehlt etwas, "unvollständig" und ausklappbar "x Punkte offen oder fehlerhaft" (englische Texte) | |
 | P10 | | Ein gewähltes Talent hat eine nicht prüfbare Voraussetzung | Unter der Liste "Bitte prüfen: ..." mit Talent und Voraussetzung | |
 | P11 | | Seite neu laden, Tab wieder öffnen | Auswahl ist noch da (gespeichert beim Spieler, nicht am Charakter) | |
 | P12 | | GM öffnet die Übersicht | Beim Charakter: "Plan für Stufe N+1 von (Spieler): (Stand)" und, falls vorhanden, "Bitte prüfen, bevor du freigibst:" mit Talent und Voraussetzung | |

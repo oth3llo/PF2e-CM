@@ -1,6 +1,11 @@
-import { getChoicesForLevel, getSkillIncreaseSelection, normalizeSkillIncreaseSource } from "./leveler/classes/progression.js";
+import {
+  getChoicesForLevel,
+  getSkillIncreaseSelection,
+  normalizeSkillIncreaseSource,
+  getSkillFeatRestriction,
+} from "./leveler/classes/progression.js";
 import { computeBuildState, getIntelligenceBenefitCount } from "./leveler/plan/build-state.js";
-import { getFeatsForSelection } from "./leveler/feats/feat-filter.js";
+import { getFeatsForSelection, featMatchesSkills } from "./leveler/feats/feat-filter.js";
 import { checkArchetypeFeatGate } from "./leveler/feats/archetype-feat-gates.js";
 import { isRarityAllowedForCurrentUser } from "./leveler/access/player-content.js";
 import { getDedicationAliasesFromDescription } from "./leveler/utils/feat-aliases.js";
@@ -15,8 +20,8 @@ import { featPrerequisites } from "./plan-leveler.js";
  *
  * Supported here: class, skill, general, ancestry and free archetype feats,
  * skill increases, attribute boosts and the Intelligence bonus that a boost
- * can bring. Anything else (spells, dual class, mythic, ABP) is listed as
- * unsupported and has to be chosen on the desktop for now.
+ * can bring. Anything else (spells, dual class, mythic, ABP, gradual boosts)
+ * is listed as unsupported and has to be chosen on the desktop for now.
  */
 
 export const FEAT_CHOICES = Object.freeze({
@@ -47,7 +52,10 @@ export function levelChoices(classDef, level, decisions = {}, options = {}) {
     const duplicate = seen.has(id);
     seen.add(id);
     const feat = FEAT_CHOICES[choice.type];
-    const supported = SUPPORTED.has(choice.type) && !duplicate;
+    // Gradual boosts: earlier boosts of the same group sit on the actor, which Leveler's
+    // duplicate check does not see; choose them on the desktop for now.
+    const gradual = choice.type === "abilityBoosts" && options.gradualBoosts;
+    const supported = SUPPORTED.has(choice.type) && !duplicate && !gradual;
     let selection = null;
     if (feat) selection = decisions?.[feat.key]?.[0] ?? null;
     else if (choice.type === "skillIncrease") selection = getSkillIncreaseSelection(decisions, choice);
@@ -82,6 +90,8 @@ export function storedFeat(feat) {
     level: Number(feat.system?.level?.value ?? feat.level ?? 0),
     traits: [...(feat.system?.traits?.value ?? feat.traits ?? [])],
     ...(prerequisites.length ? { system: { prerequisites: { value: prerequisites } } } : {}),
+    // Leveler's validator only checks skill feat restrictions for entries with core metadata.
+    coreMetadataVersion: 2,
     choices: {},
     aliases: getDedicationAliasesFromDescription(feat),
     aliasesResolved: true,
@@ -117,19 +127,22 @@ const isDedication = (feat) => (feat.system?.traits?.value ?? []).map((t) => Str
  * the GM does not allow for players are left out. Unverifiable prerequisites
  * leave the feat selectable with review = true ("bitte prüfen").
  *
- * ctx: { feats, actor, levelerPlan, level, choice, gates, search }
+ * A skill feat outside the class's restriction for this level (e.g.
+ * Swashbuckler's Stylish Tricks) is blocked too.
+ *
+ * ctx: { feats, actor, levelerPlan, level, choice, classDef, gates }
  */
 export function featOptions(ctx) {
-  const { feats, actor, levelerPlan, level, choice, gates = null, search = "" } = ctx;
+  const { feats, actor, levelerPlan, level, choice, classDef = null, gates = null } = ctx;
   const base = withoutChoice(levelerPlan, level, choice);
   const buildState = computeBuildState(actor, base, level);
   const list = getFeatsForSelection(feats, choice.category, actor, level, {
     buildState,
     includeDedications: choice.category === "class",
     includeSkillFeats: choice.category === "general",
-    searchText: search || undefined,
     sortMethod: "LEVEL_DESC",
   });
+  const restriction = choice.category === "skill" ? getSkillFeatRestriction(classDef, level, actor) : null;
   const owned = buildState.feats ?? new Set();
   const dedications = buildState.archetypeDedications ?? new Set();
   const ownedItems = (actor?.items?.filter?.((item) => item?.type !== "feat")) ?? [];
@@ -138,10 +151,11 @@ export function featOptions(ctx) {
     const rarity = feat.system?.traits?.rarity ?? "common";
     if (!isRarityAllowedForCurrentUser(rarity)) continue;
     const prereq = featPrerequisites(feat, buildState);
-    const blocked = [...prereq.unmet];
+    const blocked = prereq.selectable ? [] : prereq.unmet.length ? [...prereq.unmet] : [{ prerequisite: true }];
     const slug = feat.slug ?? feat.system?.slug ?? null;
-    const maxTakable = feat.system?.maxTakable ?? 1;
-    if (slug && maxTakable === 1 && owned.has(slug)) blocked.push({ taken: true });
+    // null means "any number of times" in PF2e; Leveler checks for exactly 1 as well.
+    if (slug && feat.system?.maxTakable === 1 && owned.has(slug)) blocked.push({ taken: true });
+    if (restriction && !featMatchesSkills(feat, restriction.skills)) blocked.push({ restriction: restriction.skills });
     if (isDedication(feat) && buildState.canTakeNewArchetypeDedication === false && !(slug && dedications.has(slug))) {
       blocked.push({ dedicationLock: true });
     }
@@ -155,6 +169,7 @@ export function featOptions(ctx) {
       rarity,
       selectable: blocked.length === 0,
       blocked,
+      search: `${feat.name} ${(feat.system?.traits?.value ?? []).join(" ")}`.toLowerCase(),
       review: blocked.length === 0 && prereq.status === "unknown",
       unknown: prereq.unknown,
     });
@@ -185,9 +200,12 @@ export function intBonusCount({ actor, levelerPlan, level }) {
   return getIntelligenceBenefitCount(actor, levelerPlan, level);
 }
 
-/** Skills that can take an Intelligence bonus training (untrained before this level). */
+/** Skills that can take an Intelligence bonus training (untrained, including this level's increase). */
 export function intBonusSkillOptions({ actor, levelerPlan, level }) {
-  const buildState = computeBuildState(actor, levelerPlan, level - 1);
+  // This level's own skill increase counts; the bonus picks themselves must not.
+  const plan = structuredClone(levelerPlan);
+  if (plan.levels?.[level]) plan.levels[level] = { ...plan.levels[level], intBonusSkills: [], intBonusLanguages: [] };
+  const buildState = computeBuildState(actor, plan, level);
   return SKILLS.filter((skill) => Number(buildState.skills?.[skill] ?? 0) < 1);
 }
 
@@ -222,4 +240,17 @@ export function applyChoice(decisions, choice, value, { rank = 0 } = {}) {
     return next;
   }
   throw new Error(`unsupported choice ${choice.type}`);
+}
+
+/** Rows matching a search text (name or trait), case-insensitive. */
+export function searchRows(rows, text) {
+  const words = String(text ?? "").toLowerCase().split(/\s+/).filter(Boolean);
+  if (!words.length) return rows;
+  return rows.filter((row) => words.every((word) => row.search.includes(word)));
+}
+
+/** Languages the build does not know yet, from a [{ slug, label }] list. */
+export function intBonusLanguageOptions({ actor, levelerPlan, level, languages }) {
+  const known = new Set([...(computeBuildState(actor, levelerPlan, level).languages ?? [])].map((l) => String(l).toLowerCase()));
+  return languages.filter((l) => !known.has(String(l.slug).toLowerCase()));
 }

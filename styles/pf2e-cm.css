@@ -278,8 +278,13 @@
   gap: 0.5rem;
 }
 
+/* Blocked feats stay readable: disabled buttons already dim, so no extra opacity. */
 .pf2e-cm-feat.is-blocked {
-  opacity: 0.6;
+  border-style: dashed;
+}
+
+.pf2e-cm .window-content .pf2e-cm-feat:disabled {
+  opacity: 0.8;
 }
 
 .pf2e-cm-feat.is-current,

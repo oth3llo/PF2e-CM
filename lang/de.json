@@ -102,7 +102,7 @@
       "Approve": "Stufe {level} freigeben",
       "Revoke": "Freigabe zurückziehen",
       "Acknowledge": "Aktuelle Stufe übernehmen",
-      "DevelopmentLater": "Die Gruppenansicht der Planungen folgt mit dem Planungseditor.",
+      "DevelopmentLater": "Die Pläne der Spieler siehst du in der Übersicht im Tab Charakter.",
       "Book": "Jetzt verbuchen",
       "Txn": "Übernahme im Modul offen: {state}",
       "Plan": "Plan für Stufe {level} von {user}: {state}",
@@ -138,7 +138,7 @@
       "State": "Stand: {state}",
       "Issues": "{count} Punkte offen oder fehlerhaft (englische Prüftexte aus Leveler)",
       "Review": "Bitte prüfen: Diese Voraussetzungen kann das Modul nicht selbst prüfen. Die Spielleitung sieht sie bei der Freigabe.",
-      "Hint": "Der Plan ist eine Vorbereitung. Übernommen wird zunächst nur die Stufe; Talente und Steigerungen trägst du bis auf Weiteres im PF2e-Bogen am Rechner ein.",
+      "Hint": "Der Plan ist eine Vorbereitung. Übernommen wird zunächst nur die Stufe; Talente und Steigerungen trägst du bis auf Weiteres im PF2e-Bogen am Rechner ein. Auswahlen innerhalb eines Talents (z. B. die Fertigkeit bei Assurance) und Zauber plant das Modul noch nicht; Zauberklassen bleiben deshalb „unvollständig“.",
       "Desktop": "am Rechner wählen",
       "Open": "offen",
       "Optional": "optional, frei",
@@ -173,8 +173,11 @@
       "Blocked": {
         "Prerequisite": "Voraussetzung fehlt: {text}",
         "Taken": "schon gewählt",
-        "Dedication": "erst die offene Widmung abschließen"
-      }
+        "Dedication": "erst die offene Widmung abschließen",
+        "Restriction": "auf dieser Stufe nur Fertigkeitstalente für: {skills}",
+        "PrerequisiteUnknown": "Voraussetzung nicht erfüllt"
+      },
+      "NotSelectable": "Diese Wahl ist nicht mehr möglich. Bitte neu wählen."
     },
     "Rank": {
       "untrained": "ungeübt",

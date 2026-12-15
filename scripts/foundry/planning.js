@@ -1,5 +1,5 @@
 import { MODULE_ID } from "../core/constants.js";
-import { normalizePlan, emptyPlan, setDecisions, frontierLevel } from "../core/plan.js";
+import { normalizePlan, setDecisions, frontierLevel } from "../core/plan.js";
 import { validateWithLeveler, toLevelerPlan } from "../core/plan-leveler.js";
 import { levelChoices } from "../core/level-choices.js";
 import { ensureActorClassRegistered } from "../core/leveler/classes/ensure.js";
@@ -113,7 +113,6 @@ export function planContext(actor, plan = readPlan(actor)) {
 export async function storeDecisions(actor, decisions) {
   const actual = actorLevel(actor);
   let plan = readPlan(actor);
-  if (!plan.levels) plan = { ...emptyPlan(actual), classSlug: plan.classSlug };
   plan = setDecisions(plan, actual, actual + 1, decisions);
   // Store the verdict too, so a reload shows it without waiting for the feats.
   plan = planContext(actor, plan).plan;
@@ -133,7 +132,13 @@ export function featCatalog() {
 }
 
 export async function archetypeGates() {
-  gatesPromise ??= featCatalog().then((feats) => loadArchetypeFeatGates(feats)).catch(() => new Map());
+  // A failed load is retried next time instead of silently dropping archetype gates for the session.
+  gatesPromise ??= featCatalog()
+    .then((feats) => loadArchetypeFeatGates(feats))
+    .catch((err) => {
+      gatesPromise = null;
+      throw err;
+    });
   return gatesPromise;
 }
 
