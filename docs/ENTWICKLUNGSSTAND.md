@@ -76,7 +76,9 @@ Installation über die Manifest-URL nach dem ersten Release, oder vorher den Ord
 | 15.12.2026 | 0.1.0 | M1 bis M5 | bestanden (Shell öffnet sich am Handy automatisch, Observer-Actor wird ausgeblendet) |
 | 15.12.2026 | 0.1.0 | Tabs | Fehler: Tab "Entwicklung" ließ sich nicht öffnen (Aktionsname `tab` kollidiert mit ApplicationV2). Behoben in 0.1.1 |
 | 15.12.2026 | 0.1.0 | Handy, dunkles Foundry-Schema | Fehler: Shell-Hintergrund durchsichtig, andere Fenster scheinen durch. Behoben in 0.1.1 |
-| | 0.1.1 | Tabs, Hintergrund, M6 bis M11 | offen |
+| 15.12.2026 | 0.1.1 | Tabs am Handy | bestanden (Tab Entwicklung öffnet sich; vorher lief nach dem Release noch 0.1.0, erst Modul-Update in Foundry und Neuladen am Handy laden die neue Version) |
+| 15.12.2026 | 0.1.1 | M6, GM-Seite | bestanden (Übersicht zeigt "Stufe 2 freigegeben, noch nicht übernommen") |
+| | 0.1.1 | Hintergrund, M6 Spielerseite, M7 bis M11 | offen |
 
 Bitte für jeden Schritt Gerät, Browser, Ergebnis und bei Fehlern die Konsolenausgabe (F12) notieren. Das Ergebnis entscheidet, ob G1 bestanden ist.
 
