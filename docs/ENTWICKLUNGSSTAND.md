@@ -81,7 +81,8 @@ Installation über die Manifest-URL nach dem ersten Release, oder vorher den Ord
 | 15.12.2026 | 0.1.1 | M6, Spielerseite | Anzeige bestanden ("Stufe 2 ist von der Spielleitung freigegeben"); Aktualisierung ohne Neuladen noch zu bestätigen |
 | 15.12.2026 | 0.1.1 | M7 am Handy | Fehler: PF2e-Bogen behält Desktopgröße, ragt über den Bildschirm und lässt sich nicht scrollen, Stufe im Kopf nicht erreichbar. Behoben in 0.1.2 (Bögen werden im Handymodus auf Bildschirmgröße gesetzt) |
 | 15.12.2026 | 0.1.1 | M7 am Rechner (Player3) | bestanden (Stufe im PF2e-Bogen auf 2, GM-Übersicht wieder "entspricht dem erfassten Stand") |
-| | 0.1.2 | M6 ohne Neuladen, Hintergrund, M7 am Handy, M8 bis M11 | offen |
+| 15.12.2026 | 0.1.1 | M8 | bestanden ("Stufe ohne Freigabe geändert") |
+| | 0.1.2 | M6 ohne Neuladen, Hintergrund, M7 am Handy, M9 bis M11 | offen |
 
 Bitte für jeden Schritt Gerät, Browser, Ergebnis und bei Fehlern die Konsolenausgabe (F12) notieren. Das Ergebnis entscheidet, ob G1 bestanden ist.
 
