@@ -7,6 +7,7 @@ import { resolveSubclassSpells } from '../data/subclass-spells.js';
 import { computeBuildState, getIntelligenceBenefitCount } from './build-state.js';
 import { checkPrerequisites } from '../prerequisites/prerequisite-checker.js';
 import { parseAllPrerequisiteNodes } from '../prerequisites/parsers.js';
+import { withEnglishPrerequisites } from '../prerequisites/english-prerequisites.js';
 import { PLAN_FEAT_KEYS } from '../utils/feat-skill-rules.js';
 import { getAllPlannedFeatsWithTakenLevel } from './plan-model.js';
 import { getSpellbookBonusCantripSelectionCount } from './spellbook-feats.js';
@@ -106,7 +107,7 @@ export function findUnmetFeatPrerequisites(plan, level, actor) {
   // Feats taken through an additional archetype can have prerequisites waived, which the build state can't see.
   const feats = PREREQUISITE_CHECKED_FEAT_KEYS
     .flatMap((key) => plan?.levels?.[level]?.[key] ?? [])
-    .filter((feat) => !feat?.additionalArchetype && parseAllPrerequisiteNodes(feat).length > 0);
+    .filter((feat) => !feat?.additionalArchetype && parseAllPrerequisiteNodes(withEnglishPrerequisites(feat)).length > 0);
   if (feats.length === 0) return [];
 
   const buildState = computeBuildState(actor, plan, level);

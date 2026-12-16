@@ -1,4 +1,5 @@
 import { parseAllPrerequisiteNodes } from './parsers.js';
+import { englishPrerequisiteView } from './english-prerequisites.js';
 import { SUBCLASS_TAGS } from '../constants.js';
 import {
   matchSkill,
@@ -48,9 +49,12 @@ const SUBCLASS_REQUIREMENT_OWNERS = Object.entries(SUBCLASS_TAGS)
 
 // `waivedPrerequisites` holds normalized prerequisite names an archetype lets the character skip.
 export function checkPrerequisites(feat, buildState, { waivedPrerequisites = null } = {}) {
+  // Added for this module: check against the English original texts when the table has them,
+  // show the original (possibly translated) texts (see english-prerequisites.js).
+  const view = englishPrerequisiteView(feat);
   const parsed = filterClassBranchPrerequisites(
-    dropWaivedPrerequisites(parseAllPrerequisiteNodes(feat), waivedPrerequisites),
-    feat,
+    dropWaivedPrerequisites(parseAllPrerequisiteNodes(view.feat), waivedPrerequisites),
+    view.feat,
     buildState,
   );
 
@@ -65,7 +69,7 @@ export function checkPrerequisites(feat, buildState, { waivedPrerequisites = nul
   const met = evaluation.met !== false;
 
   // evaluated keeps the three-valued result (null = could not be checked); added for this module.
-  return { met, evaluated: evaluation.met ?? null, results: evaluation.results, tree: evaluation.tree };
+  return view.restore({ met, evaluated: evaluation.met ?? null, results: evaluation.results, tree: evaluation.tree });
 }
 
 // Multitalented: "If you have the aiuvarin versatile heritage, you don't need to meet the feat's

@@ -52,6 +52,18 @@ function dualNameParts(name) {
 }
 
 /**
+ * Every name a feat goes by, lowercased: shown name, Babele's English original, both halves of a
+ * dual-language name. Leveler matches prerequisite texts against feat names; the prerequisites are
+ * checked in English (prerequisites-en.json) while names are translated, so both must count.
+ */
+export function featNameVariants(feat) {
+  const names = [feat?.name, feat?.flags?.babele?.originalName, ...dualNameParts(feat?.name)]
+    .map((name) => String(name ?? '').trim().toLowerCase())
+    .filter(Boolean);
+  return [...new Set(names)];
+}
+
+/**
  * Whether the catalog's feat names are translated: true with Babele flags, or when most
  * feats that carry an English slug have a name that does not slugify to it. null when the
  * catalog cannot tell (too few slugs); the caller then decides by the client language.

@@ -5,6 +5,7 @@ import { validatePlan } from "./leveler/plan/plan-validator.js";
 import { computeBuildState } from "./leveler/plan/build-state.js";
 import { checkPrerequisites } from "./leveler/prerequisites/prerequisite-checker.js";
 import { parseAllPrerequisiteNodes } from "./leveler/prerequisites/parsers.js";
+import { withEnglishPrerequisites } from "./leveler/prerequisites/english-prerequisites.js";
 import { PLAN_FEAT_KEYS } from "./leveler/utils/feat-skill-rules.js";
 import { featChoiceLabel, missingFeatChoices } from "./feat-choices.js";
 
@@ -91,7 +92,7 @@ export function featPrerequisites(feat, buildState, { waivedPrerequisites = null
 export function unverifiedFeats(levelerPlan, level, actor) {
   const feats = PLAN_FEAT_KEYS.filter((key) => key !== "customFeats")
     .flatMap((key) => levelerPlan?.levels?.[level]?.[key] ?? [])
-    .filter((feat) => !feat?.additionalArchetype && parseAllPrerequisiteNodes(feat).length > 0);
+    .filter((feat) => !feat?.additionalArchetype && parseAllPrerequisiteNodes(withEnglishPrerequisites(feat)).length > 0);
   if (feats.length === 0) return [];
   const buildState = computeBuildState(actor, levelerPlan, level);
   return feats.flatMap((feat) => {

@@ -11,6 +11,7 @@ import { SetupApp } from "./ui/setup-app.js";
 import { prepareFeatNames, resetFeatCatalog } from "./foundry/planning.js";
 import { schedulePreload } from "./foundry/preload.js";
 import { markBabeleReady } from "./foundry/feat-store.js";
+import { loadEnglishPrerequisites } from "./foundry/prerequisites-en.js";
 
 // Registered when the module loads, before "ready": Babele may announce itself early.
 Hooks.once("babele.ready", markBabeleReady);
@@ -31,6 +32,11 @@ Hooks.once("init", () => {
     openSetup: () => new SetupApp().render({ force: true }),
     core: { entry, plan, approval },
   };
+  // English prerequisite texts for the checks (the German ones stay for display). Does not block:
+  // checks before it arrives behave as before; open windows are redrawn afterwards.
+  loadEnglishPrerequisites()
+    .then((count) => { if (count > 0) rerenderOpenApps(); })
+    .catch((err) => console.error(`${MODULE_ID} |`, err));
 });
 
 // The core warning can be raised before or after "ready" and again on every resize.
