@@ -49,10 +49,17 @@ export function validateLevel(plan, classDef, level, options = {}, actor = null)
   if (!levelData) return { status: PLAN_STATUS.INCOMPLETE, issues: ['No selections made'] };
 
   const issues = [];
+  // PF2e-CM: with options.deferSpells, missing spell choices do not hold the level; they are
+  // reported as deferredSpells and chosen on the desktop after the level-up (Jules, 16.12.2026).
+  const deferredSpells = [];
   let hasWarning = false;
 
   for (const choice of choices) {
     const issue = validateChoice(choice, levelData, level, plan, classDef, options, actor);
+    if (issue && choice.type === 'spells' && options?.deferSpells) {
+      deferredSpells.push(issue);
+      continue;
+    }
     if (issue) {
       if (issue.severity === 'error') {
         issues.push(issue);
@@ -81,13 +88,14 @@ export function validateLevel(plan, classDef, level, options = {}, actor = null)
     hasWarning = true;
   }
 
+  const deferred = deferredSpells.length > 0 ? { deferredSpells } : {};
   if (issues.some((i) => i.severity === 'error')) {
-    return { status: PLAN_STATUS.INCOMPLETE, issues };
+    return { status: PLAN_STATUS.INCOMPLETE, issues, ...deferred };
   }
   if (hasWarning) {
-    return { status: PLAN_STATUS.WARNING, issues };
+    return { status: PLAN_STATUS.WARNING, issues, ...deferred };
   }
-  return { status: PLAN_STATUS.COMPLETE, issues: [] };
+  return { status: PLAN_STATUS.COMPLETE, issues: [], ...deferred };
 }
 
 function validatePlannedFeatsAgainstBuild(plan, level, actor) {

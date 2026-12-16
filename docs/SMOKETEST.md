@@ -2,7 +2,7 @@
 
 Kurzprüfung von Hand nach jedem Build, der in eine Welt geht. Sie deckt jeden Tab, jede Schaltfläche und die Darstellung ab, Dauer etwa 20 Minuten. Der ausführliche Abnahmetest für G1 bleibt POC-MOB (M1 bis M11 in `ENTWICKLUNGSSTAND.md`); die Spalte "M" verweist darauf, wo sich ein Schritt überschneidet.
 
-Stand des Codes: 0.2.2. Wenn sich Tabs, Aktionen oder Texte ändern, diese Datei im selben Commit anpassen.
+Stand des Codes: 0.2.3. Wenn sich Tabs, Aktionen oder Texte ändern, diese Datei im selben Commit anpassen.
 
 ## Aufbau
 
@@ -18,7 +18,7 @@ Zum Zurücksetzen auf "nicht eingerichtet": als GM in der Konsole `game.settings
 
 | Nr | M | Schritt | Erwartung | ok |
 |---|---|---|---|---|
-| S1 | M1 | GM lädt die Welt im Zustand "nicht eingerichtet" | Hinweis "Bitte zuerst die Einrichtung abschließen"; Konsole zeigt `pf2e-cm \| ready (0.2.2)` | |
+| S1 | M1 | GM lädt die Welt im Zustand "nicht eingerichtet" | Hinweis "Bitte zuerst die Einrichtung abschließen"; Konsole zeigt `pf2e-cm \| ready (0.2.3)` | |
 | S2 | | Seitenleiste Actors, als GM und als Spieler | Schaltfläche "Character Manager" mit Handy-Symbol im Kopf der Liste, genau einmal (auch nach Wechsel zwischen Seitenleisten-Tabs) | |
 | S3 | | Spieler am Desktop lädt die Welt | Shell öffnet sich nicht von selbst | |
 | S4 | M4 | Spieler am Smartphone lädt die Welt | Shell öffnet sich von selbst, bildschirmfüllend | |
@@ -64,7 +64,7 @@ Zum Zurücksetzen auf "nicht eingerichtet": als GM in der Konsole `game.settings
 
 ## Planung der nächsten Stufe am Handy (L4, ab 0.1.8)
 
-Vorher am Handy einen privaten Tab nutzen oder die Seite neu laden, damit 0.2.2 läuft (Tab "Mehr" zeigt die Version).
+Vorher am Handy einen privaten Tab nutzen oder die Seite neu laden, damit 0.2.3 läuft (Tab "Mehr" zeigt die Version).
 
 | Nr | M | Schritt | Erwartung | ok |
 |---|---|---|---|---|
@@ -122,7 +122,7 @@ Deutscher Client mit Babele und lang-de-pf2e, Namen zweisprachig, Handy oder PC,
 | P4-EN-2 | | Magier 1 → 2, Fertigkeitstalent oder Allgemeines Talent wählen, Routine (Assurance) suchen | Wählbar (nicht gesperrt), Voraussetzung auf Deutsch ("Geübt in mindestens einer Fertigkeit"); Auswahl der Fertigkeit wie L5a-1 | |
 | P4-EN-3 | | Magier ohne Vertrauten, Klassentalent "Verbesserter Vertrauter" (Enhanced Familiar) suchen | Gesperrt, Sperrgrund und Voraussetzung auf Deutsch ("Ein Vertrauter"); mit Talent "Vertrauter" wählbar | |
 | P4-EN-4 | | Ein Talent mit Voraussetzung wie "Experte in Überlebenskunde" (Survival) bei Charakter ohne bzw. mit dieser Fertigkeit suchen | Ohne Rang gesperrt, mit Rang Experte wählbar; Text deutsch | |
-| P4-EN-5 | | Dateien der Welt: `Data/modules/pf2e-cm/data/prerequisites-en.json` fehlt oder Modul-Update ohne die Datei (nur wenn leicht möglich) | Warnung `english prerequisites not loaded, translated texts are used`; Planung läuft wie vor 0.2.3 weiter | |
+| P4-EN-5 | | Dateien der Welt: `Data/modules/pf2e-cm/data/prerequisites-en.json` fehlt oder Modul-Update ohne die Datei (nur wenn leicht möglich) | Warnung `english prerequisites not loaded, translated texts are used`; Planung läuft wie vor 0.2.2 weiter | |
 
 ## Auswahl innerhalb von Talenten (L5a)
 
@@ -149,7 +149,7 @@ Nur in einer Testwelt oder auf einem **Duplikat** eines Testcharakters (L5-0), n
 | Nr | M | Schritt | Erwartung | ok |
 |---|---|---|---|---|
 | L5-0 | | Testcharakter duplizieren (Actor-Verzeichnis, Rechtsklick, Duplizieren); Duplikat dem Spielerkonto zuweisen | Duplikat vorhanden, Original bleibt unberührt | |
-| L5-1 | | Magier 1 -> 2: Klassentalent, Fertigkeitstalent "Routine (Assurance)" mit Auswahl Athletik planen, freigeben, "Stufe übernehmen" | Bestätigungsdialog listet beide Talente (Gewissheit mit "(Athletik)") und den Satz "PF2e ergänzt Klassenmerkmale und Trefferpunkte selbst." Nach "Fortfahren" **kein** PF2e-Dialog, Meldung "ist jetzt auf Stufe 2". Am Rechner im Bogen: beide Talente an den richtigen Plätzen (Klasse 2, Fertigkeit 2), Fertigkeitsgewissheit mit Athletik, kein doppeltes Talent, Klassenmerkmale einmal | |
+| L5-1 | | Magier 1 -> 2: Klassentalent, Fertigkeitstalent "Routine (Assurance)" mit Auswahl Athletik planen (Zauber nicht planbar, Zeile "am Rechner wählen"), freigeben, "Stufe übernehmen" | Plan "gültig" mit Hinweis "Zauber dieser Stufe wählst du nach dem Aufstieg am Rechner …"; GM-Übersicht zeigt "Zauber am PC ergänzen." (ab 0.2.3). Bestätigungsdialog listet beide Talente (Gewissheit mit "(Athletik)"), den Satz "PF2e ergänzt Klassenmerkmale und Trefferpunkte selbst." und den Zauberhinweis. Nach der Übernahme im Bogen prüfen und notieren: hat PF2e die Zauberplätze für Stufe 2 selbst angepasst? Nach "Fortfahren" **kein** PF2e-Dialog, Meldung "ist jetzt auf Stufe 2". Am Rechner im Bogen: beide Talente an den richtigen Plätzen (Klasse 2, Fertigkeit 2), Fertigkeitsgewissheit mit Athletik, kein doppeltes Talent, Klassenmerkmale einmal | |
 | L5-2 | | Stufe 4 -> 5: vier Attributssteigerungen inkl. Intelligenz, Fertigkeitssteigerung, Zusatzfertigkeit und Sprache durch Intelligenz, ein Allgemeines Talent planen und übernehmen | Dialog listet Talent, Fertigkeit mit Rang, vier Attribute, Sprache. Im Bogen: Attribute gestiegen (Intelligenz nur einmal), Fertigkeit auf dem geplanten Rang, Zusatzfertigkeit geübt, Sprache vorhanden, Stufe 5 | |
 | L5-3 | | Eine Fertigkeitssteigerung auf eine Lore (vorhandene Lore anheben, neue Lore über Intelligenz) planen und übernehmen | Vorhandene Lore im Rang gestiegen, neue Lore als Item mit Namen "<Name> Lore" angelegt | |
 | L5-4 | | Talent wählen, dessen Auswahl der Picker nur am Desktop kann ("Auswahl nur am Desktop möglich") | Im Picker gedämpft, nicht wählbar. Falls es per Altplan doch im Plan steht: Übernahme wird vor dem Start verweigert ("braucht seine Auswahl am Rechner"), am Charakter ändert sich nichts | |
@@ -158,6 +158,7 @@ Nur in einer Testwelt oder auf einem **Duplikat** eines Testcharakters (L5-0), n
 | L5-7 | | Seite während der Übernahme neu laden (Netzwerk im Browser drosseln oder Flugmodus nach dem Antippen, wenn reproduzierbar) | Nach 60 s zeigt der Tab Entwicklung "nicht abgeschlossen" mit "Vorgang verwerfen". Danach: neue Items weg, Werte wie vorher, Stufe unverändert. Kein Absturz, wenn nichts angelegt war. Die IDs der geplanten Talente stehen schon im Marker (Flag `pf2e-cm.pendingOperation.createdItemIds`), also auch bei einem Abbruch mitten im Anlegen: danach darf kein Talent aus dem Plan am Charakter übrig sein. Zusätzlich: Trefferpunkte (Zähigkeit) wieder wie vorher | |
 | L5-8 | | Kämpfer 8 -> 9 (oder anderes Klassenmerkmal mit Auswahl auf der neuen Stufe) | Bekannte Grenze: PF2e fragt selbst nach der Klassenmerkmal-Auswahl; das ist erwartet, keine doppelte Frage. Notieren, wie der Dialog am Handy aussieht | |
 | L5-9 | | Plan der Stufe leer lassen, übernehmen | Wie T1: nur die Stufe, alter Dialogtext | |
+| L5-10 | | Plan von vor 0.2.3 (Magier, gespeichert als "unvollständig") nach dem Update öffnen, ohne etwas zu ändern; freigeben, übernehmen | Plan zeigt "gültig", Übernahme startet (das Modul prüft den Plan beim Übernehmen neu, nicht den gespeicherten Stand) | |
 
 ## Stufenübernahme im Modul (POC-TXN, ab 0.1.6)
 
@@ -198,7 +199,7 @@ Jede Zeile: Bild, Name, Spieler-Besitzer, Stufe, Statustext, passende Schaltflä
 
 | Nr | M | Schritt | Erwartung | ok |
 |---|---|---|---|---|
-| X1 | | Als Spieler öffnen | Angemeldet als (Name), Modulversion 0.2.2, PF2e-Version, Foundry-Version, Hinweis zum Entwicklungsstand; nur "Abmelden", keine Einrichtung | |
+| X1 | | Als Spieler öffnen | Angemeldet als (Name), Modulversion 0.2.3, PF2e-Version, Foundry-Version, Hinweis zum Entwicklungsstand; nur "Abmelden", keine Einrichtung | |
 | X2 | | Als GM öffnen | Zusätzlich "Einrichtung öffnen", öffnet das Einrichtungsfenster | |
 | X3 | M11 | "Abmelden" | Zurück auf der Join-Seite | |
 
