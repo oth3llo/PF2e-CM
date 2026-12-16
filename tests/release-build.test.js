@@ -40,3 +40,12 @@ test("Foundry test 15.12. cache: every relative import in scripts/ gets versione
     assert.equal(plain, null, `${f}: ${plain}`);
   }
 });
+
+test("Foundry test 16.12. cache: entry module and stylesheet get the version in their file name", () => {
+  const out = execFileSync(
+    "python3",
+    ["-I", "-B", "-c", "import sys; sys.path.insert(0, sys.argv[1]); from build_release import versioned_name as v; print(v('scripts/main.js', '9.9.9')); print(v('styles/pf2e-cm.css', '9.9.9'))", tool],
+    { encoding: "utf8" },
+  ).trim().split("\n");
+  assert.deepEqual(out, ["scripts/main-9.9.9.js", "styles/pf2e-cm-9.9.9.css"]);
+});
