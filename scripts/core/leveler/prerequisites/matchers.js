@@ -1,5 +1,5 @@
 import { EXTRA_HANDS_SOURCES } from '../constants.js';
-import { resolveFeatSlugs } from './feat-names.js';
+import { resolveFeatSlugs, featNamesActive } from './feat-names.js';
 
 export function matchSkill(parsed, buildState) {
   const currentRank = buildState.skills?.[parsed.skill] ?? 0;
@@ -243,10 +243,32 @@ export function matchAncestryFeatAccess(parsed, buildState) {
   };
 }
 
+// German proficiency names from the PF2e translation (lang-de-pf2e), normalized like
+// normalizeProficiencyKey. Not part of PF2e Leveler.
+const TRANSLATED_PROFICIENCY_KEYS = {
+  wahrnehmung: 'perception',
+  zahigkeitswurfen: 'fortitude',
+  zahigkeitswurf: 'fortitude',
+  reflexwurfen: 'reflex',
+  reflexwurf: 'reflex',
+  willenswurfen: 'will',
+  willenswurf: 'will',
+  waffenloserverteidigung: 'unarmoreddefense',
+  leichterrustung: 'lightarmor',
+  mittelschwererrustung: 'mediumarmor',
+  schwererrustung: 'heavyarmor',
+};
+
 export function matchProficiency(parsed, buildState) {
   const proficiencies = buildState.proficiencies ?? {};
-  const normalizedKey = normalizeProficiencyKey(parsed.key);
-  const currentRank = Object.entries(proficiencies).find(([key]) => normalizeProficiencyKey(key) === normalizedKey)?.[1] ?? 0;
+  const raw = normalizeProficiencyKey(parsed.key);
+  const normalizedKey = TRANSLATED_PROFICIENCY_KEYS[raw] ?? raw;
+  const entry = Object.entries(proficiencies).find(([key]) => normalizeProficiencyKey(key) === normalizedKey);
+  // With a translated catalog an unknown key is most likely a translated name this module
+  // does not know (Foundry test 16.12.2026: "Geübt in mindestens einer Fertigkeit" read as a
+  // proficiency "mindestens-einer-fertigkeit" and blocked Assurance). Unknown, not unmet.
+  if (!entry && featNamesActive()) return { met: null, text: parsed.text };
+  const currentRank = entry?.[1] ?? 0;
   return {
     met: currentRank >= parsed.minRank,
     text: parsed.text,
@@ -583,6 +605,8 @@ function getWeaponFamilyAliases(family) {
 function normalizeProficiencyKey(key) {
   return String(key ?? '')
     .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
     .replace(/[^a-z]/g, '');
 }
 

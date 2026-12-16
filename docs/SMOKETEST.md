@@ -2,7 +2,7 @@
 
 Kurzprüfung von Hand nach jedem Build, der in eine Welt geht. Sie deckt jeden Tab, jede Schaltfläche und die Darstellung ab, Dauer etwa 20 Minuten. Der ausführliche Abnahmetest für G1 bleibt POC-MOB (M1 bis M11 in `ENTWICKLUNGSSTAND.md`); die Spalte "M" verweist darauf, wo sich ein Schritt überschneidet.
 
-Stand des Codes: 0.2.1. Wenn sich Tabs, Aktionen oder Texte ändern, diese Datei im selben Commit anpassen.
+Stand des Codes: 0.2.2. Wenn sich Tabs, Aktionen oder Texte ändern, diese Datei im selben Commit anpassen.
 
 ## Aufbau
 
@@ -18,7 +18,7 @@ Zum Zurücksetzen auf "nicht eingerichtet": als GM in der Konsole `game.settings
 
 | Nr | M | Schritt | Erwartung | ok |
 |---|---|---|---|---|
-| S1 | M1 | GM lädt die Welt im Zustand "nicht eingerichtet" | Hinweis "Bitte zuerst die Einrichtung abschließen"; Konsole zeigt `pf2e-cm \| ready (0.2.1)` | |
+| S1 | M1 | GM lädt die Welt im Zustand "nicht eingerichtet" | Hinweis "Bitte zuerst die Einrichtung abschließen"; Konsole zeigt `pf2e-cm \| ready (0.2.2)` | |
 | S2 | | Seitenleiste Actors, als GM und als Spieler | Schaltfläche "Character Manager" mit Handy-Symbol im Kopf der Liste, genau einmal (auch nach Wechsel zwischen Seitenleisten-Tabs) | |
 | S3 | | Spieler am Desktop lädt die Welt | Shell öffnet sich nicht von selbst | |
 | S4 | M4 | Spieler am Smartphone lädt die Welt | Shell öffnet sich von selbst, bildschirmfüllend | |
@@ -64,7 +64,7 @@ Zum Zurücksetzen auf "nicht eingerichtet": als GM in der Konsole `game.settings
 
 ## Planung der nächsten Stufe am Handy (L4, ab 0.1.8)
 
-Vorher am Handy einen privaten Tab nutzen oder die Seite neu laden, damit 0.2.1 läuft (Tab "Mehr" zeigt die Version).
+Vorher am Handy einen privaten Tab nutzen oder die Seite neu laden, damit 0.2.2 läuft (Tab "Mehr" zeigt die Version).
 
 | Nr | M | Schritt | Erwartung | ok |
 |---|---|---|---|---|
@@ -114,18 +114,18 @@ Am Handy, Charakter mit offenem Klassentalent. Für L4b-7 und L4b-8 einen normal
 
 ## Auswahl innerhalb von Talenten (L5a)
 
-Deutscher Client mit Babele, Handy, **privater Tab** (sonst läuft womöglich noch das alte Skript aus dem Browser-Cache). Charakter mit offenem Fertigkeitstalent oder Allgemeinem Talent (Fertigkeitsgewissheit/Assurance muss wählbar sein). Der Plan wird nur im Benutzer-Flag gespeichert, am Charakter ändert sich nichts.
+Deutscher Client mit Babele, Handy, **privater Tab** (sonst läuft womöglich noch das alte Skript aus dem Browser-Cache). Charakter mit offenem Fertigkeitstalent oder Allgemeinem Talent (Routine (Assurance)/Assurance muss wählbar sein). Der Plan wird nur im Benutzer-Flag gespeichert, am Charakter ändert sich nichts.
 
 | Nr | M | Schritt | Erwartung | ok |
 |---|---|---|---|---|
-| L5a-1 | | Fertigkeitstalent "Wählen", Fertigkeitsgewissheit antippen, "Übernehmen" | Statt zu speichern öffnet sich im selben Picker ein Auswahlschritt: Überschrift mit der Frage von PF2e (deutsch), darunter die Fertigkeiten mit Bild bzw. Name, unten derselbe feste Balken "Abbrechen"/"Übernehmen" (grau, solange nichts markiert ist) | |
-| L5a-2 | | Eine Fertigkeit (z. B. Athletik) antippen, "Übernehmen" | Zurück zur Planübersicht; die Zeile zeigt "Fertigkeitsgewissheit (Athletik)", keine Warnung "Auswahl fehlt" | |
+| L5a-1 | | Fertigkeitstalent "Wählen", Routine (Assurance) antippen, "Übernehmen" | Statt zu speichern öffnet sich im selben Picker ein Auswahlschritt: Überschrift mit der Frage von PF2e (deutsch), darunter die Fertigkeiten mit Bild bzw. Name, unten derselbe feste Balken "Abbrechen"/"Übernehmen" (grau, solange nichts markiert ist) | |
+| L5a-2 | | Eine Fertigkeit (z. B. Athletik) antippen, "Übernehmen" | Zurück zur Planübersicht; die Zeile zeigt "Routine (Assurance) (Athletik)", keine Warnung "Auswahl fehlt" | |
 | L5a-3 | | Dasselbe Talent erneut über "Ändern" öffnen, Auswahlschritt, "Abbrechen" | Zurück zur Talentliste (Suche, Reiter und Markierung wie vorher); der gespeicherte Stand in der Übersicht bleibt "(Athletik)" | |
 | L5a-4 | | Ein Talent mit Auswahl aus einer festen Liste (Array, z. B. eine Abstammung oder ein Talent mit "Wähle eine Option"-Liste) wählen und übernehmen | Auswahlschritt zeigt genau die Optionen aus PF2e; nach "Übernehmen" steht die Option in Klammern hinter dem Namen | |
 | L5a-5 | | Talent mit zwei aufeinanderfolgenden Auswahlen (falls vorhanden) | Nach der ersten Auswahl folgt die zweite im selben Picker, erst danach wird gespeichert | |
 | L5a-6 | | Ein Talent, dessen Auswahl sich auf eigene Gegenstände bezieht (z. B. "Wähle eine Waffe aus deiner Ausrüstung") oder ein Talent, das ein anderes mit Auswahl gewährt, in der Liste suchen | Nach wenigen Sekunden steht die Zeile gedämpft unten bei den gesperrten, Grund "Auswahl nur am Desktop möglich"; Antippen klappt auf, aber "Übernehmen" bleibt grau. Die Liste bleibt dabei bedienbar (kein Warten auf die Prüfung) | |
-| L5a-7 | | Plan aus 0.1.13 mit einem Talent, das eine Auswahl braucht (z. B. Fertigkeitsgewissheit ohne Fertigkeit) | Nach kurzer Zeit zeigt die Zeile "Auswahl fehlt", oben steht ein Hinweis, die Stufe gilt als "unvollständig". Erneutes Wählen und Übernehmen behebt das | |
-| L5a-8 | | Als Spielleiter die Übersicht öffnen | Beim Plan steht "Geplante Talente: Fertigkeitsgewissheit (Athletik); ...", bei fehlender Auswahl der Hinweis "Auswahl im Talent fehlt" | |
+| L5a-7 | | Plan aus 0.1.13 mit einem Talent, das eine Auswahl braucht (z. B. Routine (Assurance) ohne Fertigkeit) | Nach kurzer Zeit zeigt die Zeile "Auswahl fehlt", oben steht ein Hinweis, die Stufe gilt als "unvollständig". Erneutes Wählen und Übernehmen behebt das | |
+| L5a-8 | | Als Spielleiter die Übersicht öffnen | Beim Plan steht "Geplante Talente: Routine (Assurance) (Athletik); ...", bei fehlender Auswahl der Hinweis "Auswahl im Talent fehlt" | |
 | L5a-9 | | Konsole beobachten | Keine roten Fehler beim Öffnen des Pickers oder des Auswahlschritts; Warnung `feat choice options failed` nur, wenn ein Talent als Desktop-Talent markiert wird | |
 
 Vor dem Release prüfen, ob PF2e den gespeicherten Wert unverändert als `rule.selection` annimmt (L5-1 und L5-5).
@@ -137,7 +137,7 @@ Nur in einer Testwelt oder auf einem **Duplikat** eines Testcharakters (L5-0), n
 | Nr | M | Schritt | Erwartung | ok |
 |---|---|---|---|---|
 | L5-0 | | Testcharakter duplizieren (Actor-Verzeichnis, Rechtsklick, Duplizieren); Duplikat dem Spielerkonto zuweisen | Duplikat vorhanden, Original bleibt unberührt | |
-| L5-1 | | Magier 1 -> 2: Klassentalent, Fertigkeitstalent "Fertigkeitsgewissheit" mit Auswahl Athletik planen, freigeben, "Stufe übernehmen" | Bestätigungsdialog listet beide Talente (Gewissheit mit "(Athletik)") und den Satz "PF2e ergänzt Klassenmerkmale und Trefferpunkte selbst." Nach "Fortfahren" **kein** PF2e-Dialog, Meldung "ist jetzt auf Stufe 2". Am Rechner im Bogen: beide Talente an den richtigen Plätzen (Klasse 2, Fertigkeit 2), Fertigkeitsgewissheit mit Athletik, kein doppeltes Talent, Klassenmerkmale einmal | |
+| L5-1 | | Magier 1 -> 2: Klassentalent, Fertigkeitstalent "Routine (Assurance)" mit Auswahl Athletik planen, freigeben, "Stufe übernehmen" | Bestätigungsdialog listet beide Talente (Gewissheit mit "(Athletik)") und den Satz "PF2e ergänzt Klassenmerkmale und Trefferpunkte selbst." Nach "Fortfahren" **kein** PF2e-Dialog, Meldung "ist jetzt auf Stufe 2". Am Rechner im Bogen: beide Talente an den richtigen Plätzen (Klasse 2, Fertigkeit 2), Fertigkeitsgewissheit mit Athletik, kein doppeltes Talent, Klassenmerkmale einmal | |
 | L5-2 | | Stufe 4 -> 5: vier Attributssteigerungen inkl. Intelligenz, Fertigkeitssteigerung, Zusatzfertigkeit und Sprache durch Intelligenz, ein Allgemeines Talent planen und übernehmen | Dialog listet Talent, Fertigkeit mit Rang, vier Attribute, Sprache. Im Bogen: Attribute gestiegen (Intelligenz nur einmal), Fertigkeit auf dem geplanten Rang, Zusatzfertigkeit geübt, Sprache vorhanden, Stufe 5 | |
 | L5-3 | | Eine Fertigkeitssteigerung auf eine Lore (vorhandene Lore anheben, neue Lore über Intelligenz) planen und übernehmen | Vorhandene Lore im Rang gestiegen, neue Lore als Item mit Namen "<Name> Lore" angelegt | |
 | L5-4 | | Talent wählen, dessen Auswahl der Picker nur am Desktop kann ("Auswahl nur am Desktop möglich") | Im Picker gedämpft, nicht wählbar. Falls es per Altplan doch im Plan steht: Übernahme wird vor dem Start verweigert ("braucht seine Auswahl am Rechner"), am Charakter ändert sich nichts | |
@@ -186,7 +186,7 @@ Jede Zeile: Bild, Name, Spieler-Besitzer, Stufe, Statustext, passende Schaltflä
 
 | Nr | M | Schritt | Erwartung | ok |
 |---|---|---|---|---|
-| X1 | | Als Spieler öffnen | Angemeldet als (Name), Modulversion 0.2.1, PF2e-Version, Foundry-Version, Hinweis zum Entwicklungsstand; nur "Abmelden", keine Einrichtung | |
+| X1 | | Als Spieler öffnen | Angemeldet als (Name), Modulversion 0.2.2, PF2e-Version, Foundry-Version, Hinweis zum Entwicklungsstand; nur "Abmelden", keine Einrichtung | |
 | X2 | | Als GM öffnen | Zusätzlich "Einrichtung öffnen", öffnet das Einrichtungsfenster | |
 | X3 | M11 | "Abmelden" | Zurück auf der Join-Seite | |
 
