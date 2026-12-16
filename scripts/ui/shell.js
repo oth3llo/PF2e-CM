@@ -378,8 +378,21 @@ export class MobileShell extends ApplicationV2 {
   }
 
   _replaceHTML(result, content) {
+    // Keep the scroll position when the same view is drawn again (world updates, back from a
+    // dialog); a new tab or another picker starts at the top.
+    const key = `${this.tab}|${this.picker ? `${this.picker.level}:${this.picker.id}` : ""}`;
+    const scrollers = [content, content.querySelector?.(".pf2e-cm-body")].filter(Boolean);
+    const tops = key === this.#scrollKey ? scrollers.map((el) => el.scrollTop) : null;
     content.innerHTML = result;
+    this.#scrollKey = key;
+    if (!tops) return;
+    const after = [content, content.querySelector?.(".pf2e-cm-body")].filter(Boolean);
+    after.forEach((el, i) => {
+      if (tops[i]) el.scrollTop = tops[i];
+    });
   }
+
+  #scrollKey = null;
 
   // ---------------------------------------------------------------- player
 
@@ -485,15 +498,15 @@ export class MobileShell extends ApplicationV2 {
       badge = html`<span class="pf2e-cm-tag is-${state}">${t(`PF2ECM.Slot.${state}`)}</span>
         ${missing ? html`<span class="pf2e-cm-tag is-review">${t("PF2ECM.Plan.OpenCount", { count: missing })}</span>` : ""}`;
     }
-    let body = "";
-    if (open) body = reached ? this.#renderReachedBody(actor, reached) : this.#renderPlannedBody(planned, planner);
+    // Every body is rendered, closed ones hidden: toggling then works in place and keeps the scroll position.
+    const body = reached ? this.#renderReachedBody(actor, reached) : this.#renderPlannedBody(planned, planner);
     return html`<section class="pf2e-cm-level ${current ? "is-current" : ""} ${open ? "is-open" : ""}">
       <button type="button" class="pf2e-cm-level-head" data-action="toggleLevel" data-level="${level}" aria-expanded="${String(open)}">
         <span class="pf2e-cm-level-title">${t("PF2ECM.Level", { level })}</span>
         <span class="pf2e-cm-grow">${badge}</span>
         <i class="pf2e-cm-chevron fa-solid ${open ? "fa-chevron-down" : "fa-chevron-right"}" aria-hidden="true"></i>
       </button>
-      ${open ? html`<div class="pf2e-cm-level-body">${body}</div>` : ""}
+      <div class="pf2e-cm-level-body" ${open ? "" : "hidden"}>${body}</div>
     </section>`;
   }
 
@@ -1254,9 +1267,19 @@ export class MobileShell extends ApplicationV2 {
 
   static #onToggleLevel(_event, target) {
     const level = Number(target.dataset.level);
-    if (this.levelOpen.has(level)) this.levelOpen.delete(level);
-    else this.levelOpen.add(level);
-    this.render();
+    const open = !this.levelOpen.has(level);
+    if (open) this.levelOpen.add(level);
+    else this.levelOpen.delete(level);
+    // In place: a full render rebuilt the list and jumped to the top (Foundry test 0.3.0).
+    const section = target.closest?.(".pf2e-cm-level");
+    const body = section?.querySelector?.(".pf2e-cm-level-body");
+    if (!section || !body) return this.render();
+    section.classList.toggle("is-open", open);
+    target.setAttribute("aria-expanded", String(open));
+    const chevron = target.querySelector(".pf2e-cm-chevron");
+    chevron?.classList.toggle("fa-chevron-down", open);
+    chevron?.classList.toggle("fa-chevron-right", !open);
+    body.hidden = !open;
   }
 
   static #onClosePicker() {

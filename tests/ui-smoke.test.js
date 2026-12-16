@@ -878,7 +878,7 @@ test("M1: Entwicklung lists levels 1 to 20, only the reached level is expanded a
   assert.match(dev, /is-current is-open">\s*<button[^>]*data-level="5" aria-expanded="true"/);
   assert.match(dev, /data-level="6" aria-expanded="false"/);
   assert.equal(dev.split("aktuelle Stufe").length - 1, 1);
-  assert.ok(!dev.includes('data-choice="classFeat" data-level="6"'), "level 6 collapsed");
+  assert.match(dev, /data-level="6" aria-expanded="false"[\s\S]*?<div class="pf2e-cm-level-body" hidden>/, "level 6 body hidden");
 });
 
 test("M2: a level far ahead can be planned; the picker stores into that level", async () => {

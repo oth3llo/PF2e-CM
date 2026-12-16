@@ -581,3 +581,7 @@
   color: var(--pf2e-cm-warn);
   font-weight: 600;
 }
+
+.pf2e-cm-level-body[hidden] {
+  display: none;
+}
