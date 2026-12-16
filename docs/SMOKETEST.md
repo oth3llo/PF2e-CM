@@ -112,6 +112,18 @@ Am Handy, Charakter mit offenem Klassentalent. Für L4b-7 und L4b-8 einen normal
 | L4b-19 | | Talent A gespeichert, B markieren, "Übernehmen" | Im Plan steht B | |
 | L4b-20 | | Merkmale aufklappen, Liste scrollen, ein Merkmal wählen | Liste behält die Scrollposition, das angetippte Merkmal behält den Fokus | |
 
+## Englische Voraussetzungen (P4-EN)
+
+Deutscher Client mit Babele und lang-de-pf2e, Namen zweisprachig, Handy oder PC, **privater Tab**. Das Modul prüft Voraussetzungen von Kompendium-Talenten gegen die englischen Originaltexte aus `data/prerequisites-en.json`; angezeigt wird weiter Deutsch.
+
+| Nr | M | Schritt | Erwartung | ok |
+|---|---|---|---|---|
+| P4-EN-1 | | Welt laden, Konsole (F12) ansehen | Zeile `pf2e-cm | english prerequisites: N feats (PF2e 8.7.2)` mit N über 3000; keine Warnung "not loaded" und keine Versionswarnung | |
+| P4-EN-2 | | Magier 1 → 2, Fertigkeitstalent oder Allgemeines Talent wählen, Routine (Assurance) suchen | Wählbar (nicht gesperrt), Voraussetzung auf Deutsch ("Geübt in mindestens einer Fertigkeit"); Auswahl der Fertigkeit wie L5a-1 | |
+| P4-EN-3 | | Magier ohne Vertrauten, Klassentalent "Verbesserter Vertrauter" (Enhanced Familiar) suchen | Gesperrt, Sperrgrund und Voraussetzung auf Deutsch ("Ein Vertrauter"); mit Talent "Vertrauter" wählbar | |
+| P4-EN-4 | | Ein Talent mit Voraussetzung wie "Experte in Überlebenskunde" (Survival) bei Charakter ohne bzw. mit dieser Fertigkeit suchen | Ohne Rang gesperrt, mit Rang Experte wählbar; Text deutsch | |
+| P4-EN-5 | | Dateien der Welt: `Data/modules/pf2e-cm/data/prerequisites-en.json` fehlt oder Modul-Update ohne die Datei (nur wenn leicht möglich) | Warnung `english prerequisites not loaded, translated texts are used`; Planung läuft wie vor 0.2.3 weiter | |
+
 ## Auswahl innerhalb von Talenten (L5a)
 
 Deutscher Client mit Babele, Handy, **privater Tab** (sonst läuft womöglich noch das alte Skript aus dem Browser-Cache). Charakter mit offenem Fertigkeitstalent oder Allgemeinem Talent (Routine (Assurance)/Assurance muss wählbar sein). Der Plan wird nur im Benutzer-Flag gespeichert, am Charakter ändert sich nichts.

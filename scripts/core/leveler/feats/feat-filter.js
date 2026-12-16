@@ -2,6 +2,9 @@ import { runtimeRoot } from '../context.js';
 import { getBuildStateAncestryFeatTraits } from '../utils/ancestry-feat-traits.js';
 import { getCachedFeats } from './feat-cache.js';
 import { filterImpulsesByKineticElements } from './kinetic-elements.js';
+// Added for this module: check against the English PF2e texts (prerequisites-en.json).
+import { withEnglishPrerequisites } from '../prerequisites/english-prerequisites.js';
+import { featNameVariants } from '../prerequisites/feat-names.js';
 
 const UNIVERSAL_ANCESTRY_ACCESS_TRAITS = new Set(['reincarnated']);
 // Skill feats with no skill of their own; the skill is chosen when the feat is taken.
@@ -28,7 +31,7 @@ export function filterFeatsByCategory(feats, category, searchQuery, targetLevel,
     const traits = feat.system.traits.value.map((t) => t.toLowerCase());
     const featUuid = getFeatUuid(feat);
     const featMatchKeys = getAdditionalArchetypeMatchKeys(feat);
-    const prerequisiteTexts = (feat.system?.prerequisites?.value ?? []).map((entry) => String(entry?.value ?? ''));
+    const prerequisiteTexts = (withEnglishPrerequisites(feat).system?.prerequisites?.value ?? []).map((entry) => String(entry?.value ?? ''));
     const itemCategory = normalizeItemCategory(feat.system?.category);
     const matchesCategory = matchesFeatCategory(traits, category, normalizedQuery, {
       includeDedications,
@@ -156,14 +159,14 @@ function matchesFeatSkills(feat, normalizedSkills, skillLabels, logic, chain = n
   }
 
   const traits = (feat?.system?.traits?.value ?? feat?.traits ?? []).map((trait) => String(trait).toLowerCase());
-  const prereqTexts = (feat?.system?.prerequisites?.value ?? [])
+  const prereqTexts = (withEnglishPrerequisites(feat)?.system?.prerequisites?.value ?? [])
     .map((entry) => String((typeof entry === 'string' ? entry : entry?.value) ?? '').toLowerCase());
 
   const impliedSkills = new Set(FEAT_SKILL_OVERRIDES.get(getFeatFilterSlug(feat)) ?? []);
   if (prereqTexts.some((text) => text.includes('recall knowledge'))) {
     for (const skill of RECALL_KNOWLEDGE_SKILLS) impliedSkills.add(skill);
   }
-  const featChain = new Set([...chain, String(feat?.name ?? '').toLowerCase()]);
+  const featChain = new Set([...chain, ...featNameVariants(feat)]);
   const prerequisiteSkillFeats = getPrerequisiteSkillFeats(prereqTexts, featChain);
 
   const matchesSkill = (skill) => {
@@ -196,8 +199,9 @@ function getSkillFeatsByName() {
     index = new Map();
     for (const feat of feats) {
       const traits = (feat?.system?.traits?.value ?? feat?.traits ?? []).map((trait) => String(trait).toLowerCase());
-      const name = String(feat?.name ?? '').toLowerCase();
-      if (name && traits.includes('skill') && !index.has(name)) index.set(name, feat);
+      if (!traits.includes('skill')) continue;
+      // English original and dual-language halves too: prerequisites are read in English (module addition).
+      for (const name of featNameVariants(feat)) if (!index.has(name)) index.set(name, feat);
     }
     skillFeatIndexes.set(feats, index);
   }
@@ -830,12 +834,12 @@ function parseArchetypeJournalFeatEntries(html, dedicationFeat = null) {
 }
 
 function deriveDedicationEntriesFromPrerequisites(feats, dedicationFeat) {
-  const dedicationName = normalizeAdditionalFeatName(dedicationFeat?.name);
+  const dedicationNames = featNameVariants(dedicationFeat).map(normalizeAdditionalFeatName).filter(Boolean);
   const dedicationSlug = getFeatFilterSlug(dedicationFeat);
-  if (!dedicationName && !dedicationSlug) return [];
+  if (dedicationNames.length === 0 && !dedicationSlug) return [];
 
   const entries = [];
-  const unlockedNames = new Set([dedicationName].filter(Boolean));
+  const unlockedNames = new Set(dedicationNames);
   const unlockedSlugPhrases = new Set([dedicationSlug ? dedicationSlug.replace(/-/g, ' ') : null].filter(Boolean));
   const seenEntrySlugs = new Set();
 
@@ -852,7 +856,7 @@ function deriveDedicationEntriesFromPrerequisites(feats, dedicationFeat) {
       const slug = getFeatFilterSlug(feat);
       if (!Number.isFinite(level) || !slug || seenEntrySlugs.has(slug)) continue;
 
-      const prereqTexts = (feat.system?.prerequisites?.value ?? [])
+      const prereqTexts = (withEnglishPrerequisites(feat).system?.prerequisites?.value ?? [])
         .map((prereq) => normalizeAdditionalFeatName(prereq?.value))
         .filter(Boolean);
 
@@ -870,8 +874,7 @@ function deriveDedicationEntriesFromPrerequisites(feats, dedicationFeat) {
         uuid: feat.uuid ?? feat.sourceId ?? feat.flags?.core?.sourceId ?? null,
       });
 
-      const featName = normalizeAdditionalFeatName(feat.name);
-      if (featName) unlockedNames.add(featName);
+      for (const featName of featNameVariants(feat).map(normalizeAdditionalFeatName)) if (featName) unlockedNames.add(featName);
       unlockedSlugPhrases.add(slug.replace(/-/g, ' '));
       changed = true;
     }

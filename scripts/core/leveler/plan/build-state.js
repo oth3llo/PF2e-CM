@@ -13,6 +13,8 @@ import { inferSf2eSpellcastingTraditionFromItem, normalizeSpellTradition } from 
 import { getRankAfterSkillRetrain } from '../utils/skill-retrains.js';
 import { getAutomaticLoreProficiencies } from '../classes/progression.js';
 import { anyClassGrantsDeitySkill } from '../classes/deity-skill.js';
+import { withEnglishPrerequisites } from '../prerequisites/english-prerequisites.js';
+import { featNameVariants } from '../prerequisites/feat-names.js';
 
 const VARIABLE_SPELLCASTING_TRADITIONS = new Set(['bloodline', 'patron', 'connection', 'paradox']);
 const SECOND_DEDICATION_EXCEPTION_SLUGS = new Set(['cavalier-dedication']);
@@ -2747,10 +2749,8 @@ function isStoredAdditionalArchetypeFeat(feat) {
 
 function getArchetypeAssociationPhrases(feat) {
   const phrases = new Set();
-  const name = String(feat?.name ?? '')
-    .trim()
-    .toLowerCase();
-  if (name) {
+  // All names (English original too): prerequisites are read in English (module addition).
+  for (const name of featNameVariants(feat)) {
     phrases.add(name);
     phrases.add(name.replace(/\s+dedication$/u, '').trim());
   }
@@ -2771,7 +2771,8 @@ function getArchetypeAssociationPhrases(feat) {
 }
 
 function getArchetypePrerequisiteText(feat) {
-  return (feat?.system?.prerequisites?.value ?? [])
+  // English PF2e texts where known (added for this module, prerequisites-en.json).
+  return (withEnglishPrerequisites(feat)?.system?.prerequisites?.value ?? [])
     .map((entry) =>
       String(entry?.value ?? entry ?? '')
         .trim()

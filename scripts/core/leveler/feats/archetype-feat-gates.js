@@ -1,4 +1,6 @@
 import { runtimeRoot } from '../context.js';
+// Added for this module: check against the English PF2e texts (prerequisites-en.json).
+import { withEnglishPrerequisites } from '../prerequisites/english-prerequisites.js';
 // Some archetype feats have no prerequisite text in PF2e data (Unfettering Strike, Snow Step): the
 // archetype they belong to is only recorded by the page of the Archetypes journal that lists them.
 // That page also names the gate: the archetype's dedication, or for archetype artifacts (Gelid
@@ -89,7 +91,7 @@ function getArtifacts(html) {
 }
 
 function statesDedicationPrerequisite(feat) {
-  return (feat?.system?.prerequisites?.value ?? [])
+  return (withEnglishPrerequisites(feat)?.system?.prerequisites?.value ?? [])
     .some((entry) => /\bdedication\b/iu.test(String(entry?.value ?? entry ?? '')));
 }
 

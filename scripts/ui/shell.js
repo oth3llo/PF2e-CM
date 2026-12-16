@@ -21,6 +21,7 @@ import {
   BOOST_ATTRIBUTES,
 } from "../core/level-choices.js";
 import { CHOICE_MODE, applyChoiceModes, featChoiceLabel } from "../core/feat-choices.js";
+import { englishPrerequisitesInfo } from "../core/leveler/prerequisites/english-prerequisites.js";
 import {
   cachedFeatChoices,
   inspectFeatChoices,
@@ -263,8 +264,9 @@ export class MobileShell extends ApplicationV2 {
     const base = { actor, levelerPlan: planner.levelerPlan, level: planner.level, choice };
     try {
       if (choice.key) {
-        // Recompute only when actor, plan or choice changed, not on every search or foreign update.
-        const key = [actor.id, actorRevision(actor), choice.id, JSON.stringify(planner.levelerPlan.levels)].join("|");
+        // Recompute only when actor, plan or choice changed, not on every search or foreign update
+        // (or when the English prerequisite table arrived after the rows were built).
+        const key = [actor.id, actorRevision(actor), choice.id, JSON.stringify(planner.levelerPlan.levels), englishPrerequisitesInfo().count].join("|");
         if (key !== this.#featRowsKey && !this.#catalog) {
           // Like Leveler's feat picker: show a loading note, load in the background and render
           // again. Waiting here would hold every other render (tabs, "Zurück") until it is done.
