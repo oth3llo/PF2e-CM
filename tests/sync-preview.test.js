@@ -21,7 +21,7 @@ test("M3-S1: stored values are clamped to 1..20 and junk is dropped", () => {
   const t = normalizeTarget({ mode: "nonsense", groupLevel: 25, perActor: { A: 0, B: "x", C: 3 } });
   assert.equal(t.mode, "group");
   assert.equal(t.groupLevel, 20);
-  assert.deepEqual(t.perActor, { A: 1, C: 3 });
+  assert.deepEqual(t.perActor, { C: 3 }, "0 and junk are dropped");
   assert.equal(withTarget(t, { groupLevel: "" }).groupLevel, null);
 });
 

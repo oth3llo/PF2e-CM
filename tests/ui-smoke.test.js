@@ -927,7 +927,7 @@ test("M2: removing always asks; Abbrechen stores nothing and keeps the picker op
   }
 });
 
-test("M3-S1: target window shows group mode, the sheet → target line and the planned picks, writes nothing to actors", async () => {
+test("M3-S1: target window shows group mode, the sheet → target line and the planned picks", async () => {
   game.user = gm;
   const stored = { uuid: "Compendium.t.feats.Item.QuickBomber", name: "Quick <b>Bomber</b>", slug: "quick-bomber", level: 2, traits: ["alchemist"] };
   const p = withPlanFlag({ schema: 1, baseLevel: 5, classSlug: "alchemist", updatedAt: 1, levels: { 6: { decisions: { classFeats: [stored] }, state: "incomplete", stale: false, revision: 1 } } });

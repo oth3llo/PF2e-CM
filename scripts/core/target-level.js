@@ -13,8 +13,9 @@ export const TARGET_MODE = Object.freeze({ GROUP: "group", CHARACTER: "character
 
 const clampLevel = (value) => {
   if (value === null || value === undefined || value === "") return null;
+  if (typeof value !== "number" && typeof value !== "string") return null;
   const n = Number(value);
-  return Number.isInteger(n) ? Math.min(MAX_LEVEL, Math.max(1, n)) : null;
+  return Number.isInteger(n) && n >= 1 ? Math.min(MAX_LEVEL, n) : null;
 };
 
 /** Defensive read of the stored setting. */

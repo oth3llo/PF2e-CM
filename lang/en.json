@@ -279,7 +279,9 @@
       "Desktop": "on the desktop: {label}",
       "LevelOnly": "Only the level, nothing to choose here.",
       "OpenNote": "{count} choices are still open. The level is set anyway; the next sync fills the gaps.",
-      "PreviewOnly": "This preview writes nothing to the sheets. The sync itself comes with the next package."
+      "PreviewOnly": "This preview writes nothing to the sheets. The sync itself comes with the next package.",
+      "GMOnly": "Only the GM can see and set target levels.",
+      "CheckLevel": "This level is not valid or needs a new check. The player should look at it before the sync."
     }
   },
   "PF2E_LEVELER": {

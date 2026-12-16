@@ -22,6 +22,7 @@ function rerenderOpenApps() {
   const shell = MobileShell.instance;
   // An open choice picker shows nothing that other updates change; re-rendering would reset the search field.
   if (shell.rendered && !shell.picker) shell.render();
+  if (TargetApp.instance?.rendered) TargetApp.instance.render();
 }
 
 Hooks.once("init", () => {

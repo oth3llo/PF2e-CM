@@ -279,7 +279,9 @@
       "Desktop": "am Rechner: {label}",
       "LevelOnly": "Nur die Stufe, hier gibt es nichts zu wählen.",
       "OpenNote": "{count} Wahlen sind noch offen. Die Stufe wird trotzdem gesetzt; die Lücken füllt der nächste Abgleich.",
-      "PreviewOnly": "Diese Vorschau schreibt nichts in die Bögen. Der Abgleich selbst folgt im nächsten Paket."
+      "PreviewOnly": "Diese Vorschau schreibt nichts in die Bögen. Der Abgleich selbst folgt im nächsten Paket.",
+      "GMOnly": "Nur die Spielleitung kann Zielstufen sehen und setzen.",
+      "CheckLevel": "Diese Stufe ist nicht gültig oder muss neu geprüft werden. Der Spieler sollte sie vor dem Abgleich ansehen."
     }
   },
   "PF2E_LEVELER": {
