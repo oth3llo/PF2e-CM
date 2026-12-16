@@ -6,6 +6,7 @@ import { computeBuildState } from "./leveler/plan/build-state.js";
 import { checkPrerequisites } from "./leveler/prerequisites/prerequisite-checker.js";
 import { parseAllPrerequisiteNodes } from "./leveler/prerequisites/parsers.js";
 import { PLAN_FEAT_KEYS } from "./leveler/utils/feat-skill-rules.js";
+import { featChoiceLabel, missingFeatChoices } from "./feat-choices.js";
 
 /**
  * Bridge between this module's plan (scripts/core/plan.js) and the plan
@@ -95,7 +96,9 @@ export function unverifiedFeats(levelerPlan, level, actor) {
   const buildState = computeBuildState(actor, levelerPlan, level);
   return feats.flatMap((feat) => {
     const result = featPrerequisites(feat, buildState);
-    return result.status === "unknown" ? [{ name: feat.name ?? null, uuid: feat.uuid ?? null, prerequisites: result.unknown }] : [];
+    if (result.status !== "unknown") return [];
+    const choice = featChoiceLabel(feat);
+    return [{ name: feat.name ?? null, uuid: feat.uuid ?? null, prerequisites: result.unknown, ...(choice ? { choice } : {}) }];
   });
 }
 
@@ -129,8 +132,12 @@ export function applyLevelerValidation(plan, actualLevel, validation, revisions 
  * (freeArchetype, gradualBoosts, abp, mythic, dualClass, dualClassDef,
  * ancestralParagon, ancestryParagonFeatLevels); without them a world with
  * Free Archetype would validate levels without the archetype slot.
- * Returns { plan, validation, review }: validation for Leveler's issue texts,
- * review maps a level to its unverified feats for the GM's approval.
+ * context.featChoices (optional): uuid -> classification of the feat's own choices (core/feat-choices.js)
+ * or null while unknown. A planned feat whose choices are missing keeps an otherwise valid level
+ * "incomplete" (L5a); an unknown classification blocks nothing.
+ * Returns { plan, validation, review, missingChoices }: validation for Leveler's issue texts,
+ * review maps a level to its unverified feats for the GM's approval, missingChoices maps a level to
+ * its feats with missing choices ([{ name, uuid }]).
  */
 export function validateWithLeveler(plan, actualLevel, context = {}) {
   const levelerPlan = toLevelerPlan(plan, context);
@@ -139,6 +146,7 @@ export function validateWithLeveler(plan, actualLevel, context = {}) {
   const validation = validatePlan(levelerPlan, { ...(context.options ?? {}), actor }, actor);
   const states = {};
   const review = {};
+  const missingChoices = {};
   for (const key of Object.keys(plan.levels)) {
     const level = Number(key);
     let state = levelStateFromLeveler(validation?.levelResults?.[level]);
@@ -147,7 +155,14 @@ export function validateWithLeveler(plan, actualLevel, context = {}) {
       const feats = unverifiedFeats(levelerPlan, level, actor);
       if (feats.length > 0) review[level] = feats;
     }
+    if (typeof context.featChoices === "function" && level > actualLevel) {
+      const missing = missingFeatChoices(levelerPlan.levels[key], PLAN_FEAT_KEYS.filter((k) => k !== "customFeats"), context.featChoices);
+      if (missing.length > 0) {
+        missingChoices[level] = missing;
+        if (state === LEVEL_STATE.VALID) state = LEVEL_STATE.INCOMPLETE;
+      }
+    }
     states[level] = state;
   }
-  return { plan: applyLevelerValidation(plan, actualLevel, validation, revisions, states), validation, review };
+  return { plan: applyLevelerValidation(plan, actualLevel, validation, revisions, states), validation, review, missingChoices };
 }

@@ -225,3 +225,26 @@ test("RULE-003: an unmet prerequisite next to an unverifiable one blocks the fea
   assert.equal(result.selectable, false);
   assert.deepEqual(result.unmet, ["trained in Athletics"]);
 });
+
+// ------------------------------------------------------------------ L5a: choices inside feats
+
+test("L5A-14: a planned feat whose own choice is missing keeps an otherwise valid level incomplete; stored choice makes it valid", async () => {
+  const { classifyChoiceRules } = await import("../scripts/core/feat-choices.js");
+  const classification = classifyChoiceRules([{ key: "ChoiceSet", flag: "assurance", choices: { config: "skills" } }]);
+  const level = alchemistLevel(2, true);
+  level.skillFeats = [{ ...level.skillFeats[0], uuid: "Compendium.test.skill-2" }];
+  const featChoices = (uuid) => (uuid === "Compendium.test.skill-2" ? classification : null);
+  const run = (data, fc) => {
+    const plan = setDecisions(emptyPlan(1), 1, 2, data);
+    return validateWithLeveler(plan, 1, { ...context, actor: mockActor(1), featChoices: fc });
+  };
+  const without = run(level, featChoices);
+  assert.equal(without.plan.levels["2"].state, "incomplete");
+  assert.deepEqual(without.missingChoices[2].map((f) => f.uuid), ["Compendium.test.skill-2"]);
+  assert.equal(run(level, undefined).plan.levels["2"].state, "valid", "without classifications nothing blocks");
+  assert.equal(run(level, () => null).plan.levels["2"].state, "valid", "classification not loaded yet blocks nothing");
+  level.skillFeats[0].choiceSelections = { 0: { flag: "assurance", value: "athletics", label: "Athletik" } };
+  const withChoice = run(level, featChoices);
+  assert.equal(withChoice.plan.levels["2"].state, "valid");
+  assert.deepEqual(withChoice.missingChoices, {});
+});

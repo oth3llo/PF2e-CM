@@ -12,6 +12,7 @@ import { getDedicationAliasesFromDescription } from "./leveler/utils/feat-aliase
 import { getMaxSkillRank } from "./leveler/utils/pf2e-api.js";
 import { ATTRIBUTES, SKILLS } from "./leveler/constants.js";
 import { featPrerequisites } from "./plan-leveler.js";
+import { choiceData } from "./feat-choices.js";
 import { setFeatNames } from "./leveler/prerequisites/feat-names.js";
 
 /**
@@ -78,7 +79,7 @@ export function levelChoices(classDef, level, decisions = {}, options = {}) {
 }
 
 /** Feat entry in Leveler's stored format (subset Leveler's planner writes). */
-export function storedFeat(feat) {
+export function storedFeat(feat, { selections = null } = {}) {
   const prerequisites = (feat?.system?.prerequisites?.value ?? [])
     .map((entry) => (typeof entry === "string" ? entry : entry?.value))
     .filter((value) => typeof value === "string" && value.trim())
@@ -93,7 +94,9 @@ export function storedFeat(feat) {
     ...(prerequisites.length ? { system: { prerequisites: { value: prerequisites } } } : {}),
     // Leveler's validator only checks skill feat restrictions for entries with core metadata.
     coreMetadataVersion: 2,
-    choices: {},
+    // L5a: choices made inside the feat (ChoiceSet), see core/feat-choices.js. "choices" is Leveler's
+    // format (flag -> value); choiceSelections keeps the rule index and the label for the UI and the later commit.
+    ...(selections && Object.keys(selections).length ? choiceData(selections) : { choices: {} }),
     aliases: getDedicationAliasesFromDescription(feat),
     aliasesResolved: true,
   };
@@ -231,10 +234,10 @@ export function intBonusSkillOptions({ actor, levelerPlan, level }) {
  * array of attributes (boosts), { intBonusSkills } / { intBonusLanguages },
  * or null to clear.
  */
-export function applyChoice(decisions, choice, value, { rank = 0 } = {}) {
+export function applyChoice(decisions, choice, value, { rank = 0, selections = null } = {}) {
   const next = structuredClone(decisions ?? {});
   if (choice.key) {
-    next[choice.key] = value ? [storedFeat(value)] : [];
+    next[choice.key] = value ? [storedFeat(value, { selections })] : [];
     return next;
   }
   if (choice.type === "skillIncrease") {

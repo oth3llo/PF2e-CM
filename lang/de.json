@@ -106,7 +106,9 @@
       "Book": "Jetzt verbuchen",
       "Txn": "Übernahme im Modul offen: {state}",
       "Plan": "Plan für Stufe {level} von {user}: {state}",
-      "PlanReview": "Bitte prüfen, bevor du freigibst:"
+      "PlanReview": "Bitte prüfen, bevor du freigibst:",
+      "PlanFeats": "Geplante Talente: {feats}",
+      "PlanChoicesMissing": "Auswahl im Talent fehlt: {feats}"
     },
     "Status": {
       "unrecorded": "Kein Ausgangsstand erfasst.",
@@ -178,6 +180,11 @@
         "PrerequisiteUnknown": "Voraussetzung nicht erfüllt"
       },
       "NotSelectable": "Diese Wahl ist nicht mehr möglich. Bitte neu wählen.",
+      "ChoiceDesktop": "Auswahl nur am Desktop möglich",
+      "ChoiceFor": "Auswahl für {feat} (Stufe {level})",
+      "ChoiceLoading": "Auswahlmöglichkeiten werden geladen …",
+      "ChoiceMissing": "Auswahl fehlt",
+      "ChoicesMissingNote": "In diesen Talenten fehlt noch eine Auswahl: {feats}. Tippe auf „Ändern“ und wähle das Talent neu.",
       "Empty": "Keine Treffer. Für diesen Platz gibt es {rows} Talente ohne Suche; geladen sind {catalog} Talente insgesamt, gefiltert für die Klasse \"{cls}\".",
       "Loading": "Talente werden geladen. Das kann beim ersten Mal einige Sekunden dauern.",
       "NotChosen": "Nicht gewählt",

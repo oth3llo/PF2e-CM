@@ -56,6 +56,10 @@ before(async () => {
       set: async (_m, key, value) => settings.set(key, value),
     },
   };
+  // Compendium documents for the feat choices (L5a): by default a feat without rules.
+  globalThis.featDocs = new Map();
+  globalThis.fromUuid = async (uuid) => globalThis.featDocs.get(uuid) ?? { uuid, name: uuid, system: { rules: [] }, toObject() { return { name: uuid, system: { rules: [] } }; } };
+  globalThis.ui = { notifications: { warn() {}, error() {}, info() {} } };
   settings.set("setup", { complete: true, revision: 1 });
   settings.set("approvals", { "Actor.a2": { toLevel: 6, operationId: "op" } });
   settings.set("levelLedger", { "Actor.a1": 3, "Actor.a2": 5, "Actor.a3": 19 });
@@ -633,5 +637,218 @@ test("L4b: a tab or filter that hides the marked feat removes the mark and disab
     assert.match(out, /data-action="chooseFeat" disabled/);
   } finally {
     await closePicker();
+  }
+});
+
+// ------------------------------------------------------------------ L5a choices inside feats
+
+const choiceFeatDoc = (rules) => ({ system: { rules }, toObject: () => ({ name: "F", system: { rules: structuredClone(rules) } }) });
+const ASSURANCE = { key: "ChoiceSet", flag: "assurance", prompt: "PF2ECM.Plan.Choose", choices: { config: "skills" } };
+
+/** Stand-ins for PF2e's item and rule elements, as in tests/feat-choices-foundry.test.js. */
+function withPf2eStandIns(optionsByFlag) {
+  const a2 = actors.find((a) => a.id === "a2");
+  const saved = { CONFIG: globalThis.CONFIG, clone: a2.clone };
+  a2.clone = () => ({ getRollOptions: () => [] });
+  globalThis.CONFIG = {
+    Item: {
+      documentClass: class {
+        constructor(source, { parent }) { this._source = source; this.actor = parent; }
+        prepareActorData() {}
+        getRollOptions() { return []; }
+        prepareRuleElements() {
+          return this._source.system.rules.map((data, sourceIndex) => ({
+            sourceIndex, key: data.key, flag: data.flag, prompt: data.prompt, predicate: [],
+            resolveInjectedProperties: () => ({ test: () => true }),
+            inflateChoices: async () => optionsByFlag[data.flag] ?? [],
+          }));
+        }
+      },
+    },
+  };
+  return () => { globalThis.CONFIG = saved.CONFIG; a2.clone = saved.clone; };
+}
+
+async function resetChoiceCache() {
+  (await import("../scripts/foundry/feat-choices.js")).resetFeatChoices();
+  globalThis.featDocs.clear();
+}
+
+function withPlanFlag(plan) {
+  const previous = { get: player.getFlag, set: player.setFlag };
+  const saved = [];
+  player.getFlag = (_s, key) => (key === "plans" && plan ? { a2: JSON.stringify(plan) } : null);
+  player.setFlag = async (scope, key, value) => { saved.push({ scope, key, value }); };
+  return { saved, restore: () => { player.getFlag = previous.get; player.setFlag = previous.set; } };
+}
+
+test("L5A-30 picker: a feat whose choice only works on the desktop is blocked with the reason and sits below the pickable ones", async () => {
+  await resetChoiceCache();
+  const { classifyFeats } = await import("../scripts/foundry/feat-choices.js");
+  globalThis.featDocs.set(uuidOf("Aaa Desktop"), choiceFeatDoc([{ key: "ChoiceSet", flag: "x", choices: { ownedItems: true, types: ["weapon"] } }]));
+  const feats = [pickerFeat("Aaa Desktop"), pickerFeat("Bbb Plain")];
+  // Before the classification arrives a row counts as pickable (the picker never waits for it);
+  // the Foundry hook then updates the rows in place (applyChoiceModes, L5A-13).
+  await classifyFeats(actors[1], feats.map((f) => f.uuid));
+  const app = await openClassFeatPicker(feats);
+  try {
+    let out = await render(app);
+    assert.ok(out.includes("Auswahl nur am Desktop möglich"), out.slice(0, 400));
+    assert.ok(out.indexOf("Bbb Plain") < out.indexOf("Aaa Desktop"), "blocked row after pickable row");
+    assert.equal(app.applyPickerAction("row", { uuid: uuidOf("Aaa Desktop") }), "expanded");
+    assert.match(await render(app), /data-action="chooseFeat" disabled/);
+  } finally {
+    await closePicker();
+    await resetChoiceCache();
+  }
+});
+
+test("L5A-31 Übernehmen on a feat with a choice opens the choice step; the pick is stored typed with label and flag", async () => {
+  await resetChoiceCache();
+  const restoreCfg = withPf2eStandIns({
+    assurance: [{ value: "athletics", label: "Athletik", img: "a.webp" }, { value: 3, label: "Drei", img: null }, { value: { id: "x" }, label: "Objekt", img: null }],
+  });
+  const p = withPlanFlag(null);
+  const feat = pickerFeat("Bbb Assurance");
+  globalThis.featDocs.set(feat.uuid, choiceFeatDoc([ASSURANCE]));
+  const { MobileShell } = await import("../scripts/ui/shell.js");
+  const actions = MobileShell.DEFAULT_OPTIONS.actions;
+  const app = await openClassFeatPicker([feat]);
+  try {
+    await render(app);
+    app.applyPickerAction("row", { uuid: feat.uuid });
+    await actions.chooseFeat.call(app);
+    assert.equal(p.saved.length, 0, "nothing is stored before the choice is made");
+    assert.ok(app.choiceStep?.current, "choice step open");
+    let out = await render(app);
+    assert.ok(out.includes("Wählen"), "prompt of the rule is the heading");
+    assert.ok(out.includes("Athletik") && out.includes("Drei") && out.includes('data-action="markOption"'));
+    assert.match(out, /data-action="applyOption" disabled/);
+    assert.ok(out.includes('data-action="cancelChoice"'));
+    actions.markOption.call(app, null, { dataset: { option: "1" } });
+    assert.match(await render(app), /data-action="applyOption"\s*>/);
+    await actions.applyOption.call(app);
+    assert.equal(p.saved.length, 1);
+    const stored = JSON.parse(p.saved[0].value).levels[6].decisions.classFeats[0];
+    assert.strictEqual(stored.choices.assurance, 3, "number stays a number");
+    assert.deepEqual(stored.choiceSelections[0], { flag: "assurance", value: 3, label: "Drei" });
+    assert.equal(app.picker, null);
+  } finally {
+    p.restore();
+    restoreCfg();
+    await closePicker();
+    await resetChoiceCache();
+  }
+});
+
+test("L5A-32 Abbrechen in the choice step drops the feat and keeps the stored plan", async () => {
+  await resetChoiceCache();
+  const restoreCfg = withPf2eStandIns({ assurance: [{ value: "athletics", label: "Athletik", img: null }] });
+  const p = withPlanFlag(null);
+  const feat = pickerFeat("Bbb Assurance");
+  globalThis.featDocs.set(feat.uuid, choiceFeatDoc([ASSURANCE]));
+  const { MobileShell } = await import("../scripts/ui/shell.js");
+  const actions = MobileShell.DEFAULT_OPTIONS.actions;
+  const app = await openClassFeatPicker([feat]);
+  try {
+    await render(app);
+    app.applyPickerAction("row", { uuid: feat.uuid });
+    await actions.chooseFeat.call(app);
+    assert.ok(app.choiceStep);
+    actions.cancelChoice.call(app);
+    assert.equal(app.choiceStep, null);
+    assert.ok(app.picker, "back at the feat list");
+    assert.equal(p.saved.length, 0);
+    assert.ok((await render(app)).includes('name="pf2e-cm-search"'));
+  } finally {
+    p.restore();
+    restoreCfg();
+    await closePicker();
+    await resetChoiceCache();
+  }
+});
+
+test("L5A-33 a feat with two dependent rules asks twice; one without choices is stored right away", async () => {
+  await resetChoiceCache();
+  const restoreCfg = withPf2eStandIns({ first: [{ value: "a", label: "Erste", img: null }], second: [{ value: "b", label: "Zweite", img: null }] });
+  const p = withPlanFlag(null);
+  const two = pickerFeat("Bbb Two");
+  const plain = pickerFeat("Ccc Plain");
+  globalThis.featDocs.set(two.uuid, choiceFeatDoc([{ ...ASSURANCE, flag: "first" }, { ...ASSURANCE, flag: "second", prompt: "PF2ECM.Plan.Change" }]));
+  const { MobileShell } = await import("../scripts/ui/shell.js");
+  const actions = MobileShell.DEFAULT_OPTIONS.actions;
+  const app = await openClassFeatPicker([two, plain]);
+  try {
+    await render(app);
+    app.applyPickerAction("row", { uuid: two.uuid });
+    await actions.chooseFeat.call(app);
+    assert.equal(app.choiceStep.current.flag, "first");
+    actions.markOption.call(app, null, { dataset: { option: "0" } });
+    await actions.applyOption.call(app);
+    assert.equal(app.choiceStep.current.flag, "second");
+    actions.markOption.call(app, null, { dataset: { option: "0" } });
+    await actions.applyOption.call(app);
+    const stored = JSON.parse(p.saved[0].value).levels[6].decisions.classFeats[0];
+    assert.deepEqual(stored.choices, { first: "a", second: "b" });
+    assert.equal(Object.keys(stored.choiceSelections).length, 2);
+
+    const app2 = await openClassFeatPicker([plain]);
+    await render(app2);
+    app2.applyPickerAction("row", { uuid: plain.uuid });
+    await actions.chooseFeat.call(app2);
+    assert.equal(app2.choiceStep, null);
+    assert.deepEqual(JSON.parse(p.saved[1].value).levels[6].decisions.classFeats[0].choices, {});
+  } finally {
+    p.restore();
+    restoreCfg();
+    await closePicker();
+    await resetChoiceCache();
+  }
+});
+
+test("L5A-34 plan overview shows the choice behind the feat name; a feat missing its choice says so and the level is incomplete", async () => {
+  await resetChoiceCache();
+  const { classifyFeats } = await import("../scripts/foundry/feat-choices.js");
+  const done = { uuid: "Compendium.t.feats.Item.done", name: "Fertigkeitsgewissheit", slug: "assurance", choices: { assurance: "athletics" },
+    choiceSelections: { 0: { flag: "assurance", value: "athletics", label: "Athletik" } } };
+  const old = { uuid: "Compendium.t.feats.Item.old", name: "Alter Plan", slug: "old", choices: {} };
+  globalThis.featDocs.set(done.uuid, choiceFeatDoc([ASSURANCE]));
+  globalThis.featDocs.set(old.uuid, choiceFeatDoc([ASSURANCE]));
+  await classifyFeats(actors[1], [done.uuid, old.uuid]);
+  const mkPlan = (feat) => ({ schema: 1, baseLevel: 5, classSlug: "alchemist", updatedAt: 1, levels: { 6: { decisions: { classFeats: [feat] }, state: "valid", stale: false, revision: 1 } } });
+  const p = withPlanFlag(mkPlan(done));
+  try {
+    const out = await renderAs(player, "development", "a2");
+    assert.ok(out.includes("Fertigkeitsgewissheit (Athletik)"), out.match(/Klassentalent[\s\S]{0,300}/)?.[0]);
+    assert.ok(!out.includes("Auswahl fehlt"));
+    p.restore();
+    const p2 = withPlanFlag(mkPlan(old));
+    try {
+      const out2 = await renderAs(player, "development", "a2");
+      assert.ok(out2.includes("Auswahl fehlt"), out2.match(/Klassentalent[\s\S]{0,300}/)?.[0]);
+      assert.ok(out2.includes("unvollständig"), "level counts as incomplete");
+    } finally {
+      p2.restore();
+    }
+  } finally {
+    await resetChoiceCache();
+  }
+});
+
+test("L5A-35 GM overview lists the planned feats with their choice", async () => {
+  await resetChoiceCache();
+  const plan = {
+    schema: 1, baseLevel: 3, classSlug: "alchemist", updatedAt: 1,
+    levels: { 4: { decisions: { skillFeats: [{ uuid: "f", name: "Fertigkeitsgewissheit", slug: "assurance", choices: { assurance: "athletics" },
+      choiceSelections: { 0: { flag: "assurance", value: "athletics", label: "Athletik" } } }] }, state: "incomplete", stale: false, revision: 1 } },
+  };
+  const previous = player.getFlag;
+  player.getFlag = (_scope, key) => (key === "plans" ? { a1: JSON.stringify(plan) } : null);
+  try {
+    const out = await renderAs(gm, "character");
+    assert.ok(out.includes("Fertigkeitsgewissheit (Athletik)"), out.match(/Plan für Stufe 4[\s\S]{0,500}/)?.[0]);
+  } finally {
+    player.getFlag = previous;
+    await resetChoiceCache();
   }
 });

@@ -88,7 +88,8 @@ export function currentCatalogKey() {
   }
   const sample = nameSample();
   const modules = [];
-  for (const [id, mod] of g.modules ?? []) if (mod?.active) modules.push(`${id}@${mod.version ?? ""}`);
+  // game.modules is a Foundry Collection: iterating it yields the modules, not [id, module] pairs.
+  for (const [id, mod] of g.modules?.entries?.() ?? []) if (mod?.active) modules.push(`${id}@${mod.version ?? ""}`);
   return catalogKey({
     worldId: g.world.id,
     systemVersion: g.system?.version,

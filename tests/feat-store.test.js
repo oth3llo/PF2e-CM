@@ -5,6 +5,13 @@ import { invalidateCache, getCachedFeats, exportCompendiumFeats, setCachedCompen
 import { loadFeatsCached, currentCatalogKey } from "../scripts/foundry/feat-store.js";
 
 // Minimal IndexedDB: one database, one store, callbacks on the next tick.
+/** Like Foundry's Collection: a Map whose iterator yields values, not [key, value] pairs. */
+class FoundryCollection extends Map {
+  *[Symbol.iterator]() {
+    yield* this.values();
+  }
+}
+
 function fakeIndexedDB({ failOpen = false } = {}) {
   const data = new Map();
   const later = (fn) => setTimeout(fn, 0);
@@ -60,7 +67,7 @@ function makeGame(sizeOf = () => 2, items = []) {
   return {
     user: { isGM: true }, world: { id: "w1", title: "W" }, system: { id: "pf2e", version: "8.7.2" },
     i18n: { lang: "de" }, packs, items,
-    modules: new Map([["pf2e-cm", { active: true, version: "0.1.12" }]]),
+    modules: new FoundryCollection([["pf2e-cm", { active: true, version: "0.1.12" }]]),
   };
 }
 

@@ -20,6 +20,16 @@ import {
   rowTraits,
   BOOST_ATTRIBUTES,
 } from "../core/level-choices.js";
+import { CHOICE_MODE, applyChoiceModes, featChoiceLabel } from "../core/feat-choices.js";
+import {
+  cachedFeatChoices,
+  inspectFeatChoices,
+  choiceOptions,
+  classifyFeats,
+  unclassified,
+  markFeatDesktop,
+  onFeatChoicesLoaded,
+} from "../foundry/feat-choices.js";
 import { overviewRows, approve, revoke, recordLevels, bookApplied } from "../foundry/gm.js";
 import { TXN_STATE, canAbort, PENDING_TIMEOUT_MS } from "../core/transaction.js";
 import { commitEnabled, operationState, applyApprovedLevel, abortOperation, now } from "../foundry/commit.js";
@@ -75,6 +85,9 @@ export class MobileShell extends ApplicationV2 {
       pickChoice: MobileShell.#onPickChoice,
       closePicker: MobileShell.#onClosePicker,
       chooseFeat: MobileShell.#onChooseFeat,
+      markOption: MobileShell.#onMarkOption,
+      applyOption: MobileShell.#onApplyOption,
+      cancelChoice: MobileShell.#onCancelChoice,
       clearChoice: MobileShell.#onClearChoice,
       chooseSkill: MobileShell.#onChooseSkill,
       toggleDraft: MobileShell.#onToggleDraft,
@@ -102,6 +115,13 @@ export class MobileShell extends ApplicationV2 {
   /** Enriched descriptions by feat uuid (trusted HTML), so a second look is instant. */
   #descriptions = new Map();
   #currentUuid = "";
+  /**
+   * Choice step after "Übernehmen" of a feat with choices of its own (L5a):
+   * { uuid, feat, selections, current: { index, flag, prompt, options } | null, marked, loading } or null.
+   */
+  choiceStep = null;
+  #classifying = null;
+  #choicesSubscribed = false;
   /** Boost picker draft: { boosts, intBonusSkills, intBonusLanguages }. */
   draft = null;
   /** Feat rows of the open picker and the key they were computed for (search filters them in place). */
@@ -121,6 +141,10 @@ export class MobileShell extends ApplicationV2 {
   /** Open full-screen on phones and tablets, as a normal window elsewhere. */
   static async open() {
     const app = MobileShell.instance;
+    if (!app.#choicesSubscribed) {
+      app.#choicesSubscribed = true;
+      onFeatChoicesLoaded(() => app.#onChoicesLoaded());
+    }
     await app.render({ force: true });
     app.#fitViewport();
     if (!app.#onResize) {
@@ -138,6 +162,41 @@ export class MobileShell extends ApplicationV2 {
   }
 
   #onResize = null;
+
+  /** New classifications of feat choices arrived: rows change in place, other views draw again. */
+  #onChoicesLoaded() {
+    if (!this.rendered) return;
+    if (this.picker) {
+      const root = this.element?.querySelector?.(".pf2e-cm-picker");
+      if (root && this.#applyModes()) {
+        this.#refreshList(root);
+        this.#syncMarks(root);
+      }
+      return;
+    }
+    this.render()?.catch?.((err) => console.error(`${MODULE_ID} |`, err));
+  }
+
+  /** Feats whose choices only work on the desktop become blocked rows (known classifications only). */
+  #applyModes() {
+    return applyChoiceModes(this.#featRows, (uuid) => cachedFeatChoices(uuid)?.mode ?? null);
+  }
+
+  /** Classify the listed feats in the background; the rows change when results arrive. Never blocks the picker. */
+  #classifyVisible() {
+    if (this.#classifying || !this.picker || this.choiceStep) return;
+    const actor = this.actorId ? game.actors.get(this.actorId) : null;
+    if (!actor) return;
+    const shown = filterRows(this.#featRows, this.#filterOptions()).slice(0, FEAT_LIST_LIMIT).filter((r) => r.selectable);
+    const todo = unclassified(shown.map((r) => r.uuid));
+    if (!todo.length) return;
+    this.#classifying = classifyFeats(actor, todo)
+      .catch((err) => console.debug(`${MODULE_ID} | feat choices`, err))
+      .finally(() => {
+        this.#classifying = null;
+        this.#classifyVisible();
+      });
+  }
 
   #fitViewport() {
     const mobile = isMobileViewport();
@@ -230,6 +289,7 @@ export class MobileShell extends ApplicationV2 {
         if (key !== this.#featRowsKey) {
           const { feats, gates } = this.#catalog;
           this.#featRows = featOptions({ ...base, feats, gates, classDef: planner.classDef });
+          this.#applyModes();
           this.#featRowsKey = key;
           this.#catalogInfo = { size: feats.length, classSlug: planner.classDef?.slug ?? "" };
         }
@@ -273,6 +333,7 @@ export class MobileShell extends ApplicationV2 {
     const root = this.element?.querySelector?.(".pf2e-cm-picker");
     const input = root?.querySelector?.("input[name='pf2e-cm-search']");
     if (!root || !input) return;
+    this.#classifyVisible();
     // Everything in the picker changes in place: a full render would steal focus (and close the
     // keyboard on iOS) and throw away the scroll position.
     let timer = null;
@@ -383,8 +444,12 @@ export class MobileShell extends ApplicationV2 {
     const issues = (validation?.issues ?? [])
       .map((i) => (typeof i === "string" ? i : i?.message))
       .filter(Boolean);
+    const missingNote = planner.missingChoices?.length
+      ? html`<p class="pf2e-cm-note">${t("PF2ECM.Plan.ChoicesMissingNote", { feats: planner.missingChoices.map((f) => f.name ?? "?").join("; ") })}</p>`
+      : "";
     return html`<h2>${t("PF2ECM.Plan.Heading", { level })}</h2>
       ${state ? html`<p class="pf2e-cm-slot is-${state}">${t("PF2ECM.Plan.State", { state: t(`PF2ECM.Slot.${state}`) })}</p>` : ""}
+      ${missingNote}
       ${this.#openTiles(choices)}
       ${choices.length
         ? html`<ul class="pf2e-cm-list pf2e-cm-plan">${choices.map((c) => this.#renderChoiceRow(c))}</ul>`
@@ -395,7 +460,7 @@ export class MobileShell extends ApplicationV2 {
         : ""}
       ${review.length
         ? html`<div class="pf2e-cm-note"><p>${t("PF2ECM.Plan.Review")}</p>
-            <ul>${review.map((r) => html`<li><strong>${r.name}</strong>: ${r.prerequisites.join("; ")}</li>`)}</ul></div>`
+            <ul>${review.map((r) => html`<li><strong>${nameWithChoice(r)}</strong>: ${r.prerequisites.join("; ")}</li>`)}</ul></div>`
         : ""}
       <p class="pf2e-cm-muted">${t("PF2ECM.Plan.Hint")}</p>`;
   }
@@ -404,7 +469,7 @@ export class MobileShell extends ApplicationV2 {
   #openTiles(choices) {
     const open = new Map();
     for (const c of choices) {
-      if (!c.supported || c.selection || c.optional) continue;
+      if (!c.supported || (c.selection ? !c.choiceMissing : c.optional)) continue;
       const label = c.type === "abilityBoosts" ? t("PF2ECM.Plan.TileBoosts") : this.#choiceLabel(c);
       const entry = open.get(label) ?? { label, id: c.id, count: 0 };
       entry.count += 1;
@@ -425,7 +490,10 @@ export class MobileShell extends ApplicationV2 {
   #selectionText(c) {
     const sel = c.selection;
     if (!sel) return c.optional ? t("PF2ECM.Plan.Optional") : t("PF2ECM.Plan.NotChosen");
-    if (c.key) return sel.name;
+    if (c.key) {
+      const label = featChoiceLabel(sel);
+      return label ? `${sel.name} (${label})` : sel.name;
+    }
     if (c.type === "skillIncrease") return t("PF2ECM.Plan.SkillTo", { skill: skillLabel(sel.skill), rank: rankLabel(sel.toRank) });
     if (c.type === "abilityBoosts") return sel.map(attributeLabel).join(", ");
     return "";
@@ -438,9 +506,11 @@ export class MobileShell extends ApplicationV2 {
         <span class="pf2e-cm-muted">${t("PF2ECM.Plan.Desktop")}</span>
       </li>`;
     }
-    return html`<li class="pf2e-cm-plan-row ${c.selection ? "is-set" : c.optional ? "is-open" : "is-open is-missing"}">
+    const state = c.choiceMissing ? "is-open is-missing" : c.selection ? "is-set" : c.optional ? "is-open" : "is-open is-missing";
+    return html`<li class="pf2e-cm-plan-row ${state}">
       <span class="pf2e-cm-grow"><span class="pf2e-cm-muted">${this.#choiceLabel(c)}</span><br>
-        <strong>${this.#selectionText(c)}</strong></span>
+        <strong>${this.#selectionText(c)}</strong>
+        ${c.choiceMissing ? html`<br><span class="pf2e-cm-tag is-review">${t("PF2ECM.Plan.ChoiceMissing")}</span>` : ""}</span>
       <button type="button" data-action="pickChoice" data-choice="${c.id}">${t(c.selection ? "PF2ECM.Plan.Change" : "PF2ECM.Plan.Choose")}</button>
     </li>`;
   }
@@ -451,11 +521,40 @@ export class MobileShell extends ApplicationV2 {
         <button type="button" data-action="closePicker">${t("PF2ECM.Plan.Back")}</button>
         <h2 class="pf2e-cm-grow">${this.#choiceLabel(c)} · ${t("PF2ECM.Level", { level: planner.level })}</h2>
       </div>`;
+    if (this.choiceStep) return this.#renderChoiceStep(planner);
     if (planner.pickerError) return html`${head}<p class="pf2e-cm-note">${t("PF2ECM.Plan.Error", { error: planner.pickerError })}</p>`;
     if (planner.featLoading) return html`${head}<p class="pf2e-cm-note">${t("PF2ECM.Plan.Loading")}</p>`;
     if (c.key) return html`${head}${this.#renderFeatPicker(c, planner.featRows ?? [])}`;
     if (c.type === "skillIncrease") return html`${head}${this.#renderSkillPicker(c, planner.skillRows ?? [])}`;
     return html`${head}${this.#renderBoostPicker(c, planner)}`;
+  }
+
+  /** Choice inside the feat just taken (L5a): the prompt, the options, the same fixed bar as the feat list. */
+  #renderChoiceStep(planner) {
+    const step = this.choiceStep;
+    const current = step.current;
+    return html`<div class="pf2e-cm-picker-head">
+        <button type="button" data-action="cancelChoice">${t("PF2ECM.Plan.Back")}</button>
+        <h2 class="pf2e-cm-grow">${current?.prompt ?? step.feat.name}</h2>
+      </div>
+      <div class="pf2e-cm-choicestep">
+        <p class="pf2e-cm-muted">${t("PF2ECM.Plan.ChoiceFor", { feat: step.feat.name, level: planner.level })}</p>
+        ${current
+          ? html`<ul class="pf2e-cm-list pf2e-cm-options">
+              ${current.options.map((o, i) => html`<li>
+                <button type="button" class="pf2e-cm-row ${step.marked === i ? "is-marked" : ""}" data-action="markOption" data-option="${i}"
+                  aria-pressed="${String(step.marked === i)}">
+                  ${o.img ? html`<img src="${o.img}" alt="" width="32" height="32">` : ""}
+                  <span class="pf2e-cm-grow">${o.label}</span>
+                </button>
+              </li>`)}
+            </ul>`
+          : html`<p class="pf2e-cm-note">${t("PF2ECM.Plan.ChoiceLoading")}</p>`}
+        <div class="pf2e-cm-pickerbar">
+          <button type="button" data-action="cancelChoice">${t("PF2ECM.Plan.Cancel")}</button>
+          <button type="button" class="pf2e-cm-primary" data-action="applyOption" ${current && step.marked !== null ? "" : "disabled"}>${t("PF2ECM.Plan.Apply")}</button>
+        </div>
+      </div>`;
   }
 
   #renderFeatPicker(c, rows) {
@@ -480,6 +579,7 @@ export class MobileShell extends ApplicationV2 {
   /** Close the picker and forget everything it held. */
   resetPicker() {
     this.picker = null;
+    this.choiceStep = null;
     this.draft = null;
     this.search = "";
     this.pickerTab = "class";
@@ -626,6 +726,7 @@ export class MobileShell extends ApplicationV2 {
     if (!list) return;
     list.innerHTML = this.#featList().text;
     this.#hydrate(list);
+    this.#classifyVisible();
   }
 
   #refreshPicker(root) {
@@ -871,7 +972,13 @@ export class MobileShell extends ApplicationV2 {
     return html`<p class="pf2e-cm-muted">${t("PF2ECM.GM.Plan", { level: plan.level, user: plan.user, state: t(`PF2ECM.Slot.${plan.state ?? "unknown"}`) })}</p>
       ${plan.review.length
         ? html`<div class="pf2e-cm-note"><p>${t("PF2ECM.GM.PlanReview")}</p>
-            <ul>${plan.review.map((f) => html`<li><strong>${f.name}</strong>: ${f.prerequisites.join("; ")}</li>`)}</ul></div>`
+            <ul>${plan.review.map((f) => html`<li><strong>${nameWithChoice(f)}</strong>: ${f.prerequisites.join("; ")}</li>`)}</ul></div>`
+        : ""}
+      ${plan.feats?.length
+        ? html`<p class="pf2e-cm-muted">${t("PF2ECM.GM.PlanFeats", { feats: plan.feats.map(nameWithChoice).join("; ") })}</p>`
+        : ""}
+      ${plan.missingChoices?.length
+        ? html`<p class="pf2e-cm-note">${t("PF2ECM.GM.PlanChoicesMissing", { feats: plan.missingChoices.map((f) => f.name ?? "?").join("; ") })}</p>`
         : ""}`;
   }
 
@@ -1028,9 +1135,88 @@ export class MobileShell extends ApplicationV2 {
   static async #onChooseFeat() {
     const uuid = this.#markedUuid();
     const row = this.#featRows.find((r) => r.uuid === uuid);
-    if (!row?.selectable) return;
+    if (!row?.selectable || this.choiceStep) return;
     const feat = row.feat;
+    const actor = game.actors.get(this.actorId);
+    // Feats with choices of their own (ChoiceSet) ask right here, so the desktop sheet does not have to (L5a).
+    const pickerId = this.picker?.id;
+    const classification = actor ? await inspectFeatChoices(actor, uuid) : null;
+    if (!this.picker || this.picker.id !== pickerId) return;
+    if (classification?.mode === CHOICE_MODE.DESKTOP) {
+      this.#applyModes();
+      ui.notifications.warn(t("PF2ECM.Plan.ChoiceDesktop"));
+      const root = this.element?.querySelector?.(".pf2e-cm-picker");
+      if (root) {
+        this.#refreshList(root);
+        this.#syncMarks(root);
+      }
+      return;
+    }
+    if (classification?.mode === CHOICE_MODE.PICK) {
+      this.choiceStep = { uuid, feat, selections: {}, current: null, marked: null };
+      await this.#advanceChoice();
+      return;
+    }
     await this.#store(({ planner, choice }) => applyChoice(planner.decisions, choice, feat));
+  }
+
+  /** Fetch the next open choice of the feat; when none is left, store the feat with its choices. */
+  async #advanceChoice() {
+    const step = this.choiceStep;
+    const actor = game.actors.get(this.actorId);
+    if (!step || !actor) return;
+    step.current = null;
+    step.marked = null;
+    this.render();
+    const result = await choiceOptions(actor, step.uuid, step.selections);
+    if (this.choiceStep !== step) return;
+    if (result.desktop) {
+      markFeatDesktop(step.uuid, result.reason);
+      this.#applyModes();
+      this.choiceStep = null;
+      ui.notifications.warn(t("PF2ECM.Plan.ChoiceDesktop"));
+      this.render();
+      return;
+    }
+    Object.assign(step.selections, result.skipped);
+    if (result.next) {
+      step.current = result.next;
+      this.render();
+      return;
+    }
+    const { feat, selections } = step;
+    await this.#store(({ planner, choice }) => applyChoice(planner.decisions, choice, feat, { selections }));
+  }
+
+  static #onMarkOption(_event, target) {
+    const step = this.choiceStep;
+    const index = Number(target.dataset.option);
+    if (!step?.current?.options[index]) return;
+    step.marked = index;
+    // Toggle in place: a re-render would rebuild the scrolling body and jump to the top.
+    const root = this.element?.querySelector?.(".pf2e-cm-choicestep");
+    if (!root) return this.render();
+    for (const button of root.querySelectorAll('[data-action="markOption"]')) {
+      const on = Number(button.dataset.option) === index;
+      button.classList.toggle("is-marked", on);
+      button.setAttribute("aria-pressed", String(on));
+    }
+    const apply = this.element.querySelector('[data-action="applyOption"]');
+    if (apply) apply.disabled = false;
+  }
+
+  static async #onApplyOption() {
+    const step = this.choiceStep;
+    const option = step?.current?.options[step.marked];
+    if (!option) return;
+    step.selections[step.current.index] = { flag: step.current.flag, value: option.value, label: option.label };
+    await this.#advanceChoice();
+  }
+
+  /** Back to the feat list: the feat and its choices are dropped, the stored plan stays as it was. */
+  static #onCancelChoice() {
+    this.choiceStep = null;
+    this.render();
   }
 
   static async #onClearChoice() {
@@ -1086,6 +1272,9 @@ async function guarded(fn) {
   }
 }
 
+/** Planned feat as "Name (choice)". */
+const nameWithChoice = (feat) => (feat?.choice ? `${feat.name} (${feat.choice})` : String(feat?.name ?? ""));
+
 const RANK_KEYS = ["untrained", "trained", "expert", "master", "legendary"];
 const rankLabel = (rank) => t(`PF2ECM.Rank.${RANK_KEYS[rank] ?? "untrained"}`);
 const configLabel = (group, slug) => {
@@ -1107,6 +1296,7 @@ function blockedText(reason) {
   if (reason?.taken) return t("PF2ECM.Plan.Blocked.Taken");
   if (reason?.dedicationLock) return t("PF2ECM.Plan.Blocked.Dedication");
   if (reason?.restriction) return t("PF2ECM.Plan.Blocked.Restriction", { skills: reason.restriction.map(skillLabel).join(", ") });
+  if (reason?.choiceDesktop) return t("PF2ECM.Plan.ChoiceDesktop");
   if (reason?.prerequisite) return t("PF2ECM.Plan.Blocked.PrerequisiteUnknown");
   return "?";
 }

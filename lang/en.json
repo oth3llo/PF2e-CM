@@ -106,7 +106,9 @@
       "Book": "Book now",
       "Txn": "Module apply operation open: {state}",
       "Plan": "Plan for level {level} by {user}: {state}",
-      "PlanReview": "Please check before approving:"
+      "PlanReview": "Please check before approving:",
+      "PlanFeats": "Planned feats: {feats}",
+      "PlanChoicesMissing": "Choice inside the feat missing: {feats}"
     },
     "Status": {
       "unrecorded": "No baseline recorded.",
@@ -178,6 +180,11 @@
         "PrerequisiteUnknown": "prerequisite not met"
       },
       "NotSelectable": "This choice is no longer possible. Please choose again.",
+      "ChoiceDesktop": "Choice only possible on desktop",
+      "ChoiceFor": "Choice for {feat} (level {level})",
+      "ChoiceLoading": "Loading the options …",
+      "ChoiceMissing": "Choice missing",
+      "ChoicesMissingNote": "These feats still lack a choice: {feats}. Tap \"Change\" and pick the feat again.",
       "Empty": "No matches. This slot has {rows} feats without a search; {catalog} feats are loaded in total, filtered for class \"{cls}\".",
       "Loading": "Loading feats. The first time can take a few seconds.",
       "NotChosen": "Not chosen",
