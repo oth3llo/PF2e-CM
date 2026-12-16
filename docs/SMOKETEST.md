@@ -60,6 +60,25 @@ Zum Zurücksetzen auf "nicht eingerichtet": als GM in der Konsole `game.settings
 | D4 | | GM setzt die Gruppenstufe auf N+1, Spieler hat den Tab offen | Ohne Neuladen: "Zielstufe: N+1." und "Plane bis Stufe N+1. Die Spielleitung spielt deine Planung beim nächsten Abgleich in den Bogen ein." | |
 | D5 | | Eine Stufe bis zur Zielstufe ist im Plan ungültig (z. B. Talent geplant, dessen Voraussetzung auf einer früheren geplanten Stufe wegfällt) | Zusätzlich in Warnfarbe: "Stufe X ist im Plan ungültig. Überarbeite sie, sonst spielt der Abgleich nur die Stufen davor ein." | |
 
+## Stufen 1 bis 20 und Folgen von Änderungen (M1, M2, ab 0.3.0)
+
+Am Handy im privaten Tab, Tab "Mehr" zeigt 0.3.0. Testcharakter: Kämpfer auf Stufe 5 (nach dem L5-Test), Klasse ohne Zauber. Kämpfer haben Fertigkeitssteigerungen auf ungeraden Stufen ab 3, Fertigkeitstalente auf geraden Stufen, Attributsteigerungen auf 5, 10, 15, 20.
+
+| Nr | M | Schritt | Erwartung | ok |
+|---|---|---|---|---|
+| ST1 | | Tab "Entwicklung" öffnen | Oben "Stufenaufstieg" mit der Zielstufe (ab 0.4.0). Darunter "Stufen": 20 Zeilen untereinander. Nur Stufe 5 ist aufgeklappt, Rahmen und Titel in der Akzentfarbe, Marke "aktuelle Stufe". Stufen 1 bis 4 zeigen "erreicht", 6 bis 20 "planbar" oder ihren Stand | |
+| ST2 | | Stufe 5 ansehen | Talente der Stufe aus dem Bogen (z. B. Klassentalent, Abstammungstalent) und die 4 Attributsteigerungen. Bei "Fertigkeitssteigerung" steht "PF2e speichert nicht, auf welcher Stufe gesteigert wurde". Keine Schaltflächen zum Ändern | |
+| ST3 | | Stufe 1 aufklappen | Abstammung, Herkunft, Hintergrund, Klasse; Talente der Stufe 1 und die Attributsteigerungen der Erstellung | |
+| ST4 | | Nach unten scrollen, Stufe 12 antippen, erneut antippen | Klappt auf und wieder zu, die Liste bleibt an derselben Stelle (ab 0.3.1); Stufe 5 bleibt offen | |
+| ST5 | | Stufe 9 aufklappen, ohne Stufe 6 bis 8 zu planen; Abstammungstalent wählen (Kämpfer: Klassentalente nur auf geraden Stufen) und "Übernehmen" | Kein Popup (erste Wahl ohne Folgen). Zurück in der Liste ist Stufe 9 offen, die Zeile zeigt das Talent | |
+| ST6 | | Stufe 7: Fertigkeitssteigerung auf eine Fertigkeit, die im Bogen "Geübt" ist (z. B. Athletik → Experte). Stufe 8: Fertigkeitstalent mit Voraussetzung "Experte in Athletik" (über "Nur wählbare" prüfen, dass es wählbar ist). Stufe 9: Fertigkeitssteigerung Athletik → Meister | Alle drei gespeichert, kein Popup | |
+| ST7 | | Stufe 7, Fertigkeitssteigerung "Ändern", "Athletik" durch eine andere Fertigkeit ersetzen | Popup "Änderung bestätigen": "Stufe 7, Fertigkeitssteigerung: „Athletik: Experte“ wird durch „…“ ersetzt." Darunter die Liste: Stufe 8 Fertigkeitstalent (Name), Stufe 9 Fertigkeitssteigerung (Athletik: Meister) | |
+| ST8 | | Im Popup abbrechen | Nichts geändert, die Auswahl bleibt offen; "Zurück" zeigt Stufen 7 bis 9 wie vorher | |
+| ST9 | | ST7 wiederholen und bestätigen | Stufe 7 zeigt die neue Fertigkeit. Stufen 8 und 9 sind aufgeklappt, das Fertigkeitstalent und die Steigerung stehen auf "Nicht gewählt", Marke "unvollständig" und "1 offen" im Titel | |
+| ST10 | | Ein gewähltes Talent ohne Folgen über "Auswahl entfernen" löschen | Popup "Auswahl entfernen?" mit "… wird entfernt.", ohne Liste. Abbrechen ändert nichts, Bestätigen leert die Zeile | |
+| ST11 | | Stufe 10, Attributsteigerungen mit Intelligenz, Zusatzfertigkeit und Sprache wählen, speichern. Dann Intelligenz abwählen und speichern | Popup listet "Stufe 10 · Zusatz durch Intelligenz: (Fertigkeit), (Sprache)" | |
+| ST12 | | Stufe 6 vollständig planen, GM setzt Zielstufe 6 und gleicht ab (ab 0.4.0, wie S2-5) | Eingespielt. Danach ist Stufe 6 die aktuelle Stufe (aufgeklappt, hervorgehoben), die Pläne für 7 bis 10 bleiben erhalten | |
+
 ## Zielstufen und Vorschau des Abgleichs (M3 S1, ab 0.3.1, nur GM am Rechner)
 
 Schreibt nichts in Bögen. Vorher: ein Spieler hat für seinen Charakter die nächste Stufe teilweise geplant.
@@ -93,7 +112,7 @@ Vorher am Handy einen privaten Tab nutzen oder die Seite neu laden, damit 0.2.3 
 | P11 | | Seite neu laden, Tab wieder öffnen | Auswahl ist noch da (gespeichert beim Spieler, nicht am Charakter) | |
 | P12 | | GM öffnet die Übersicht | Beim Charakter: "Plan für Stufe N+1 von (Spieler): (Stand)" und, falls vorhanden, "Bitte prüfen, bevor du freigibst:" mit Talent und Voraussetzung | |
 | P13 | | Welt mit Variante "Freier Archetyp" | Zusätzliche Zeile "Archetyp-Talent (Freier Archetyp)" auf geraden Stufen, als "optional, frei" | |
-| P14 | | Stufe übernehmen (falls Übernahme an) | Nur die Stufe ändert sich; die geplanten Talente stehen danach nicht am Charakter (kommt mit L5). Die Planung zeigt nun Stufe N+2 | |
+| P14 | | (ab 0.4.0 entfallen: „Stufe übernehmen“ gibt es nicht mehr, siehe S2) | | |
 
 ## Talent-Picker und Katalog-Cache (L4b, ab 0.1.12)
 
@@ -101,14 +120,14 @@ Am Handy, Charakter mit offenem Klassentalent. Für L4b-7 und L4b-8 einen normal
 
 | Nr | M | Schritt | Erwartung | ok |
 |---|---|---|---|---|
-| L4b-1 | | Entwicklung: Kachelzeile oben | Je Wahlart mit offenen Pflichtplätzen eine Kachel mit Zahl (z. B. "Klassentalent 1"); in der Liste darunter steht bei offenen Pflichtplätzen "Nicht gewählt" in der Warnfarbe. Freie, optionale Plätze zählen nicht. Kachel antippen öffnet die Wahl | |
+| L4b-1 | | Entwicklung: Stufe aufklappen | Ab 0.3.1 keine Kachelzeile mehr (doppelt, Test 0.3.0). Jede Wahl steht einmal als Zeile; offene Pflichtplätze zeigen "Nicht gewählt" in der Warnfarbe, die Zahl offener Plätze steht im Stufentitel ("1 offen"). Freie, optionale Plätze zählen nicht | |
 | L4b-2 | | Klassentalent "Wählen" | Oben Reiter "Klasse", "Archetyp", "Alle", Start "Klasse". Wählbare Talente zuerst, gesperrte gedämpft danach. Rechts in jeder Zeile die Stufe. Unten fester Balken "Abbrechen" und "Übernehmen" (grau, solange nichts markiert ist). Balken bleibt beim Scrollen sichtbar | |
 | L4b-3 | | Reiter wechseln | Liste wechselt sofort, ohne Neuladen der Seite; Suchfeld behält Text und Fokus. Bei Fertigkeits-, Allgemein- und Abstammungstalenten gibt es keine Reiter | |
 | L4b-4 | | Ein wählbares Talent antippen | Zeile klappt auf: Merkmale, Quelle, Voraussetzungen, Beschreibung (kurz "wird geladen", dann formatierter Text mit Links); die Zeile ist markiert, "Übernehmen" aktiv. Scrollposition bleibt | |
 | L4b-5 | | Dieselbe Zeile erneut antippen | Klappt zu, Markierung bleibt, "Übernehmen" bleibt aktiv | |
 | L4b-6 | | Anderes Talent antippen | Markierung wandert dorthin; das erste bleibt aufgeklappt, bis man es zutippt | |
 | L4b-7 | | Gesperrtes Talent antippen | Klappt auf mit Beschreibung, Voraussetzungen und Grund ("Voraussetzung fehlt: ..."); keine Markierung, die alte bleibt | |
-| L4b-8 | | "Übernehmen" | Zurück zur Übersicht, Zeile zeigt das Talent, Kachel verschwindet bzw. zählt herunter. Erneut öffnen: Talent ist vormarkiert, "Auswahl entfernen" ist da | |
+| L4b-8 | | "Übernehmen" | Zurück zur Übersicht, Zeile zeigt das Talent, "x offen" im Stufentitel zählt herunter. Erneut öffnen: Talent ist vormarkiert, "Auswahl entfernen" ist da | |
 | L4b-9 | | Markieren, dann "Abbrechen" | Zurück ohne Änderung; erneut öffnen: Reiter wieder "Klasse", nichts aufgeklappt, alte Auswahl markiert | |
 | L4b-10 | | Filter: "Nur wählbare", "Nur Stufe N" (N = höchste Stufe der Liste), Seltenheit, "Merkmale" | Chips unter dem Suchfeld; Stufe und Seltenheit nur, wenn es mehr als eine gibt. Merkmale aufklappen: Liste ohne Klassennamen, "general" und "skill", Mehrfachwahl (Talent braucht alle gewählten), Beschriftung auf Deutsch. "x von y" zählt das Gefilterte | |
 | L4b-11 | | Beschreibung mit Link oder Wurf (z. B. Talent mit @UUID-Verweis) | Link ist sichtbar. Am Handy und Tablet tut Antippen eines Links in der Beschreibung nichts (kein Bogen hinter der Shell); am Desktop öffnet es wie gewohnt das Dokument. Schlägt die Aufbereitung fehl, steht der Text ohne Tags da | |

@@ -551,9 +551,10 @@ test("L4b: the render path never waits for the description enrichment", async ()
   }
 });
 
-test("L4b: planner shows tiles for open required places and marks them as not chosen", async () => {
+test("L4b (geändert 0.3.1): open required places show once, as rows marked not chosen, without extra tiles", async () => {
   const dev = await renderAs(player, "development", "a2", { open: [6] });
-  assert.match(dev, /class="pf2e-cm-tile" data-action="pickChoice" data-choice="classFeat" data-level="6"><span>Klassentalent<\/span>\s*<strong>1<\/strong>/);
+  assert.ok(!dev.includes("pf2e-cm-tile"), "no tile box above the rows (Jules, test 0.3.0)");
+  assert.equal(dev.split('data-choice="classFeat" data-level="6"').length - 1, 1, "class feat offered once");
   assert.ok(dev.includes("Nicht gewählt"));
   assert.ok(dev.includes("is-missing"));
 });
@@ -874,7 +875,7 @@ test("M1: Entwicklung lists levels 1 to 20, only the reached level is expanded a
   assert.match(dev, /is-current is-open">\s*<button[^>]*data-level="5" aria-expanded="true"/);
   assert.match(dev, /data-level="6" aria-expanded="false"/);
   assert.equal(dev.split("aktuelle Stufe").length - 1, 1);
-  assert.ok(!dev.includes('data-choice="classFeat" data-level="6"'), "level 6 collapsed");
+  assert.match(dev, /data-level="6" aria-expanded="false"[\s\S]*?<div class="pf2e-cm-level-body" hidden>/, "level 6 body hidden");
 });
 
 test("M2: a level far ahead can be planned; the picker stores into that level", async () => {

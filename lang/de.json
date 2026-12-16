@@ -200,7 +200,6 @@
       "Empty": "Keine Treffer. Für diesen Platz gibt es {rows} Talente ohne Suche; geladen sind {catalog} Talente insgesamt, gefiltert für die Klasse \"{cls}\".",
       "Loading": "Talente werden geladen. Das kann beim ersten Mal einige Sekunden dauern.",
       "NotChosen": "Nicht gewählt",
-      "TileBoosts": "Attributsteigerung",
       "Apply": "Übernehmen",
       "Cancel": "Abbrechen",
       "Tab": {
