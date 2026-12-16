@@ -105,6 +105,7 @@ test("POC-TXN-11 adapter: failed step B keeps the marker; abort only after the t
   assert.equal(r.rolledBack, false);
   assert.ok(actor.flags["pf2e-cm"].pendingOperation);
   assert.equal(operationState(actor).state, "in-progress");
+  game.user.isGM = true;
   assert.equal(await abortOperation("Actor.a1"), false);
   clock += 60_000;
   assert.equal(operationState(actor).state, "recovery-required");
@@ -112,6 +113,11 @@ test("POC-TXN-11 adapter: failed step B keeps the marker; abort only after the t
   assert.equal(await abortOperation("Actor.a1"), true);
   assert.equal(actor.flags["pf2e-cm"].pendingOperation, null);
   assert.equal(actor.level, 5);
+  // ADR-003: a player cannot clear the marker.
+  game.user.isGM = false;
+  actor.flags["pf2e-cm"].pendingOperation = { operationId: "x", fromLevel: 5, toLevel: 6, startedAt: 0 };
+  assert.equal(await abortOperation("Actor.a1"), false);
+  delete game.user.isGM;
 });
 
 test("POC-TXN-12 adapter: a marker overwritten by another device stops before step B", async () => {

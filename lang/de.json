@@ -62,9 +62,9 @@
       "InProgress": "Gerade wird eine Stufe in den Bogen geschrieben.",
       "Abort": "Vorgang verwerfen",
       "Txn": {
-        "recovery-required": "Die letzte Übernahme wurde nicht abgeschlossen. Die Stufe ist unverändert. Verwirf den Vorgang und versuche es erneut, oder sag der Spielleitung Bescheid.",
-        "reached-elsewhere": "Die Stufe wurde außerhalb des Moduls gesetzt, während eine Übernahme offen war. Verwirf den Vorgang.",
-        "conflict": "Die Stufe passt nicht zur letzten Übernahme. Verwirf den Vorgang und sag der Spielleitung Bescheid."
+        "recovery-required": "Das letzte Einspielen in den Bogen wurde nicht abgeschlossen. Die Stufe ist unverändert. Die Spielleitung räumt das in ihrer Übersicht auf.",
+        "reached-elsewhere": "Die Stufe wurde außerhalb des Moduls gesetzt, während ein Abgleich offen war. Die Spielleitung räumt das in ihrer Übersicht auf.",
+        "conflict": "Die Stufe passt nicht zum letzten Abgleich. Bitte der Spielleitung Bescheid sagen."
       },
       "AbortFailed": "Der Vorgang konnte nicht verworfen werden. Bitte die Spielleitung informieren.",
       "RollbackFailed": "Das Zurücksetzen ist nicht vollständig gelungen; bitte im Tab Entwicklung „Vorgang verwerfen“ nutzen.",
@@ -84,8 +84,6 @@
       "locked": "gesperrt"
     },
     "Reason": {
-      "no-approval": "Keine Freigabe der Spielleitung.",
-      "approval-level-mismatch": "Die Freigabe passt nicht zur aktuellen Stufe.",
       "plan-not-valid": "Die nächste Stufe ist nicht vollständig und gültig geplant.",
       "already-applied": "Dieser Vorgang wurde bereits angewendet.",
       "actor-changed": "Der Charakter wurde seit der Prüfung geändert.",
@@ -106,13 +104,18 @@
       "not-active-gm": "Nur die aktive Spielleitung kann abgleichen.",
       "rollback-failed": "Das Zurücksetzen ist nicht vollständig gelungen; bitte den Bogen prüfen.",
       "class-features": "PF2e hat eventuell Klassenmerkmale der neuen Stufe angelegt, bitte im Bogen prüfen.",
-      "level-invalid": "Die Stufe ist im Plan ungültig."
+      "level-invalid": "Die Stufe ist im Plan ungültig.",
+      "class-unknown": "Die Klasse des Charakters ist dem Modul unbekannt; der Plan lässt sich nicht prüfen.",
+      "plan-check-failed": "Der Plan ließ sich nicht prüfen; nichts wurde geschrieben.",
+      "ledger-failed": "Der Stand des Abgleichs ließ sich nicht speichern.",
+      "no-approval": "Keine Freigabe der Spielleitung.",
+      "approval-level-mismatch": "Die Freigabe passt nicht zur aktuellen Stufe."
     },
     "GM": {
       "SetupFirst": "PF2e Character Manager: Bitte zuerst die Einrichtung abschließen.",
       "Acknowledge": "Aktuelle Stufe übernehmen",
       "DevelopmentLater": "Die Pläne der Spieler siehst du in der Übersicht im Tab Charakter.",
-      "Txn": "Übernahme im Modul offen: {state}",
+      "Txn": "Abgleich in den Bogen offen: {state}",
       "Plan": "Plan für Stufe {level} von {user}: {state}",
       "PlanReview": "Bitte prüfen, bevor du abgleichst:",
       "PlanFeats": "Geplante Talente: {feats}",
@@ -122,14 +125,14 @@
     "Status": {
       "unrecorded": "Kein Ausgangsstand erfasst.",
       "in-sync": "Stufe entspricht dem erfassten Stand.",
+      "untracked-change": "Stufe außerhalb des Abgleichs geändert: {from} auf {to}.",
       "approval-open": "Stufe {level} freigegeben, noch nicht übernommen.",
-      "approval-applied": "Freigegebene Stufe {level} übernommen, wird verbucht.",
-      "untracked-change": "Stufe außerhalb des Abgleichs geändert: {from} auf {to}."
+      "approval-applied": "Freigegebene Stufe {level} übernommen, wird verbucht."
     },
     "More": {
       "User": "Angemeldet als",
       "Version": "Modulversion",
-      "Scope": "Entwicklungsstand: Routing, Einrichtung, Freigaben, Planung der nächsten Stufe (Talente, Fertigkeit, Attribute; ohne Zauber) und als Test die Übernahme der Stufenzahl (Welteinstellung, Standard aus). Die Übernahme der geplanten Stufe mit Talenten und Steigerungen (L5) ist neu und in Foundry noch nicht getestet; Charaktererstellung fehlt noch.",
+      "Scope": "Entwicklungsstand: Routing, Einrichtung, Planung der Stufen bis 20 (Talente, Fertigkeit, Attribute; ohne Zauber), Zielstufen und der Abgleich der Spielleitung in die Bögen (Welteinstellung, Standard aus, in Foundry noch nicht getestet). Charaktererstellung fehlt noch.",
       "Logout": "Abmelden"
     },
     "TxnState": {
@@ -148,8 +151,8 @@
       "Heading": "Stufe {level} planen",
       "State": "Stand: {state}",
       "Issues": "{count} Punkte offen oder fehlerhaft (englische Prüftexte aus Leveler)",
-      "Review": "Bitte prüfen: Diese Voraussetzungen kann das Modul nicht selbst prüfen. Die Spielleitung sieht sie bei der Freigabe.",
-      "Hint": "Planen kannst du jede Stufe bis 20, in beliebiger Reihenfolge. Übernommen wird immer nur die nächste Stufe, und nur wenn sie vollständig ist. Zauber plant das Modul noch nicht: Zauberklassen übernehmen trotzdem und wählen ihre Zauber danach am Rechner.",
+      "Review": "Bitte prüfen: Diese Voraussetzungen kann das Modul nicht selbst prüfen. Die Spielleitung sieht sie in der Vorschau des Abgleichs.",
+      "Hint": "Planen kannst du jede Stufe bis 20, in beliebiger Reihenfolge. Die Spielleitung spielt beim Abgleich alles bis zur Zielstufe ein; offene Wahlen halten das nicht auf, ungültige Stufen schon. Zauber plant das Modul noch nicht: Zauberklassen steigen trotzdem auf und wählen ihre Zauber danach am Rechner.",
       "Desktop": "am Rechner wählen",
       "Open": "offen",
       "Optional": "optional, frei",
@@ -299,7 +302,8 @@
       },
       "InvalidStop": "Stufe {level} ist im Plan ungültig und wird nicht übernommen. Der Abgleich endet auf Stufe {reach}; der Spieler muss Stufe {level} überarbeiten.",
       "InvalidNext": "Stufe {level} ist im Plan ungültig. Nichts wird übernommen, bis der Spieler sie überarbeitet hat.",
-      "StoppedBefore": "Stufe {level} ist im Plan ungültig und wurde nicht übernommen; der Spieler muss sie überarbeiten."
+      "StoppedBefore": "Stufe {level} ist im Plan ungültig und wurde nicht übernommen; der Spieler muss sie überarbeiten.",
+      "Partial": "Stufe {level} ist gesetzt, aber nicht vollständig eingespielt; bitte den Bogen prüfen."
     },
     "Macro": {
       "Name": "Stufenaufstieg",

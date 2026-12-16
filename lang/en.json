@@ -62,9 +62,9 @@
       "InProgress": "A level is being written to the sheet right now.",
       "Abort": "Discard operation",
       "Txn": {
-        "recovery-required": "The last apply operation did not finish. The level is unchanged. Discard the operation and try again, or tell the GM.",
-        "reached-elsewhere": "The level was set outside the module while an operation was open. Discard the operation.",
-        "conflict": "The level does not match the last apply operation. Discard the operation and tell the GM."
+        "recovery-required": "The last write to the sheet did not finish. The level is unchanged. The GM clears this in their overview.",
+        "reached-elsewhere": "The level was set outside the module while a sync was open. The GM clears this in their overview.",
+        "conflict": "The level does not match the last sync. Please tell the GM."
       },
       "AbortFailed": "The operation could not be discarded. Please tell the GM.",
       "RollbackFailed": "Undoing was not fully successful; please use \"Discard operation\" in the Development tab.",
@@ -84,8 +84,6 @@
       "locked": "locked"
     },
     "Reason": {
-      "no-approval": "No GM approval.",
-      "approval-level-mismatch": "The approval does not match the current level.",
       "plan-not-valid": "The next level is not fully and validly planned.",
       "already-applied": "This operation was already applied.",
       "actor-changed": "The character changed since it was checked.",
@@ -106,13 +104,18 @@
       "not-active-gm": "Only the active GM can sync.",
       "rollback-failed": "Undoing was not fully successful; please check the sheet.",
       "class-features": "PF2e may have created class features of the new level, please check the sheet.",
-      "level-invalid": "The level is invalid in the plan."
+      "level-invalid": "The level is invalid in the plan.",
+      "class-unknown": "The module does not know the character's class; the plan cannot be checked.",
+      "plan-check-failed": "The plan could not be checked; nothing was written.",
+      "ledger-failed": "The sync record could not be saved.",
+      "no-approval": "No GM approval.",
+      "approval-level-mismatch": "The approval does not match the current level."
     },
     "GM": {
       "SetupFirst": "PF2e Character Manager: please complete setup first.",
       "Acknowledge": "Accept current level",
       "DevelopmentLater": "You see the players' plans in the overview on the Character tab.",
-      "Txn": "Module apply operation open: {state}",
+      "Txn": "Sync write to the sheet open: {state}",
       "Plan": "Plan for level {level} by {user}: {state}",
       "PlanReview": "Please check before syncing:",
       "PlanFeats": "Planned feats: {feats}",
@@ -122,14 +125,14 @@
     "Status": {
       "unrecorded": "No baseline recorded.",
       "in-sync": "Level matches the recorded baseline.",
+      "untracked-change": "Level changed outside the sync: {from} to {to}.",
       "approval-open": "Level {level} approved, not applied yet.",
-      "approval-applied": "Approved level {level} applied, being recorded.",
-      "untracked-change": "Level changed outside the sync: {from} to {to}."
+      "approval-applied": "Approved level {level} applied, being recorded."
     },
     "More": {
       "User": "Logged in as",
       "Version": "Module version",
-      "Scope": "Development status: routing, setup, approvals, planning of the next level (feats, skill, attributes; no spells) and, as a test, applying the level number (world setting, off by default). Applying a planned level with feats and increases (L5) is new and untested in Foundry; character creation is still missing.",
+      "Scope": "Development status: routing, setup, planning levels up to 20 (feats, skill, attributes; no spells), target levels and the GM's sync into the sheets (world setting, off by default, not yet tested in Foundry). Character creation is still missing.",
       "Logout": "Log out"
     },
     "TxnState": {
@@ -148,8 +151,8 @@
       "Heading": "Plan level {level}",
       "State": "Status: {state}",
       "Issues": "{count} items open or invalid (English check texts from Leveler)",
-      "Review": "Please check: the module cannot verify these prerequisites itself. The GM sees them when approving.",
-      "Hint": "You can plan every level up to 20, in any order. Only the next level is applied, and only when it is complete. The module does not plan spells yet: spellcasting classes still apply and choose their spells on the desktop afterwards.",
+      "Review": "Please check: the module cannot verify these prerequisites itself. The GM sees them in the sync preview.",
+      "Hint": "You can plan every level up to 20, in any order. At the sync the GM applies everything up to the target level; open choices do not stop it, invalid levels do. The module does not plan spells yet: spellcasting classes still level up and choose their spells on the desktop afterwards.",
       "Desktop": "choose on a computer",
       "Open": "open",
       "Optional": "optional, empty",
@@ -299,7 +302,8 @@
       },
       "InvalidStop": "Level {level} is invalid in the plan and is not applied. The sync stops at level {reach}; the player has to revise level {level}.",
       "InvalidNext": "Level {level} is invalid in the plan. Nothing is applied until the player revises it.",
-      "StoppedBefore": "Level {level} is invalid in the plan and was not applied; the player has to revise it."
+      "StoppedBefore": "Level {level} is invalid in the plan and was not applied; the player has to revise it.",
+      "Partial": "Level {level} is set but not completely applied; please check the sheet."
     },
     "Macro": {
       "Name": "Level up",

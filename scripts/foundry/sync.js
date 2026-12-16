@@ -32,6 +32,13 @@ export function syncCandidates() {
     .filter((row) => row.to > row.actual);
 }
 
+let planCheck = planContext;
+
+/** Tests: replace the plan check (null restores planContext). */
+export function setPlanCheckForTests(fn) {
+  planCheck = fn ?? planContext;
+}
+
 /** Decisions per level of the plan: { [level]: decisions }. */
 const plannedLevelsOf = (plan) => Object.fromEntries(Object.entries(plan?.levels ?? {}).map(([level, entry]) => [level, entry?.decisions ?? {}]));
 
@@ -47,13 +54,16 @@ export async function syncActor(actor, targetLevel) {
   if (!commitEnabled()) return refused("commit-disabled");
   const owned = readOwnersPlan(actor);
   const base = { name: actor.name, user: owned?.user?.name ?? null, fromLevel, reached: fromLevel, targetLevel, steps: [], failedAt: null, reasons: [] };
+  // Judged now, not as stored: the stored verdict can predate a rule change. Without a verdict
+  // (check failed, class unknown) nothing is written: an invalid level must not slip through.
   let plan;
   try {
-    // Judged now, not as stored: the stored verdict can predate a rule change.
-    plan = planContext(actor, owned?.plan ?? readPlan(actor, null)).plan;
+    const ctx = planCheck(actor, owned?.plan ?? readPlan(actor, null));
+    if (!ctx.classDef) return { ...base, failedAt: fromLevel + 1, reasons: ["class-unknown"] };
+    plan = ctx.plan;
   } catch (err) {
     console.error(`${MODULE_ID} | sync plan`, err);
-    plan = owned?.plan ?? null;
+    return { ...base, failedAt: fromLevel + 1, reasons: ["plan-check-failed"] };
   }
   const plannedLevels = plannedLevelsOf(plan);
   const result = { ...base };
@@ -65,13 +75,23 @@ export async function syncActor(actor, targetLevel) {
     const step = await applyLevelStep(actor, { level, decisions, plannedLevels });
     const levelSet = step.ok || step.levelSet === true;
     if (levelSet) {
-      const entry = stepRecord({ decisions, commit: step.commit, createdIds: step.createdIds, skipped: step.skipped ?? [], at: Date.now(), by: game.user.name });
-      await record(actor, level, entry);
+      const entry = stepRecord({ decisions, commit: step.commit, createdIds: step.createdIds, skipped: step.skipped ?? [], missingSkills: step.missingSkills ?? [], at: Date.now(), by: game.user.name });
+      // In the report first: a failing ledger write must not hide a level that is on the sheet.
       result.steps.push({ level, entry });
       result.reached = level;
+      try {
+        await record(actor, level, entry);
+      } catch (err) {
+        console.error(`${MODULE_ID} | sync ledger`, err);
+        result.failedAt = level;
+        result.partial = true;
+        result.reasons = ["ledger-failed"];
+        break;
+      }
     }
     if (!step.ok) {
       result.failedAt = level;
+      result.partial = levelSet;
       result.reasons = step.reasons ?? [step.error?.message ?? "error"];
       if (step.rolledBack === false) result.reasons.push("rollback-failed");
       if (step.classFeatures) result.reasons.push("class-features");

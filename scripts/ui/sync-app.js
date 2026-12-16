@@ -47,8 +47,17 @@ export class SyncApp extends ApplicationV2 {
 
   static open() {
     const app = SyncApp.instance ?? new SyncApp();
+    // A new run (macro, login) starts from a fresh preview, not from the last summary.
+    app.reset();
     app.render({ force: true });
     return app;
+  }
+
+  reset() {
+    if (this.#running) return;
+    this.#reports = null;
+    this.#progress.clear();
+    this.#ticked.clear();
   }
 
   async _prepareContext() {
@@ -65,7 +74,7 @@ export class SyncApp extends ApplicationV2 {
       const invalidAt = preview?.invalidAt ?? null;
       const stuck = invalidAt === row.actual + 1;
       if (!this.#ticked.has(row.actor.uuid)) this.#ticked.set(row.actor.uuid, !stuck);
-      return { ...row, preview, ticked: this.#ticked.get(row.actor.uuid), invalidAt, stuck };
+      return { ...row, preview, ticked: this.#ticked.get(row.actor.uuid) && !stuck, invalidAt, stuck };
     });
     this.#last = rows;
     return { rows, enabled: commitEnabled() };
@@ -130,7 +139,8 @@ export class SyncApp extends ApplicationV2 {
 
   static async #onRun() {
     if (this.#running) return;
-    const chosen = syncCandidates().filter((row) => this.#ticked.get(row.actor.uuid) === true);
+    const stuck = new Set(this.#last.filter((row) => row.stuck).map((row) => row.actor.uuid));
+    const chosen = syncCandidates().filter((row) => this.#ticked.get(row.actor.uuid) === true && !stuck.has(row.actor.uuid));
     this.#running = true;
     this.#frozen = this.#last;
     this.render();

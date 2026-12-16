@@ -34,4 +34,4 @@ export function selectionText(c) {
 }
 
 /** Labels for sync reports (core/sync-ledger.js reportHtml). */
-export const reportLabels = () => ({ t, skill: skillLabel, rank: rankLabel, attribute: attributeLabel, reason: (r) => t(`PF2ECM.Reason.${r}`) });
+export const reportLabels = () => ({ t, skill: skillLabel, rank: rankLabel, attribute: attributeLabel, reason: (r) => (game.i18n.has?.(`PF2ECM.Reason.${r}`) ? t(`PF2ECM.Reason.${r}`) : String(r)) });

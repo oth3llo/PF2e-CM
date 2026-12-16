@@ -272,8 +272,9 @@ test("L5-26 crash recovery: Zurücksetzen undoes the operation from the marker",
   assert.deepEqual(actor.flags["pf2e-cm"].pendingOperation.createdItemIds, ["rid1"]);
   assert.equal(actor.items.size, 1);
 
-  // Page reloaded later: the marker is old enough, the way back works now.
+  // Page reloaded later: the marker is old enough, the way back works now. Only a GM clears it (ADR-003).
   delete globalThis.PF2ECM_FAIL_AFTER_B1;
+  game.user.isGM = true;
   behaviour.failDelete = false;
   assert.equal(await abortOperation("Actor.a1"), false, "not while the operation may still run");
   clock += 60_000;
@@ -283,6 +284,7 @@ test("L5-26 crash recovery: Zurücksetzen undoes the operation from the marker",
   assert.equal(actor._source.system.skills.athletics.rank, 0);
   assert.equal(actor.level, 1);
   assert.equal(actor.flags["pf2e-cm"].pendingOperation, null);
+  delete game.user.isGM;
 });
 
 test("M3-S2 (replaces L5-27) a level without decisions goes the same way with an empty snapshot", async () => {
@@ -504,9 +506,13 @@ async function asActiveGM(fn) {
   settings.set("syncLedger", {});
   settings.set("levelLedger", {});
   game.settings.set = async (_m, key, value) => settings.set(key, value);
+  // The plan's own verdict stands in for Leveler's check (class rules are tested elsewhere).
+  const sync = await import("../scripts/foundry/sync.js");
+  sync.setPlanCheckForTests((_actor, p) => ({ classDef: { slug: "fighter" }, plan: p }));
   try {
     return await fn();
   } finally {
+    sync.setPlanCheckForTests(null);
     Object.assign(game, { user: previous.user, users: previous.users });
     globalThis.CONST = previous.CONST;
     delete game.settings.set;
@@ -573,5 +579,21 @@ test("M3-S2 sync: only the active GM writes", async () => {
   const { syncActor } = await import("../scripts/foundry/sync.js");
   const raw = await syncActor(actor, 3);
   assert.deepEqual(raw.reasons, ["not-active-gm"]);
+  assert.deepEqual(calls, []);
+});
+
+test("M3-S2 sync (review): without a verdict on the plan nothing is written", async () => {
+  plan = twoLevels({}, {});
+  const sync = await import("../scripts/foundry/sync.js");
+  const raw = await asActiveGM(async () => {
+    sync.setPlanCheckForTests(() => ({ classDef: null, plan }));
+    return sync.syncActor(actor, 3);
+  });
+  assert.deepEqual(raw.reasons, ["class-unknown"]);
+  const thrown = await asActiveGM(async () => {
+    sync.setPlanCheckForTests(() => { throw new Error("boom"); });
+    return sync.syncActor(actor, 3);
+  });
+  assert.deepEqual(thrown.reasons, ["plan-check-failed"]);
   assert.deepEqual(calls, []);
 });

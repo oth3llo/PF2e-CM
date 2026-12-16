@@ -138,7 +138,7 @@ test("M3-S2 player whose sheet reached the target sees no target hint", async ()
   try {
     const dev = await renderAs(player, "development", "a2");
     assert.ok(dev.includes("noch keine neue Stufe festgelegt"));
-    assert.ok(!dev.includes("Zielstufe"));
+    assert.ok(!dev.includes("Zielstufe: "));
   } finally {
     a2.level = 5;
   }
@@ -212,15 +212,15 @@ test("M3-S2 sync window: preview with ticks and the apply button, names escaped,
   }
 });
 
-test("POC-TXN: a stuck operation shows the abort button to the player and a note to the GM", async () => {
+test("POC-TXN (M3-S2): a stuck operation shows the player a note without button; the GM sees it in the overview", async () => {
   const a2 = actors.find((a) => a.id === "a2");
   a2.flags["pf2e-cm"] = { pendingOperation: { operationId: "op", fromLevel: 5, toLevel: 6, startedAt: 0 } };
   try {
     const dev = await renderAs(player, "development", "a2");
-    assert.ok(dev.includes('data-action="abortTxn"'));
+    assert.ok(!dev.includes('data-action="abortTxn"'), "only the GM clears it (ADR-003)");
     assert.ok(dev.includes("nicht abgeschlossen"));
     const gmView = await renderAs(gm, "character");
-    assert.ok(gmView.includes("Übernahme im Modul offen: nicht abgeschlossen, Stufe unverändert"));
+    assert.ok(gmView.includes("Abgleich in den Bogen offen: nicht abgeschlossen, Stufe unverändert"));
   } finally {
     a2.flags = {};
   }

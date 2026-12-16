@@ -19,8 +19,8 @@
  * levels: [{ level, state }] (planContext().levels) or the plan's levels object.
  */
 export function firstInvalidLevel(levels, actualLevel, targetLevel) {
-  const state = (level) =>
-    Array.isArray(levels) ? levels.find((l) => l.level === level)?.state : levels?.[String(level)]?.stale ? "stale" : levels?.[String(level)]?.state;
+  // A stale entry keeps its last verdict in "state"; invalid counts either way.
+  const state = (level) => (Array.isArray(levels) ? levels.find((l) => l.level === level)?.state : levels?.[String(level)]?.state);
   for (let level = actualLevel + 1; level <= targetLevel; level += 1) if (state(level) === "invalid") return level;
   return null;
 }

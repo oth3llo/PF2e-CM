@@ -27,8 +27,10 @@ export function ledgerLevel(ledger, actorUuid, level) {
  * One applied level step as a ledger entry.
  * commit: buildCommitPlan result (feats actually created, after skipped feats were removed).
  * createdIds: { [featUuid]: itemId } of the created feats. skipped: [{ key, uuid, name, reason }].
+ * missingSkills: skill slugs whose rank did not arrive; left out of the entry.
  */
-export function stepRecord({ decisions = {}, commit, createdIds = {}, skipped = [], at, by, levelSet = true }) {
+export function stepRecord({ decisions = {}, commit, createdIds = {}, skipped = [], missingSkills = [], at, by, levelSet = true }) {
+  const missing = new Set(missingSkills);
   return {
     at,
     by,
@@ -37,7 +39,9 @@ export function stepRecord({ decisions = {}, commit, createdIds = {}, skipped = 
     skipped: skipped.map((s) => ({ key: s.key ?? null, uuid: s.uuid ?? null, name: s.name ?? null, reason: s.reason ?? null })),
     skillIncreases: [...list(decisions.skillIncreases), ...list(decisions.customSkillIncreases)]
       .filter((i) => i?.skill)
-      .map((i) => ({ skill: typeof i.skill === "string" ? i.skill : String(i.skill?.slug ?? i.skill), toRank: Number(i.toRank) })),
+      .map((i) => ({ skill: typeof i.skill === "string" ? i.skill : String(i.skill?.slug ?? i.skill), toRank: Number(i.toRank) }))
+      // A rank that did not arrive (skills-missing) is not recorded, so a later sync can fill it.
+      .filter((i) => !missing.has(i.skill)),
     boosts: list(decisions.abilityBoosts).filter((b) => typeof b === "string"),
     intBonusSkills: list(decisions.intBonusSkills).filter((s) => typeof s === "string"),
     intBonusLanguages: list(decisions.intBonusLanguages).filter((s) => typeof s === "string"),
@@ -90,6 +94,8 @@ export function syncReport(result) {
     failedAt: result.failedAt ?? null,
     /** true: stopped before an invalid level, nothing was rolled back. */
     stoppedBefore: result.stoppedBefore === true,
+    /** true: the failed level was set but is incomplete (nothing rolled back). */
+    partial: result.partial === true,
     reasons: list(result.reasons),
     levels: list(result.steps).map(({ level, entry }) => ({
       level,
@@ -115,7 +121,7 @@ export function reportHtml(report, { t, skill = (s) => s, rank = (r) => String(r
   const range = html`<p>${t("PF2ECM.Sync.Range", { from: report.fromLevel, to: report.reached })}</p>`;
   const failed = report.ok
     ? ""
-    : html`<p class="pf2e-cm-note">${t(report.stoppedBefore ? "PF2ECM.Sync.StoppedBefore" : "PF2ECM.Sync.FailedAt", { level: report.failedAt })}${report.reasons.length ? ` (${report.reasons.map(reason).join(" ")})` : ""}</p>`;
+    : html`<p class="pf2e-cm-note">${t(report.stoppedBefore ? "PF2ECM.Sync.StoppedBefore" : report.partial ? "PF2ECM.Sync.Partial" : "PF2ECM.Sync.FailedAt", { level: report.failedAt })}${report.reasons.length ? ` (${report.reasons.map(reason).join(" ")})` : ""}</p>`;
   const levels = report.levels.map((l) => {
     const rows = [
       ...l.feats.map((name) => html`<li>${t("PF2ECM.Sync.Log.Feat", { name })}</li>`),

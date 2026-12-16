@@ -987,10 +987,8 @@ export class MobileShell extends ApplicationV2 {
       return html`<p>${t("PF2ECM.Development.InProgress")}</p>`;
     }
     if (canAbort(txn.state)) {
-      return html`<p class="pf2e-cm-note">${t(`PF2ECM.Development.Txn.${txn.state}`)}</p>
-        <div class="pf2e-cm-actions">
-          <button type="button" data-action="abortTxn">${t("PF2ECM.Development.Abort")}</button>
-        </div>`;
+      // Only the GM clears a marker of the sync (GM overview); the player is told so.
+      return html`<p class="pf2e-cm-note">${t(`PF2ECM.Development.Txn.${txn.state}`)}</p>`;
     }
     const level = actorLevel(actor);
     const target = targetLevelFor(getSetting(SETTING.SYNC_TARGET), actor.uuid, level);

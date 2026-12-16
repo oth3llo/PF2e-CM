@@ -304,7 +304,9 @@ async function writeStep(actor, level, commit) {
     const reached = withPhase(pending, "B2");
     await actor.setFlag(MODULE_ID, "pendingOperation", reached);
     pending = reached;
-    if (globalThis.PF2ECM_FAIL_AFTER_B1) throw new Error("PF2ECM_FAIL_AFTER_B1 (test switch)");
+    // Test switch: true fails every level, a number only that level (SMOKETEST S2-11).
+    const failSwitch = globalThis.PF2ECM_FAIL_AFTER_B1;
+    if (failSwitch === true || failSwitch === level) throw new Error("PF2ECM_FAIL_AFTER_B1 (test switch)");
     if (commit.loreUpdates.length) {
       await actor.updateEmbeddedDocuments("Item", commit.loreUpdates.map((l) => ({ _id: l.id, "system.proficient.value": l.rank })));
     }
@@ -343,19 +345,29 @@ async function writeStep(actor, level, commit) {
     actualLevel: actorLevel(after),
     ...readTxn(after),
   });
-  // The level is stored at this point; lowering it again would be riskier than reporting.
-  if (!ok) return { ok: false, reasons: ["verify-failed"], levelSet: actorLevel(after) === level };
+  if (!ok) {
+    // The update returned without error but did not arrive (e.g. another module's preUpdate hook
+    // returned false): the level is still the old one, so undo B1 now instead of leaving it to the timeout.
+    if (actorLevel(after) === pending.fromLevel) {
+      const rolledBack = await rollBack(actor, pending);
+      return { ok: false, reasons: ["verify-failed"], rolledBack };
+    }
+    // The level is stored at this point; lowering it again would be riskier than reporting.
+    return { ok: false, reasons: ["verify-failed"], levelSet: actorLevel(after) === level, commit, createdIds };
+  }
   const stored = after._source ?? after;
   const wrong = Object.entries(commit.update).filter(([path, value]) => {
     const match = SKILL_PATH.exec(path);
     return match && Number(stored.system?.skills?.[match[1]]?.rank) !== value;
   });
-  if (wrong.length) return { ok: false, reasons: ["skills-missing"], items: wrong.map(([path]) => SKILL_PATH.exec(path)[1]), levelSet: true, commit, createdIds };
+  if (wrong.length) return { ok: false, reasons: ["skills-missing"], items: wrong.map(([path]) => SKILL_PATH.exec(path)[1]), levelSet: true, commit, createdIds, missingSkills: wrong.map(([path]) => SKILL_PATH.exec(path)[1]) };
   return { ok: true, toLevel: pending.toLevel, commit, createdIds };
 }
 
 /** Clear a stuck marker. Level and records stay as they are; a full commit with a snapshot is rolled back first. */
 export async function abortOperation(actorUuid) {
+  // Only the GM's sync sets markers now (ADR-003), so only a GM clears them.
+  if (!game.user?.isGM) return false;
   const actor = await fromUuid(actorUuid);
   if (!actor?.isOwner) return false;
   const { state, pending } = operationState(actor);
