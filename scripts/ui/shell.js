@@ -32,7 +32,7 @@ import {
 } from "../foundry/feat-choices.js";
 import { overviewRows, approve, revoke, recordLevels, bookApplied } from "../foundry/gm.js";
 import { TXN_STATE, canAbort, PENDING_TIMEOUT_MS } from "../core/transaction.js";
-import { commitEnabled, operationState, applyApprovedLevel, abortOperation, now } from "../foundry/commit.js";
+import { commitEnabled, operationState, applyApprovedLevel, abortOperation, previewCommit, now } from "../foundry/commit.js";
 
 const { ApplicationV2 } = foundry.applications.api;
 const t = (key, data) => (data ? game.i18n.format(key, data) : game.i18n.localize(key));
@@ -1080,9 +1080,29 @@ export class MobileShell extends ApplicationV2 {
     // Conflicts while the dialog is open are caught by comparing this revision (LVL-002).
     const baseRevision = actorRevision(actor);
     const level = actorLevel(actor) + 1;
+    let preview;
+    try {
+      preview = await previewCommit(actor);
+    } catch (err) {
+      console.error(`${MODULE_ID} |`, err);
+      ui.notifications.error(err.message);
+      return;
+    }
+    if (preview.full) {
+      const refusal = preview.unsupported[0] ?? preview.blocker?.reason;
+      if (refusal) {
+        reportFailure({ reasons: [refusal], items: preview.blocker?.items });
+        return;
+      }
+    }
+    const content = preview.full
+      ? html`<p>${t("PF2ECM.Development.ConfirmFull", { name: actor.name, level })}</p>
+          <ul>${summaryRows(preview.summary).map((row) => html`<li>${row}</li>`)}</ul>
+          <p>${t("PF2ECM.Development.ConfirmFullNote")}</p>`.text
+      : html`<p>${t("PF2ECM.Development.ConfirmText", { name: actor.name, level })}</p>`.text;
     const confirmed = await foundry.applications.api.DialogV2.confirm({
       window: { title: t("PF2ECM.Development.ConfirmTitle", { level }) },
-      content: html`<p>${t("PF2ECM.Development.ConfirmText", { name: actor.name, level })}</p>`.text,
+      content,
       rejectClose: false,
     });
     if (!confirmed) return;
@@ -1090,17 +1110,18 @@ export class MobileShell extends ApplicationV2 {
     if (result.ok) {
       ui.notifications.info(t("PF2ECM.Development.Applied", { name: actor.name, level: result.toLevel }));
     } else {
-      const reason = result.reasons?.length
-        ? result.reasons.map((r) => t(`PF2ECM.Reason.${r}`)).join(" ")
-        : (result.error?.message ?? "?");
-      ui.notifications.error(t("PF2ECM.Development.Failed", { reason }));
+      reportFailure(result);
     }
     this.render();
   }
 
   static async #onAbortTxn(_event, target) {
     const uuid = target?.dataset?.uuid ?? game.actors.get(this.actorId)?.uuid;
-    if (uuid) await guarded(() => abortOperation(uuid));
+    if (uuid) {
+      await guarded(async () => {
+        if ((await abortOperation(uuid)) === false) ui.notifications.error(t("PF2ECM.Development.AbortFailed"));
+      });
+    }
     this.render();
   }
 
@@ -1270,6 +1291,38 @@ async function guarded(fn) {
     console.error(`${MODULE_ID} |`, err);
     ui.notifications.error(err.message);
   }
+}
+
+/** One line per entry of the commit summary (core/commit-plan.js), as plain texts for the confirmation dialog. */
+function summaryRows(summary) {
+  return summary.map((entry) => {
+    const kind = t(`PF2ECM.Development.Summary.${entry.kind}`);
+    switch (entry.kind) {
+      case "feat":
+        return `${kind}: ${entry.detail ? `${entry.label} (${entry.detail})` : entry.label}`;
+      case "skill":
+        return `${kind}: ${skillLabel(entry.label)}, ${rankLabel(entry.rank)}`;
+      case "lore":
+        return `${kind}: ${entry.label}, ${rankLabel(entry.rank)}`;
+      case "boost":
+        return `${kind}: ${attributeLabel(entry.label)}`;
+      case "language":
+        return `${kind}: ${configLabel("languages", entry.label)}`;
+      default:
+        return String(entry.label);
+    }
+  });
+}
+
+/** Error message for a refused or failed commit; names the feats and says what was undone. */
+function reportFailure(result) {
+  let reason = result.reasons?.length
+    ? result.reasons.map((r) => t(`PF2ECM.Reason.${r}`)).join(" ")
+    : (result.error?.message ?? "?");
+  if (result.items?.length) reason += ` ${t("PF2ECM.Development.FailedItems", { items: result.items.join(", ") })}`;
+  if (result.rolledBack === true) reason += ` ${t(result.classFeatures ? "PF2ECM.Development.RolledBackClassFeatures" : "PF2ECM.Development.RolledBack")}`;
+  if (result.rolledBack === false) reason += ` ${t("PF2ECM.Development.RollbackFailed")}`;
+  ui.notifications.error(t("PF2ECM.Development.Failed", { reason }));
 }
 
 /** Planned feat as "Name (choice)". */

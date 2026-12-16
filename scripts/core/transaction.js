@@ -1,5 +1,5 @@
 /**
- * Level-only commit as a two-step transaction (POC-TXN, LVL-004 to LVL-006).
+ * Level commit as a two-step transaction (POC-TXN, LVL-004 to LVL-006).
  *
  * Step A writes a pending marker on the actor. Step B writes the new level,
  * records the operation id and clears the marker in one update. PF2e creates
@@ -31,7 +31,7 @@ export const TXN_STATE = Object.freeze({
 });
 
 /** Step A: the marker that is written before the level changes. */
-export function beginOperation({ approval, actualLevel, userId, now, attemptId }) {
+export function beginOperation({ approval, actualLevel, userId, now, attemptId, snapshot }) {
   if (!approval?.operationId) throw new Error("approval with operationId required");
   if (!Number.isFinite(now)) throw new Error("now is required");
   if (approval.toLevel !== actualLevel + 1) throw new RangeError("approval does not match the current level");
@@ -43,7 +43,33 @@ export function beginOperation({ approval, actualLevel, userId, now, attemptId }
     toLevel: approval.toLevel,
     userId,
     startedAt: now,
+    // Full commit (L5) only: old values for the way back, items created so far, step reached.
+    // A marker without snapshot is the level-only commit and cannot be rolled back.
+    ...(snapshot ? { snapshot, createdItemIds: [], phase: "A" } : {}),
   };
+}
+
+/** After step B1: the ids of every item the creation returned (feats, their grants, Lores). */
+export function withCreatedItems(pending, ids) {
+  return { ...pending, createdItemIds: [...new Set(ids)], phase: "B1" };
+}
+
+/** Marks the step the commit has reached ("A", "B1", "B2"). */
+export function withPhase(pending, phase) {
+  return { ...pending, phase };
+}
+
+/**
+ * May "Zurücksetzen" undo the operation (delete created items, restore the snapshot)?
+ * Only for a failed or conflicting operation that stored a snapshot and whose level is
+ * still the old one. A reached level (APPLIED, REACHED_ELSEWHERE) is never rolled back:
+ * only the marker is cleared. actualLevel is optional; when given it must equal fromLevel.
+ */
+export function canRollBack(state, pending, { actualLevel } = {}) {
+  if (state !== TXN_STATE.RECOVERY_REQUIRED && state !== TXN_STATE.CONFLICT) return false;
+  if (!pending?.snapshot) return false;
+  if (actualLevel !== undefined && actualLevel !== pending.fromLevel) return false;
+  return true;
 }
 
 /** Step B: everything that changes in the single level update. */

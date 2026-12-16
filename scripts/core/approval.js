@@ -25,6 +25,10 @@ export const REASON = Object.freeze({
   PLAN_OUTDATED: "plan-outdated",
   MAX_LEVEL: "max-level",
   OPERATION_PENDING: "operation-pending",
+  /** A planned feat still lacks a choice inside the feat (L5). */
+  CHOICES_MISSING: "choices-missing",
+  /** A planned feat needs its choice on the desktop sheet (L5). */
+  CHOICE_DESKTOP: "choice-desktop",
 });
 
 /** GM approves exactly the next level of one actor (LVL-001). */
