@@ -528,7 +528,6 @@ export class MobileShell extends ApplicationV2 {
       : "";
     return html`${missingNote}
       ${planned.spellsOnDesktop ? html`<p class="pf2e-cm-muted">${t("PF2ECM.Plan.SpellsDesktopNote")}</p>` : ""}
-      ${this.#openTiles(choices, level)}
       ${choices.length
         ? html`<ul class="pf2e-cm-list pf2e-cm-plan">${choices.map((c) => this.#renderChoiceRow(c, level))}</ul>`
         : html`<p class="pf2e-cm-muted">${t("PF2ECM.Choices.None", { level })}</p>`}
@@ -540,23 +539,6 @@ export class MobileShell extends ApplicationV2 {
         ? html`<div class="pf2e-cm-note"><p>${t("PF2ECM.Plan.Review")}</p>
             <ul>${review.map((r) => html`<li><strong>${nameWithChoice(r)}</strong>: ${r.prerequisites.join("; ")}</li>`)}</ul></div>`
         : ""}`;
-  }
-
-  /** One tile per kind of choice that still has required open places, with the number open. */
-  #openTiles(choices, level) {
-    const open = new Map();
-    for (const c of choices) {
-      if (!c.supported || (c.selection ? !c.choiceMissing : c.optional)) continue;
-      const label = c.type === "abilityBoosts" ? t("PF2ECM.Plan.TileBoosts") : this.#choiceLabel(c);
-      const entry = open.get(label) ?? { label, id: c.id, count: 0 };
-      entry.count += 1;
-      open.set(label, entry);
-    }
-    if (!open.size) return "";
-    return html`<ul class="pf2e-cm-tiles">${[...open.values()].map(
-      (e) => html`<li><button type="button" class="pf2e-cm-tile" data-action="pickChoice" data-choice="${e.id}" data-level="${level}"><span>${e.label}</span>
-        <strong>${e.count}</strong></button></li>`,
-    )}</ul>`;
   }
 
   #choiceLabel(c) {

@@ -122,14 +122,14 @@ Am Handy, Charakter mit offenem Klassentalent. Für L4b-7 und L4b-8 einen normal
 
 | Nr | M | Schritt | Erwartung | ok |
 |---|---|---|---|---|
-| L4b-1 | | Entwicklung: Kachelzeile oben | Je Wahlart mit offenen Pflichtplätzen eine Kachel mit Zahl (z. B. "Klassentalent 1"); in der Liste darunter steht bei offenen Pflichtplätzen "Nicht gewählt" in der Warnfarbe. Freie, optionale Plätze zählen nicht. Kachel antippen öffnet die Wahl | |
+| L4b-1 | | Entwicklung: Stufe aufklappen | Ab 0.3.1 keine Kachelzeile mehr (doppelt, Test 0.3.0). Jede Wahl steht einmal als Zeile; offene Pflichtplätze zeigen "Nicht gewählt" in der Warnfarbe, die Zahl offener Plätze steht im Stufentitel ("1 offen"). Freie, optionale Plätze zählen nicht | |
 | L4b-2 | | Klassentalent "Wählen" | Oben Reiter "Klasse", "Archetyp", "Alle", Start "Klasse". Wählbare Talente zuerst, gesperrte gedämpft danach. Rechts in jeder Zeile die Stufe. Unten fester Balken "Abbrechen" und "Übernehmen" (grau, solange nichts markiert ist). Balken bleibt beim Scrollen sichtbar | |
 | L4b-3 | | Reiter wechseln | Liste wechselt sofort, ohne Neuladen der Seite; Suchfeld behält Text und Fokus. Bei Fertigkeits-, Allgemein- und Abstammungstalenten gibt es keine Reiter | |
 | L4b-4 | | Ein wählbares Talent antippen | Zeile klappt auf: Merkmale, Quelle, Voraussetzungen, Beschreibung (kurz "wird geladen", dann formatierter Text mit Links); die Zeile ist markiert, "Übernehmen" aktiv. Scrollposition bleibt | |
 | L4b-5 | | Dieselbe Zeile erneut antippen | Klappt zu, Markierung bleibt, "Übernehmen" bleibt aktiv | |
 | L4b-6 | | Anderes Talent antippen | Markierung wandert dorthin; das erste bleibt aufgeklappt, bis man es zutippt | |
 | L4b-7 | | Gesperrtes Talent antippen | Klappt auf mit Beschreibung, Voraussetzungen und Grund ("Voraussetzung fehlt: ..."); keine Markierung, die alte bleibt | |
-| L4b-8 | | "Übernehmen" | Zurück zur Übersicht, Zeile zeigt das Talent, Kachel verschwindet bzw. zählt herunter. Erneut öffnen: Talent ist vormarkiert, "Auswahl entfernen" ist da | |
+| L4b-8 | | "Übernehmen" | Zurück zur Übersicht, Zeile zeigt das Talent, "x offen" im Stufentitel zählt herunter. Erneut öffnen: Talent ist vormarkiert, "Auswahl entfernen" ist da | |
 | L4b-9 | | Markieren, dann "Abbrechen" | Zurück ohne Änderung; erneut öffnen: Reiter wieder "Klasse", nichts aufgeklappt, alte Auswahl markiert | |
 | L4b-10 | | Filter: "Nur wählbare", "Nur Stufe N" (N = höchste Stufe der Liste), Seltenheit, "Merkmale" | Chips unter dem Suchfeld; Stufe und Seltenheit nur, wenn es mehr als eine gibt. Merkmale aufklappen: Liste ohne Klassennamen, "general" und "skill", Mehrfachwahl (Talent braucht alle gewählten), Beschriftung auf Deutsch. "x von y" zählt das Gefilterte | |
 | L4b-11 | | Beschreibung mit Link oder Wurf (z. B. Talent mit @UUID-Verweis) | Link ist sichtbar. Am Handy und Tablet tut Antippen eines Links in der Beschreibung nichts (kein Bogen hinter der Shell); am Desktop öffnet es wie gewohnt das Dokument. Schlägt die Aufbereitung fehl, steht der Text ohne Tags da | |
