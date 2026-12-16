@@ -69,6 +69,18 @@ test("PLAN-002: planning further than the approval does not widen the commit", (
   assert.equal(r.toLevel, 6);
 });
 
+test("PLAN-001 (geändert): a plan with a gap behind N+1 still commits exactly N+1; a gap at N+1 blocks", () => {
+  let gap = validPlan(5, 6);
+  gap = setDecisions(gap, 5, 9, {});
+  gap = setValidation(gap, 9, "valid", gap.levels["9"].revision);
+  assert.deepEqual(checkCommit(commitInput({ plan: gap })), { ok: true, reasons: [], toLevel: 6 });
+  let onlyLater = setDecisions(emptyPlan(5), 5, 8, {});
+  onlyLater = setValidation(onlyLater, 8, "valid", onlyLater.levels["8"].revision);
+  const r = checkCommit(commitInput({ plan: onlyLater }));
+  assert.equal(r.ok, false);
+  assert.ok(r.reasons.includes(REASON.PLAN_NOT_VALID));
+});
+
 test("LVL-02: actor changed since validation blocks the commit", () => {
   const r = checkCommit(commitInput({ currentRevision: 4 }));
   assert.equal(r.ok, false);

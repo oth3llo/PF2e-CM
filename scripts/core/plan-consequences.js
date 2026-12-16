@@ -27,8 +27,10 @@ function describe(choice, selection) {
 
 /**
  * Why a stored selection is no longer possible with the plan as it is now, or null.
- * Same rules the pickers use to offer it: unmet feat prerequisites, a skill
- * increase whose rank no longer follows from the ranks before it.
+ * Part of the rules the pickers use: unmet feat prerequisites, a skill increase
+ * whose rank no longer follows from the ranks before it. Not checked here: a feat
+ * taken twice, the dedication lock and skill feat restrictions; Leveler's
+ * validation still marks such a level.
  */
 function invalidReason({ actor, plan, level, choice }) {
   const sel = choice.selection;
@@ -93,6 +95,14 @@ export function planChange(ctx) {
   plan.levels[level] = structuredClone(decisions);
   const changed = new Set([level]);
   const cleared = [];
+  // Choices that were already impossible before this change (e.g. the GM raised a rank on the sheet)
+  // are not blamed on it: the level shows them through the normal validation.
+  const brokenBefore = new Set();
+  for (const l of Object.keys(levelerPlan.levels ?? {}).map(Number).filter((x) => x >= level && x > actualLevel)) {
+    for (const c of levelChoices(classDef, l, levelerPlan.levels[l], options)) {
+      if (c.supported && c.selection && invalidReason({ actor, plan: levelerPlan, level: l, choice: c })) brokenBefore.add(`${l}:${c.id}`);
+    }
+  }
 
   // The change itself can drop picks of the same choice: no Intelligence boost, no bonus skill and language.
   if (own?.type === "abilityBoosts") {
@@ -115,6 +125,7 @@ export function planChange(ctx) {
       for (const choice of levelChoices(classDef, l, plan.levels[l], options)) {
         if (!choice.supported || !choice.selection) continue;
         if (l === level && choice.id === choiceId) continue;
+        if (brokenBefore.has(`${l}:${choice.id}`)) continue;
         if (invalidReason({ actor, plan, level: l, choice })) {
           cleared.push({ level: l, choiceId: choice.id, type: choice.type, label: choice.label, what: describe(choice, choice.selection) });
           plan.levels[l] = applyChoice(plan.levels[l], choice, null);

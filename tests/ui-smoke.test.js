@@ -82,7 +82,7 @@ async function renderAs(user, tab, actorId = null, { open = null } = {}) {
   app.actorId = actorId;
   if (open) {
     // Expanded levels in the Entwicklung list (M1); without this only the reached level is open.
-    app.levelOpenFor = actorId;
+    app.levelOpenFor = `${actorId}@${actors.find((a) => a.id === actorId).system.details.level.value}`;
     app.levelOpen = new Set(open);
   }
   const ctx = await app._prepareContext();

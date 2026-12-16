@@ -52,7 +52,7 @@ test("unknown is not valid: no planning beyond an unknown level (RULE-003)", () 
   assert.equal(validatedThroughLevel(plan, 5), 5);
 });
 
-test("PLAN-03: level 7 becomes invalid, level 8 stays stored but stale, level 9 locked", () => {
+test("PLAN-03: level 7 becomes invalid, level 8 stays stored but stale", () => {
   let plan = planValidThrough(5, 8);
   assert.equal(validatedThroughLevel(plan, 5), 8);
   plan = validate(plan, 7, "invalid");

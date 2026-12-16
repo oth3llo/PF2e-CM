@@ -274,7 +274,7 @@ export class MobileShell extends ApplicationV2 {
       if (choice.key) {
         // Recompute only when actor, plan or choice changed, not on every search or foreign update
         // (or when the English prerequisite table arrived after the rows were built).
-        const key = [actor.id, actorRevision(actor), choice.id, JSON.stringify(planner.levelerPlan.levels), englishPrerequisitesInfo().count].join("|");
+        const key = [actor.id, actorRevision(actor), planner.level, choice.id, JSON.stringify(planner.levelerPlan.levels), englishPrerequisitesInfo().count].join("|");
         if (key !== this.#featRowsKey && !this.#catalog) {
           // Like Leveler's feat picker: show a loading note, load in the background and render
           // again. Waiting here would hold every other render (tabs, "Zurück") until it is done.
@@ -452,8 +452,9 @@ export class MobileShell extends ApplicationV2 {
    */
   #renderLevels(actor, planner) {
     const actual = actorLevel(actor);
-    if (this.levelOpenFor !== actor.id) {
-      this.levelOpenFor = actor.id;
+    // Reset to the reached level when the character or its level changes (after a level-up the new level opens).
+    if (this.levelOpenFor !== `${actor.id}@${actual}`) {
+      this.levelOpenFor = `${actor.id}@${actual}`;
       this.levelOpen = new Set([actual]);
     }
     if (planner?.error) return html`<p class="pf2e-cm-note">${t("PF2ECM.Plan.Error", { error: planner.error })}</p>`;
@@ -488,7 +489,7 @@ export class MobileShell extends ApplicationV2 {
       <button type="button" class="pf2e-cm-level-head" data-action="toggleLevel" data-level="${level}" aria-expanded="${String(open)}">
         <span class="pf2e-cm-level-title">${t("PF2ECM.Level", { level })}</span>
         <span class="pf2e-cm-grow">${badge}</span>
-        <span class="pf2e-cm-chevron" aria-hidden="true">${open ? "▾" : "▸"}</span>
+        <i class="pf2e-cm-chevron fa-solid ${open ? "fa-chevron-down" : "fa-chevron-right"}" aria-hidden="true"></i>
       </button>
       ${open ? html`<div class="pf2e-cm-level-body">${body}</div>` : ""}
     </section>`;

@@ -122,3 +122,29 @@ test("PLAN-006: cleared feat on a later level drops its stored entry only", () =
   assert.equal(change.levels[4].classFeats[0].name, "Keeper");
   assert.equal(levelerPlan.levels[4].skillFeats.length, 1, "input plan is not mutated");
 });
+
+test("PLAN-006: a choice that was impossible before the change is not listed as its consequence", () => {
+  // The sheet already has athletics at expert, so the level 3 increase to expert no longer fits.
+  const actor = mockActor(2, { athletics: 2 });
+  const levelerPlan = plan({ 3: applyChoice({}, choice(3, "skillIncrease"), "athletics", { rank: 1 }) });
+  const c = choice(4, "classFeat");
+  const change = planChange({ actor, classDef: ALCHEMIST, levelerPlan, actualLevel: 2, level: 3, choiceId: "ancestryFeat", decisions: levelerPlan.levels[3] });
+  assert.deepEqual(change.cleared, []);
+  const later = planChange({ actor, classDef: ALCHEMIST, levelerPlan, actualLevel: 2, level: 4, choiceId: c.id, decisions: applyChoice({}, c, feat("X", 4, ["alchemist"])) });
+  assert.deepEqual(later.cleared, []);
+});
+
+test("PLAN-006: an earlier change that trains the Intelligence bonus skill drops it on the later level", () => {
+  const actor = mockActor(4, {}, { intMod: 1 });
+  const boosts = choice(10, "abilityBoosts");
+  const l10 = applyChoice(applyChoice({}, boosts, ["int", "dex", "con", "wis"]), boosts, { intBonusSkills: ["society"], intBonusLanguages: ["draconic"] });
+  const levelerPlan = plan({ 10: l10 });
+  const inc = choice(5, "skillIncrease");
+  const change = planChange({ actor, classDef: ALCHEMIST, levelerPlan, actualLevel: 4, level: 5, choiceId: inc.id, decisions: applyChoice({}, inc, "society", { rank: 0 }) });
+  const intBonus = change.cleared.find((x) => x.what.kind === "intBonus");
+  assert.equal(intBonus?.level, 10);
+  assert.deepEqual(intBonus.what.skills, ["society"]);
+  assert.deepEqual(change.levels[10].intBonusSkills, []);
+  assert.deepEqual(change.levels[10].intBonusLanguages, ["draconic"], "the language still fits");
+  assert.deepEqual(levelerPlan.levels[10].intBonusSkills, ["society"], "input plan is not mutated");
+});
