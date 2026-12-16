@@ -85,7 +85,8 @@
         "boost": "Attributssteigerung",
         "language": "Sprache",
         "lore": "Wissensfertigkeit"
-      }
+      },
+      "ConfirmSpellsNote": "Zauber dieser Stufe trägst du danach am Rechner im PF2e-Bogen ein."
     },
     "Slot": {
       "actual": "erreicht",
@@ -128,7 +129,8 @@
       "Plan": "Plan für Stufe {level} von {user}: {state}",
       "PlanReview": "Bitte prüfen, bevor du freigibst:",
       "PlanFeats": "Geplante Talente: {feats}",
-      "PlanChoicesMissing": "Auswahl im Talent fehlt: {feats}"
+      "PlanChoicesMissing": "Auswahl im Talent fehlt: {feats}",
+      "PlanSpellsDesktop": "Zauber am PC ergänzen."
     },
     "Status": {
       "unrecorded": "Kein Ausgangsstand erfasst.",
@@ -160,7 +162,7 @@
       "State": "Stand: {state}",
       "Issues": "{count} Punkte offen oder fehlerhaft (englische Prüftexte aus Leveler)",
       "Review": "Bitte prüfen: Diese Voraussetzungen kann das Modul nicht selbst prüfen. Die Spielleitung sieht sie bei der Freigabe.",
-      "Hint": "Der Plan ist eine Vorbereitung. Übernommen wird zunächst nur die Stufe; Talente und Steigerungen trägst du bis auf Weiteres im PF2e-Bogen am Rechner ein. Auswahlen innerhalb eines Talents (z. B. die Fertigkeit bei Assurance) und Zauber plant das Modul noch nicht; Zauberklassen bleiben deshalb „unvollständig“.",
+      "Hint": "Der Plan ist eine Vorbereitung. Nach der Freigabe trägt das Modul Stufe, Talente und Steigerungen ein, wenn die Spielleitung die Übernahme im Modul erlaubt hat; sonst trägst du sie am Rechner im PF2e-Bogen ein. Zauber plant das Modul noch nicht: Zauberklassen übernehmen trotzdem und wählen ihre Zauber danach am Rechner.",
       "Desktop": "am Rechner wählen",
       "Open": "offen",
       "Optional": "optional, frei",
@@ -231,7 +233,8 @@
         "Review": "Bitte prüfen: Das Modul kann diese Voraussetzung nicht selbst prüfen: {text}",
         "Loading": "Beschreibung wird geladen …",
         "NoDescription": "Keine Beschreibung vorhanden."
-      }
+      },
+      "SpellsDesktopNote": "Zauber dieser Stufe wählst du nach dem Aufstieg am Rechner im PF2e-Bogen. Sie halten die Übernahme nicht auf."
     },
     "Rank": {
       "untrained": "ungeübt",

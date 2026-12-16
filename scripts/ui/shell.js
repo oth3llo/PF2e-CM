@@ -452,6 +452,7 @@ export class MobileShell extends ApplicationV2 {
     return html`<h2>${t("PF2ECM.Plan.Heading", { level })}</h2>
       ${state ? html`<p class="pf2e-cm-slot is-${state}">${t("PF2ECM.Plan.State", { state: t(`PF2ECM.Slot.${state}`) })}</p>` : ""}
       ${missingNote}
+      ${planner.spellsOnDesktop ? html`<p class="pf2e-cm-muted">${t("PF2ECM.Plan.SpellsDesktopNote")}</p>` : ""}
       ${this.#openTiles(choices)}
       ${choices.length
         ? html`<ul class="pf2e-cm-list pf2e-cm-plan">${choices.map((c) => this.#renderChoiceRow(c))}</ul>`
@@ -981,7 +982,8 @@ export class MobileShell extends ApplicationV2 {
         : ""}
       ${plan.missingChoices?.length
         ? html`<p class="pf2e-cm-note">${t("PF2ECM.GM.PlanChoicesMissing", { feats: plan.missingChoices.map((f) => f.name ?? "?").join("; ") })}</p>`
-        : ""}`;
+        : ""}
+      ${plan.spellsOnDesktop ? html`<p class="pf2e-cm-muted">${t("PF2ECM.GM.PlanSpellsDesktop")}</p>` : ""}`;
   }
 
   #gmActions(r) {
@@ -1097,10 +1099,12 @@ export class MobileShell extends ApplicationV2 {
         return;
       }
     }
+    const spellsLater = spellsLeftForDesktop(actor);
     const content = preview.full
       ? html`<p>${t("PF2ECM.Development.ConfirmFull", { name: actor.name, level })}</p>
           <ul>${summaryRows(preview.summary).map((row) => html`<li>${row}</li>`)}</ul>
-          <p>${t("PF2ECM.Development.ConfirmFullNote")}</p>`.text
+          <p>${t("PF2ECM.Development.ConfirmFullNote")}</p>
+          ${spellsLater ? html`<p>${t("PF2ECM.Development.ConfirmSpellsNote")}</p>` : ""}`.text
       : html`<p>${t("PF2ECM.Development.ConfirmText", { name: actor.name, level })}</p>`.text;
     const confirmed = await foundry.applications.api.DialogV2.confirm({
       window: { title: t("PF2ECM.Development.ConfirmTitle", { level }) },
@@ -1354,4 +1358,14 @@ function blockedText(reason) {
   if (reason?.choiceDesktop) return t("PF2ECM.Plan.ChoiceDesktop");
   if (reason?.prerequisite) return t("PF2ECM.Plan.Blocked.PrerequisiteUnknown");
   return "?";
+}
+
+/** Whether the next level leaves spell choices for the desktop (shown in the confirmation). Never throws. */
+function spellsLeftForDesktop(actor) {
+  try {
+    return planContext(actor).spellsOnDesktop === true;
+  } catch (err) {
+    console.debug(`${MODULE_ID} | spells check`, err);
+    return false;
+  }
 }

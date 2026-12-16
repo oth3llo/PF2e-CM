@@ -25,7 +25,7 @@ import { SKILLS } from "../core/leveler/constants.js";
 import { choicesComplete, presetChoiceSelections, CHOICE_MODE } from "../core/feat-choices.js";
 import { SETTING, getSetting } from "./settings.js";
 import { actorLevel, actorRevision } from "./actors.js";
-import { readPlan, variantOptions } from "./planning.js";
+import { readPlan, variantOptions, planContext } from "./planning.js";
 import { inspectFeatChoices, markFeatDesktop } from "./feat-choices.js";
 import { withPromptGuard } from "./commit-guard.js";
 
@@ -75,13 +75,27 @@ export function operationState(actor, at = now()) {
   return classifyOperation({ pending, actualLevel: actorLevel(actor), appliedOperations, now: at });
 }
 
+/** The player's plan with a fresh verdict (the stored one if validation fails). */
+function currentPlan(actor) {
+  const stored = readPlan(actor);
+  try {
+    return planContext(actor, stored).plan ?? stored;
+  } catch (err) {
+    console.error(`${MODULE_ID} | plan check`, err);
+    return stored;
+  }
+}
+
 /** Gate as the button sees it. baseRevision is the revision the player confirmed against. */
 export function commitGate(actor, { baseRevision, confirmed, requirePlan = false }) {
   const { pending, appliedOperations } = readTxn(actor);
   return checkCommit({
     approval: getSetting(SETTING.APPROVALS)[actor.uuid] ?? null,
     actualLevel: actorLevel(actor),
-    plan: readPlan(actor),
+    // Full commit: judged now, not as stored. The stored verdict is from the last change of a
+    // decision and can predate a rule change (0.2.3: spells no longer hold a level). The
+    // level-only commit does not check the plan, so it skips the work.
+    plan: requirePlan ? currentPlan(actor) : readPlan(actor),
     appliedOperations,
     baseRevision,
     currentRevision: actorRevision(actor),

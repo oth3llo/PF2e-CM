@@ -98,7 +98,7 @@ export function planContext(actor, plan = readPlan(actor)) {
   // classified are loaded in the background (the UI draws again when they are there).
   warmPlannedFeatChoices(actor, plan, actual);
   const context = { classSlug: classDef.slug, actor, options, featChoices: cachedFeatChoices };
-  const { plan: validated, validation, review, missingChoices } = validateWithLeveler(plan, actual, context);
+  const { plan: validated, validation, review, missingChoices, spellsOnDesktop } = validateWithLeveler(plan, actual, context);
   const entry = validated.levels[String(level)] ?? null;
   const decisions = entry?.decisions ?? {};
   const choices = levelChoices(classDef, level, decisions, options).map((c) => {
@@ -112,6 +112,7 @@ export function planContext(actor, plan = readPlan(actor)) {
     decisions,
     choices,
     missingChoices: missingChoices?.[level] ?? [],
+    spellsOnDesktop: spellsOnDesktop?.includes(level) ?? false,
     validation: validation?.levelResults?.[level] ?? null,
     review: review?.[level] ?? [],
     state: entry ? (entry.stale ? "stale" : entry.state) : null,
@@ -240,7 +241,7 @@ export function planSummary(actor) {
     const entry = ctx.plan.levels[String(ctx.level)];
     const feats = PLAN_FEAT_KEYS.flatMap((key) => entry?.decisions?.[key] ?? [])
       .map((feat) => ({ name: feat.name ?? "", choice: featChoiceLabel(feat) }));
-    return { level: ctx.level, state: ctx.state, review: ctx.review, feats, missingChoices: ctx.missingChoices ?? [], user: owned.user.name };
+    return { level: ctx.level, state: ctx.state, review: ctx.review, feats, missingChoices: ctx.missingChoices ?? [], spellsOnDesktop: ctx.spellsOnDesktop === true, user: owned.user.name };
   } catch (err) {
     console.error(`${MODULE_ID} | plan summary failed`, err);
     return null;

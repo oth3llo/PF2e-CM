@@ -85,7 +85,8 @@
         "boost": "Attribute boost",
         "language": "Language",
         "lore": "Lore"
-      }
+      },
+      "ConfirmSpellsNote": "Add this level's spells on a computer in the PF2e sheet afterwards."
     },
     "Slot": {
       "actual": "reached",
@@ -128,7 +129,8 @@
       "Plan": "Plan for level {level} by {user}: {state}",
       "PlanReview": "Please check before approving:",
       "PlanFeats": "Planned feats: {feats}",
-      "PlanChoicesMissing": "Choice inside the feat missing: {feats}"
+      "PlanChoicesMissing": "Choice inside the feat missing: {feats}",
+      "PlanSpellsDesktop": "Add spells on a computer."
     },
     "Status": {
       "unrecorded": "No baseline recorded.",
@@ -160,7 +162,7 @@
       "State": "Status: {state}",
       "Issues": "{count} items open or invalid (English check texts from Leveler)",
       "Review": "Please check: the module cannot verify these prerequisites itself. The GM sees them when approving.",
-      "Hint": "The plan is preparation. For now only the level is applied; enter feats and increases in the PF2e sheet on a computer. Choices inside a feat (e.g. the skill for Assurance) and spells are not planned yet; spellcasting classes therefore stay \"incomplete\".",
+      "Hint": "The plan is preparation. After approval the module enters level, feats and increases if the GM allowed applying in the module; otherwise you enter them in the PF2e sheet on a computer. Spells are not planned by the module yet: spellcasting classes still apply the level and choose their spells on a computer afterwards.",
       "Desktop": "choose on a computer",
       "Open": "open",
       "Optional": "optional, empty",
@@ -231,7 +233,8 @@
         "Review": "Please check: the module cannot check this prerequisite itself: {text}",
         "Loading": "Loading description …",
         "NoDescription": "No description available."
-      }
+      },
+      "SpellsDesktopNote": "Choose this level's spells on a computer in the PF2e sheet after the level-up. They do not hold up applying the level."
     },
     "Rank": {
       "untrained": "untrained",

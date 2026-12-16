@@ -136,15 +136,19 @@ export function applyLevelerValidation(plan, actualLevel, validation, revisions 
  * context.featChoices (optional): uuid -> classification of the feat's own choices (core/feat-choices.js)
  * or null while unknown. A planned feat whose choices are missing keeps an otherwise valid level
  * "incomplete" (L5a); an unknown classification blocks nothing.
- * Returns { plan, validation, review, missingChoices }: validation for Leveler's issue texts,
+ * Spells are not planned in this module yet: missing spell choices do not hold a level (Jules,
+ * 16.12.2026: spellcasters commit, spells are chosen on the desktop afterwards). context.options.deferSpells
+ * false restores Leveler's behaviour.
+ * Returns { plan, validation, review, missingChoices, spellsOnDesktop }: validation for Leveler's issue texts,
  * review maps a level to its unverified feats for the GM's approval, missingChoices maps a level to
- * its feats with missing choices ([{ name, uuid }]).
+ * its feats with missing choices ([{ name, uuid }]), spellsOnDesktop lists the levels with spell
+ * choices left for the desktop.
  */
 export function validateWithLeveler(plan, actualLevel, context = {}) {
   const levelerPlan = toLevelerPlan(plan, context);
   const actor = context.actor ?? null;
   const revisions = Object.fromEntries(Object.entries(plan.levels).map(([k, v]) => [k, v.revision]));
-  const validation = validatePlan(levelerPlan, { ...(context.options ?? {}), actor }, actor);
+  const validation = validatePlan(levelerPlan, { deferSpells: true, ...(context.options ?? {}), actor }, actor);
   const states = {};
   const review = {};
   const missingChoices = {};
@@ -165,5 +169,8 @@ export function validateWithLeveler(plan, actualLevel, context = {}) {
     }
     states[level] = state;
   }
-  return { plan: applyLevelerValidation(plan, actualLevel, validation, revisions, states), validation, review, missingChoices };
+  const spellsOnDesktop = Object.entries(validation?.levelResults ?? {})
+    .filter(([level, result]) => Number(level) > actualLevel && result?.deferredSpells?.length > 0)
+    .map(([level]) => Number(level));
+  return { plan: applyLevelerValidation(plan, actualLevel, validation, revisions, states), validation, review, missingChoices, spellsOnDesktop };
 }
