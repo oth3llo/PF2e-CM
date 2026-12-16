@@ -1,6 +1,6 @@
 # Entwicklungsstand
 
-**Stand:** 16. Dezember 2026, Modulversion 0.2.1
+**Stand:** 16. Dezember 2026, Modulversion 0.2.2
 
 ## Gates
 
@@ -112,6 +112,7 @@ Installation über die Manifest-URL nach dem ersten Release, oder vorher den Ord
 | 15.12.2026 | 0.1.6 | POC-TXN in Testwelt: Einstellung an, Übernahme am Handy, Doppeltippen, Änderung während des Dialogs, Flugmodus mit Wiederherstellung, Einstellung aus (SMOKETEST T0, T1, T2, T4, T5, T7) | bestanden; bei T4 abgelehnt mit "Charakter wurde seit der Prüfung geändert" (erwartet). Offen: T3 (zwei Geräte gleichzeitig), Zusammenspiel mit PF2e Leveler. Hinweis: Option erschien erst nach dem Laden des neuen Codes |
 | 15.12.2026 | 0.1.7 | Tab Entwicklung zeigt die Wahlen der nächsten Stufe (D2b) | bestanden |
 | | 0.1.12 | Talent-Picker, Katalog-Cache, Vorladen (SMOKETEST L4b-1 bis L4b-20) | offen |
+| 16.12.2026 | 0.2.1 | L5a am Handy | Routine (Assurance) gesperrt: "Geübt in mindestens einer Fertigkeit" wurde als Kompetenz "mindestens-einer-fertigkeit" gelesen und war damit unerfüllt. Ab 0.2.2: deutsches Muster für "mindestens einer Fertigkeit", deutsche Fertigkeitsnamen der Übersetzung (Überlebenskunde, Darbietungskunst), deutsche Kompetenznamen (Wahrnehmung, Rettungswürfe, Rüstungen); unbekannte Kompetenz bei übersetztem Katalog = "bitte prüfen" statt unerfüllt. Abgleich gegen alle 1998 deutschen Voraussetzungstexte von lang-de-pf2e |
 | 16.12.2026 | 0.2.1 | Cache am PC | bestanden: `main-0.2.1.js` geladen ohne hartes Neuladen, zweiter Start `hit, 6678 feats in 418 ms` (ohne Cache rund 10 s). L4b-13 erledigt |
 | 16.12.2026 | 0.2.0 | Update am PC | Konsole zeigte "ready (0.2.0)", aber alle Importe mit `?v=0.1.13`: der Browser hielt die alte `scripts/main.js` (Einstiegsdatei ohne Versionsparameter) auch nach normalem Neuladen. Ab 0.2.1 tragen Einstiegsmodul und CSS die Version im Dateinamen (`main-0.2.1.js`, `pf2e-cm-0.2.1.css`, tools/build_release.py). Mit echtem 0.2.0: `miss (empty)` vor `babele.ready seen`, danach `not saved: names differ`: Schlüssel und Namensprobe stammten aus dem noch unübersetzten Index. Ab 0.2.1 wartet das Laden mit Babele auf einem nicht-englischen Client auf `babele.ready` (höchstens 30 s), Schlüssel und Probe werden beim Speichern neu gebildet, die Meldung nennt ein abweichendes Namenspaar |
 | 16.12.2026 | 0.1.13 | Cache am PC | Leiste am Handy bündig (bestanden). Cache griff weiter nicht: `currentCatalogKey` warf `is not iterable`, weil `game.modules` als Foundry-Collection Werte statt `[id, Modul]` liefert; kein Schlüssel, nie `saved`/`hit`. Behoben in 0.2.0, Testdouble ist jetzt eine Collection |

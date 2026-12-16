@@ -41,7 +41,8 @@ const RANK_NAME_PATTERN = [
   'legende',
 ].join('|');
 // A few feats say "master at Deception" instead of "master in Deception".
-const RANK_CONNECTOR_PATTERN = '(?:in|en|at)';
+// German (Babele): "Geübt in …", also "Experte im Umgang mit …".
+const RANK_CONNECTOR_PATTERN = '(?:in|en|at|im)';
 const OR_WORD_PATTERN = '(?:or|ou)';
 const AND_WORD_PATTERN = '(?:and|et)';
 
@@ -85,7 +86,7 @@ const RANK_WITH_EITHER_PATTERN = new RegExp(
   'iu',
 );
 const ANY_SKILL_PATTERN = new RegExp(
-  `^(${RANK_NAME_PATTERN})\\s+${RANK_CONNECTOR_PATTERN}\\s+(?:at\\s+least\\s+one\\s+skill|au\\s+moins\\s+une\\s+comp(?:e|é)tences?)\\b`,
+  `^(${RANK_NAME_PATTERN})\\s+${RANK_CONNECTOR_PATTERN}\\s+(?:at\\s+least\\s+one\\s+skill|au\\s+moins\\s+une\\s+comp(?:e|é)tences?|(?:mindestens|wenigstens)\\s+einer\\s+Fertigkeit)(?![\\p{L}])`,
   'iu',
 );
 
@@ -314,6 +315,11 @@ const FALLBACK_SKILL_ALIASES = {
   gesellschaftskunde: 'society',
   heimlichkeit: 'stealth',
   uberlebenskunst: 'survival',
+  // Wording of the German PF2e translation (lang-de-pf2e, feats-srd prerequisites), which
+  // differs from some UI labels.
+  uberlebenskunde: 'survival',
+  darbietungskunst: 'performance',
+  'arkane kunste': 'arcana',
   diebeskunst: 'thievery',
 };
 
