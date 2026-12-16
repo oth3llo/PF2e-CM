@@ -2,7 +2,7 @@
 
 Kurzprüfung von Hand nach jedem Build, der in eine Welt geht. Sie deckt jeden Tab, jede Schaltfläche und die Darstellung ab, Dauer etwa 20 Minuten. Der ausführliche Abnahmetest für G1 bleibt POC-MOB (M1 bis M11 in `ENTWICKLUNGSSTAND.md`); die Spalte "M" verweist darauf, wo sich ein Schritt überschneidet.
 
-Stand des Codes: 0.2.0. Wenn sich Tabs, Aktionen oder Texte ändern, diese Datei im selben Commit anpassen.
+Stand des Codes: 0.2.1. Wenn sich Tabs, Aktionen oder Texte ändern, diese Datei im selben Commit anpassen.
 
 ## Aufbau
 
@@ -18,7 +18,7 @@ Zum Zurücksetzen auf "nicht eingerichtet": als GM in der Konsole `game.settings
 
 | Nr | M | Schritt | Erwartung | ok |
 |---|---|---|---|---|
-| S1 | M1 | GM lädt die Welt im Zustand "nicht eingerichtet" | Hinweis "Bitte zuerst die Einrichtung abschließen"; Konsole zeigt `pf2e-cm \| ready (0.2.0)` | |
+| S1 | M1 | GM lädt die Welt im Zustand "nicht eingerichtet" | Hinweis "Bitte zuerst die Einrichtung abschließen"; Konsole zeigt `pf2e-cm \| ready (0.2.1)` | |
 | S2 | | Seitenleiste Actors, als GM und als Spieler | Schaltfläche "Character Manager" mit Handy-Symbol im Kopf der Liste, genau einmal (auch nach Wechsel zwischen Seitenleisten-Tabs) | |
 | S3 | | Spieler am Desktop lädt die Welt | Shell öffnet sich nicht von selbst | |
 | S4 | M4 | Spieler am Smartphone lädt die Welt | Shell öffnet sich von selbst, bildschirmfüllend | |
@@ -64,7 +64,7 @@ Zum Zurücksetzen auf "nicht eingerichtet": als GM in der Konsole `game.settings
 
 ## Planung der nächsten Stufe am Handy (L4, ab 0.1.8)
 
-Vorher am Handy einen privaten Tab nutzen oder die Seite neu laden, damit 0.2.0 läuft (Tab "Mehr" zeigt die Version).
+Vorher am Handy einen privaten Tab nutzen oder die Seite neu laden, damit 0.2.1 läuft (Tab "Mehr" zeigt die Version).
 
 | Nr | M | Schritt | Erwartung | ok |
 |---|---|---|---|---|
@@ -102,7 +102,7 @@ Am Handy, Charakter mit offenem Klassentalent. Für L4b-7 und L4b-8 einen normal
 | L4b-10 | | Filter: "Nur wählbare", "Nur Stufe N" (N = höchste Stufe der Liste), Seltenheit, "Merkmale" | Chips unter dem Suchfeld; Stufe und Seltenheit nur, wenn es mehr als eine gibt. Merkmale aufklappen: Liste ohne Klassennamen, "general" und "skill", Mehrfachwahl (Talent braucht alle gewählten), Beschriftung auf Deutsch. "x von y" zählt das Gefilterte | |
 | L4b-11 | | Beschreibung mit Link oder Wurf (z. B. Talent mit @UUID-Verweis) | Link ist sichtbar. Am Handy und Tablet tut Antippen eines Links in der Beschreibung nichts (kein Bogen hinter der Shell); am Desktop öffnet es wie gewohnt das Dokument. Schlägt die Aufbereitung fehl, steht der Text ohne Tags da | |
 | L4b-12 | | Seite neu laden, Welt wieder betreten, Konsole öffnen | Zeile `pf2e-cm \| feat catalog cache: saved N feats` beim ersten Mal (danach `miss` nur bei geänderter Welt), zusätzlich `feat catalog: N feats, language ...` | |
-| L4b-13 | | Erstes Laden: Konsole zeigt `feat catalog cache: loaded N feats in X ms` und danach `saved N feats` (ab 0.1.13; mit Babele vorher `babele.ready seen`. `not saved: Babele had not finished…` oder `not saved: names differ…` heißt, der Katalog wurde vor der Übersetzung geladen; dann einmal neu laden). Dann neu laden, Klassentalent sofort öffnen | Liste ist ohne Ladehinweis da; Konsole `feat catalog cache: hit, N feats in X ms` | |
+| L4b-13 | | Ab 0.2.1 steht mit Babele zuerst `babele.ready seen`, dann erst `miss`/`hit`. Erstes Laden: Konsole zeigt `feat catalog cache: loaded N feats in X ms` und danach `saved N feats` (ab 0.1.13; mit Babele vorher `babele.ready seen`. `not saved: Babele had not finished…` oder `not saved: names differ…` heißt, der Katalog wurde vor der Übersetzung geladen; dann einmal neu laden). Dann neu laden, Klassentalent sofort öffnen | Liste ist ohne Ladehinweis da; Konsole `feat catalog cache: hit, N feats in X ms` | |
 | L4b-21 | | Talent-Picker mit langer Liste, ganz nach unten und in die Mitte scrollen (ab 0.1.13) | Leiste "Abbrechen/Übernehmen" liegt bündig am unteren Rand, darunter scrollen keine Talente durch | |
 | L4b-14 | | Sprache wechseln oder ein Modul aktualisieren/aktivieren, neu laden | Konsole `miss (key changed)`, Katalog lädt neu und überschreibt den Eintrag | |
 | L4b-15 | | Welt mit Babele, kurz nach dem Weltstart Konsole beobachten | Vorladen läuft nach "babele.ready" oder spätestens 10 s nach "ready"; kein Cache-Eintrag, solange Babele nicht fertig ist (ab 0.1.13 erkannt über Namensproben aus dem Kompendium-Index, weil `game.babele.initialized` in Jules' Welt `undefined` ist). Konsole: Zeile `preload: babele active ..., game.babele?.initialized = ...` (einmal); den Wert hier eintragen (`true`, `false` oder `undefined`: `undefined` heißt, das Feld gibt es nicht) | |
@@ -186,7 +186,7 @@ Jede Zeile: Bild, Name, Spieler-Besitzer, Stufe, Statustext, passende Schaltflä
 
 | Nr | M | Schritt | Erwartung | ok |
 |---|---|---|---|---|
-| X1 | | Als Spieler öffnen | Angemeldet als (Name), Modulversion 0.2.0, PF2e-Version, Foundry-Version, Hinweis zum Entwicklungsstand; nur "Abmelden", keine Einrichtung | |
+| X1 | | Als Spieler öffnen | Angemeldet als (Name), Modulversion 0.2.1, PF2e-Version, Foundry-Version, Hinweis zum Entwicklungsstand; nur "Abmelden", keine Einrichtung | |
 | X2 | | Als GM öffnen | Zusätzlich "Einrichtung öffnen", öffnet das Einrichtungsfenster | |
 | X3 | M11 | "Abmelden" | Zurück auf der Join-Seite | |
 

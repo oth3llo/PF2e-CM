@@ -220,21 +220,43 @@ test("L4b cache: a world compendium with feats disables the cache, one without f
   assert.equal(typeof currentCatalogKey(), "string");
 });
 
-test("L4b Foundry test 0.1.12: with Babele on a German client only a catalog loaded after babele.ready is kept", async () => {
-  const store = await import("../scripts/foundry/feat-store.js");
+test("L4b Foundry test 0.1.12: with Babele on a German client a load without babele.ready is not kept", async () => {
+  const store = await import("../scripts/foundry/feat-store.js?nobabele");
   const idb = fakeIndexedDB();
   const game = makeGame();
   game.modules.set("babele", { active: true, version: "1" });
   setup(game, idb);
-  await store.loadFeatsCached();
+  await store.loadFeatsCached({ babeleWaitMs: 10 });
   await new Promise((r) => setTimeout(r, 20));
   assert.equal(idb.data.size, 0, "not kept before babele.ready");
+  assert.ok(logs.some((l) => l.includes("babele.ready not seen")), logs.join("\n"));
   assert.ok(logs.some((l) => l.includes("Babele had not finished")), logs.join("\n"));
+});
+
+test("L4b Foundry test 16.12. (0.2.0): a load started before babele.ready waits, is saved translated and hits next time", async () => {
+  const store = await import("../scripts/foundry/feat-store.js?babele");
+  const idb = fakeIndexedDB();
+  let translated = false;
+  const names = () => (translated ? ["Alfa", "Beta-DE"] : ["Alpha", "Beta"]);
+  const game = makeGame();
+  game.modules.set("babele", { active: true, version: "1" });
+  const pack = game.packs.get("t.feats");
+  pack.index.values = () => [entry("a", names()[0]), entry("b", names()[1])].values();
+  pack.getIndex = async () => [entry("a", names()[0]), entry("b", names()[1])];
+  setup(game, idb);
+  const loading = store.loadFeatsCached();
+  await new Promise((r) => setTimeout(r, 10));
+  translated = true; // Babele translates the index, then fires babele.ready
+  store.markBabeleReady();
+  const feats = await loading;
+  assert.deepEqual(feats.map((f) => f.name).sort(), ["Alfa", "Beta-DE"]);
+  await new Promise((r) => setTimeout(r, 20));
+  assert.equal(idb.data.size, 1, logs.join("\n"));
 
   invalidateCache();
-  store.markBabeleReady();
+  pack.getIndex = async () => { throw new Error("must not be read"); };
   setup(game, idb);
-  await store.loadFeatsCached();
-  await new Promise((r) => setTimeout(r, 20));
-  assert.equal(idb.data.size, 1, "kept after babele.ready");
+  const again = await store.loadFeatsCached();
+  assert.equal(again.length, 2);
+  assert.ok(logs.some((l) => l.includes("hit")), logs.join("\n"));
 });

@@ -48,6 +48,18 @@ def version_imports(source: str, version: str) -> str:
     return IMPORT_SPECIFIER.sub(lambda m: f"{m.group(1)}{m.group(2)}{m.group(3)}?v={version}{m.group(2)}", source)
 
 
+def versioned_name(path: str, version: str) -> str:
+    """scripts/main.js -> scripts/main-0.2.1.js.
+
+    The entry module and the stylesheet are loaded by Foundry under the path in module.json,
+    without a query string. Browsers kept serving the old main.js after the 0.2.0 update
+    (Foundry test 16.12.2026: "ready (0.2.0)" but every import still ?v=0.1.13), so these
+    files get the version in their name instead.
+    """
+    stem, dot, ext = path.rpartition(".")
+    return f"{stem}-{version}.{ext}" if dot else f"{path}-{version}"
+
+
 def main(argv: list[str]) -> None:
     if len(argv) == 2 and argv[1] == "--print-package-dirs":
         print("\n".join(PACKAGE_DIRS))
@@ -79,6 +91,12 @@ def main(argv: list[str]) -> None:
     missing = [p for p in referenced_files(manifest) if p not in members]
     if missing:
         fail("module.json references files missing from the package: " + ", ".join(missing))
+
+    # Entry modules and stylesheets get the version in their file name (see versioned_name).
+    renamed = {p: versioned_name(p, version) for p in list(manifest.get("esmodules", [])) + list(manifest.get("styles", []))}
+    manifest["esmodules"] = [renamed[p] for p in manifest.get("esmodules", [])]
+    manifest["styles"] = [renamed[p] for p in manifest.get("styles", [])]
+    members = {renamed.get(name, name): path for name, path in members.items()}
 
     DIST.mkdir(exist_ok=True)
     manifest_bytes = (json.dumps(manifest, ensure_ascii=False, indent=2) + "\n").encode("utf-8")

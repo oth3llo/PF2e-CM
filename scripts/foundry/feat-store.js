@@ -140,11 +140,43 @@ export function catalogMatchesSample(feats, sample) {
   return compared > 0;
 }
 
+/** First sampled feat whose catalog name differs, as "index name / catalog name", for the log. */
+function sampleMismatch(feats, sample) {
+  const names = new Map(feats.map((feat) => [String(feat?.uuid ?? ""), feat?.name]));
+  for (const [id, name] of sample) {
+    const loaded = names.get(id);
+    if (loaded !== undefined && loaded !== name) return `${name} / ${loaded}`;
+  }
+  return sample.some(([id]) => names.has(id)) ? "" : "no sampled feat in the catalog";
+}
+
 // Babele: hooked at module load (main.js), so it is not missed when it fires before "ready".
 let babeleReadySeen = false;
+let resolveBabeleReady;
+const babeleReady = new Promise((resolve) => (resolveBabeleReady = resolve));
 export function markBabeleReady() {
   babeleReadySeen = true;
+  resolveBabeleReady();
   log("babele.ready seen");
+}
+
+/** How long a load waits for "babele.ready" before it goes on without the cache. */
+export const BABELE_WAIT_MS = 30_000;
+
+/**
+ * Foundry test 16.12.2026 (0.2.0): the load started before "babele.ready", so key and name
+ * sample came from the untranslated index and no longer matched once Babele had translated
+ * it; the catalog was never saved and the next start missed again. With Babele on a
+ * non-English client the cache therefore waits for "babele.ready" (the load runs in the
+ * background, the picker shows its loading note meanwhile).
+ */
+async function untilTranslated(waitMs) {
+  if (!needsTranslation() || babeleReadySeen) return true;
+  let timer;
+  const timeout = new Promise((resolve) => (timer = setTimeout(() => resolve(false), waitMs)));
+  const ok = await Promise.race([babeleReady.then(() => true), timeout]);
+  clearTimeout(timer);
+  return ok;
 }
 
 /** Babele active on a non-English client: a catalog may only be kept once translated. */
@@ -155,14 +187,23 @@ function needsTranslation() {
 
 const hasBabeleFlags = (feats) => feats.some((feat) => feat?.flags?.babele);
 
-async function save(key, feats, { sample, translated }) {
+async function save(feats, { translated }) {
   try {
     if (!translated && !hasBabeleFlags(feats)) {
       log("not saved: Babele had not finished when loading started");
       return;
     }
-    if (!catalogMatchesSample(feats, sample) || currentCatalogKey() !== key) {
-      log("not saved: names differ from the compendium index (translation still running?)");
+    // Key and sample as they are now, after the load: the catalog must match the index of
+    // this moment, whatever it looked like when loading started.
+    const key = currentCatalogKey();
+    if (!key) {
+      log("not saved: no key");
+      return;
+    }
+    const sample = nameSample();
+    if (!catalogMatchesSample(feats, sample)) {
+      const differing = sampleMismatch(feats, sample);
+      log(`not saved: names differ from the compendium index${differing ? ` (${differing})` : ""}`);
       return;
     }
     const stored = exportCompendiumFeats(feats);
@@ -178,8 +219,10 @@ async function save(key, feats, { sample, translated }) {
  * Drop-in for loadFeats: restores the catalog from IndexedDB when the key matches, otherwise
  * loads it as usual and stores it in the background. Never throws because of the cache.
  */
-export async function loadFeatsCached() {
+export async function loadFeatsCached({ babeleWaitMs = BABELE_WAIT_MS } = {}) {
   if (getCachedFeats().length || !globalThis.indexedDB) return loadFeats();
+  if (!(await untilTranslated(babeleWaitMs))) log("babele.ready not seen, loading without waiting");
+  if (getCachedFeats().length) return getCachedFeats();
   let key = null;
   try {
     key = currentCatalogKey();
@@ -188,7 +231,6 @@ export async function loadFeatsCached() {
   }
   if (!key) return loadFeats();
   const started = Date.now();
-  const sample = nameSample();
   const translated = !needsTranslation() || babeleReadySeen;
   try {
     const record = await withTimeout(readEntry());
@@ -203,6 +245,6 @@ export async function loadFeatsCached() {
   }
   const feats = await loadFeats();
   log(`loaded ${feats.length} feats in ${Date.now() - started} ms`);
-  save(key, feats, { sample, translated });
+  save(feats, { translated });
   return feats;
 }
