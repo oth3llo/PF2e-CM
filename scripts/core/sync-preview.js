@@ -9,10 +9,22 @@
  */
 
 /**
- * { fromLevel, toLevel, levels: [{ level, state, picks, open, desktop, missingChoices }], openCount }
+ * { fromLevel, toLevel, reach, invalidAt, levels: [{ level, state, picks, open, desktop, missingChoices }], openCount }
  * picks: choices with a selection; open: required choices without one (or with a missing
  * choice inside the feat); desktop: choices the module cannot plan (chosen on the PC).
  */
+/**
+ * First planned level from actualLevel + 1 to targetLevel whose plan is invalid, or null.
+ * Jules, 16.12.2026: an invalid new level is not applied, so the sync stops below it.
+ * levels: [{ level, state }] (planContext().levels) or the plan's levels object.
+ */
+export function firstInvalidLevel(levels, actualLevel, targetLevel) {
+  const state = (level) =>
+    Array.isArray(levels) ? levels.find((l) => l.level === level)?.state : levels?.[String(level)]?.stale ? "stale" : levels?.[String(level)]?.state;
+  for (let level = actualLevel + 1; level <= targetLevel; level += 1) if (state(level) === "invalid") return level;
+  return null;
+}
+
 export function syncPreview({ actualLevel, targetLevel, levels = [] }) {
   const byLevel = new Map(levels.map((l) => [l.level, l]));
   const out = [];
@@ -30,5 +42,8 @@ export function syncPreview({ actualLevel, targetLevel, levels = [] }) {
     openCount += open.length;
     out.push({ level, state: planned.state ?? null, picks, open, desktop, missingChoices: planned.missingChoices ?? [] });
   }
-  return { fromLevel: actualLevel, toLevel: targetLevel, levels: out, openCount };
+  const invalidAt = firstInvalidLevel(levels, actualLevel, targetLevel);
+  // What the sync really reaches: below the first invalid level.
+  const reach = invalidAt ? invalidAt - 1 : targetLevel;
+  return { fromLevel: actualLevel, toLevel: targetLevel, reach, invalidAt, levels: out, openCount };
 }

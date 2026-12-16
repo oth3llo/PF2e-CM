@@ -65,4 +65,10 @@ Heute liest `applyFull` den Plan des eigenen Benutzers (`readPlan(actor)`) und d
 
 ## Offene Punkte vor dem Bau (an Jules)
 
-1. Stufen, die im Plan „ungültig“ sind (z. B. Voraussetzung weggefallen): trotzdem einspielen oder diesen Charakter in der Vorschau standardmäßig abwählen?
+1. ~~Stufen, die im Plan „ungültig“ sind: trotzdem einspielen oder abwählen?~~ Entschieden (Jules, 16.12.2026): Ungültige neue Stufen werden nicht übernommen, der Abgleich endet darunter. Alte (erreichte) Stufen, die ungültig geworden sind, bekommen einen Hinweis zur Überarbeitung; das braucht die Prüfung erreichter Stufen und folgt mit S3.
+
+## Abweichungen in der Umsetzung (0.4.0)
+
+- Ledger speichert Talente als Liste `feats: [{ key, uuid, name, itemId }]` und ausgelassene als `skipped`, statt nach `choiceId`; so passt `missingOnReached` direkt auf das Planformat.
+- Nachtragen auf erreichten Stufen (Punkt 3.2) ist nicht verdrahtet: Spieler können erreichte Stufen erst mit S3 planen, vorher gäbe es nichts nachzutragen. `missingOnReached` ist rein umgesetzt und getestet.
+- Abwahl je Charakter (Haken), nicht je einzelner Änderung.

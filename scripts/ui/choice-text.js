@@ -32,3 +32,6 @@ export function selectionText(c) {
   if (c.type === "abilityBoosts") return sel.map(attributeLabel).join(", ");
   return "";
 }
+
+/** Labels for sync reports (core/sync-ledger.js reportHtml). */
+export const reportLabels = () => ({ t, skill: skillLabel, rank: rankLabel, attribute: attributeLabel, reason: (r) => t(`PF2ECM.Reason.${r}`) });

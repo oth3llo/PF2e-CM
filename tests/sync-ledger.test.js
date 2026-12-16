@@ -1,0 +1,78 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { stepRecord, recordStep, ledgerLevel, missingOnReached, syncReport, reportHtml } from "../scripts/core/sync-ledger.js";
+import { raiseTarget, targetLevelFor } from "../scripts/core/target-level.js";
+import { syncPreview, firstInvalidLevel } from "../scripts/core/sync-preview.js";
+
+const commit = { feats: [{ key: "classFeats", uuid: "C.a", name: "Power Attack" }] };
+
+test("M3-S2 ledger: a step is recorded per character and level without touching other entries", () => {
+  const entry = stepRecord({
+    decisions: { skillIncreases: [{ skill: "athletics", toRank: 2 }], abilityBoosts: ["str", "dex"], intBonusLanguages: ["elven"] },
+    commit,
+    createdIds: { "C.a": "item1" },
+    skipped: [{ key: "skillFeats", uuid: "C.b", name: "Assurance", reason: "choices-missing" }],
+    at: 5,
+    by: "SL",
+  });
+  assert.deepEqual(entry.feats, [{ key: "classFeats", uuid: "C.a", name: "Power Attack", itemId: "item1" }]);
+  assert.deepEqual(entry.skillIncreases, [{ skill: "athletics", toRank: 2 }]);
+  assert.deepEqual(entry.boosts, ["str", "dex"]);
+  const before = { "Actor.b": { levels: { 4: { at: 1 } } } };
+  const ledger = recordStep(before, "Actor.a", 6, entry);
+  assert.equal(ledgerLevel(ledger, "Actor.a", 6).by, "SL");
+  assert.deepEqual(ledger["Actor.b"], before["Actor.b"]);
+  assert.equal(before["Actor.a"], undefined, "input not mutated");
+});
+
+test("M3-S2 ledger: missingOnReached names planned choices the ledger lacks; no entry, nothing to fill", () => {
+  const entry = stepRecord({ decisions: { skillIncreases: [{ skill: "athletics", toRank: 2 }] }, commit, at: 1, by: "SL" });
+  const planned = {
+    classFeats: [{ uuid: "C.a", name: "Power Attack" }],
+    skillFeats: [{ uuid: "C.b", name: "Assurance" }],
+    skillIncreases: [{ skill: "athletics", toRank: 2 }],
+    abilityBoosts: ["str"],
+  };
+  assert.deepEqual(missingOnReached(entry, planned), { skillFeats: [{ uuid: "C.b", name: "Assurance" }], abilityBoosts: ["str"] });
+  assert.equal(missingOnReached(null, planned), null);
+  assert.equal(missingOnReached(entry, { classFeats: planned.classFeats }), null);
+});
+
+test("M3-S2 report: names escaped, skipped feats and the stop below an invalid level are shown", () => {
+  const entry = stepRecord({ decisions: {}, commit: { feats: [{ key: "classFeats", uuid: "C.a", name: "<b>Bad</b>" }] }, skipped: [{ name: "Assurance" }], at: 1, by: "SL" });
+  const report = syncReport({ name: "Amiri <i>", user: "Spielerin", fromLevel: 5, reached: 6, targetLevel: 7, steps: [{ level: 6, entry }], failedAt: 7, reasons: ["level-invalid"], stoppedBefore: true });
+  const t = (key, data) => `${key}${data ? JSON.stringify(data) : ""}`;
+  const out = reportHtml(report, { t }).text;
+  assert.ok(out.includes("Amiri &lt;i&gt;"));
+  assert.ok(!out.includes("<b>Bad</b>"));
+  assert.ok(out.includes("PF2ECM.Sync.Log.Skipped"));
+  assert.ok(out.includes("PF2ECM.Sync.StoppedBefore"));
+  assert.equal(report.ok, false);
+});
+
+test("M3-S2 macro: group level-up raises the highest target of the group by one", () => {
+  const sheetLevels = { A: 5, B: 6 };
+  assert.equal(raiseTarget({ mode: "group", groupLevel: null }, { sheetLevels }).groupLevel, 7);
+  assert.equal(raiseTarget({ mode: "group", groupLevel: 8 }, { sheetLevels }).groupLevel, 9);
+  assert.equal(raiseTarget({ mode: "group", groupLevel: 20 }, { sheetLevels }).groupLevel, 20, "capped");
+  const fromCharacterMode = raiseTarget({ mode: "character", perActor: { A: 7 } }, { sheetLevels });
+  assert.deepEqual([fromCharacterMode.mode, fromCharacterMode.groupLevel], ["group", 8]);
+});
+
+test("M3-S2 macro: one character's level-up keeps everybody else's target when leaving group mode", () => {
+  const sheetLevels = { A: 5, B: 6 };
+  const next = raiseTarget({ mode: "group", groupLevel: 6 }, { actorUuid: "A", sheetLevels });
+  assert.equal(next.mode, "character");
+  assert.equal(targetLevelFor(next, "A", 5), 7);
+  assert.equal(targetLevelFor(next, "B", 6), 6, "B keeps its group target");
+  assert.equal(targetLevelFor(raiseTarget(next, { actorUuid: "B", sheetLevels }), "B", 6), 7);
+  assert.equal(raiseTarget({}, { actorUuid: "A", sheetLevels }).perActor.A, 6, "no target yet: sheet + 1");
+});
+
+test("M3-S2 (Jules 16.12.): the preview reaches only up to the level below the first invalid one", () => {
+  const levels = [{ level: 6, state: "valid", choices: [] }, { level: 7, state: "invalid", choices: [] }, { level: 8, state: "valid", choices: [] }];
+  const p = syncPreview({ actualLevel: 5, targetLevel: 8, levels });
+  assert.deepEqual([p.invalidAt, p.reach], [7, 6]);
+  assert.equal(firstInvalidLevel({ 6: { state: "valid" }, 7: { state: "invalid" } }, 5, 6), null, "beyond the target does not count");
+  assert.deepEqual(syncPreview({ actualLevel: 5, targetLevel: 6, levels }).reach, 6);
+});

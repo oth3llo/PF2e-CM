@@ -30,17 +30,21 @@ export const TXN_STATE = Object.freeze({
   CONFLICT: "conflict",
 });
 
-/** Step A: the marker that is written before the level changes. */
-export function beginOperation({ approval, actualLevel, userId, now, attemptId, snapshot }) {
-  if (!approval?.operationId) throw new Error("approval with operationId required");
+/**
+ * Step A: the marker that is written before the level changes.
+ * The GM's sync (ADR-003) passes toLevel and operationId; `approval` is the older form
+ * ({ toLevel, operationId }) and is read the same way.
+ */
+export function beginOperation({ approval, toLevel = approval?.toLevel, operationId = approval?.operationId, actualLevel, userId, now, attemptId, snapshot }) {
+  if (!operationId) throw new Error("operationId required");
   if (!Number.isFinite(now)) throw new Error("now is required");
-  if (approval.toLevel !== actualLevel + 1) throw new RangeError("approval does not match the current level");
+  if (toLevel !== actualLevel + 1) throw new RangeError("toLevel does not match the current level");
   return {
-    operationId: approval.operationId,
+    operationId,
     // Distinguishes two devices that start the same approved operation at once.
     attemptId: attemptId ?? null,
     fromLevel: actualLevel,
-    toLevel: approval.toLevel,
+    toLevel,
     userId,
     startedAt: now,
     // Full commit (L5) only: old values for the way back, items created so far, step reached.

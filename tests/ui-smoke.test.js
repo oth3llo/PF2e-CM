@@ -31,7 +31,7 @@ function makeActor(id, name, level, owners) {
   };
 }
 const player = { id: "p1", name: "Spielerin", isGM: false, getFlag: () => null, character: null };
-const gm = { id: "gm", name: "SL", isGM: true, getFlag: () => null, character: null, can: () => true };
+const gm = { id: "gm", name: "SL", isGM: true, getFlag: () => null, character: null, can: () => true, get isSelf() { return game.user === gm; } };
 const actors = [makeActor("a1", "Amiri <b>", 3, ["p1"]), makeActor("a2", "Valeros", 5, ["p1"]), makeActor("a3", "Ezren", 20, [])];
 
 before(async () => {
@@ -69,7 +69,7 @@ before(async () => {
   globalThis.fromUuid = async (uuid) => globalThis.featDocs.get(uuid) ?? { uuid, name: uuid, system: { rules: [] }, toObject() { return { name: uuid, system: { rules: [] } }; } };
   globalThis.ui = { notifications: { warn() {}, error() {}, info() {} } };
   settings.set("setup", { complete: true, revision: 1 });
-  settings.set("approvals", { "Actor.a2": { toLevel: 6, operationId: "op" } });
+  settings.set("syncTarget", { mode: "character", groupLevel: null, perActor: { "Actor.a2": 6 } });
   settings.set("levelLedger", { "Actor.a1": 3, "Actor.a2": 5, "Actor.a3": 19 });
   settings.set("commitInModule", false);
 });
@@ -102,10 +102,10 @@ test("player with two characters gets the selection, names escaped", async () =>
 test("player views for an opened character render", async () => {
   assert.ok((await renderAs(player, "character", "a2")).includes("Valeros"));
   const dev = await renderAs(player, "development", "a2");
-  assert.ok(dev.includes("Stufe 6 ist von der Spielleitung freigegeben"));
-  // UX: no "not validly planned" error while no plan editor exists.
-  assert.ok(!dev.includes("nicht vollständig und gültig geplant"));
-  assert.ok(dev.includes("am Rechner im PF2e-Charakterbogen"));
+  // M3-S2: the target from the GM's setting, no apply button (ADR-003).
+  assert.ok(dev.includes("Zielstufe: 6."));
+  assert.ok(dev.includes("Plane bis Stufe 6"));
+  assert.ok(!dev.includes('data-action="applyLevel"'));
   await renderAs(player, "more", "a2");
 });
 
@@ -114,11 +114,11 @@ test("player cannot open an actor they do not own", async () => {
   assert.ok(!out.includes("Ezren"));
 });
 
-test("GM overview shows approval, untracked change and approve button", async () => {
+test("M3-S2 GM overview shows untracked change and the sync button, no approve button", async () => {
   const out = await renderAs(gm, "character");
-  assert.ok(out.includes("Stufe 6 freigegeben, noch nicht übernommen"));
-  assert.ok(out.includes("Stufe ohne Freigabe geändert: 19 auf 20"));
-  assert.ok(out.includes('data-action="approve" data-uuid="Actor.a1"'));
+  assert.ok(out.includes("Stufe außerhalb des Abgleichs geändert: 19 auf 20"));
+  assert.ok(out.includes('data-action="openSync"'));
+  assert.ok(!out.includes('data-action="approve"'));
   await renderAs(gm, "development");
   await renderAs(gm, "more");
 });
@@ -132,25 +132,13 @@ test("setup view renders for the GM", async () => {
   assert.ok(!out.includes("MISSING:"));
 });
 
-test("review: GM sees a book button for a reached approval", async () => {
-  const a2 = actors.find((a) => a.id === "a2");
-  a2.level = 6;
-  try {
-    const out = await renderAs(gm, "character");
-    assert.ok(out.includes('data-action="book" data-uuid="Actor.a2"'));
-  } finally {
-    a2.level = 5;
-  }
-});
-
-test("UX: player with a reached but unbooked approval is not told to change the level again", async () => {
+test("M3-S2 player whose sheet reached the target sees no target hint", async () => {
   const a2 = actors.find((a) => a.id === "a2");
   a2.level = 6;
   try {
     const dev = await renderAs(player, "development", "a2");
-    assert.ok(dev.includes("Stufe 6 ist übernommen"));
-    assert.ok(!dev.includes("am Rechner im PF2e-Charakterbogen"));
-    assert.ok(!dev.includes("ist von der Spielleitung freigegeben"));
+    assert.ok(dev.includes("noch keine neue Stufe festgelegt"));
+    assert.ok(!dev.includes("Zielstufe"));
   } finally {
     a2.level = 5;
   }
@@ -200,18 +188,28 @@ test("Foundry test 15.12. M7: no link to the desktop sheet on phones (PROD-005)"
   delete globalThis.matchMedia;
 });
 
-test("POC-TXN: with the world setting on, an approved level gets an active apply button", async () => {
+test("M3-S2 sync window: preview with ticks and the apply button, names escaped, off without the world setting", async () => {
+  game.user = gm;
+  const previous = settings.get("syncTarget");
+  settings.set("syncTarget", { mode: "group", groupLevel: 6, perActor: {} });
   settings.set("commitInModule", true);
   try {
-    const dev = await renderAs(player, "development", "a2");
-    assert.ok(dev.includes('data-action="applyLevel"'));
-    assert.ok(dev.includes("Ohne Planung setzt es nur die Stufe"));
-    assert.ok(!dev.includes("noch in Arbeit"));
-  } finally {
+    const { SyncApp } = await import("../scripts/ui/sync-app.js");
+    const app = new SyncApp();
+    const out = await app._renderHTML(await app._prepareContext());
+    assert.ok(!out.includes("MISSING:"), out.match(/MISSING:[^<"]*/)?.[0]);
+    assert.ok(out.includes("Amiri &lt;b&gt;"), "name escaped");
+    assert.ok(out.includes('name="tick" data-actor-uuid="Actor.a1" checked'));
+    assert.ok(out.includes('data-action="runSync"'));
+    assert.ok(!out.includes("Ezren"), "not in the group");
     settings.set("commitInModule", false);
+    const off = await new SyncApp()._renderHTML(await new SyncApp()._prepareContext());
+    assert.ok(off.includes("Schreiben ist aus"));
+  } finally {
+    settings.set("syncTarget", previous);
+    settings.set("commitInModule", false);
+    game.user = player;
   }
-  const off = await renderAs(player, "development", "a2");
-  assert.ok(!off.includes('data-action="applyLevel"'));
 });
 
 test("POC-TXN: a stuck operation shows the abort button to the player and a note to the GM", async () => {
@@ -221,7 +219,6 @@ test("POC-TXN: a stuck operation shows the abort button to the player and a note
     const dev = await renderAs(player, "development", "a2");
     assert.ok(dev.includes('data-action="abortTxn"'));
     assert.ok(dev.includes("nicht abgeschlossen"));
-    assert.ok(!dev.includes('data-action="applyLevel"'));
     const gmView = await renderAs(gm, "character");
     assert.ok(gmView.includes("Übernahme im Modul offen: nicht abgeschlossen, Stufe unverändert"));
   } finally {

@@ -20,8 +20,8 @@
         "Hint": "Record players, characters and starting levels."
       },
       "CommitEnabled": {
-        "Name": "Allow applying levels in the module (test)",
-        "Hint": "Players can apply an approved level in the Character Manager themselves. The module only sets the level number; PF2e adds hit points and class features. Still being tested, try it in a test world first."
+        "Name": "Allow the sync to write sheets (test)",
+        "Hint": "The GM's sync writes the planned levels to the PF2e sheets (feats, increases, languages, level). PF2e adds hit points and class features. Still being tested, try it with duplicated characters first."
       },
       "TargetMenu": {
         "Name": "Target levels",
@@ -59,39 +59,19 @@
     "Development": {
       "NoActor": "Choose a character first.",
       "LevelUp": "Level up",
-      "Approved": "Level {level} is approved by the GM.",
-      "Reached": "Level {level} is applied. The GM books it the next time they are logged in.",
-      "NotApproved": "No approval for the next level.",
-      "Apply": "Apply level",
-      "ApplyLater": "Applying a level in the module is still in progress.",
-      "ApplyManually": "Applying a level in the module is still in progress. Until then, change the level on a computer in the PF2e character sheet; the GM sees it automatically.",
-      "ApplyHint": "The module applies what you planned for the level (feats, increases, languages). Without a plan it only sets the level. PF2e adds hit points and class features.",
-      "ConfirmTitle": "Apply level {level}",
-      "ConfirmText": "{name} goes to level {level}. Feats and increases stay open until you choose them in the PF2e sheet on a computer. Continue?",
-      "Applied": "{name} is now level {level}.",
-      "Failed": "Applying the level did not work: {reason}",
-      "InProgress": "An apply operation is running.",
+      "InProgress": "A level is being written to the sheet right now.",
       "Abort": "Discard operation",
       "Txn": {
         "recovery-required": "The last apply operation did not finish. The level is unchanged. Discard the operation and try again, or tell the GM.",
         "reached-elsewhere": "The level was set outside the module while an operation was open. Discard the operation.",
         "conflict": "The level does not match the last apply operation. Discard the operation and tell the GM."
       },
-      "ConfirmFull": "{name} goes to level {level}. The module applies:",
-      "ConfirmFullNote": "PF2e adds class features and hit points itself.",
-      "FailedItems": "Affected: {items}.",
-      "RolledBack": "Everything was undone, nothing was applied.",
-      "RolledBackClassFeatures": "Undone. PF2e may have created class features of the new level, please check the sheet.",
       "AbortFailed": "The operation could not be discarded. Please tell the GM.",
       "RollbackFailed": "Undoing was not fully successful; please use \"Discard operation\" in the Development tab.",
-      "Summary": {
-        "feat": "Feat",
-        "skill": "Skill",
-        "boost": "Attribute boost",
-        "language": "Language",
-        "lore": "Lore"
-      },
-      "ConfirmSpellsNote": "Add this level's spells on a computer in the PF2e sheet afterwards."
+      "Target": "Target level: {level}.",
+      "TargetHint": "Plan up to level {level}. The GM applies your plan to the sheet at the next sync.",
+      "NoTarget": "The GM has not set a new level yet. You can still plan ahead.",
+      "InvalidLevel": "Level {level} is invalid in your plan. Revise it, or the sync applies only the levels before it."
     },
     "Slot": {
       "actual": "reached",
@@ -114,25 +94,27 @@
       "not-owner": "You do not own this character.",
       "plan-outdated": "The plan is based on another level and must be checked again.",
       "operation-pending": "An apply operation is already running or needs to be checked.",
-      "commit-disabled": "Applying levels in the module is switched off.",
+      "commit-disabled": "Writing sheets from the sync is turned off.",
       "verify-failed": "The new level could not be confirmed after saving.",
       "choices-missing": "A planned feat still lacks its choice inside the feat.",
       "choice-desktop": "A planned feat needs its choice on the desktop in the PF2e sheet.",
       "manual-attributes": "The character uses manual attribute values; the module cannot apply attribute boosts.",
       "choice-prompt": "PF2e asked for a choice inside a feat after all.",
       "item-missing": "A planned feat could not be created.",
-      "skills-missing": "The skill ranks did not arrive after saving."
+      "skills-missing": "The skill ranks did not arrive after saving.",
+      "level-mismatch": "The sheet level does not match the sync.",
+      "not-active-gm": "Only the active GM can sync.",
+      "rollback-failed": "Undoing was not fully successful; please check the sheet.",
+      "class-features": "PF2e may have created class features of the new level, please check the sheet.",
+      "level-invalid": "The level is invalid in the plan."
     },
     "GM": {
       "SetupFirst": "PF2e Character Manager: please complete setup first.",
-      "Approve": "Approve level {level}",
-      "Revoke": "Revoke approval",
       "Acknowledge": "Accept current level",
       "DevelopmentLater": "You see the players' plans in the overview on the Character tab.",
-      "Book": "Book now",
       "Txn": "Module apply operation open: {state}",
       "Plan": "Plan for level {level} by {user}: {state}",
-      "PlanReview": "Please check before approving:",
+      "PlanReview": "Please check before syncing:",
       "PlanFeats": "Planned feats: {feats}",
       "PlanChoicesMissing": "Choice inside the feat missing: {feats}",
       "PlanSpellsDesktop": "Add spells on a computer."
@@ -142,7 +124,7 @@
       "in-sync": "Level matches the recorded baseline.",
       "approval-open": "Level {level} approved, not applied yet.",
       "approval-applied": "Approved level {level} applied, being recorded.",
-      "untracked-change": "Level changed without approval: {from} to {to}."
+      "untracked-change": "Level changed outside the sync: {from} to {to}."
     },
     "More": {
       "User": "Logged in as",
@@ -267,7 +249,7 @@
     },
     "Target": {
       "Title": "Target levels and preview",
-      "Intro": "The sync brings every character of the group to its target level and applies what the players planned. It never lowers a level. Open choices do not stop it; the next sync fills them.",
+      "Intro": "The sync brings every character of the group to its target level and applies what the players planned. It never lowers a level. Open choices do not stop it: the level is set, the gap stays open.",
       "ModeGroup": "Group level (one level for everyone)",
       "ModeCharacter": "Level per character",
       "GroupLevel": "Group level:",
@@ -278,10 +260,53 @@
       "Open": "open: {label}",
       "Desktop": "on the desktop: {label}",
       "LevelOnly": "Only the level, nothing to choose here.",
-      "OpenNote": "{count} choices are still open. The level is set anyway; the next sync fills the gaps.",
-      "PreviewOnly": "This preview writes nothing to the sheets. The sync itself comes with the next package.",
+      "OpenNote": "{count} choices are still open. The level is set anyway; for now, fill the gaps in the PF2e sheet on a computer.",
       "GMOnly": "Only the GM can see and set target levels.",
-      "CheckLevel": "This level is not valid or needs a new check. The player should look at it before the sync."
+      "CheckLevel": "This level is not valid or needs a new check. The player should look at it before the sync.",
+      "SyncHint": "Nothing is written until you use \"Open sync\", the \"Level up\" macro or the question at login."
+    },
+    "Sync": {
+      "Title": "Sync: update characters",
+      "Open": "Open sync",
+      "Intro": "For each character you see what goes into the sheet at which level. Untick a character to leave it out. Nothing is written before \"Apply\".",
+      "Disabled": "Writing is off. Turn on \"Allow the sync to write sheets\" in the module settings.",
+      "Apply": "Apply",
+      "Running": "Running …",
+      "Skip": "Skip",
+      "Close": "Close",
+      "Update": "Update characters",
+      "NothingToDo": "No character is below its target level.",
+      "NoneChosen": "No character was ticked, nothing was written.",
+      "Done": "Sync finished",
+      "LogHint": "The same is in the journal \"PF2e-CM Protokoll\" (visible to the GM only).",
+      "ActiveGMOnly": "Only the active GM runs the sync.",
+      "LoginTitle": "Update characters?",
+      "LoginText": "These characters are below their target level:",
+      "Range": "Level {from} → {to}",
+      "FailedAt": "Stopped at level {level}. That level was rolled back, earlier ones stay.",
+      "State": {
+        "running": "running",
+        "done": "done",
+        "failed": "failed"
+      },
+      "Log": {
+        "Feat": "Feat: {name}",
+        "Skill": "Skill: {skill}, {rank}",
+        "Boosts": "Attribute boosts: {list}",
+        "Languages": "Languages: {list}",
+        "Skipped": "left open: {name}",
+        "LevelOnly": "Level only."
+      },
+      "InvalidStop": "Level {level} is invalid in the plan and is not applied. The sync stops at level {reach}; the player has to revise level {level}.",
+      "InvalidNext": "Level {level} is invalid in the plan. Nothing is applied until the player revises it.",
+      "StoppedBefore": "Level {level} is invalid in the plan and was not applied; the player has to revise it."
+    },
+    "Macro": {
+      "Name": "Level up",
+      "Question": "Do you want to give one character or the whole group a level-up?",
+      "Group": "The whole group",
+      "Yes": "Yes",
+      "No": "No"
     }
   },
   "PF2E_LEVELER": {

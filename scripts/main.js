@@ -5,10 +5,12 @@ import * as entry from "./core/entry.js";
 import * as plan from "./core/plan.js";
 import * as approval from "./core/approval.js";
 import { registerSettings, getSetting, SETTING } from "./foundry/settings.js";
-import { reconcile, reconcileAll } from "./foundry/gm.js";
+import { ensureLevelUpMacro } from "./foundry/macro.js";
+import { isActiveGM } from "./foundry/sync.js";
 import { MobileShell, isMobileViewport } from "./ui/shell.js";
 import { SetupApp } from "./ui/setup-app.js";
 import { TargetApp } from "./ui/target-app.js";
+import { SyncApp, promptSyncOnLogin, levelUpDialog } from "./ui/sync-app.js";
 import { prepareFeatNames, resetFeatCatalog } from "./foundry/planning.js";
 import { schedulePreload } from "./foundry/preload.js";
 import { markBabeleReady } from "./foundry/feat-store.js";
@@ -23,6 +25,7 @@ function rerenderOpenApps() {
   // An open choice picker shows nothing that other updates change; re-rendering would reset the search field.
   if (shell.rendered && !shell.picker) shell.render();
   if (TargetApp.instance?.rendered) TargetApp.instance.render();
+  if (SyncApp.instance?.rendered) SyncApp.instance.render();
 }
 
 Hooks.once("init", () => {
@@ -33,6 +36,9 @@ Hooks.once("init", () => {
     open: () => MobileShell.open(),
     openSetup: () => new SetupApp().render({ force: true }),
     openTargets: () => new TargetApp().render({ force: true }),
+    /** Macro "Stufenaufstieg" (M3 S2). */
+    levelUp: () => levelUpDialog(),
+    sync: () => SyncApp.open(),
     core: { entry, plan, approval },
   };
   // English prerequisite texts for the checks (the German ones stay for display). Does not block:
@@ -58,8 +64,10 @@ Hooks.once("ready", () => {
   if (game.user.isGM && !setupDone) {
     ui.notifications.info(game.i18n.localize("PF2ECM.GM.SetupFirst"));
   }
-  if (game.user.isGM && setupDone) {
-    reconcileAll().catch((err) => console.error(`${MODULE_ID} | reconcile failed`, err));
+  // The sync (ADR-003) runs on the active GM's client only: macro once, then the login question.
+  if (setupDone && isActiveGM()) {
+    ensureLevelUpMacro().catch((err) => console.error(`${MODULE_ID} | macro`, err));
+    promptSyncOnLogin().catch((err) => console.error(`${MODULE_ID} | sync prompt`, err));
   }
   if (!game.user.isGM && getSetting(SETTING.AUTO_OPEN) && isMobileViewport()) {
     MobileShell.open();
@@ -91,10 +99,7 @@ Hooks.once("ready", () => {
   }
 });
 
-Hooks.on("updateActor", (actor) => {
-  reconcile(actor).catch((err) => console.error(`${MODULE_ID} | reconcile failed`, err));
-  rerenderOpenApps();
-});
+Hooks.on("updateActor", rerenderOpenApps);
 Hooks.on("updateUser", rerenderOpenApps);
 
 /** Entry button in the actor sidebar. In v13+ the hook passes an HTMLElement. */

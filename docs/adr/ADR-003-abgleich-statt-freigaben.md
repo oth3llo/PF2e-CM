@@ -15,7 +15,7 @@ Der Weg aus ADR-001 (GM gibt N+1 frei, Spieler übernimmt am Handy) passt dazu n
 1. **Zielstufe statt Freigabe.** Der GM legt in der Welteinstellung `pf2e-cm.syncTarget` fest, welche Stufe die Gruppe (ein Wert) oder jeder Charakter der Gruppe (ein Wert je Charakter) haben soll. Es wird nie abgesenkt.
 2. **Nur der GM-Client schreibt.** Der Abgleich läuft auf dem aktiven GM-Client (`game.users.activeGM`). „Stufe übernehmen“ am Handy und die Welteinstellung `approvals` entfallen; die Welteinstellung `commitInModule` schaltet künftig den Abgleich frei.
 3. **Vorschau vor dem Schreiben.** Der GM sieht je Charakter, was sich auf welcher Stufe ändert, und wählt Charaktere ab. Die Vorschau wird aus Bogen und Ledger gegen den Plan berechnet, nicht aus Angaben des Spielers.
-4. **Offene Wahlen halten nicht auf.** Die Stufe wird gesetzt, fehlende Wahlen trägt der nächste Abgleich nach (Jules, 16.12.2026).
+4. **Offene Wahlen halten nicht auf.** Die Stufe wird gesetzt, fehlende Wahlen trägt der nächste Abgleich nach (Jules, 16.12.2026). **Ungültige Stufen dagegen schon:** Eine im Plan ungültige neue Stufe wird nicht übernommen, der Abgleich endet darunter; erreichte Stufen, die ungültig geworden sind, bekommen einen Hinweis zur Überarbeitung (Jules, 16.12.2026).
 5. **Ledger.** Der GM-Client hält je Charakter und Stufe fest, was das Modul geschrieben hat (Welteinstellung `pf2e-cm.syncLedger`). Damit sind Fertigkeitssteigerungen ab dem ersten Abgleich stufengenau bekannt, und der Abgleich weiß, welche Lücken er noch füllen muss.
 6. **Protokoll.** Ein einziges Journal „PF2e-CM Protokoll“, nur für den GM sichtbar, eine Seite je Gruppencharakter, angelegt beim ersten Schreiben. Jeder Abgleich hängt einen Eintrag an: Datum, Spieler, je Stufe alt → neu.
 
