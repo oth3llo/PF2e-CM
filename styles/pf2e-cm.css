@@ -511,3 +511,64 @@
   outline-offset: -2px;
   border-inline-start: 6px solid var(--pf2e-cm-primary);
 }
+
+/* Levels 1 to 20 one below the other (M1). Only the level the character has is highlighted. */
+.pf2e-cm-levels {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.pf2e-cm-level {
+  border: 1px solid var(--pf2e-cm-line);
+  border-radius: 4px;
+  background: var(--pf2e-cm-surface);
+}
+
+.pf2e-cm-level-head {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+  min-height: 44px;
+  margin: 0;
+  padding: 0 0.75rem;
+  border: none;
+  background: transparent;
+  color: var(--pf2e-cm-ink);
+  text-align: start;
+}
+
+.pf2e-cm-level-title {
+  font-weight: 700;
+  min-width: 5.5rem;
+}
+
+.pf2e-cm-level-head .pf2e-cm-grow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+
+.pf2e-cm-level.is-current {
+  border-color: var(--pf2e-cm-primary);
+  border-inline-start-width: 6px;
+}
+
+.pf2e-cm-level.is-current .pf2e-cm-level-title,
+.pf2e-cm-tag.is-current {
+  color: var(--pf2e-cm-primary);
+}
+
+.pf2e-cm-tag.is-valid { color: #2e7d32; }
+.pf2e-cm-tag.is-invalid { color: #c62828; }
+.pf2e-cm-tag.is-unknown,
+.pf2e-cm-tag.is-stale { color: var(--pf2e-cm-warn); }
+
+.pf2e-cm-level-body {
+  padding: 0 0.75rem 0.75rem;
+}
+
+.pf2e-cm-plan-row.is-reached strong {
+  font-weight: 600;
+}

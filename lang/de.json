@@ -162,7 +162,7 @@
       "State": "Stand: {state}",
       "Issues": "{count} Punkte offen oder fehlerhaft (englische Prüftexte aus Leveler)",
       "Review": "Bitte prüfen: Diese Voraussetzungen kann das Modul nicht selbst prüfen. Die Spielleitung sieht sie bei der Freigabe.",
-      "Hint": "Der Plan ist eine Vorbereitung. Nach der Freigabe trägt das Modul Stufe, Talente und Steigerungen ein, wenn die Spielleitung die Übernahme im Modul erlaubt hat; sonst trägst du sie am Rechner im PF2e-Bogen ein. Zauber plant das Modul noch nicht: Zauberklassen übernehmen trotzdem und wählen ihre Zauber danach am Rechner.",
+      "Hint": "Planen kannst du jede Stufe bis 20, in beliebiger Reihenfolge. Übernommen wird immer nur die nächste Stufe, und nur wenn sie vollständig ist. Zauber plant das Modul noch nicht: Zauberklassen übernehmen trotzdem und wählen ihre Zauber danach am Rechner.",
       "Desktop": "am Rechner wählen",
       "Open": "offen",
       "Optional": "optional, frei",
@@ -234,7 +234,24 @@
         "Loading": "Beschreibung wird geladen …",
         "NoDescription": "Keine Beschreibung vorhanden."
       },
-      "SpellsDesktopNote": "Zauber dieser Stufe wählst du nach dem Aufstieg am Rechner im PF2e-Bogen. Sie halten die Übernahme nicht auf."
+      "SpellsDesktopNote": "Zauber dieser Stufe wählst du nach dem Aufstieg am Rechner im PF2e-Bogen. Sie halten die Übernahme nicht auf.",
+      "LevelsHeading": "Stufen",
+      "CurrentLevel": "aktuelle Stufe",
+      "OpenCount": "{count} offen",
+      "HistoryUnknown": "PF2e speichert nicht, auf welcher Stufe gesteigert wurde",
+      "NotOnSheet": "Nicht im Bogen gefunden",
+      "ExtraFeat": "Weiteres Talent",
+      "NothingOnLevel": "Auf dieser Stufe gibt es nichts zu wählen.",
+      "ReachedReadOnly": "Erreichte Stufen kannst du hier noch nicht ändern. Das kommt mit dem Abgleich durch die Spielleitung.",
+      "Confirm": {
+        "Title": "Änderung bestätigen",
+        "TitleRemove": "Auswahl entfernen?",
+        "Remove": "Stufe {level}, {label}: „{old}“ wird entfernt.",
+        "Replace": "Stufe {level}, {label}: „{old}“ wird durch „{new}“ ersetzt.",
+        "New": "Stufe {level}, {label}: neu „{new}“.",
+        "Consequences": "Dadurch passen diese Entscheidungen nicht mehr. Sie werden geleert und als offen markiert, du wählst sie neu:",
+        "IntBonus": "Zusatz durch Intelligenz"
+      }
     },
     "Rank": {
       "untrained": "ungeübt",

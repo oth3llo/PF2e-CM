@@ -85,7 +85,7 @@ test("PLAN-001: level 2 missing a feat stays incomplete and keeps level 3 locked
   assert.equal(plan.levels["2"].state, "incomplete");
   assert.equal(result.validation.levelResults[2].status, "incomplete");
   assert.equal(frontierLevel(plan, 1), 2);
-  assert.equal(levelSlots(plan, 1)[2].status, SLOT.LOCKED);
+  assert.equal(levelSlots(plan, 1)[2].status, SLOT.OPEN, "level 3 can be planned anyway (PLAN-001 geändert 16.12.2026)");
 });
 
 test("PLAN-001: unknown class leaves the level unknown, the next level stays locked", () => {

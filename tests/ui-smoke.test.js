@@ -37,7 +37,13 @@ const actors = [makeActor("a1", "Amiri <b>", 3, ["p1"]), makeActor("a2", "Valero
 before(async () => {
   globalThis.CONST = { DOCUMENT_OWNERSHIP_LEVELS: { OWNER: 3 } };
   globalThis.foundry = {
-    applications: { api: { ApplicationV2: class { render() {} } } },
+    applications: {
+      api: {
+        ApplicationV2: class { render() {} },
+        // M2: the confirmation dialog; tests read the last call and set the answer.
+        DialogV2: { confirm: async (options) => { globalThis.confirmCalls.push(options); return globalThis.confirmAnswer; } },
+      },
+    },
     utils: { randomID: () => Math.random().toString(36).slice(2) },
   };
   globalThis.game = {
@@ -58,6 +64,8 @@ before(async () => {
   };
   // Compendium documents for the feat choices (L5a): by default a feat without rules.
   globalThis.featDocs = new Map();
+  globalThis.confirmCalls = [];
+  globalThis.confirmAnswer = true;
   globalThis.fromUuid = async (uuid) => globalThis.featDocs.get(uuid) ?? { uuid, name: uuid, system: { rules: [] }, toObject() { return { name: uuid, system: { rules: [] } }; } };
   globalThis.ui = { notifications: { warn() {}, error() {}, info() {} } };
   settings.set("setup", { complete: true, revision: 1 });
@@ -66,12 +74,17 @@ before(async () => {
   settings.set("commitInModule", false);
 });
 
-async function renderAs(user, tab, actorId = null) {
+async function renderAs(user, tab, actorId = null, { open = null } = {}) {
   game.user = user;
   const { MobileShell } = await import("../scripts/ui/shell.js");
   const app = new MobileShell();
   app.tab = tab;
   app.actorId = actorId;
+  if (open) {
+    // Expanded levels in the Entwicklung list (M1); without this only the reached level is open.
+    app.levelOpenFor = actorId;
+    app.levelOpen = new Set(open);
+  }
   const ctx = await app._prepareContext();
   const out = await app._renderHTML(ctx);
   assert.equal(typeof out, "string");
@@ -217,11 +230,10 @@ test("POC-TXN: a stuck operation shows the abort button to the player and a note
 });
 
 test("RULE-001 development tab lists the choices of the next level", async () => {
-  const dev = await renderAs(player, "development", "a2");
-  assert.ok(dev.includes("Stufe 6 planen"));
+  const dev = await renderAs(player, "development", "a2", { open: [6] });
   assert.ok(dev.includes("Klassentalent"));
   assert.ok(dev.includes("Fertigkeitstalent"));
-  assert.ok(dev.includes('data-action="pickChoice" data-choice="classFeat"'));
+  assert.ok(dev.includes('data-action="pickChoice" data-choice="classFeat" data-level="6"'));
   const a2 = actors.find((a) => a.id === "a2");
   const cls = a2.class;
   a2.class = null;
@@ -543,8 +555,8 @@ test("L4b: the render path never waits for the description enrichment", async ()
 });
 
 test("L4b: planner shows tiles for open required places and marks them as not chosen", async () => {
-  const dev = await renderAs(player, "development", "a2");
-  assert.match(dev, /class="pf2e-cm-tile" data-action="pickChoice" data-choice="classFeat"><span>Klassentalent<\/span>\s*<strong>1<\/strong>/);
+  const dev = await renderAs(player, "development", "a2", { open: [6] });
+  assert.match(dev, /class="pf2e-cm-tile" data-action="pickChoice" data-choice="classFeat" data-level="6"><span>Klassentalent<\/span>\s*<strong>1<\/strong>/);
   assert.ok(dev.includes("Nicht gewählt"));
   assert.ok(dev.includes("is-missing"));
 });
@@ -596,7 +608,11 @@ test("L4b: mark B while A is stored, Übernehmen stores B", async () => {
   try {
     await render(app);
     assert.equal(app.applyPickerAction("row", { uuid: uuidOf("Poison Resistance") }), "expanded");
+    globalThis.confirmCalls = [];
     await MobileShell.DEFAULT_OPTIONS.actions.chooseFeat.call(app);
+    assert.equal(globalThis.confirmCalls.length, 1, "replacing a chosen feat asks first (M2)");
+    assert.ok(globalThis.confirmCalls[0].content.includes("Quick Bomber"));
+    assert.ok(globalThis.confirmCalls[0].content.includes("Poison Resistance"));
     assert.equal(saved.length, 1);
     assert.match(saved[0].key, /a2$/);
     const written = JSON.parse(saved[0].value);
@@ -818,13 +834,13 @@ test("L5A-34 plan overview shows the choice behind the feat name; a feat missing
   const mkPlan = (feat) => ({ schema: 1, baseLevel: 5, classSlug: "alchemist", updatedAt: 1, levels: { 6: { decisions: { classFeats: [feat] }, state: "valid", stale: false, revision: 1 } } });
   const p = withPlanFlag(mkPlan(done));
   try {
-    const out = await renderAs(player, "development", "a2");
+    const out = await renderAs(player, "development", "a2", { open: [6] });
     assert.ok(out.includes("Fertigkeitsgewissheit (Athletik)"), out.match(/Klassentalent[\s\S]{0,300}/)?.[0]);
     assert.ok(!out.includes("Auswahl fehlt"));
     p.restore();
     const p2 = withPlanFlag(mkPlan(old));
     try {
-      const out2 = await renderAs(player, "development", "a2");
+      const out2 = await renderAs(player, "development", "a2", { open: [6] });
       assert.ok(out2.includes("Auswahl fehlt"), out2.match(/Klassentalent[\s\S]{0,300}/)?.[0]);
       assert.ok(out2.includes("unvollständig"), "level counts as incomplete");
     } finally {
@@ -850,5 +866,63 @@ test("L5A-35 GM overview lists the planned feats with their choice", async () =>
   } finally {
     player.getFlag = previous;
     await resetChoiceCache();
+  }
+});
+
+test("M1: Entwicklung lists levels 1 to 20, only the reached level is expanded and highlighted", async () => {
+  const dev = await renderAs(player, "development", "a2"); // level 5
+  for (let level = 1; level <= 20; level += 1) assert.ok(dev.includes(`data-action="toggleLevel" data-level="${level}"`), `level ${level}`);
+  const current = dev.match(/<section class="pf2e-cm-level is-current[^"]*">/g) ?? [];
+  assert.equal(current.length, 1);
+  assert.match(dev, /is-current is-open">\s*<button[^>]*data-level="5" aria-expanded="true"/);
+  assert.match(dev, /data-level="6" aria-expanded="false"/);
+  assert.equal(dev.split("aktuelle Stufe").length - 1, 1);
+  assert.ok(!dev.includes('data-choice="classFeat" data-level="6"'), "level 6 collapsed");
+});
+
+test("M2: a level far ahead can be planned; the picker stores into that level", async () => {
+  const app = await openClassFeatPicker([pickerFeat("Quick Bomber")]);
+  const p = withPlanFlag(null);
+  try {
+    app.picker = { id: "classFeat", level: 10 };
+    const out = await render(app);
+    assert.ok(out.includes("Stufe 10"), "picker head names level 10");
+    app.applyPickerAction("row", { uuid: uuidOf("Quick Bomber") });
+    globalThis.confirmCalls = [];
+    const { MobileShell } = await import("../scripts/ui/shell.js");
+    await MobileShell.DEFAULT_OPTIONS.actions.chooseFeat.call(app);
+    assert.equal(globalThis.confirmCalls.length, 0, "a first pick without consequences does not ask");
+    const written = JSON.parse(p.saved[0].value);
+    assert.deepEqual(written.levels[10].decisions.classFeats.map((f) => f.name), ["Quick Bomber"]);
+    assert.equal(written.levels[6], undefined);
+  } finally {
+    p.restore();
+    await closePicker();
+  }
+});
+
+test("M2: removing always asks; Abbrechen stores nothing and keeps the picker open", async () => {
+  const stored = { uuid: uuidOf("Quick Bomber"), name: "Quick Bomber", slug: "quick-bomber", level: 2, traits: ["alchemist"] };
+  const p = withPlanFlag({ schema: 1, baseLevel: 5, classSlug: "alchemist", updatedAt: 1, levels: { 6: { decisions: { classFeats: [stored] }, state: "incomplete", stale: false, revision: 1 } } });
+  const app = await openClassFeatPicker([pickerFeat("Quick Bomber")]);
+  const { MobileShell } = await import("../scripts/ui/shell.js");
+  try {
+    await render(app);
+    globalThis.confirmCalls = [];
+    globalThis.confirmAnswer = false;
+    await MobileShell.DEFAULT_OPTIONS.actions.clearChoice.call(app);
+    assert.equal(globalThis.confirmCalls.length, 1);
+    assert.ok(globalThis.confirmCalls[0].content.includes("wird entfernt"));
+    assert.ok(!globalThis.confirmCalls[0].content.includes("geleert"), "no consequence list without consequences");
+    assert.equal(p.saved.length, 0);
+    assert.notEqual(app.picker, null);
+    globalThis.confirmAnswer = true;
+    await MobileShell.DEFAULT_OPTIONS.actions.clearChoice.call(app);
+    assert.equal(p.saved.length, 1);
+    assert.deepEqual(JSON.parse(p.saved[0].value).levels[6].decisions.classFeats, []);
+  } finally {
+    globalThis.confirmAnswer = true;
+    p.restore();
+    await closePicker();
   }
 });

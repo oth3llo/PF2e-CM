@@ -74,18 +74,13 @@ export function frontierLevel(plan, actualLevel) {
 
 /**
  * May the user open the given level for editing?
- * New levels only at the frontier; already stored levels stay editable even
- * behind an invalid level (PLAN-001, PLAN-03), but only while every level
- * between the actual level and them is stored. After the actor's level was
- * lowered, levels beyond such a gap stay locked (no gaps, PLAN-001).
+ * Every level above the actual one, in any order (Jules, 16.12.2026: plan up
+ * to level 20 like Pathbuilder). This replaces the strict order of PLAN-001;
+ * a level that depends on an unplanned one is judged on what is planned, and
+ * only the next level (actual + 1) can be committed, and only when valid.
  */
-export function canEditLevel(plan, actualLevel, level) {
-  if (!Number.isInteger(level) || level <= actualLevel || level > MAX_LEVEL) return false;
-  if (entry(plan, level)) {
-    for (let l = actualLevel + 1; l < level; l += 1) if (!entry(plan, l)) return false;
-    return true;
-  }
-  return level === frontierLevel(plan, actualLevel);
+export function canEditLevel(_plan, actualLevel, level) {
+  return Number.isInteger(level) && level > actualLevel && level <= MAX_LEVEL;
 }
 
 /**
@@ -145,7 +140,6 @@ export function rebase(plan, newActualLevel) {
 
 /** Status of every level 1..20 for the planning grid. */
 export function levelSlots(plan, actualLevel) {
-  const frontier = frontierLevel(plan, actualLevel);
   const slots = [];
   for (let level = 1; level <= MAX_LEVEL; level += 1) {
     const e = entry(plan, level);
@@ -153,7 +147,7 @@ export function levelSlots(plan, actualLevel) {
     if (level <= actualLevel) status = SLOT.ACTUAL;
     else if (e?.stale) status = SLOT.STALE;
     else if (e) status = e.state;
-    else status = level === frontier ? SLOT.OPEN : SLOT.LOCKED;
+    else status = SLOT.OPEN;
     slots.push({ level, status, editable: canEditLevel(plan, actualLevel, level) });
   }
   return slots;

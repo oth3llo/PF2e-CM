@@ -2,7 +2,7 @@
 
 Kurzprüfung von Hand nach jedem Build, der in eine Welt geht. Sie deckt jeden Tab, jede Schaltfläche und die Darstellung ab, Dauer etwa 20 Minuten. Der ausführliche Abnahmetest für G1 bleibt POC-MOB (M1 bis M11 in `ENTWICKLUNGSSTAND.md`); die Spalte "M" verweist darauf, wo sich ein Schritt überschneidet.
 
-Stand des Codes: 0.2.3. Wenn sich Tabs, Aktionen oder Texte ändern, diese Datei im selben Commit anpassen.
+Stand des Codes: 0.3.0. Wenn sich Tabs, Aktionen oder Texte ändern, diese Datei im selben Commit anpassen.
 
 ## Aufbau
 
@@ -18,7 +18,7 @@ Zum Zurücksetzen auf "nicht eingerichtet": als GM in der Konsole `game.settings
 
 | Nr | M | Schritt | Erwartung | ok |
 |---|---|---|---|---|
-| S1 | M1 | GM lädt die Welt im Zustand "nicht eingerichtet" | Hinweis "Bitte zuerst die Einrichtung abschließen"; Konsole zeigt `pf2e-cm \| ready (0.2.3)` | |
+| S1 | M1 | GM lädt die Welt im Zustand "nicht eingerichtet" | Hinweis "Bitte zuerst die Einrichtung abschließen"; Konsole zeigt `pf2e-cm \| ready (0.3.0)` | |
 | S2 | | Seitenleiste Actors, als GM und als Spieler | Schaltfläche "Character Manager" mit Handy-Symbol im Kopf der Liste, genau einmal (auch nach Wechsel zwischen Seitenleisten-Tabs) | |
 | S3 | | Spieler am Desktop lädt die Welt | Shell öffnet sich nicht von selbst | |
 | S4 | M4 | Spieler am Smartphone lädt die Welt | Shell öffnet sich von selbst, bildschirmfüllend | |
@@ -55,12 +55,31 @@ Zum Zurücksetzen auf "nicht eingerichtet": als GM in der Konsole `game.settings
 | Nr | M | Schritt | Erwartung | ok |
 |---|---|---|---|---|
 | D1 | | Tab antippen, ohne gewählten Charakter (A in der Auswahl) | "Wähle zuerst einen Charakter." | |
-| D2 | | Charakter mit Klasse auf Stufe N | Überschrift "Stufe N+1 planen" mit einer Zeile je Wahl laut Klasse (z. B. Stufe 2: Klassentalent, Fertigkeitstalent; Stufe 5: Abstammungstalent, Fertigkeitssteigerung, 4 Attributsteigerungen), jeweils "offen" und "Wählen". Zauber und andere nicht unterstützte Wahlen zeigen "am Rechner wählen" | |
+| D2 | | Charakter mit Klasse auf Stufe N, Stufe N+1 in der Liste "Stufen" aufklappen (ab 0.3.0, vorher Überschrift "Stufe N+1 planen") | Eine Zeile je Wahl laut Klasse (z. B. Stufe 2: Klassentalent, Fertigkeitstalent; Stufe 5: Abstammungstalent, Fertigkeitssteigerung, 4 Attributsteigerungen), jeweils "offen" und "Wählen". Zauber und andere nicht unterstützte Wahlen zeigen "am Rechner wählen" | |
 | D3 | | Ohne Freigabe | "Keine Freigabe für die nächste Stufe.", darunter "Die Übernahme im Modul ist noch in Arbeit." Keine Gründeliste | |
 | D4 | M6 | GM gibt N+1 frei, Spieler hat den Tab offen | Ohne Neuladen: "Stufe N+1 ist von der Spielleitung freigegeben." und der Hinweis, die Stufe am Rechner im PF2e-Charakterbogen umzustellen. Der Satz "nicht vollständig und gültig geplant" erscheint nicht (ab 0.1.5) | |
 | D5 | | "Stufe übernehmen" | Schaltfläche ist ausgegraut, Hinweis "Die Übernahme im Modul ist noch in Arbeit." darunter | |
 | D6 | | GM zieht die Freigabe zurück | Spieleransicht fällt ohne Neuladen auf "Keine Freigabe" zurück | |
 | D7 | M7 | GM erteilt Freigabe und meldet sich ab, Spieler stellt die Stufe am Rechner um | Am Handy: "Stufe N+1 ist übernommen. Die Spielleitung verbucht sie, sobald sie angemeldet ist." Kein Hinweis zum Umstellen, keine Schaltfläche | |
+
+## Stufen 1 bis 20 und Folgen von Änderungen (M1, M2, ab 0.3.0)
+
+Am Handy im privaten Tab, Tab "Mehr" zeigt 0.3.0. Testcharakter: Kämpfer auf Stufe 5 (nach dem L5-Test), Klasse ohne Zauber. Kämpfer haben Fertigkeitssteigerungen auf ungeraden Stufen ab 3, Fertigkeitstalente auf geraden Stufen, Attributsteigerungen auf 5, 10, 15, 20.
+
+| Nr | M | Schritt | Erwartung | ok |
+|---|---|---|---|---|
+| ST1 | | Tab "Entwicklung" öffnen | Oben "Stufenaufstieg" wie bisher. Darunter "Stufen": 20 Zeilen untereinander. Nur Stufe 5 ist aufgeklappt, Rahmen und Titel in der Akzentfarbe, Marke "aktuelle Stufe". Stufen 1 bis 4 zeigen "erreicht", 6 bis 20 "planbar" oder ihren Stand | |
+| ST2 | | Stufe 5 ansehen | Talente der Stufe aus dem Bogen (z. B. Klassentalent, Abstammungstalent) und die 4 Attributsteigerungen. Bei "Fertigkeitssteigerung" steht "PF2e speichert nicht, auf welcher Stufe gesteigert wurde". Keine Schaltflächen zum Ändern | |
+| ST3 | | Stufe 1 aufklappen | Abstammung, Herkunft, Hintergrund, Klasse; Talente der Stufe 1 und die Attributsteigerungen der Erstellung | |
+| ST4 | | Stufe 6 antippen, erneut antippen | Klappt auf und wieder zu; Stufe 5 bleibt offen | |
+| ST5 | | Stufe 9 aufklappen, ohne Stufe 6 bis 8 zu planen; Klassentalent wählen und "Übernehmen" | Kein Popup (erste Wahl ohne Folgen). Zurück in der Liste ist Stufe 9 offen, die Zeile zeigt das Talent | |
+| ST6 | | Stufe 7: Fertigkeitssteigerung auf eine Fertigkeit, die im Bogen "Geübt" ist (z. B. Athletik → Experte). Stufe 8: Fertigkeitstalent mit Voraussetzung "Experte in Athletik" (über "Nur wählbare" prüfen, dass es wählbar ist). Stufe 9: Fertigkeitssteigerung Athletik → Meister | Alle drei gespeichert, kein Popup | |
+| ST7 | | Stufe 7, Fertigkeitssteigerung "Ändern", "Athletik" durch eine andere Fertigkeit ersetzen | Popup "Änderung bestätigen": "Stufe 7, Fertigkeitssteigerung: „Athletik: Experte“ wird durch „…“ ersetzt." Darunter die Liste: Stufe 8 Fertigkeitstalent (Name), Stufe 9 Fertigkeitssteigerung (Athletik: Meister) | |
+| ST8 | | Im Popup abbrechen | Nichts geändert, die Auswahl bleibt offen; "Zurück" zeigt Stufen 7 bis 9 wie vorher | |
+| ST9 | | ST7 wiederholen und bestätigen | Stufe 7 zeigt die neue Fertigkeit. Stufen 8 und 9 sind aufgeklappt, das Fertigkeitstalent und die Steigerung stehen auf "Nicht gewählt", Marke "unvollständig" und "1 offen" im Titel | |
+| ST10 | | Ein gewähltes Talent ohne Folgen über "Auswahl entfernen" löschen | Popup "Auswahl entfernen?" mit "… wird entfernt.", ohne Liste. Abbrechen ändert nichts, Bestätigen leert die Zeile | |
+| ST11 | | Stufe 10, Attributsteigerungen mit Intelligenz, Zusatzfertigkeit und Sprache wählen, speichern. Dann Intelligenz abwählen und speichern | Popup listet "Stufe 10 · Zusatz durch Intelligenz: (Fertigkeit), (Sprache)" | |
+| ST12 | | Stufe 6 vollständig planen, GM gibt 6 frei, "Stufe übernehmen" | Wie L5: übernommen. Danach ist Stufe 6 die aktuelle Stufe (aufgeklappt, hervorgehoben), die Pläne für 7 bis 10 bleiben erhalten | |
 
 ## Planung der nächsten Stufe am Handy (L4, ab 0.1.8)
 

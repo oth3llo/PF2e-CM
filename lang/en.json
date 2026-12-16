@@ -162,7 +162,7 @@
       "State": "Status: {state}",
       "Issues": "{count} items open or invalid (English check texts from Leveler)",
       "Review": "Please check: the module cannot verify these prerequisites itself. The GM sees them when approving.",
-      "Hint": "The plan is preparation. After approval the module enters level, feats and increases if the GM allowed applying in the module; otherwise you enter them in the PF2e sheet on a computer. Spells are not planned by the module yet: spellcasting classes still apply the level and choose their spells on a computer afterwards.",
+      "Hint": "You can plan every level up to 20, in any order. Only the next level is applied, and only when it is complete. The module does not plan spells yet: spellcasting classes still apply and choose their spells on the desktop afterwards.",
       "Desktop": "choose on a computer",
       "Open": "open",
       "Optional": "optional, empty",
@@ -234,7 +234,24 @@
         "Loading": "Loading description …",
         "NoDescription": "No description available."
       },
-      "SpellsDesktopNote": "Choose this level's spells on a computer in the PF2e sheet after the level-up. They do not hold up applying the level."
+      "SpellsDesktopNote": "Choose this level's spells on a computer in the PF2e sheet after the level-up. They do not hold up applying the level.",
+      "LevelsHeading": "Levels",
+      "CurrentLevel": "current level",
+      "OpenCount": "{count} open",
+      "HistoryUnknown": "PF2e does not store the level a skill was increased at",
+      "NotOnSheet": "Not found on the sheet",
+      "ExtraFeat": "Other feat",
+      "NothingOnLevel": "Nothing to choose at this level.",
+      "ReachedReadOnly": "Reached levels cannot be changed here yet. That comes with the GM's sync.",
+      "Confirm": {
+        "Title": "Confirm change",
+        "TitleRemove": "Remove selection?",
+        "Remove": "Level {level}, {label}: \"{old}\" will be removed.",
+        "Replace": "Level {level}, {label}: \"{old}\" will be replaced by \"{new}\".",
+        "New": "Level {level}, {label}: new \"{new}\".",
+        "Consequences": "These decisions no longer fit. They will be emptied and marked open, and you choose again:",
+        "IntBonus": "Intelligence bonus"
+      }
     },
     "Rank": {
       "untrained": "untrained",

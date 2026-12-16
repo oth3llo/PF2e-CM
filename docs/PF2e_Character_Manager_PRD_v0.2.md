@@ -46,10 +46,11 @@ Ein mobile-first Foundry-VTT-Modul für Pathfinder 2e. Die erste Produktstufe er
 | CRE-003 | P0 | B | Klassen-/Abstammungswechsel prüft abhängige Entscheidungen neu, ohne sie stillschweigend zu löschen. |
 | CRE-004 | P0 | B | Charakter wird erst nach Vollständigkeits-/Regelprüfung und Bestätigung in PF2e angelegt bzw. übernommen. |
 | CRE-005 | P1 | E | Startausrüstung kann durch GM zur Voraussetzung für 'spielbereit' erklärt werden. |
-| PLAN-001 | P0 | B | Neu begonnen werden darf nur die erste noch nicht vollständig validierte Stufe; bereits angelegte Stufen bleiben für Korrekturen bearbeitbar. Keine Planungslücken. |
+| PLAN-001 | P0 | B | Geändert 16.12.2026 (Jules): Jede Stufe über der erreichten ist planbar, in beliebiger Reihenfolge, bis Stufe 20. Übernommen wird nur die nächste Stufe, wenn sie gültig ist. (Bisher: nur die erste noch nicht validierte Stufe, keine Planungslücken.) |
 | PLAN-002 | P0 | B | Planung unabhängig von GM-Level-up-Freigabe. |
 | PLAN-003 | P0 | B | Innerhalb einer Stufe Entscheidungen gemeinsam gegen den Zielzustand prüfen, nicht nach Klickreihenfolge. |
 | PLAN-004 | P0 | B | Änderung früherer Stufen erhält spätere Entscheidungen und markiert Prüfungen als veraltet/prüfbedürftig. |
+| PLAN-006 | P0 | B | Neu 16.12.2026 (Jules): Ändern oder Entfernen einer Wahl verlangt eine Bestätigung. Wahlen auf derselben oder späteren Stufen, deren Grundlage wegfällt, werden vorher aufgelistet und nach Bestätigung geleert (unvollständig), statt nur als veraltet markiert. Ergänzt PLAN-004. |
 | PLAN-005 | P0 | B | `actualLevel`, `unlockedLevel`, `plannedLevel` getrennt; höchster lückenlos validierter Level wird abgeleitet. |
 | RULE-001 | P0 | B | PF2e-Klassenprogression und Choice-Slots nach Möglichkeit aus PF2e-Daten ermitteln. |
 | RULE-002 | P0 | B | Quellen, Varianten, Attribute, Fertigkeitsränge, Rarity/Access, Traits, vorhandene Talente, Archetypen, Mehrfachwahl, Abhängigkeiten prüfen. |
