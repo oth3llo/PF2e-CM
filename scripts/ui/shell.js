@@ -20,8 +20,9 @@ import {
   rowTraits,
   BOOST_ATTRIBUTES,
 } from "../core/level-choices.js";
-import { CHOICE_MODE, applyChoiceModes, featChoiceLabel } from "../core/feat-choices.js";
+import { CHOICE_MODE, applyChoiceModes } from "../core/feat-choices.js";
 import { needsConfirmation } from "../core/plan-consequences.js";
+import { choiceLabel, selectionText, rankLabel, configLabel, skillLabel, attributeLabel } from "./choice-text.js";
 import { englishPrerequisitesInfo } from "../core/leveler/prerequisites/english-prerequisites.js";
 import {
   cachedFeatChoices,
@@ -78,6 +79,7 @@ export class MobileShell extends ApplicationV2 {
       switchActor: MobileShell.#onSwitchActor,
       openSheet: MobileShell.#onOpenSheet,
       openSetup: MobileShell.#onOpenSetup,
+      openTargets: MobileShell.#onOpenTargets,
       approve: MobileShell.#onApprove,
       revoke: MobileShell.#onRevoke,
       acknowledge: MobileShell.#onAcknowledge,
@@ -558,20 +560,11 @@ export class MobileShell extends ApplicationV2 {
   }
 
   #choiceLabel(c) {
-    if (c.type === "skillIncrease" && c.label) return t("PF2ECM.Plan.Type.skillIncreaseFrom", { label: c.label });
-    return t(`PF2ECM.Plan.Type.${c.type}`, { count: c.count });
+    return choiceLabel(c);
   }
 
   #selectionText(c) {
-    const sel = c.selection;
-    if (!sel) return c.optional ? t("PF2ECM.Plan.Optional") : t("PF2ECM.Plan.NotChosen");
-    if (c.key) {
-      const label = featChoiceLabel(sel);
-      return label ? `${sel.name} (${label})` : sel.name;
-    }
-    if (c.type === "skillIncrease") return t("PF2ECM.Plan.SkillTo", { skill: skillLabel(sel.skill), rank: rankLabel(sel.toRank) });
-    if (c.type === "abilityBoosts") return sel.map(attributeLabel).join(", ");
-    return "";
+    return selectionText(c);
   }
 
   #renderChoiceRow(c, level) {
@@ -1027,7 +1020,8 @@ export class MobileShell extends ApplicationV2 {
     }
     const rows = overviewRows();
     if (!rows.length) return html`<p>${t("PF2ECM.Setup.NoCharacters")}</p>`;
-    return html`<ul class="pf2e-cm-list pf2e-cm-gm">
+    return html`<div class="pf2e-cm-actions"><button type="button" data-action="openTargets">${t("PF2ECM.Settings.TargetMenu.Label")}</button></div>
+      <ul class="pf2e-cm-list pf2e-cm-gm">
       ${rows.map((r) => html`<li class="pf2e-cm-gm-row status-${r.status}">
         <div class="pf2e-cm-gm-head">
           <img src="${r.img}" alt="" width="40" height="40">
@@ -1127,6 +1121,11 @@ export class MobileShell extends ApplicationV2 {
 
   static #onOpenSheet() {
     game.actors.get(this.actorId)?.sheet.render(true);
+  }
+
+  static async #onOpenTargets() {
+    const { TargetApp } = await import("./target-app.js");
+    new TargetApp().render({ force: true });
   }
 
   static async #onOpenSetup() {
@@ -1465,15 +1464,6 @@ function reportFailure(result) {
 /** Planned feat as "Name (choice)". */
 const nameWithChoice = (feat) => (feat?.choice ? `${feat.name} (${feat.choice})` : String(feat?.name ?? ""));
 
-const RANK_KEYS = ["untrained", "trained", "expert", "master", "legendary"];
-const rankLabel = (rank) => t(`PF2ECM.Rank.${RANK_KEYS[rank] ?? "untrained"}`);
-const configLabel = (group, slug) => {
-  const entry = globalThis.CONFIG?.PF2E?.[group]?.[slug];
-  const key = typeof entry === "string" ? entry : entry?.label;
-  return key ? game.i18n.localize(key) : slug;
-};
-const skillLabel = (slug) => configLabel("skills", slug);
-const attributeLabel = (slug) => configLabel("abilities", slug);
 const rarityLabel = (slug) => configLabel("rarityTraits", slug);
 const traitLabel = (slug) => {
   const label = configLabel("featTraits", slug);

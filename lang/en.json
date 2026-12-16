@@ -22,6 +22,11 @@
       "CommitEnabled": {
         "Name": "Allow applying levels in the module (test)",
         "Hint": "Players can apply an approved level in the Character Manager themselves. The module only sets the level number; PF2e adds hit points and class features. Still being tested, try it in a test world first."
+      },
+      "TargetMenu": {
+        "Name": "Target levels",
+        "Label": "Target levels and preview",
+        "Hint": "Group level or level per character for the sync, with a preview of the planned content."
       }
     },
     "Error": {
@@ -259,6 +264,22 @@
       "expert": "expert",
       "master": "master",
       "legendary": "legendary"
+    },
+    "Target": {
+      "Title": "Target levels and preview",
+      "Intro": "The sync brings every character of the group to its target level and applies what the players planned. It never lowers a level. Open choices do not stop it; the next sync fills them.",
+      "ModeGroup": "Group level (one level for everyone)",
+      "ModeCharacter": "Level per character",
+      "GroupLevel": "Group level:",
+      "None": "none",
+      "FromTo": "Sheet: level {from} → target: level {to}",
+      "PlanBy": "Plan by {user}",
+      "NothingToDo": "Nothing to do: the sheet is at the target level already.",
+      "Open": "open: {label}",
+      "Desktop": "on the desktop: {label}",
+      "LevelOnly": "Only the level, nothing to choose here.",
+      "OpenNote": "{count} choices are still open. The level is set anyway; the next sync fills the gaps.",
+      "PreviewOnly": "This preview writes nothing to the sheets. The sync itself comes with the next package."
     }
   },
   "PF2E_LEVELER": {

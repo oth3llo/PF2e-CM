@@ -926,3 +926,30 @@ test("M2: removing always asks; Abbrechen stores nothing and keeps the picker op
     await closePicker();
   }
 });
+
+test("M3-S1: target window shows group mode, the sheet → target line and the planned picks, writes nothing to actors", async () => {
+  game.user = gm;
+  const stored = { uuid: "Compendium.t.feats.Item.QuickBomber", name: "Quick <b>Bomber</b>", slug: "quick-bomber", level: 2, traits: ["alchemist"] };
+  const p = withPlanFlag({ schema: 1, baseLevel: 5, classSlug: "alchemist", updatedAt: 1, levels: { 6: { decisions: { classFeats: [stored] }, state: "incomplete", stale: false, revision: 1 } } });
+  const previous = settings.get("syncTarget");
+  settings.set("syncTarget", { mode: "group", groupLevel: 6, perActor: {} });
+  try {
+    const { TargetApp } = await import("../scripts/ui/target-app.js");
+    const app = new TargetApp();
+    const out = await app._renderHTML(await app._prepareContext());
+    assert.ok(!out.includes("MISSING:"), out.match(/MISSING:[^<"]*/)?.[0]);
+    assert.ok(out.includes('value="group" checked'));
+    assert.ok(out.includes("Bogen: Stufe 5 → Ziel: Stufe 6"));
+    assert.ok(out.includes("Klassentalent: Quick &lt;b&gt;Bomber&lt;/b&gt;"), "pick shown, name escaped");
+    assert.ok(out.includes("offen: Fertigkeitstalent"));
+    assert.ok(!out.includes('name="actorLevel"'), "no per-character dropdowns in group mode");
+    settings.set("syncTarget", { mode: "character", groupLevel: null, perActor: {} });
+    const per = await app._renderHTML(await app._prepareContext());
+    assert.ok(per.includes('name="actorLevel"'));
+    assert.ok(per.includes("Nichts zu tun"));
+  } finally {
+    settings.set("syncTarget", previous);
+    p.restore();
+    game.user = player;
+  }
+});

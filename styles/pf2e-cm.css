@@ -572,3 +572,29 @@
 .pf2e-cm-plan-row.is-reached strong {
   font-weight: 600;
 }
+
+/* Target levels and sync preview (M3, S1). */
+.pf2e-cm-mode {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  border: 1px solid var(--pf2e-cm-line);
+  border-radius: 4px;
+}
+
+.pf2e-cm-target {
+  display: block;
+  padding: 0.5rem 0;
+  border-bottom: 1px solid var(--pf2e-cm-line);
+}
+
+.pf2e-cm-preview,
+.pf2e-cm-preview ul {
+  margin: 0.25rem 0;
+  padding-inline-start: 1.25rem;
+}
+
+.pf2e-cm-open-choice {
+  color: var(--pf2e-cm-warn);
+  font-weight: 600;
+}

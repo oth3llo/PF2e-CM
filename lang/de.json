@@ -22,6 +22,11 @@
       "CommitEnabled": {
         "Name": "Stufenübernahme im Modul erlauben (Test)",
         "Hint": "Spieler können eine freigegebene Stufe im Character Manager selbst übernehmen. Das Modul setzt nur die Stufenzahl; PF2e ergänzt Trefferpunkte und Klassenmerkmale. Noch im Test, zuerst in einer Testwelt ausprobieren."
+      },
+      "TargetMenu": {
+        "Name": "Zielstufen",
+        "Label": "Zielstufen und Vorschau",
+        "Hint": "Gruppenstufe oder Stufe je Charakter für den Abgleich, mit Vorschau der geplanten Inhalte."
       }
     },
     "Error": {
@@ -259,6 +264,22 @@
       "expert": "Experte",
       "master": "Meister",
       "legendary": "Legende"
+    },
+    "Target": {
+      "Title": "Zielstufen und Vorschau",
+      "Intro": "Der Abgleich bringt jeden Charakter der Gruppe auf seine Zielstufe und spielt dabei ein, was die Spieler geplant haben. Er senkt nie eine Stufe ab. Offene Wahlen halten ihn nicht auf; sie werden beim nächsten Abgleich nachgetragen.",
+      "ModeGroup": "Gruppenstufe (eine Stufe für alle)",
+      "ModeCharacter": "Stufe je Charakter",
+      "GroupLevel": "Gruppenstufe:",
+      "None": "keine",
+      "FromTo": "Bogen: Stufe {from} → Ziel: Stufe {to}",
+      "PlanBy": "Plan von {user}",
+      "NothingToDo": "Nichts zu tun: Der Bogen hat die Zielstufe schon.",
+      "Open": "offen: {label}",
+      "Desktop": "am Rechner: {label}",
+      "LevelOnly": "Nur die Stufe, hier gibt es nichts zu wählen.",
+      "OpenNote": "{count} Wahlen sind noch offen. Die Stufe wird trotzdem gesetzt; die Lücken füllt der nächste Abgleich.",
+      "PreviewOnly": "Diese Vorschau schreibt nichts in die Bögen. Der Abgleich selbst folgt im nächsten Paket."
     }
   },
   "PF2E_LEVELER": {
