@@ -1,6 +1,6 @@
 # Entwicklungsstand
 
-**Stand:** 16. Dezember 2026, Modulversion 0.2.3
+**Stand:** 16. Dezember 2026, Modulversion 0.3.0
 
 ## Gates
 
@@ -54,6 +54,7 @@ POC-TXN, schmaler Umfang (Entscheidung Jules, 15.12.2026): Das Modul schreibt na
 Bekanntes Restrisiko (Review 15.12.2026): Foundry kennt kein Compare-and-swap. Bestätigen zwei Geräte desselben Spielers innerhalb etwa einer Netzwerk-Rundreise, können beide Schritt B ausführen. Die Stufe bleibt richtig (absolut gesetzt), aber PF2e kann Klassenmerkmale doppelt anlegen, weil es nur die lokale Kopie auf vorhandene Merkmale prüft. Eine Versuchs-ID im Marker (`attemptId`) bricht ab, wenn ein anderes Gerät seinen Marker danach geschrieben hat; das verkleinert das Fenster, schließt es aber nicht. Zeitgrenze 60 s nach Serverzeit (`game.time.serverTime`).
 
 Entscheidung Jules (15.12.2026): Die Konfliktprüfung vergleicht weiter den gesamten Bearbeitungsstand des Actors (`_stats.modifiedTime`), nicht nur Stufe und Klasse. Eine Ablehnung entsteht nur bei einer Änderung zwischen Antippen und Bestätigen; das gilt als selten genug. Aktuelle LP bleiben bei der Übernahme erhalten (PF2e addiert die Differenz der maximalen LP).
+| Stufen 1 bis 20 und Folgen von Änderungen (0.3.0, M1 und M2, Jules 16.12.2026): Der Tab "Entwicklung" listet alle Stufen untereinander, eingeklappt; nur die erreichte Stufe ist aufgeklappt und hervorgehoben. Erreichte Stufen zeigen Talente und Attributsteigerungen aus dem Bogen (nur Ansicht; Fertigkeitssteigerungen speichert PF2e nicht je Stufe). Jede Stufe über der erreichten ist planbar, in beliebiger Reihenfolge (PLAN-001 geändert). Ändern oder Entfernen einer Wahl fragt immer nach; Wahlen auf derselben oder späteren Stufen, deren Grundlage wegfällt (Voraussetzung, Rangfolge der Steigerungen, Zusatz durch Intelligenz), listet das Popup auf und leert sie nach Bestätigung (PLAN-006) | `scripts/core/plan-consequences.js`, `scripts/core/history.js`, `scripts/core/plan.js`, `scripts/foundry/planning.js`, `scripts/ui/shell.js`, `styles/pf2e-cm.css`, `lang/*.json` | `tests/plan-consequences.test.js` (PLAN-006), `tests/history.test.js` (M1), `tests/plan.test.js` (PLAN-01 geändert), `tests/ui-smoke.test.js` (M1, M2); Foundry-Test SMOKETEST ST1 bis ST12 offen |
 
 ## Architektur
 
@@ -138,7 +139,16 @@ Bitte für jeden Schritt Gerät, Browser, Ergebnis und bei Fehlern die Konsolena
 - Voraussetzungen wie in Levelers Talentauswahl (Jules, Karte am 15.12.2026): Talente mit unerfüllter Voraussetzung sind nicht wählbar; Talente mit nicht prüfbarer Voraussetzung sind wählbar, als „bitte prüfen“ markiert und in der GM-Freigabe sichtbar. Die Stufe blockiert nur bei Levelers Warnungen, etwa wenn eine spätere Änderung ein gewähltes Talent ungültig macht. RULE-003 gilt damit je Talent (Status „unbekannt“), nicht je Stufe; das ist eine bewusste Auslegung des PRD.
 - Leveler (MIT) wird als Kernlogik übernommen, das sind etwa 20.000 Zeilen ohne Oberfläche, mit Lizenzhinweis. Die Oberfläche wird neu gebaut. Plan: Projektdatei `plans/Stufenaufstieg-mobil-plan.md`. L1 bis L3 erledigt; als Nächstes L4.
 
+## Entscheidungen 16.12.2026 zur Planung über alle Stufen
+
+- Stufen 1 bis 20 wie in Pathbuilder untereinander, eingeklappt; nur die erreichte Stufe ist aufgeklappt und farbig hervorgehoben.
+- Vorplanen bis Stufe 20 in beliebiger Reihenfolge. Das ersetzt die strenge Reihenfolge aus PLAN-001; übernommen wird weiterhin nur die nächste Stufe, wenn sie gültig ist.
+- Ändern oder Entfernen fragt immer nach. Wahlen, deren Grundlage wegfällt, werden aufgelistet und nach Bestätigung geleert (nicht nur als „neu prüfen“ markiert). Gilt auch auf derselben Stufe (Intelligenz weg, Zusatzfertigkeit und Sprache weg).
+- Statt Freigaben je Stufe soll ein Abgleich („Sync“) wie bei Pathbuilder kommen (M3): Spieler ändern Pläne jederzeit, auch erreichte Stufen; der GM spielt beim Anmelden per Popup alles bis zur Zielstufe in die Bögen. Zielstufe per Welteinstellung: Gruppenstufe (ein Wert 1 bis 20) oder Stufe je Charakter. Vor dem Schreiben eine Vorschau je Charakter, berechnet aus Bogen gegen Plan; Protokoll je Charakter. Plan folgt vor dem Bau.
+
 ## Nächste Schritte
+
+0. **M3 Sync** planen und Jules vorlegen (siehe Entscheidungen 16.12.2026), danach Charaktererstellung (E).
 
 1. Foundry-Test 0.1.8 (SMOKETEST P1 bis P14) und L5 (SMOKETEST L5-0 bis L5-9; Eintrag in der Ergebnistabelle bei Ausführung).
 2. **L5:** Übernahme mit Talenten: geplante Talente und Steigerungen beim Übernehmen auf den Actor schreiben (erweitert POC-TXN). Vorher: Levelers Prüftexte übersetzen. Talentbeschreibung im Picker (L4b) und Auswahl innerhalb von Talenten (L5a, Foundry-Test offen) sind umgesetzt; L5 muss die gespeicherten Auswahlen als `rule.selection` auf das neue Talent setzen (`presetChoiceSelections`) und in Foundry prüfen, dass PF2e den Dialog überspringt. Bei `filter`-Abfragen (maxTakable) und `attacks` (Waffen-Slugs) kann sich die Optionsliste bis zur Übernahme ändern; dafür braucht L5 den Dialog-Wächter (PickAThingPrompt abfangen, zurückrollen, Talent als "am Desktop wählen" melden). Bekannte Abweichung: Talente aus Zusatz-Archetypen nutzen noch nicht Levelers eigenen Build-State und `waivedPrerequisites`.

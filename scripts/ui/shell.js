@@ -6,7 +6,7 @@ import { SETTING, getSetting } from "../foundry/settings.js";
 import { descriptionHtml } from "../foundry/enrich.js";
 import { ClassRegistry } from "../core/leveler/classes/registry.js";
 import { ownedCharacters, readDraft, actorLevel, actorRevision, lastOpened } from "../foundry/actors.js";
-import { planContext, storeDecisions, featCatalog, archetypeGates, languageList, prepareFeatNames, featNamesReady } from "../foundry/planning.js";
+import { planContext, previewChange, storeLevels, reachedLevels, featCatalog, archetypeGates, languageList, prepareFeatNames, featNamesReady } from "../foundry/planning.js";
 import {
   featOptions,
   skillIncreaseOptions,
@@ -21,6 +21,7 @@ import {
   BOOST_ATTRIBUTES,
 } from "../core/level-choices.js";
 import { CHOICE_MODE, applyChoiceModes, featChoiceLabel } from "../core/feat-choices.js";
+import { needsConfirmation } from "../core/plan-consequences.js";
 import { englishPrerequisitesInfo } from "../core/leveler/prerequisites/english-prerequisites.js";
 import {
   cachedFeatChoices,
@@ -93,6 +94,7 @@ export class MobileShell extends ApplicationV2 {
       chooseSkill: MobileShell.#onChooseSkill,
       toggleDraft: MobileShell.#onToggleDraft,
       saveBoosts: MobileShell.#onSaveBoosts,
+      toggleLevel: MobileShell.#onToggleLevel,
       logout: MobileShell.#onLogout,
     },
   };
@@ -100,8 +102,11 @@ export class MobileShell extends ApplicationV2 {
   tab = "character";
   #loadingCatalog = null;
   actorId = null;
-  /** Open choice picker of the next level: { id } or null. */
+  /** Open choice picker: { id, level } or null. */
   picker = null;
+  /** Levels expanded in the Entwicklung list; starts with the level the character has (M1). */
+  levelOpen = new Set();
+  levelOpenFor = null;
   search = "";
   eligibleOnly = false;
   /** Feat picker state; all of it is reset when the picker closes (resetPicker). */
@@ -255,18 +260,21 @@ export class MobileShell extends ApplicationV2 {
       console.error(`${MODULE_ID} |`, err);
       return { error: err.message };
     }
-    const choice = this.picker ? planner.choices.find((c) => c.id === this.picker.id && c.supported) : null;
+    const picked = this.picker ? pickedLevel(planner, this.picker.level) : null;
+    const choice = picked ? picked.choices.find((c) => c.id === this.picker.id && c.supported) : null;
     if (!choice) {
       if (this.picker) this.resetPicker();
       return planner;
     }
+    // The picker works on the level it was opened for; planner.level/decisions/choices are that level's.
+    planner = { ...planner, ...picked };
     planner.choice = choice;
     const base = { actor, levelerPlan: planner.levelerPlan, level: planner.level, choice };
     try {
       if (choice.key) {
         // Recompute only when actor, plan or choice changed, not on every search or foreign update
         // (or when the English prerequisite table arrived after the rows were built).
-        const key = [actor.id, actorRevision(actor), choice.id, JSON.stringify(planner.levelerPlan.levels), englishPrerequisitesInfo().count].join("|");
+        const key = [actor.id, actorRevision(actor), planner.level, choice.id, JSON.stringify(planner.levelerPlan.levels), englishPrerequisitesInfo().count].join("|");
         if (key !== this.#featRowsKey && !this.#catalog) {
           // Like Leveler's feat picker: show a loading note, load in the background and render
           // again. Waiting here would hold every other render (tabs, "Zurück") until it is done.
@@ -431,31 +439,96 @@ export class MobileShell extends ApplicationV2 {
     // An approval the actor already reached stays until a GM client books it (ADR-001).
     const reached = Boolean(stored) && level >= stored.toLevel;
     const approval = stored && isApprovalCurrent(stored, level) ? stored : null;
-    return html`${level < 20 ? this.#renderPlanner(planner) : ""}
-      <h2>${t("PF2ECM.Development.LevelUp")}</h2>
-      ${this.#renderLevelUp(actor, { stored, approval, reached })}`;
+    return html`<h2>${t("PF2ECM.Development.LevelUp")}</h2>
+      ${this.#renderLevelUp(actor, { stored, approval, reached })}
+      ${this.#renderLevels(actor, planner)}`;
   }
 
-  // ------------------------------------------------------------- planner (L4)
+  // ------------------------------------------------------- levels 1 to 20 (M1, M2)
 
-  #renderPlanner(planner) {
-    if (!planner) return "";
-    if (planner.error) return html`<p class="pf2e-cm-note">${t("PF2ECM.Plan.Error", { error: planner.error })}</p>`;
-    if (!planner.classDef) return html`<p class="pf2e-cm-muted">${t("PF2ECM.Choices.NoClass")}</p>`;
-    const { level, choices, state, validation, review } = planner;
+  /**
+   * Levels 1 to 20 one below the other, collapsed; the level the character has is expanded and
+   * highlighted. Reached levels show what the sheet holds, later levels are planned here.
+   */
+  #renderLevels(actor, planner) {
+    const actual = actorLevel(actor);
+    // Reset to the reached level when the character or its level changes (after a level-up the new level opens).
+    if (this.levelOpenFor !== `${actor.id}@${actual}`) {
+      this.levelOpenFor = `${actor.id}@${actual}`;
+      this.levelOpen = new Set([actual]);
+    }
+    if (planner?.error) return html`<p class="pf2e-cm-note">${t("PF2ECM.Plan.Error", { error: planner.error })}</p>`;
+    const reachedList = reachedLevels(actor);
+    const planned = new Map((planner?.levels ?? []).map((l) => [l.level, l]));
+    const rows = [];
+    for (let level = 1; level <= 20; level += 1) {
+      const reached = level <= actual ? reachedList[level - 1] ?? { level, choices: [], extraFeats: [] } : null;
+      rows.push(this.#renderLevel(actor, level, actual, reached, planned.get(level) ?? null, planner));
+    }
+    return html`<h2>${t("PF2ECM.Plan.LevelsHeading")}</h2>
+      ${planner && !planner.classDef ? html`<p class="pf2e-cm-muted">${t("PF2ECM.Choices.NoClass")}</p>` : ""}
+      <div class="pf2e-cm-levels">${rows}</div>
+      <p class="pf2e-cm-muted">${t("PF2ECM.Plan.Hint")}</p>`;
+  }
+
+  #renderLevel(actor, level, actual, reached, planned, planner) {
+    const open = this.levelOpen.has(level);
+    const current = level === actual;
+    let badge = "";
+    if (current) badge = html`<span class="pf2e-cm-tag is-current">${t("PF2ECM.Plan.CurrentLevel")}</span>`;
+    else if (reached) badge = html`<span class="pf2e-cm-tag">${t("PF2ECM.Slot.actual")}</span>`;
+    else if (planned) {
+      const missing = planned.choices.filter((c) => c.supported && (c.choiceMissing || (!c.selection && !c.optional))).length;
+      const state = planned.state ?? (planned.choices.length ? "open" : "valid");
+      badge = html`<span class="pf2e-cm-tag is-${state}">${t(`PF2ECM.Slot.${state}`)}</span>
+        ${missing ? html`<span class="pf2e-cm-tag is-review">${t("PF2ECM.Plan.OpenCount", { count: missing })}</span>` : ""}`;
+    }
+    let body = "";
+    if (open) body = reached ? this.#renderReachedBody(actor, reached) : this.#renderPlannedBody(planned, planner);
+    return html`<section class="pf2e-cm-level ${current ? "is-current" : ""} ${open ? "is-open" : ""}">
+      <button type="button" class="pf2e-cm-level-head" data-action="toggleLevel" data-level="${level}" aria-expanded="${String(open)}">
+        <span class="pf2e-cm-level-title">${t("PF2ECM.Level", { level })}</span>
+        <span class="pf2e-cm-grow">${badge}</span>
+        <i class="pf2e-cm-chevron fa-solid ${open ? "fa-chevron-down" : "fa-chevron-right"}" aria-hidden="true"></i>
+      </button>
+      ${open ? html`<div class="pf2e-cm-level-body">${body}</div>` : ""}
+    </section>`;
+  }
+
+  /** A reached level: read only, from the sheet (changing it comes with the sync, M3). */
+  #renderReachedBody(actor, reached) {
+    const intro = reached.level === 1
+      ? html`<p class="pf2e-cm-muted">${[actor.ancestry?.name, actor.heritage?.name, actor.background?.name, actor.class?.name].filter(Boolean).join(" · ")}</p>`
+      : "";
+    const rows = reached.choices.map((c) => {
+      let value;
+      if (c.unknownHistory) value = html`<span class="pf2e-cm-muted">${t("PF2ECM.Plan.HistoryUnknown")}</span>`;
+      else if (!c.supported && !c.selection) value = html`<span class="pf2e-cm-muted">${t("PF2ECM.Plan.Desktop")}</span>`;
+      else value = html`<strong>${c.selection ? this.#selectionText(c) : t("PF2ECM.Plan.NotOnSheet")}</strong>`;
+      return html`<li class="pf2e-cm-plan-row is-reached"><span class="pf2e-cm-grow"><span class="pf2e-cm-muted">${this.#choiceLabel(c)}</span><br>${value}</span></li>`;
+    });
+    const extras = reached.extraFeats.map((f) => html`<li class="pf2e-cm-plan-row is-reached"><span class="pf2e-cm-grow"><span class="pf2e-cm-muted">${t("PF2ECM.Plan.ExtraFeat")}</span><br><strong>${f.name}</strong></span></li>`);
+    const list = rows.length || extras.length
+      ? html`<ul class="pf2e-cm-list pf2e-cm-plan">${rows}${extras}</ul>`
+      : html`<p class="pf2e-cm-muted">${t("PF2ECM.Plan.NothingOnLevel")}</p>`;
+    return html`${intro}${list}<p class="pf2e-cm-muted">${t("PF2ECM.Plan.ReachedReadOnly")}</p>`;
+  }
+
+  /** A level above the character's: plan it here, any level up to 20 (M2). */
+  #renderPlannedBody(planned, planner) {
+    if (!planned || !planner?.classDef) return html`<p class="pf2e-cm-muted">${t("PF2ECM.Choices.NoClass")}</p>`;
+    const { level, choices, state, validation, review } = planned;
     const issues = (validation?.issues ?? [])
       .map((i) => (typeof i === "string" ? i : i?.message))
       .filter(Boolean);
-    const missingNote = planner.missingChoices?.length
-      ? html`<p class="pf2e-cm-note">${t("PF2ECM.Plan.ChoicesMissingNote", { feats: planner.missingChoices.map((f) => f.name ?? "?").join("; ") })}</p>`
+    const missingNote = planned.missingChoices?.length
+      ? html`<p class="pf2e-cm-note">${t("PF2ECM.Plan.ChoicesMissingNote", { feats: planned.missingChoices.map((f) => f.name ?? "?").join("; ") })}</p>`
       : "";
-    return html`<h2>${t("PF2ECM.Plan.Heading", { level })}</h2>
-      ${state ? html`<p class="pf2e-cm-slot is-${state}">${t("PF2ECM.Plan.State", { state: t(`PF2ECM.Slot.${state}`) })}</p>` : ""}
-      ${missingNote}
-      ${planner.spellsOnDesktop ? html`<p class="pf2e-cm-muted">${t("PF2ECM.Plan.SpellsDesktopNote")}</p>` : ""}
-      ${this.#openTiles(choices)}
+    return html`${missingNote}
+      ${planned.spellsOnDesktop ? html`<p class="pf2e-cm-muted">${t("PF2ECM.Plan.SpellsDesktopNote")}</p>` : ""}
+      ${this.#openTiles(choices, level)}
       ${choices.length
-        ? html`<ul class="pf2e-cm-list pf2e-cm-plan">${choices.map((c) => this.#renderChoiceRow(c))}</ul>`
+        ? html`<ul class="pf2e-cm-list pf2e-cm-plan">${choices.map((c) => this.#renderChoiceRow(c, level))}</ul>`
         : html`<p class="pf2e-cm-muted">${t("PF2ECM.Choices.None", { level })}</p>`}
       ${state && issues.length
         ? html`<details class="pf2e-cm-issues"><summary>${t("PF2ECM.Plan.Issues", { count: issues.length })}</summary>
@@ -464,12 +537,11 @@ export class MobileShell extends ApplicationV2 {
       ${review.length
         ? html`<div class="pf2e-cm-note"><p>${t("PF2ECM.Plan.Review")}</p>
             <ul>${review.map((r) => html`<li><strong>${nameWithChoice(r)}</strong>: ${r.prerequisites.join("; ")}</li>`)}</ul></div>`
-        : ""}
-      <p class="pf2e-cm-muted">${t("PF2ECM.Plan.Hint")}</p>`;
+        : ""}`;
   }
 
   /** One tile per kind of choice that still has required open places, with the number open. */
-  #openTiles(choices) {
+  #openTiles(choices, level) {
     const open = new Map();
     for (const c of choices) {
       if (!c.supported || (c.selection ? !c.choiceMissing : c.optional)) continue;
@@ -480,7 +552,7 @@ export class MobileShell extends ApplicationV2 {
     }
     if (!open.size) return "";
     return html`<ul class="pf2e-cm-tiles">${[...open.values()].map(
-      (e) => html`<li><button type="button" class="pf2e-cm-tile" data-action="pickChoice" data-choice="${e.id}"><span>${e.label}</span>
+      (e) => html`<li><button type="button" class="pf2e-cm-tile" data-action="pickChoice" data-choice="${e.id}" data-level="${level}"><span>${e.label}</span>
         <strong>${e.count}</strong></button></li>`,
     )}</ul>`;
   }
@@ -502,7 +574,7 @@ export class MobileShell extends ApplicationV2 {
     return "";
   }
 
-  #renderChoiceRow(c) {
+  #renderChoiceRow(c, level) {
     if (!c.supported) {
       return html`<li class="pf2e-cm-plan-row is-unsupported">
         <span class="pf2e-cm-grow">${this.#choiceLabel(c)}</span>
@@ -514,7 +586,7 @@ export class MobileShell extends ApplicationV2 {
       <span class="pf2e-cm-grow"><span class="pf2e-cm-muted">${this.#choiceLabel(c)}</span><br>
         <strong>${this.#selectionText(c)}</strong>
         ${c.choiceMissing ? html`<br><span class="pf2e-cm-tag is-review">${t("PF2ECM.Plan.ChoiceMissing")}</span>` : ""}</span>
-      <button type="button" data-action="pickChoice" data-choice="${c.id}">${t(c.selection ? "PF2ECM.Plan.Change" : "PF2ECM.Plan.Choose")}</button>
+      <button type="button" data-action="pickChoice" data-choice="${c.id}" data-level="${level}">${t(c.selection ? "PF2ECM.Plan.Change" : "PF2ECM.Plan.Choose")}</button>
     </li>`;
   }
 
@@ -1134,22 +1206,75 @@ export class MobileShell extends ApplicationV2 {
   #currentChoice() {
     const actor = game.actors.get(this.actorId);
     if (!actor || !this.picker) return null;
-    const planner = planContext(actor);
-    const choice = planner.choices.find((c) => c.id === this.picker.id && c.supported);
-    return choice ? { actor, planner, choice } : null;
+    const base = planContext(actor);
+    const picked = pickedLevel(base, this.picker.level);
+    const choice = picked?.choices.find((c) => c.id === this.picker.id && c.supported);
+    return choice ? { actor, planner: { ...base, ...picked }, choice } : null;
   }
 
-  async #store(decisionsFn) {
+  /**
+   * Store a changed choice (M2). Changing or removing something already chosen, or a pick that
+   * empties other choices, asks first and lists what gets emptied; those levels open so the player
+   * sees the gaps. Cancel keeps the picker open and stores nothing.
+   */
+  async #store(decisionsFn, { removing = false } = {}) {
     const current = this.#currentChoice();
     if (!current) return;
-    await guarded(() => storeDecisions(current.actor, decisionsFn(current)));
-    this.resetPicker();
+    const { actor, planner, choice } = current;
+    let stored = false;
+    await guarded(async () => {
+      const change = previewChange(actor, planner.level, choice.id, decisionsFn(current));
+      if ((removing || needsConfirmation(change)) && !(await this.#confirmChange(planner.level, choice, change, removing))) return;
+      await storeLevels(actor, change.levels);
+      for (const key of Object.keys(change.levels)) this.levelOpen.add(Number(key));
+      stored = true;
+    });
+    if (stored) this.resetPicker();
+    else this.choiceStep = null;
     this.render();
+  }
+
+  /** The confirmation of M2: what changes, and which later or same-level choices are emptied by it. */
+  async #confirmChange(level, choice, change, removing) {
+    const label = this.#choiceLabel(choice);
+    const text = (selection) => this.#selectionText({ ...choice, selection });
+    let what;
+    if (removing || change.next == null) what = t("PF2ECM.Plan.Confirm.Remove", { level, label, old: text(change.previous) });
+    else if (change.previous == null) what = t("PF2ECM.Plan.Confirm.New", { level, label, new: text(change.next) });
+    else what = t("PF2ECM.Plan.Confirm.Replace", { level, label, old: text(change.previous), new: text(change.next) });
+    const languages = new Map(languageList().map((l) => [l.slug, l.label]));
+    const clearedText = (c) => {
+      const w = c.what;
+      if (w.kind === "feat") return w.choice ? `${w.name} (${w.choice})` : w.name;
+      if (w.kind === "skillIncrease") return t("PF2ECM.Plan.SkillTo", { skill: skillLabel(w.skill), rank: rankLabel(w.toRank) });
+      if (w.kind === "intBonus") return [...w.skills.map(skillLabel), ...w.languages.map((l) => languages.get(l) ?? l)].join(", ");
+      return (w.boosts ?? []).map(attributeLabel).join(", ");
+    };
+    const clearedLabel = (c) => (c.what.kind === "intBonus" ? t("PF2ECM.Plan.Confirm.IntBonus") : this.#choiceLabel(c));
+    const content = html`<p>${what}</p>
+      ${change.cleared.length
+        ? html`<p>${t("PF2ECM.Plan.Confirm.Consequences")}</p>
+          <ul>${change.cleared.map((c) => html`<li>${t("PF2ECM.Level", { level: c.level })} · ${clearedLabel(c)}: <strong>${clearedText(c)}</strong></li>`)}</ul>`
+        : ""}`.text;
+    return foundry.applications.api.DialogV2.confirm({
+      window: { title: t(removing || change.next == null ? "PF2ECM.Plan.Confirm.TitleRemove" : "PF2ECM.Plan.Confirm.Title") },
+      content,
+      rejectClose: false,
+    });
   }
 
   static #onPickChoice(_event, target) {
     this.resetPicker();
-    this.picker = { id: target.dataset.choice };
+    const level = Number(target.dataset.level);
+    this.picker = { id: target.dataset.choice, level };
+    this.levelOpen.add(level);
+    this.render();
+  }
+
+  static #onToggleLevel(_event, target) {
+    const level = Number(target.dataset.level);
+    if (this.levelOpen.has(level)) this.levelOpen.delete(level);
+    else this.levelOpen.add(level);
     this.render();
   }
 
@@ -1247,7 +1372,7 @@ export class MobileShell extends ApplicationV2 {
   }
 
   static async #onClearChoice() {
-    await this.#store(({ planner, choice }) => applyChoice(planner.decisions, choice, null));
+    await this.#store(({ planner, choice }) => applyChoice(planner.decisions, choice, null), { removing: true });
   }
 
   static async #onChooseSkill(_event, target) {
@@ -1288,6 +1413,12 @@ export class MobileShell extends ApplicationV2 {
     if (typeof game.logOut === "function") game.logOut();
     else window.location.href = foundry.utils.getRoute("join");
   }
+}
+
+/** The planned level a picker was opened for (planContext().levels), or null. Without a level: the next one. */
+function pickedLevel(planner, level) {
+  const wanted = Number.isInteger(Number(level)) && level != null ? Number(level) : planner.level;
+  return (planner.levels ?? []).find((l) => l.level === wanted) ?? null;
 }
 
 async function guarded(fn) {

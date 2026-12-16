@@ -1,5 +1,8 @@
 import { MODULE_ID } from "../core/constants.js";
 import { normalizePlan, setDecisions, frontierLevel } from "../core/plan.js";
+import { planChange } from "../core/plan-consequences.js";
+import { committedLevel } from "../core/history.js";
+import { MAX_LEVEL } from "../core/constants.js";
 import { validateWithLeveler, toLevelerPlan } from "../core/plan-leveler.js";
 import { levelChoices } from "../core/level-choices.js";
 import { ensureActorClassRegistered } from "../core/leveler/classes/ensure.js";
@@ -84,38 +87,47 @@ export function variantOptions(actor) {
 }
 
 /**
- * Everything the planner needs for the actor's next level:
- * { classDef, level, plan, decisions, choices, validation, review, state, options }.
+ * Everything the planner needs: the actor's next level as before
+ * ({ classDef, level, plan, decisions, choices, validation, review, state, options })
+ * plus `levels`, the same for every level from the next one up to 20
+ * ([{ level, decisions, choices, validation, review, missingChoices, spellsOnDesktop, state }]).
  * classDef null: the class is unknown to the ported logic.
  */
 export function planContext(actor, plan = readPlan(actor)) {
   const classDef = ensureActorClassRegistered(actor);
   const actual = actorLevel(actor);
   const level = actual + 1;
-  if (!classDef || level > 20) return { classDef, level, plan, decisions: {}, choices: [], validation: null, review: {}, state: null };
+  if (!classDef || level > MAX_LEVEL) return { classDef, level, plan, decisions: {}, choices: [], validation: null, review: {}, state: null, levels: [] };
   const options = variantOptions(actor);
   // L5a: classifications of the choices inside planned feats come from the cache; feats not yet
   // classified are loaded in the background (the UI draws again when they are there).
   warmPlannedFeatChoices(actor, plan, actual);
   const context = { classSlug: classDef.slug, actor, options, featChoices: cachedFeatChoices };
   const { plan: validated, validation, review, missingChoices, spellsOnDesktop } = validateWithLeveler(plan, actual, context);
-  const entry = validated.levels[String(level)] ?? null;
-  const decisions = entry?.decisions ?? {};
-  const choices = levelChoices(classDef, level, decisions, options).map((c) => {
-    const missing = c.key && c.selection ? !selectionComplete(c.selection) : false;
-    return missing ? { ...c, choiceMissing: true } : c;
-  });
+  const levels = [];
+  for (let l = level; l <= MAX_LEVEL; l += 1) {
+    const entry = validated.levels[String(l)] ?? null;
+    const decisions = entry?.decisions ?? {};
+    const choices = levelChoices(classDef, l, decisions, options).map((c) => {
+      const missing = c.key && c.selection ? !selectionComplete(c.selection) : false;
+      return missing ? { ...c, choiceMissing: true } : c;
+    });
+    levels.push({
+      level: l,
+      decisions,
+      choices,
+      missingChoices: missingChoices?.[l] ?? [],
+      spellsOnDesktop: spellsOnDesktop?.includes(l) ?? false,
+      validation: validation?.levelResults?.[l] ?? null,
+      review: review?.[l] ?? [],
+      state: entry ? (entry.stale ? "stale" : entry.state) : null,
+    });
+  }
   return {
     classDef,
-    level,
+    ...levels[0],
     plan: validated,
-    decisions,
-    choices,
-    missingChoices: missingChoices?.[level] ?? [],
-    spellsOnDesktop: spellsOnDesktop?.includes(level) ?? false,
-    validation: validation?.levelResults?.[level] ?? null,
-    review: review?.[level] ?? [],
-    state: entry ? (entry.stale ? "stale" : entry.state) : null,
+    levels,
     frontier: frontierLevel(validated, actual),
     options,
     levelerPlan: toLevelerPlan(validated, context),
@@ -143,14 +155,73 @@ function warmPlannedFeatChoices(actor, plan, actual) {
   }
 }
 
-/** Store new decisions for the next level and save the plan. */
-export async function storeDecisions(actor, decisions) {
+/** Feats and boosts on the sheet, as core/history.js reads them. Class and ancestry features are left out. */
+function historyView(actor) {
+  const feats = (actor.items?.filter?.((item) => item.type === "feat") ?? [])
+    .filter((item) => !["classfeature", "ancestryfeature"].includes(item.system?.category))
+    .map((item) => {
+      const location = item.system?.location;
+      return {
+        id: item.id,
+        name: item.name,
+        location: typeof location === "string" ? location : (location?.value ?? null),
+        levelTaken: item.system?.level?.taken ?? null,
+        granted: Boolean(item.flags?.pf2e?.grantedBy),
+      };
+    });
+  return { feats, boosts: actor.system?.build?.attributes?.boosts ?? {} };
+}
+
+/** The levels the character already has (1 to its level), read from the sheet (M1). Never throws. */
+export function reachedLevels(actor) {
+  try {
+    const classDef = ensureActorClassRegistered(actor);
+    const options = variantOptions(actor);
+    const view = historyView(actor);
+    const out = [];
+    for (let l = 1; l <= Math.min(actorLevel(actor), MAX_LEVEL); l += 1) out.push(committedLevel(classDef, l, view, options));
+    return out;
+  } catch (err) {
+    console.error(`${MODULE_ID} | reached levels`, err);
+    return [];
+  }
+}
+
+/**
+ * What changing one choice of a planned level does (M2): the new decisions of
+ * every level concerned and the choices it clears, see core/plan-consequences.js.
+ * Nothing is stored.
+ */
+export function previewChange(actor, level, choiceId, decisions) {
+  const ctx = planContext(actor);
+  if (!ctx.classDef) throw new Error("unknown class");
+  return planChange({
+    actor,
+    classDef: ctx.classDef,
+    options: ctx.options,
+    levelerPlan: ctx.levelerPlan,
+    actualLevel: actorLevel(actor),
+    level,
+    choiceId,
+    decisions,
+  });
+}
+
+/** Store new decisions for several levels ({ [level]: decisions }) and save the plan. */
+export async function storeLevels(actor, levels) {
   const actual = actorLevel(actor);
   let plan = readPlan(actor);
-  plan = setDecisions(plan, actual, actual + 1, decisions);
+  for (const key of Object.keys(levels).map(Number).sort((a, b) => a - b)) {
+    plan = setDecisions(plan, actual, key, levels[key]);
+  }
   // Store the verdict too, so a reload shows it without waiting for the feats.
   plan = planContext(actor, plan).plan;
   await savePlan(actor, plan);
+}
+
+/** Store new decisions for one level (default: the next one) and save the plan. */
+export async function storeDecisions(actor, decisions, level = actorLevel(actor) + 1) {
+  await storeLevels(actor, { [level]: decisions });
 }
 
 let featsPromise = null;

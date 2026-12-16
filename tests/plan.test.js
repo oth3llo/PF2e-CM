@@ -24,16 +24,20 @@ function planValidThrough(actual, through) {
   return plan;
 }
 
-test("PLAN-01: actual 5, level 6 empty, level 7 is locked", () => {
+// PLAN-001 changed (Jules, 16.12.2026): every level above the actual one can be planned, in any order.
+test("PLAN-01 (geändert): actual 5, level 6 empty, level 7 and 20 can be planned", () => {
   const plan = emptyPlan(5);
   assert.equal(canEditLevel(plan, 5, 6), true);
-  assert.equal(canEditLevel(plan, 5, 7), false);
-  assert.throws(() => setDecisions(plan, 5, 7, {}));
+  assert.equal(canEditLevel(plan, 5, 7), true);
+  assert.equal(canEditLevel(plan, 5, 20), true);
+  assert.equal(setDecisions(plan, 5, 9, { feat: "x" }).levels["9"].decisions.feat, "x");
 });
 
-test("PLAN-01: an incomplete level 6 still locks level 7", () => {
-  const plan = setDecisions(emptyPlan(5), 5, 6, { feat: "x" });
-  assert.equal(canEditLevel(plan, 5, 7), false);
+test("PLAN-01 (geändert): levels at or below the actual level are not planned", () => {
+  const plan = emptyPlan(5);
+  assert.equal(canEditLevel(plan, 5, 5), false);
+  assert.equal(canEditLevel(plan, 5, 1), false);
+  assert.throws(() => setDecisions(plan, 5, 5, {}));
 });
 
 test("PLAN-02: level 6 complete and valid opens level 7 without GM approval", () => {
@@ -46,10 +50,9 @@ test("unknown is not valid: no planning beyond an unknown level (RULE-003)", () 
   let plan = setDecisions(emptyPlan(5), 5, 6, {});
   plan = validate(plan, 6, "unknown");
   assert.equal(validatedThroughLevel(plan, 5), 5);
-  assert.equal(canEditLevel(plan, 5, 7), false);
 });
 
-test("PLAN-03: level 7 becomes invalid, level 8 stays stored but stale, level 9 locked", () => {
+test("PLAN-03: level 7 becomes invalid, level 8 stays stored but stale", () => {
   let plan = planValidThrough(5, 8);
   assert.equal(validatedThroughLevel(plan, 5), 8);
   plan = validate(plan, 7, "invalid");
@@ -57,7 +60,6 @@ test("PLAN-03: level 7 becomes invalid, level 8 stays stored but stale, level 9 
   assert.equal(plan.levels["8"].stale, true);
   assert.equal(validatedThroughLevel(plan, 5), 6);
   assert.equal(canEditLevel(plan, 5, 8), true, "stored levels stay editable");
-  assert.equal(canEditLevel(plan, 5, 9), false);
 });
 
 test("PLAN-004: changing an earlier level keeps later decisions and marks them stale", () => {
@@ -108,7 +110,7 @@ test("levelSlots reports actual, valid, open and locked levels", () => {
   assert.equal(slots[2].status, SLOT.ACTUAL);
   assert.equal(slots[3].status, SLOT.VALID);
   assert.equal(slots[4].status, SLOT.OPEN);
-  assert.equal(slots[5].status, SLOT.LOCKED);
+  assert.equal(slots[5].status, SLOT.OPEN, "later levels can be planned too (PLAN-001 geändert)");
 });
 
 test("normalizePlan discards unknown shapes and rebases stored plans", () => {
@@ -127,10 +129,10 @@ test("review: a validation result for older decisions is discarded", () => {
   assert.equal(validatedThroughLevel(after, 5), 5);
 });
 
-test("review/PLAN-001: after lowering the actor level, stored levels beyond the gap are locked", () => {
+test("review/PLAN-001: after lowering the actor level, stored levels beyond the gap stay editable but stale", () => {
   const plan = rebase(planValidThrough(5, 8), 3);
-  assert.equal(canEditLevel(plan, 3, 4), true, "frontier");
-  assert.equal(canEditLevel(plan, 3, 6), false, "levels 4 and 5 are missing");
+  assert.equal(canEditLevel(plan, 3, 4), true);
+  assert.equal(canEditLevel(plan, 3, 6), true);
   assert.equal(validatedThroughLevel(plan, 3), 3);
   assert.equal(levelSlots(plan, 3)[5].status, SLOT.STALE);
 });
