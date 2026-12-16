@@ -28,7 +28,7 @@ export function setFeatNames(feats, { translated = null } = {}) {
   if (!(translated ?? feats.some((feat) => feat?.flags?.babele?.originalName))) return;
   index = new Map();
   for (const feat of feats) {
-    const names = [feat?.system?.slug, feat?.slug, feat?.flags?.babele?.originalName, feat?.name]
+    const names = [feat?.system?.slug, feat?.slug, feat?.flags?.babele?.originalName, feat?.name, ...dualNameParts(feat?.name)]
       .filter(Boolean)
       .map((name) => slugify(String(name)))
       .filter(Boolean);
@@ -39,6 +39,16 @@ export function setFeatNames(feats, { translated = null } = {}) {
       index.set(key, known ? [...new Set([...known, ...group])] : group);
     }
   }
+}
+
+/**
+ * The German PF2e translation (lang-de-pf2e) can show names in both languages as
+ * "Routine/Assurance" (setting "dual-language-names", translator.js translateDualLanguage);
+ * prerequisite texts still name the feat as "Routine". Each part counts as a name.
+ */
+function dualNameParts(name) {
+  const parts = String(name ?? '').split('/').map((part) => part.trim()).filter(Boolean);
+  return parts.length > 1 ? parts : [];
 }
 
 /**

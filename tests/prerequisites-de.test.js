@@ -35,3 +35,11 @@ test("P4 Foundry test 16.12.: German proficiency names map, unknown ones are unk
 test("P4 English catalog keeps Leveler's behaviour: an unknown proficiency is unmet", () => {
   assert.equal(checkPrerequisites(feat("expert in Something Unknown"), state({}, {})).met, false);
 });
+
+test("P4 Jules 16.12.: dual-language names ('Routine/Assurance') still match prerequisites naming the German feat", async () => {
+  const { resolveFeatSlugs } = await import("../scripts/core/leveler/prerequisites/feat-names.js");
+  setFeatNames([{ uuid: "a", name: "Routine/Assurance", system: {}, flags: { babele: { originalName: "Assurance" } } }], { translated: true });
+  const r = resolveFeatSlugs("routine");
+  assert.equal(r.known, true);
+  assert.ok(r.slugs.includes("assurance"), JSON.stringify(r));
+});
