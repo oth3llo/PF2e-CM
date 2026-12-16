@@ -40,7 +40,8 @@ Heute liest `applyFull` den Plan des eigenen Benutzers (`readPlan(actor)`) und d
 ## 4. Login-Popup und Vorschau (`scripts/ui/sync-app.js`)
 
 - Hook `ready`: nur `game.user === game.users.activeGM`. Gibt es Charaktere mit Zielstufe über der Bogenstufe oder mit nachzutragenden Wahlen, öffnet ein DialogV2 „Charaktere aktualisieren / Überspringen“. Überspringen: nichts speichern, beim nächsten Login wieder.
-- „Aktualisieren“ öffnet die Vorschau: wie `TargetApp`, zusätzlich je Charakter ein Haken (Standard an) und „Übernehmen“. Ungültige oder „neu prüfen“-Stufen sind markiert; ob der Haken dann standardmäßig aus ist, ist offener Punkt 1.
+- „Aktualisieren“ öffnet die Vorschau: wie `TargetApp`, zusätzlich je Charakter ein Haken (Standard an) und „Übernehmen“.
+- Ungültige Stufen (Jules, 16.12.2026): Eine neue Stufe, die im Plan „ungültig“ ist, wird nicht eingespielt; der Abgleich hält den Charakter davor an und die Vorschau sagt, welche Stufe der Spieler überarbeiten muss. Wird eine erreichte Stufe ungültig, schreibt der Abgleich dort nichts um, sondern zeigt Spieler (Tab Entwicklung) und GM (Vorschau) einen Hinweis, dass sie überarbeitet werden muss.
 - Fortschritt je Charakter, danach Zusammenfassung „wer, welche Stufe, was“ (gleiche Daten wie das Protokoll).
 
 ## 5. Makro „Stufenaufstieg“
@@ -63,6 +64,6 @@ Heute liest `applyFull` den Plan des eigenen Benutzers (`readPlan(actor)`) und d
 - Foundry-Adapter mit nachgebauten Objekten wie `tests/commit-foundry.test.js`: Abgleich über zwei Stufen, Fehler in Stufe 2 rollt nur Stufe 2 zurück, ausgelassene Feats erscheinen als offen.
 - SMOKETEST: neuer Abschnitt mit dem duplizierten Kämpfer (Stufe 5 → 7 per Gruppenstufe; Kämpfer: Stufe 6 Klassen- und Fertigkeitstalent, Stufe 7 Allgemeines Talent und Fertigkeitssteigerung), ein Charakter abgewählt, Makro, Protokoll-Seite.
 
-## Offene Punkte vor dem Bau (an Jules)
+## Offene Punkte vor dem Bau
 
-1. Stufen, die im Plan „ungültig“ sind (z. B. Voraussetzung weggefallen): trotzdem einspielen oder diesen Charakter in der Vorschau standardmäßig abwählen?
+Keine. Ungültige Stufen: siehe Abschnitt 4 (Jules, 16.12.2026).
