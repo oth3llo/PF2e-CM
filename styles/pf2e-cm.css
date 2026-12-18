@@ -108,8 +108,11 @@
    (Foundry test 0.1.8: picker title was almost invisible). */
 .pf2e-cm .window-content h2,
 .pf2e-cm .window-content h3,
-.pf2e-cm .window-content summary {
+.pf2e-cm .window-content summary,
+.pf2e-cm .window-content dt,
+.pf2e-cm .window-content dd {
   color: var(--pf2e-cm-ink);
+  text-shadow: none;
 }
 
 .pf2e-cm .window-content input[type="search"] {
