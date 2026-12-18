@@ -118,7 +118,7 @@ export class SyncApp extends ApplicationV2 {
 
   /** "Stufe ist im Plan ungültig" / "offen: Klassentalent, Fertigkeitstalent". */
   #blockReason(blocker) {
-    const base = t(`PF2ECM.Reason.${blocker?.code ?? "level-incomplete"}`);
+    const base = t(`PF2ECM.Reason.${blocker?.code ?? "level-incomplete"}`).replace(/[.\s]+$/, "");
     return blocker?.choices?.length ? `${base} ${blocker.choices.map(choiceLabel).join(", ")}` : base;
   }
 
