@@ -97,6 +97,9 @@ export function syncReport(result) {
     /** true: the failed level was set but is incomplete (nothing rolled back). */
     partial: result.partial === true,
     reasons: list(result.reasons),
+    items: list(result.items),
+    /** Open choices of the level the sync stopped at (objects of planContext), for labels. */
+    blockedChoices: list(result.blockedChoices),
     levels: list(result.steps).map(({ level, entry }) => ({
       level,
       feats: list(entry?.feats).map((f) => f.name ?? f.uuid),
@@ -113,7 +116,7 @@ export function syncReport(result) {
  * HTML of one report (summary popup and log page). Every name is escaped.
  * labels: { t(key, data), skill(slug), rank(n), attribute(slug), reason(code) } from the caller (i18n).
  */
-export function reportHtml(report, { t, skill = (s) => s, rank = (r) => String(r), attribute = (a) => a, reason = (r) => r }, { heading = true, at = null } = {}) {
+export function reportHtml(report, { t, skill = (s) => s, rank = (r) => String(r), attribute = (a) => a, reason = (r) => r, choiceName = (c) => c.label ?? c.type }, { heading = true, at = null } = {}) {
   const head = heading
     ? html`<h3>${report.name}${report.user ? html` <span class="pf2e-cm-muted">(${report.user})</span>` : ""}</h3>`
     : "";
@@ -121,7 +124,7 @@ export function reportHtml(report, { t, skill = (s) => s, rank = (r) => String(r
   const range = html`<p>${t("PF2ECM.Sync.Range", { from: report.fromLevel, to: report.reached })}</p>`;
   const failed = report.ok
     ? ""
-    : html`<p class="pf2e-cm-note">${t(report.stoppedBefore ? "PF2ECM.Sync.StoppedBefore" : report.partial ? "PF2ECM.Sync.Partial" : "PF2ECM.Sync.FailedAt", { level: report.failedAt })}${report.reasons.length ? ` (${report.reasons.map(reason).join(" ")})` : ""}</p>`;
+    : html`<p class="pf2e-cm-note">${t(report.stoppedBefore ? "PF2ECM.Sync.StoppedBefore" : report.partial ? "PF2ECM.Sync.Partial" : "PF2ECM.Sync.FailedAt", { level: report.failedAt })}${report.reasons.length ? ` (${report.reasons.map(reason).join(" ")})` : ""}${report.blockedChoices.length || report.items.length ? ` ${(report.blockedChoices.length ? report.blockedChoices.map(choiceName) : report.items).join(", ")}` : ""}</p>`;
   const levels = report.levels.map((l) => {
     const rows = [
       ...l.feats.map((name) => html`<li>${t("PF2ECM.Sync.Log.Feat", { name })}</li>`),

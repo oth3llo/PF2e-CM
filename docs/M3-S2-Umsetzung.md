@@ -72,3 +72,5 @@ Heute liest `applyFull` den Plan des eigenen Benutzers (`readPlan(actor)`) und d
 - Ledger speichert Talente als Liste `feats: [{ key, uuid, name, itemId }]` und ausgelassene als `skipped`, statt nach `choiceId`; so passt `missingOnReached` direkt auf das Planformat.
 - Nachtragen auf erreichten Stufen (Punkt 3.2) ist nicht verdrahtet: Spieler können erreichte Stufen erst mit S3 planen, vorher gäbe es nichts nachzutragen. `missingOnReached` ist rein umgesetzt und getestet.
 - Abwahl je Charakter (Haken), nicht je einzelner Änderung.
+
+- Nachtrag 18.12.2026 (Jules): Nur vollständige, gültige Stufen werden geschrieben, Stopp unter der ersten nicht bereiten Stufe (ADR-003 Punkt 4). Ausgelassene Talente und „offen gelassen“ entfallen; `applyLevelStep` verweigert die Stufe vor Schritt A, wenn ein geplantes Talent nicht wie geplant angelegt werden kann.

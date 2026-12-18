@@ -71,7 +71,7 @@
       "Target": "Target level: {level}.",
       "TargetHint": "Plan up to level {level}. The GM applies your plan to the sheet at the next sync.",
       "NoTarget": "The GM has not set a new level yet. You can still plan ahead.",
-      "InvalidLevel": "Level {level} is invalid in your plan. Revise it, or the sync applies only the levels before it."
+      "LevelNotReady": "Level {level} is not completely and validly planned yet. The GM applies only the levels before it."
     },
     "Slot": {
       "actual": "reached",
@@ -109,7 +109,9 @@
       "plan-check-failed": "The plan could not be checked; nothing was written.",
       "ledger-failed": "The sync record could not be saved.",
       "no-approval": "No GM approval.",
-      "approval-level-mismatch": "The approval does not match the current level."
+      "approval-level-mismatch": "The approval does not match the current level.",
+      "level-stale": "The level has to be checked again after a change before it.",
+      "level-incomplete": "The level is not completely planned, open:"
     },
     "GM": {
       "SetupFirst": "PF2e Character Manager: please complete setup first.",
@@ -251,7 +253,7 @@
     },
     "Target": {
       "Title": "Target levels and preview",
-      "Intro": "The sync brings every character of the group to its target level and applies what the players planned. It never lowers a level. Open choices do not stop it: the level is set, the gap stays open.",
+      "Intro": "The sync brings every character of the group to its target level and applies what the players planned. It never lowers a level. Only complete, valid levels are written; the sync stops below the first one that is not.",
       "ModeGroup": "Group level (one level for everyone)",
       "ModeCharacter": "Level per character",
       "GroupLevel": "Group level:",
@@ -262,7 +264,7 @@
       "Open": "open: {label}",
       "Desktop": "on the desktop: {label}",
       "LevelOnly": "Only the level, nothing to choose here.",
-      "OpenNote": "{count} choices are still open. The level is set anyway; for now, fill the gaps in the PF2e sheet on a computer.",
+      "OpenNote": "{count} choices are still open. That level is not written, the sync stops below it.",
       "GMOnly": "Only the GM can see and set target levels.",
       "CheckLevel": "This level is not valid or needs a new check. The player should look at it before the sync.",
       "SyncHint": "Nothing is written until you use \"Open sync\", the \"Level up\" macro or the question at login."
@@ -270,7 +272,7 @@
     "Sync": {
       "Title": "Sync: update characters",
       "Open": "Open sync",
-      "Intro": "For each character you see what goes into the sheet at which level. Untick a character to leave it out. Nothing is written before \"Apply\".",
+      "Intro": "For each character you see what goes into the sheet at which level. Only complete, valid levels are written; the sync stops below the first one that is not. Untick a character to leave it out. Nothing is written before \"Apply\".",
       "Disabled": "Writing is off. Turn on \"Allow the sync to write sheets\" in the module settings.",
       "Apply": "Apply",
       "Running": "Running …",
@@ -299,10 +301,10 @@
         "Skipped": "left open: {name}",
         "LevelOnly": "Level only."
       },
-      "InvalidStop": "Level {level} is invalid in the plan and is not applied. The sync stops at level {reach}; the player has to revise level {level}.",
-      "InvalidNext": "Level {level} is invalid in the plan. Nothing is applied until the player revises it.",
-      "StoppedBefore": "Level {level} is invalid in the plan and was not applied; the player has to revise it.",
-      "Partial": "Level {level} is set but not completely applied; please check the sheet."
+      "StoppedBefore": "Level {level} was not written because it is not complete and valid; nothing more is written from here.",
+      "Partial": "Level {level} is set but not completely applied; please check the sheet.",
+      "BlockedStop": "Level {level} is not ready: {reason}. The sync stops at level {reach}.",
+      "BlockedNext": "Level {level} is not ready: {reason}. Nothing is written until the player completes it."
     },
     "Macro": {
       "Name": "Level up",

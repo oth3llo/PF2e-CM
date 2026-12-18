@@ -188,7 +188,7 @@ test("Foundry test 15.12. M7: no link to the desktop sheet on phones (PROD-005)"
   delete globalThis.matchMedia;
 });
 
-test("M3-S2 sync window: preview with ticks and the apply button, names escaped, off without the world setting", async () => {
+test("M3-S2 sync window: an unplanned level is not ready (locked, with reason), names escaped, off without the world setting", async () => {
   game.user = gm;
   const previous = settings.get("syncTarget");
   settings.set("syncTarget", { mode: "group", groupLevel: 6, perActor: {} });
@@ -199,7 +199,12 @@ test("M3-S2 sync window: preview with ticks and the apply button, names escaped,
     const out = await app._renderHTML(await app._prepareContext());
     assert.ok(!out.includes("MISSING:"), out.match(/MISSING:[^<"]*/)?.[0]);
     assert.ok(out.includes("Amiri &lt;b&gt;"), "name escaped");
-    assert.ok(out.includes('name="tick" data-actor-uuid="Actor.a1" checked'));
+    // Nothing planned: required choices are open, so the first level is not ready (Jules 18.12.):
+    // the character is unticked and locked, with the reason.
+    assert.ok(out.includes('name="tick" data-actor-uuid="Actor.a1"  disabled') || out.includes('data-actor-uuid="Actor.a1"   disabled'), "locked");
+    assert.ok(!out.includes('data-actor-uuid="Actor.a1" checked'));
+    assert.ok(out.includes("ist nicht bereit"));
+    assert.ok(out.includes("Nichts wird geschrieben, bis der Spieler sie vervollständigt hat"));
     assert.ok(out.includes('data-action="runSync"'));
     assert.ok(!out.includes("Ezren"), "not in the group");
     settings.set("commitInModule", false);

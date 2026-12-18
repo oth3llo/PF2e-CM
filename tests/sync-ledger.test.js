@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { stepRecord, recordStep, ledgerLevel, missingOnReached, syncReport, reportHtml } from "../scripts/core/sync-ledger.js";
 import { raiseTarget, targetLevelFor } from "../scripts/core/target-level.js";
-import { syncPreview, firstInvalidLevel } from "../scripts/core/sync-preview.js";
+import { syncPreview, firstBlockedLevel, levelBlocker } from "../scripts/core/sync-preview.js";
 
 const commit = { feats: [{ key: "classFeats", uuid: "C.a", name: "Power Attack" }] };
 
@@ -40,13 +40,14 @@ test("M3-S2 ledger: missingOnReached names planned choices the ledger lacks; no 
 
 test("M3-S2 report: names escaped, skipped feats and the stop below an invalid level are shown", () => {
   const entry = stepRecord({ decisions: {}, commit: { feats: [{ key: "classFeats", uuid: "C.a", name: "<b>Bad</b>" }] }, skipped: [{ name: "Assurance" }], at: 1, by: "SL" });
-  const report = syncReport({ name: "Amiri <i>", user: "Spielerin", fromLevel: 5, reached: 6, targetLevel: 7, steps: [{ level: 6, entry }], failedAt: 7, reasons: ["level-invalid"], stoppedBefore: true });
+  const report = syncReport({ name: "Amiri <i>", user: "Spielerin", fromLevel: 5, reached: 6, targetLevel: 7, steps: [{ level: 6, entry }], failedAt: 7, reasons: ["level-incomplete"], blockedChoices: [{ label: "Klassentalent <b>" }], stoppedBefore: true });
   const t = (key, data) => `${key}${data ? JSON.stringify(data) : ""}`;
   const out = reportHtml(report, { t }).text;
   assert.ok(out.includes("Amiri &lt;i&gt;"));
   assert.ok(!out.includes("<b>Bad</b>"));
   assert.ok(out.includes("PF2ECM.Sync.Log.Skipped"));
   assert.ok(out.includes("PF2ECM.Sync.StoppedBefore"));
+  assert.ok(out.includes("Klassentalent &lt;b&gt;"), "open choice named, escaped");
   assert.equal(report.ok, false);
 });
 
@@ -69,10 +70,26 @@ test("M3-S2 macro: one character's level-up keeps everybody else's target when l
   assert.equal(raiseTarget({}, { actorUuid: "A", sheetLevels }).perActor.A, 6, "no target yet: sheet + 1");
 });
 
-test("M3-S2 (Jules 16.12.): the preview reaches only up to the level below the first invalid one", () => {
+test("M3-S2 (Jules 18.12.): a level is ready only when valid and complete; unsupported choices and unknown do not block", () => {
+  const open = { id: "classFeat", type: "classFeat", supported: true, optional: false, selection: null };
+  const chosen = { ...open, selection: { name: "A" } };
+  const innerMissing = { ...chosen, choiceMissing: true };
+  const spells = { id: "spells", type: "spells", supported: false, selection: null };
+  const optional = { id: "archetypeFeat", type: "archetypeFeat", supported: true, optional: true, selection: null };
+  assert.equal(levelBlocker({ state: "valid", choices: [chosen, spells, optional] }), null);
+  assert.equal(levelBlocker({ state: "unknown", choices: [chosen] }), null);
+  assert.equal(levelBlocker(undefined), null);
+  assert.equal(levelBlocker({ state: "invalid", choices: [chosen] }).code, "level-invalid");
+  assert.equal(levelBlocker({ state: "stale", choices: [chosen] }).code, "level-stale");
+  assert.deepEqual([levelBlocker({ state: "valid", choices: [open] }).code, levelBlocker({ state: "valid", choices: [open] }).choices.length], ["level-incomplete", 1]);
+  assert.equal(levelBlocker({ state: "valid", choices: [innerMissing] }).code, "level-incomplete");
+  assert.equal(levelBlocker({ state: "incomplete", choices: [chosen] }).code, "level-incomplete", "e.g. Int bonus pick missing");
+});
+
+test("M3-S2 (Jules 18.12.): the preview reaches only up to the level below the first one that is not ready", () => {
   const levels = [{ level: 6, state: "valid", choices: [] }, { level: 7, state: "invalid", choices: [] }, { level: 8, state: "valid", choices: [] }];
   const p = syncPreview({ actualLevel: 5, targetLevel: 8, levels });
-  assert.deepEqual([p.invalidAt, p.reach], [7, 6]);
-  assert.equal(firstInvalidLevel({ 6: { state: "valid" }, 7: { state: "invalid" } }, 5, 6), null, "beyond the target does not count");
+  assert.deepEqual([p.blockedAt, p.reach, p.blocker.code], [7, 6, "level-invalid"]);
+  assert.equal(firstBlockedLevel(levels, 5, 6), null, "beyond the target does not count");
   assert.deepEqual(syncPreview({ actualLevel: 5, targetLevel: 6, levels }).reach, 6);
 });

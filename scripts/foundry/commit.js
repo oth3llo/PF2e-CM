@@ -43,9 +43,9 @@ import { withPromptGuard } from "./commit-guard.js";
  * Foundry has no transactions: the way back is best effort. Prompts that PF2e opens
  * itself during B2 (class features of the new level) are not intercepted.
  *
- * Open choices do not hold a level up (Jules, 16.12.2026): a planned feat whose inner choice is
- * missing, can only be made on the desktop, whose item is gone, or that opened a dialog, is left
- * out and reported as skipped; the level is set anyway.
+ * A level is written complete or not at all (Jules, 18.12.2026): a planned feat whose inner choice is
+ * missing, can only be made on the desktop or whose item is gone stops the level before step A; a feat
+ * that makes PF2e open a dialog rolls the level back (and is marked "desktop"). No attempt without it.
  */
 
 const LEVEL_PATH = "system.details.level.value";
@@ -215,8 +215,9 @@ function planStep(actor, level, decisions, plannedLevels) {
  * Raise the actor by exactly one level with the planned decisions of that level (also incomplete
  * ones). plannedLevels: { [level]: decisions } of the whole plan (gradual boosts read other levels).
  *
- * Returns { ok: true, toLevel, commit, createdIds, skipped } or { ok: false, reasons | error,
- * rolledBack, items, skipped }. A failure rolls back this level only; earlier levels stay.
+ * Returns { ok: true, toLevel, commit, createdIds } or { ok: false, reasons | error, rolledBack, items }.
+ * A failure rolls back this level only; earlier levels stay. notReady: a planned feat cannot be created
+ * as planned; nothing was written.
  */
 export async function applyLevelStep(actor, { level, decisions = {}, plannedLevels = {} }) {
   if (!commitEnabled()) return { ok: false, reasons: ["commit-disabled"] };
@@ -225,30 +226,21 @@ export async function applyLevelStep(actor, { level, decisions = {}, plannedLeve
   if (operationState(actor).state !== TXN_STATE.IDLE) return { ok: false, reasons: [REASON.OPERATION_PENDING] };
   inFlight.add(actor.uuid);
   try {
-    const first = planStep(actor, level, decisions, plannedLevels);
-    if (first.unsupported.length) return { ok: false, reasons: [...first.unsupported] };
-    let skipped = await featsToSkip(actor, first.feats);
-    let result = await writeStep(actor, level, withoutFeats(first, skipped));
-    // A feat that opened a dialog or kept an empty choice: rolled back, marked desktop; try once more without it.
-    if (!result.ok && result.retryWithout?.length && result.rolledBack) {
-      const again = result.retryWithout;
-      skipped = [...skipped, ...first.feats.filter((f) => again.includes(f.uuid)).map((f) => ({ key: f.key, uuid: f.uuid, name: f.name, reason: "choice-prompt" }))];
-      const second = planStep(actor, level, decisions, plannedLevels);
-      result = await writeStep(actor, level, withoutFeats(second, skipped));
+    const commit = planStep(actor, level, decisions, plannedLevels);
+    if (commit.unsupported.length) return { ok: false, reasons: [...commit.unsupported] };
+    // Complete or nothing (Jules, 18.12.2026): a feat that cannot be created as planned stops this
+    // level before anything is written. No second attempt without the feat.
+    const blocked = await featsToSkip(actor, commit.feats);
+    if (blocked.length) {
+      return { ok: false, reasons: [...new Set(blocked.map((b) => b.reason))], items: blocked.map((b) => b.name ?? b.uuid), notReady: true };
     }
-    delete result.retryWithout;
-    return { ...result, skipped };
+    return await writeStep(actor, level, commit);
   } catch (error) {
     console.error(`${MODULE_ID} | level step failed`, error);
     return { ok: false, error };
   } finally {
     inFlight.delete(actor.uuid);
   }
-}
-
-function withoutFeats(commit, skipped) {
-  const out = new Set(skipped.map((s) => s.uuid));
-  return { ...commit, feats: commit.feats.filter((f) => !out.has(f.uuid)) };
 }
 
 async function writeStep(actor, level, commit) {
@@ -290,7 +282,7 @@ async function writeStep(actor, level, commit) {
     if (!check.ok) {
       for (const uuid of check.featUuids) markFeatDesktop(uuid);
       const rolledBack = await rollBack(actor, pending);
-      return { ok: false, reasons: check.reasons, items: check.items, rolledBack, retryWithout: check.featUuids };
+      return { ok: false, reasons: check.reasons, items: check.items, rolledBack };
     }
   } catch (error) {
     console.error(`${MODULE_ID} | step B1 failed`, error);

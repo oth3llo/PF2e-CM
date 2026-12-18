@@ -1,6 +1,6 @@
 import { MODULE_ID } from "../core/constants.js";
 import { targetLevelFor } from "../core/target-level.js";
-import { firstInvalidLevel } from "../core/sync-preview.js";
+import { firstBlockedLevel } from "../core/sync-preview.js";
 import { stepRecord, recordStep, syncReport } from "../core/sync-ledger.js";
 import { SETTING, getSetting, setSetting } from "./settings.js";
 import { actorLevel, characterActors, playerOwners } from "./actors.js";
@@ -57,25 +57,29 @@ export async function syncActor(actor, targetLevel) {
   // Judged now, not as stored: the stored verdict can predate a rule change. Without a verdict
   // (check failed, class unknown) nothing is written: an invalid level must not slip through.
   let plan;
+  let levels;
   try {
     const ctx = planCheck(actor, owned?.plan ?? readPlan(actor, null));
     if (!ctx.classDef) return { ...base, failedAt: fromLevel + 1, reasons: ["class-unknown"] };
     plan = ctx.plan;
+    // The planner's levels carry the open choices; a bare plan (tests) only has the verdict per level.
+    levels = ctx.levels ?? Object.entries(plan?.levels ?? {}).map(([level, entry]) => ({ level: Number(level), state: entry?.stale ? "stale" : entry?.state, choices: [] }));
   } catch (err) {
     console.error(`${MODULE_ID} | sync plan`, err);
     return { ...base, failedAt: fromLevel + 1, reasons: ["plan-check-failed"] };
   }
   const plannedLevels = plannedLevelsOf(plan);
   const result = { ...base };
-  // An invalid new level is not applied (Jules, 16.12.2026): the sync ends below it.
-  const invalidAt = firstInvalidLevel(plan?.levels ?? {}, fromLevel, targetLevel);
-  const last = invalidAt ? invalidAt - 1 : targetLevel;
+  // A level is written only when it is complete and valid (Jules, 18.12.2026): the sync ends below
+  // the first level that is not ready, with the reason in the report.
+  const blocked = firstBlockedLevel(levels, fromLevel, targetLevel);
+  const last = blocked ? blocked.level - 1 : targetLevel;
   for (let level = fromLevel + 1; level <= last; level += 1) {
     const decisions = plannedLevels[String(level)] ?? {};
     const step = await applyLevelStep(actor, { level, decisions, plannedLevels });
     const levelSet = step.ok || step.levelSet === true;
     if (levelSet) {
-      const entry = stepRecord({ decisions, commit: step.commit, createdIds: step.createdIds, skipped: step.skipped ?? [], missingSkills: step.missingSkills ?? [], at: Date.now(), by: game.user.name });
+      const entry = stepRecord({ decisions, commit: step.commit, createdIds: step.createdIds, missingSkills: step.missingSkills ?? [], at: Date.now(), by: game.user.name });
       // In the report first: a failing ledger write must not hide a level that is on the sheet.
       result.steps.push({ level, entry });
       result.reached = level;
@@ -93,14 +97,17 @@ export async function syncActor(actor, targetLevel) {
       result.failedAt = level;
       result.partial = levelSet;
       result.reasons = step.reasons ?? [step.error?.message ?? "error"];
+      result.items = step.items ?? [];
       if (step.rolledBack === false) result.reasons.push("rollback-failed");
       if (step.classFeatures) result.reasons.push("class-features");
       break;
     }
   }
-  if (invalidAt && !result.failedAt) {
-    result.failedAt = invalidAt;
-    result.reasons = ["level-invalid"];
+  if (blocked && !result.failedAt) {
+    result.failedAt = blocked.level;
+    result.reasons = [blocked.code];
+    result.items = blocked.choices.map((c) => c.label ?? c.type);
+    result.blockedChoices = blocked.choices;
     result.stoppedBefore = true;
   }
   return result;

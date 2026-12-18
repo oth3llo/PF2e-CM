@@ -71,7 +71,7 @@
       "Target": "Zielstufe: {level}.",
       "TargetHint": "Plane bis Stufe {level}. Die Spielleitung spielt deine Planung beim nächsten Abgleich in den Bogen ein.",
       "NoTarget": "Die Spielleitung hat noch keine neue Stufe festgelegt. Du kannst trotzdem vorausplanen.",
-      "InvalidLevel": "Stufe {level} ist im Plan ungültig. Überarbeite sie, sonst spielt der Abgleich nur die Stufen davor ein."
+      "LevelNotReady": "Stufe {level} ist noch nicht vollständig und regelkonform geplant. Die Spielleitung spielt nur die Stufen davor ein."
     },
     "Slot": {
       "actual": "erreicht",
@@ -109,7 +109,9 @@
       "plan-check-failed": "Der Plan ließ sich nicht prüfen; nichts wurde geschrieben.",
       "ledger-failed": "Der Stand des Abgleichs ließ sich nicht speichern.",
       "no-approval": "Keine Freigabe der Spielleitung.",
-      "approval-level-mismatch": "Die Freigabe passt nicht zur aktuellen Stufe."
+      "approval-level-mismatch": "Die Freigabe passt nicht zur aktuellen Stufe.",
+      "level-stale": "Die Stufe muss nach einer Änderung davor neu geprüft werden.",
+      "level-incomplete": "Die Stufe ist nicht vollständig geplant, offen:"
     },
     "GM": {
       "SetupFirst": "PF2e Character Manager: Bitte zuerst die Einrichtung abschließen.",
@@ -251,7 +253,7 @@
     },
     "Target": {
       "Title": "Zielstufen und Vorschau",
-      "Intro": "Der Abgleich bringt jeden Charakter der Gruppe auf seine Zielstufe und spielt dabei ein, was die Spieler geplant haben. Er senkt nie eine Stufe ab. Offene Wahlen halten ihn nicht auf: Die Stufe wird gesetzt, die Lücke bleibt offen.",
+      "Intro": "Der Abgleich bringt jeden Charakter der Gruppe auf seine Zielstufe und spielt dabei ein, was die Spieler geplant haben. Er senkt nie eine Stufe ab. Geschrieben werden nur vollständige, gültige Stufen; unter der ersten anderen endet der Abgleich.",
       "ModeGroup": "Gruppenstufe (eine Stufe für alle)",
       "ModeCharacter": "Stufe je Charakter",
       "GroupLevel": "Gruppenstufe:",
@@ -262,7 +264,7 @@
       "Open": "offen: {label}",
       "Desktop": "am Rechner: {label}",
       "LevelOnly": "Nur die Stufe, hier gibt es nichts zu wählen.",
-      "OpenNote": "{count} Wahlen sind noch offen. Die Stufe wird trotzdem gesetzt; die Lücken füllst du vorerst am Rechner im PF2e-Bogen.",
+      "OpenNote": "{count} Wahlen sind noch offen. Die Stufe davon wird nicht geschrieben, der Abgleich endet darunter.",
       "GMOnly": "Nur die Spielleitung kann Zielstufen sehen und setzen.",
       "CheckLevel": "Diese Stufe ist nicht gültig oder muss neu geprüft werden. Der Spieler sollte sie vor dem Abgleich ansehen.",
       "SyncHint": "Geschrieben wird erst über „Abgleich öffnen“, das Makro „Stufenaufstieg“ oder die Frage beim Login."
@@ -270,7 +272,7 @@
     "Sync": {
       "Title": "Abgleich: Charaktere aktualisieren",
       "Open": "Abgleich öffnen",
-      "Intro": "Je Charakter siehst du, was auf welcher Stufe in den Bogen kommt. Nimm den Haken weg, um einen Charakter auszulassen. Erst „Übernehmen“ schreibt.",
+      "Intro": "Je Charakter siehst du, was auf welcher Stufe in den Bogen kommt. Geschrieben werden nur vollständige, gültige Stufen, der Abgleich endet unter der ersten, die es nicht ist. Nimm den Haken weg, um einen Charakter auszulassen. Erst „Übernehmen“ schreibt.",
       "Disabled": "Schreiben ist aus. Schalte in den Moduleinstellungen „Abgleich in die Bögen erlauben“ ein.",
       "Apply": "Übernehmen",
       "Running": "Läuft …",
@@ -299,10 +301,10 @@
         "Skipped": "offen gelassen: {name}",
         "LevelOnly": "Nur die Stufe."
       },
-      "InvalidStop": "Stufe {level} ist im Plan ungültig und wird nicht übernommen. Der Abgleich endet auf Stufe {reach}; der Spieler muss Stufe {level} überarbeiten.",
-      "InvalidNext": "Stufe {level} ist im Plan ungültig. Nichts wird übernommen, bis der Spieler sie überarbeitet hat.",
-      "StoppedBefore": "Stufe {level} ist im Plan ungültig und wurde nicht übernommen; der Spieler muss sie überarbeiten.",
-      "Partial": "Stufe {level} ist gesetzt, aber nicht vollständig eingespielt; bitte den Bogen prüfen."
+      "StoppedBefore": "Stufe {level} wurde nicht geschrieben, weil sie nicht vollständig und regelkonform ist; ab hier wird nichts mehr geschrieben.",
+      "Partial": "Stufe {level} ist gesetzt, aber nicht vollständig eingespielt; bitte den Bogen prüfen.",
+      "BlockedStop": "Stufe {level} ist nicht bereit: {reason}. Der Abgleich endet auf Stufe {reach}.",
+      "BlockedNext": "Stufe {level} ist nicht bereit: {reason}. Nichts wird geschrieben, bis der Spieler sie vervollständigt hat."
     },
     "Macro": {
       "Name": "Stufenaufstieg",

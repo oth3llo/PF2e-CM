@@ -172,7 +172,6 @@ const reachedTwo = (result) => {
 test("L5-20 full commit: A, B1 with ids in the marker, B2, marker null", async () => {
   const result = await run();
   reachedTwo(result);
-  assert.deepEqual(result.skipped, []);
   assert.deepEqual(result.createdIds, { "Compendium.a": "rid1" });
   assert.deepEqual(calls.map((c) => (c[0] === "setFlag" ? `setFlag:${c[2]?.phase ?? c[2]}` : c[0])), [
     "setFlag:A",
@@ -196,40 +195,37 @@ test("L5-20 full commit: A, B1 with ids in the marker, B2, marker null", async (
   assert.equal(hooks.get("renderPickAThingPrompt")?.length ?? 0, 0, "hooks removed");
 });
 
-test("M3-S2 (replaces L5-21) a prompt during B1 is closed and rolled back; the level is set without that feat", async () => {
+test("M3-S2 (replaces L5-21) a prompt during B1 is closed and the whole level rolled back; no second attempt without the feat", async () => {
   plan = planFor({ classFeats: [{ uuid: "Compendium.a", name: "Power Attack" }], skillIncreases: [{ skill: "athletics", toRank: 1 }] });
   behaviour.promptFor = "Power Attack";
   const result = await run();
-  reachedTwo(result);
-  assert.deepEqual(result.skipped.map((s) => [s.name, s.reason]), [["Power Attack", "choice-prompt"]]);
+  assert.deepEqual([result.ok, result.reasons, result.items, result.rolledBack], [false, ["choice-prompt"], ["Power Attack"], true]);
   assert.ok(calls.some((c) => c[0] === "closePrompt"));
-  assert.ok(calls.some((c) => c[0] === "delete"), "first attempt rolled back");
-  assert.equal(actor.items.size, 0, "the feat is not on the sheet");
-  assert.equal(actor.level, 2);
-  assert.equal(actor._source.system.skills.athletics.rank, 1, "the rest of the level arrived");
+  assert.equal(calls.filter((c) => c[0] === "create").length, 1, "created once, not again without the feat");
+  assert.equal(actor.items.size, 0);
+  assert.equal(actor.level, 1, "level not set");
+  assert.equal(actor._source.system.skills.athletics.rank, 0, "nothing of the level arrived");
   assert.equal(actor.flags["pf2e-cm"].pendingOperation, null);
   const { cachedFeatChoices } = await import("../scripts/foundry/feat-choices.js");
   assert.equal(cachedFeatChoices("Compendium.a").mode, "desktop");
 });
 
-test("M3-S2 (replaces L5-22) a ChoiceSet PF2e had to ignore is rolled back and the feat left open", async () => {
+test("M3-S2 (replaces L5-22) a ChoiceSet PF2e had to ignore rolls the level back", async () => {
   plan = planFor({ skillFeats: [{ uuid: "Compendium.assurance", name: "Assurance", choiceSelections: { 0: { flag: "skill", value: "athletics", label: "Athletik" } } }] });
   behaviour.ignoreRules = true;
   const result = await run();
-  reachedTwo(result);
-  assert.deepEqual(result.skipped.map((s) => s.reason), ["choice-prompt"]);
+  assert.deepEqual([result.ok, result.reasons, result.rolledBack], [false, ["choice-prompt"], true]);
   assert.equal(actor.items.size, 0);
+  assert.equal(actor.level, 1);
 });
 
-test("M3-S2 (replaces L5-23) a planned feat that cannot be read is skipped as item-missing, the level is set", async () => {
+test("M3-S2 (replaces L5-23) a planned feat that cannot be read stops the level before step A", async () => {
   const { inspectFeatChoices } = await import("../scripts/foundry/feat-choices.js");
   await inspectFeatChoices(actor, "Compendium.a");
   docs.delete("Compendium.a");
   const result = await run();
-  reachedTwo(result);
-  assert.deepEqual(result.skipped.map((s) => [s.name, s.reason]), [["Power Attack", "item-missing"]]);
-  assert.equal(calls.filter((c) => c[0] === "create").length, 0);
-  assert.equal(actor._source.system.skills.athletics.rank, 1);
+  assert.deepEqual([result.ok, result.reasons, result.items, result.notReady], [false, ["item-missing"], ["Power Attack"], true]);
+  assert.deepEqual(calls, [], "nothing written, not even the marker");
 });
 
 test("L5-24 B2 throws (test switch): items deleted, values restored, marker null", async () => {
@@ -303,24 +299,20 @@ test("M3-S2 (replaces L5-27) a level without decisions goes the same way with an
   assert.equal(calls.filter((c) => c[0] === "create").length, 0);
 });
 
-test("M3-S2 (replaces L5-28) a planned feat with a missing choice is skipped before step A, the level is set", async () => {
+test("M3-S2 (replaces L5-28) a planned feat with a missing choice stops the level before step A", async () => {
   plan = planFor({ skillFeats: [{ uuid: "Compendium.assurance", name: "Assurance", choiceSelections: {} }] });
   const result = await run();
-  reachedTwo(result);
-  assert.deepEqual(result.skipped.map((s) => [s.name, s.reason]), [["Assurance", "choices-missing"]]);
-  assert.equal(calls.filter((c) => c[0] === "create").length, 0);
+  assert.deepEqual([result.ok, result.reasons, result.items], [false, ["choices-missing"], ["Assurance"]]);
+  assert.deepEqual(calls, []);
 });
 
-test("M3-S2 (replaces L5-29) a planned feat that needs the desktop is skipped; with its choice it goes through", async () => {
+test("M3-S2 (replaces L5-29) a planned feat that needs the desktop stops the level; with its choice it goes through", async () => {
   docs.set("Compendium.owned", featDoc("Compendium.owned", "Pick Owned", [{ key: "ChoiceSet", choices: { ownedItems: true, types: ["weapon"] } }]));
   plan = planFor({ generalFeats: [{ uuid: "Compendium.owned", name: "Pick Owned" }] });
   let result = await run();
-  reachedTwo(result);
-  assert.deepEqual(result.skipped.map((s) => s.reason), ["choice-desktop"]);
-  assert.equal(calls.filter((c) => c[0] === "create").length, 0);
+  assert.deepEqual([result.ok, result.reasons], [false, ["choice-desktop"]]);
+  assert.deepEqual(calls, []);
 
-  actor = makeActor();
-  calls = [];
   plan = planFor({ skillFeats: [{ uuid: "Compendium.assurance", name: "Assurance", choiceSelections: { 0: { flag: "skill", value: "athletics", label: "Athletik" } } }] });
   result = await run();
   reachedTwo(result);
@@ -529,10 +521,11 @@ const twoLevels = (two, three, { state3 = "valid" } = {}) => ({
   },
 });
 
-test("M3-S2 sync: two levels in a row, ledger and trusted level written, a skipped feat is reported open", async () => {
+test("M3-S2 sync: two levels in a row, ledger and trusted level written", async () => {
+  docs.set("Compendium.b", featDoc("Compendium.b", "Second"));
   plan = twoLevels(
     { classFeats: [{ uuid: "Compendium.a", name: "Power Attack" }] },
-    { skillFeats: [{ uuid: "Compendium.assurance", name: "Assurance", choiceSelections: {} }], skillIncreases: [{ skill: "athletics", toRank: 1 }] },
+    { skillFeats: [{ uuid: "Compendium.b", name: "Second" }], skillIncreases: [{ skill: "athletics", toRank: 1 }] },
   );
   const { syncActor } = await import("../scripts/foundry/sync.js");
   const { syncReport } = await import("../scripts/core/sync-ledger.js");
@@ -541,11 +534,11 @@ test("M3-S2 sync: two levels in a row, ledger and trusted level written, a skipp
   assert.deepEqual([raw.fromLevel, raw.reached, raw.failedAt, raw.user], [1, 3, null, "Spielerin"]);
   const ledger = settings.get("syncLedger")["Actor.a1"].levels;
   assert.deepEqual(ledger[2].feats.map((f) => f.name), ["Power Attack"]);
-  assert.deepEqual(ledger[3].skipped.map((s) => [s.name, s.reason]), [["Assurance", "choices-missing"]]);
+  assert.deepEqual(ledger[3].feats.map((f) => f.name), ["Second"]);
   assert.deepEqual(ledger[3].skillIncreases, [{ skill: "athletics", toRank: 1 }]);
   assert.equal(settings.get("levelLedger")["Actor.a1"], 3);
   const report = syncReport(raw);
-  assert.deepEqual(report.levels.map((l) => [l.level, l.feats, l.skipped]), [[2, ["Power Attack"], []], [3, [], ["Assurance"]]]);
+  assert.deepEqual(report.levels.map((l) => [l.level, l.feats, l.skipped]), [[2, ["Power Attack"], []], [3, ["Second"], []]]);
 });
 
 test("M3-S2 sync: a failure in level 3 rolls back level 3 only; level 2 stays", async () => {
@@ -565,7 +558,7 @@ test("M3-S2 sync: a failure in level 3 rolls back level 3 only; level 2 stays", 
   assert.deepEqual(Object.keys(settings.get("syncLedger")["Actor.a1"].levels), ["2"]);
 });
 
-test("M3-S2 sync (Jules 16.12.): an invalid new level is not applied; the sync ends below it", async () => {
+test("M3-S2 sync (Jules 18.12.): a level that is not ready (invalid) is not written; the sync ends below it", async () => {
   plan = twoLevels({ classFeats: [{ uuid: "Compendium.a", name: "Power Attack" }] }, { skillIncreases: [{ skill: "athletics", toRank: 1 }] }, { state3: "invalid" });
   const { syncActor } = await import("../scripts/foundry/sync.js");
   const raw = await asActiveGM(() => syncActor(actor, 3));
@@ -595,5 +588,34 @@ test("M3-S2 sync (review): without a verdict on the plan nothing is written", as
     return sync.syncActor(actor, 3);
   });
   assert.deepEqual(thrown.reasons, ["plan-check-failed"]);
+  assert.deepEqual(calls, []);
+});
+
+test("M3-S2 sync (Jules 18.12.): an incomplete level is not written, the ready levels before it are; reason and open choices in the report", async () => {
+  plan = twoLevels({ classFeats: [{ uuid: "Compendium.a", name: "Power Attack" }] }, { skillIncreases: [{ skill: "athletics", toRank: 1 }] });
+  const sync = await import("../scripts/foundry/sync.js");
+  const open = { id: "skillFeat", type: "skillFeat", supported: true, optional: false, selection: null, label: null };
+  const raw = await asActiveGM(async () => {
+    sync.setPlanCheckForTests((_a, p) => ({
+      classDef: { slug: "fighter" },
+      plan: p,
+      levels: [{ level: 2, state: "valid", choices: [] }, { level: 3, state: "incomplete", choices: [open] }],
+    }));
+    return sync.syncActor(actor, 3);
+  });
+  assert.equal(actor.level, 2);
+  assert.deepEqual([raw.reached, raw.failedAt, raw.reasons, raw.stoppedBefore], [2, 3, ["level-incomplete"], true]);
+  assert.deepEqual(raw.blockedChoices.map((c) => c.type), ["skillFeat"]);
+  assert.equal(actor._source.system.skills.athletics.rank, 0, "nothing of level 3 written");
+});
+
+test("M3-S2 sync (Jules 18.12.): the first level is not ready, so nothing at all is written", async () => {
+  plan = twoLevels({ classFeats: [{ uuid: "Compendium.a", name: "Power Attack" }] }, {});
+  const sync = await import("../scripts/foundry/sync.js");
+  const raw = await asActiveGM(async () => {
+    sync.setPlanCheckForTests((_a, p) => ({ classDef: { slug: "fighter" }, plan: p, levels: [{ level: 2, state: "stale", choices: [] }, { level: 3, state: "valid", choices: [] }] }));
+    return sync.syncActor(actor, 3);
+  });
+  assert.deepEqual([actor.level, raw.reached, raw.reasons], [1, 1, ["level-stale"]]);
   assert.deepEqual(calls, []);
 });

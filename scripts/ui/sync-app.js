@@ -9,7 +9,7 @@ import { onFeatChoicesLoaded } from "../foundry/feat-choices.js";
 import { commitEnabled } from "../foundry/commit.js";
 import { syncCandidates, syncAll, groupActors, isActiveGM } from "../foundry/sync.js";
 import { renderSyncPreview } from "./target-app.js";
-import { reportLabels } from "./choice-text.js";
+import { reportLabels, choiceLabel } from "./choice-text.js";
 
 const { ApplicationV2, DialogV2 } = foundry.applications.api;
 const t = (key, data) => (data ? game.i18n.format(key, data) : game.i18n.localize(key));
@@ -70,11 +70,12 @@ export class SyncApp extends ApplicationV2 {
     if (this.#frozen) return { rows: this.#frozen, enabled: true };
     const rows = syncCandidates().map((row) => {
       const preview = syncPreviewFor(row.actor, row.to);
-      // Jules, 16.12.2026: invalid new levels are not applied; the sync stops below the first one.
-      const invalidAt = preview?.invalidAt ?? null;
-      const stuck = invalidAt === row.actual + 1;
+      // Jules, 18.12.2026: only complete, valid levels are written; the sync stops below the first
+      // level that is not ready. Nothing to write at all: ticked off and locked.
+      const blockedAt = preview?.blockedAt ?? null;
+      const stuck = blockedAt === row.actual + 1;
       if (!this.#ticked.has(row.actor.uuid)) this.#ticked.set(row.actor.uuid, !stuck);
-      return { ...row, preview, ticked: this.#ticked.get(row.actor.uuid) && !stuck, invalidAt, stuck };
+      return { ...row, preview, ticked: this.#ticked.get(row.actor.uuid) && !stuck, blockedAt, blocker: preview?.blocker ?? null, stuck };
     });
     this.#last = rows;
     return { rows, enabled: commitEnabled() };
@@ -104,7 +105,7 @@ export class SyncApp extends ApplicationV2 {
               <span class="pf2e-cm-muted">${t("PF2ECM.Target.FromTo", { from: row.actual, to: row.to })}${row.preview?.user ? ` · ${t("PF2ECM.Target.PlanBy", { user: row.preview.user })}` : ""}</span></span>
             ${state ? html`<span class="pf2e-cm-tag is-${state}">${t(`PF2ECM.Sync.State.${state}`)}</span>` : ""}
           </label>
-          ${row.invalidAt ? html`<p class="pf2e-cm-note">${t(row.stuck ? "PF2ECM.Sync.InvalidNext" : "PF2ECM.Sync.InvalidStop", { level: row.invalidAt, reach: row.invalidAt - 1 })}</p>` : ""}
+          ${row.blockedAt ? html`<p class="pf2e-cm-note">${t(row.stuck ? "PF2ECM.Sync.BlockedNext" : "PF2ECM.Sync.BlockedStop", { level: row.blockedAt, reach: row.blockedAt - 1, reason: this.#blockReason(row.blocker) })}</p>` : ""}
           ${renderSyncPreview(row.preview)}
         </li>`;
       })}</ul>
@@ -113,6 +114,12 @@ export class SyncApp extends ApplicationV2 {
         <button type="button" data-action="closeSync" ${busy ? "disabled" : ""}>${t("PF2ECM.Sync.Skip")}</button>
       </div>
     </div>`.text;
+  }
+
+  /** "Stufe ist im Plan ungültig" / "offen: Klassentalent, Fertigkeitstalent". */
+  #blockReason(blocker) {
+    const base = t(`PF2ECM.Reason.${blocker?.code ?? "level-incomplete"}`);
+    return blocker?.choices?.length ? `${base} ${blocker.choices.map(choiceLabel).join(", ")}` : base;
   }
 
   #renderReports(reports) {

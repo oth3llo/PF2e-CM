@@ -3,7 +3,7 @@ import { html, raw } from "../core/html.js";
 import { resolveEntry, ROUTE } from "../core/entry.js";
 import { ACTOR_STATUS } from "../core/approval.js";
 import { targetLevelFor } from "../core/target-level.js";
-import { firstInvalidLevel } from "../core/sync-preview.js";
+import { firstBlockedLevel } from "../core/sync-preview.js";
 import { SETTING, getSetting } from "../foundry/settings.js";
 import { descriptionHtml } from "../foundry/enrich.js";
 import { ClassRegistry } from "../core/leveler/classes/registry.js";
@@ -988,11 +988,11 @@ export class MobileShell extends ApplicationV2 {
     const level = actorLevel(actor);
     const target = targetLevelFor(getSetting(SETTING.SYNC_TARGET), actor.uuid, level);
     if (target <= level) return html`<p class="pf2e-cm-muted">${t("PF2ECM.Development.NoTarget")}</p>`;
-    // Jules, 16.12.2026: an invalid level is not applied; the player is told to revise it.
-    const invalidAt = firstInvalidLevel(planner?.levels ?? [], level, target);
+    // Jules, 18.12.2026: only complete, valid levels are written; the player is told where it stops.
+    const blocked = firstBlockedLevel(planner?.levels ?? [], level, target);
     return html`<p>${t("PF2ECM.Development.Target", { level: target })}</p>
       <p class="pf2e-cm-muted">${t("PF2ECM.Development.TargetHint", { level: target })}</p>
-      ${invalidAt ? html`<p class="pf2e-cm-note">${t("PF2ECM.Development.InvalidLevel", { level: invalidAt })}</p>` : ""}`;
+      ${blocked ? html`<p class="pf2e-cm-note">${t("PF2ECM.Development.LevelNotReady", { level: blocked.level })}</p>` : ""}`;
   }
 
   // -------------------------------------------------------------------- GM
