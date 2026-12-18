@@ -6,7 +6,7 @@ import { groupActors } from "../foundry/sync.js";
 import { syncPreviewFor } from "../foundry/planning.js";
 import { onFeatChoicesLoaded } from "../foundry/feat-choices.js";
 import { TARGET_MODE, normalizeTarget, targetLevelFor, withTarget } from "../core/target-level.js";
-import { choiceLabel, selectionText } from "./choice-text.js";
+import { choiceLabel, selectionText, skillLabel, rankLabel } from "./choice-text.js";
 
 const { ApplicationV2 } = foundry.applications.api;
 const t = (key, data) => (data ? game.i18n.format(key, data) : game.i18n.localize(key));
@@ -20,6 +20,7 @@ export function renderSyncPreview(p) {
     (l) => html`<li><strong>${t("PF2ECM.Level", { level: l.level })}</strong>
       ${l.state ? html` <span class="pf2e-cm-tag is-${l.state}">${t(`PF2ECM.Slot.${l.state}`)}</span>` : ""}
       ${l.state === "invalid" || l.state === "stale" ? html`<p class="pf2e-cm-note">${t("PF2ECM.Target.CheckLevel")}</p>` : ""}
+      ${(l.rankIssues ?? []).map((r) => html`<p class="pf2e-cm-note">${t("PF2ECM.Target.RankIssue", { skill: skillLabel(r.skill), rank: rankLabel(r.toRank), expected: rankLabel(r.expected) })}</p>`)}
       <ul>
         ${l.picks.map((c) => html`<li>${choiceLabel(c)}: ${selectionText(c)}</li>`)}
         ${l.open.map((c) => html`<li class="pf2e-cm-open-choice">${t("PF2ECM.Target.Open", { label: choiceLabel(c) })}</li>`)}

@@ -111,7 +111,8 @@
       "no-approval": "No GM approval.",
       "approval-level-mismatch": "The approval does not match the current level.",
       "level-stale": "The level has to be checked again after a change before it.",
-      "level-incomplete": "The level is not completely planned, open:"
+      "level-incomplete": "The level is not completely planned, open:",
+      "skill-rank-mismatch": "A skill increase does not follow the rank on the sheet; nothing is written."
     },
     "GM": {
       "SetupFirst": "PF2e Character Manager: please complete setup first.",
@@ -267,7 +268,8 @@
       "OpenNote": "{count} choices are still open. That level is not written, the sync stops below it.",
       "GMOnly": "Only the GM can see and set target levels.",
       "CheckLevel": "This level is not valid or needs a new check. The player should look at it before the sync.",
-      "SyncHint": "Nothing is written until you use \"Open sync\", the \"Level up\" macro or the question at login."
+      "SyncHint": "Nothing is written until you use \"Open sync\", the \"Level up\" macro or the question at login.",
+      "RankIssue": "{skill}: rank \"{rank}\" does not follow the rank before it, \"{expected}\" is expected. The player has to revise the increase."
     },
     "Sync": {
       "Title": "Sync: update characters",

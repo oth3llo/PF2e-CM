@@ -228,6 +228,14 @@ test("M3-S2 (replaces L5-23) a planned feat that cannot be read stops the level 
   assert.deepEqual(calls, [], "nothing written, not even the marker");
 });
 
+test("M3-S2-RANK-7 a skill increase that jumps a rank stops the level before step A", async () => {
+  plan = planFor({ skillIncreases: [{ skill: "athletics", toRank: 3 }] });
+  const result = await run();
+  assert.deepEqual([result.ok, result.reasons, result.notReady], [false, ["skill-rank-mismatch"], true]);
+  assert.deepEqual(calls, [], "nothing written, not even the marker");
+  assert.equal(actor.level, 1);
+});
+
 test("L5-24 B2 throws (test switch): items deleted, values restored, marker null", async () => {
   globalThis.PF2ECM_FAIL_AFTER_B1 = true;
   const result = await run();

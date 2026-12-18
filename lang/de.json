@@ -111,7 +111,8 @@
       "no-approval": "Keine Freigabe der Spielleitung.",
       "approval-level-mismatch": "Die Freigabe passt nicht zur aktuellen Stufe.",
       "level-stale": "Die Stufe muss nach einer Änderung davor neu geprüft werden.",
-      "level-incomplete": "Die Stufe ist nicht vollständig geplant, offen:"
+      "level-incomplete": "Die Stufe ist nicht vollständig geplant, offen:",
+      "skill-rank-mismatch": "Eine Fertigkeitssteigerung passt nicht zum Rang im Bogen; nichts wird geschrieben."
     },
     "GM": {
       "SetupFirst": "PF2e Character Manager: Bitte zuerst die Einrichtung abschließen.",
@@ -267,7 +268,8 @@
       "OpenNote": "{count} Wahlen sind noch offen. Die Stufe davon wird nicht geschrieben, der Abgleich endet darunter.",
       "GMOnly": "Nur die Spielleitung kann Zielstufen sehen und setzen.",
       "CheckLevel": "Diese Stufe ist nicht gültig oder muss neu geprüft werden. Der Spieler sollte sie vor dem Abgleich ansehen.",
-      "SyncHint": "Geschrieben wird erst über „Abgleich öffnen“, das Makro „Stufenaufstieg“ oder die Frage beim Login."
+      "SyncHint": "Geschrieben wird erst über „Abgleich öffnen“, das Makro „Stufenaufstieg“ oder die Frage beim Login.",
+      "RankIssue": "{skill}: Der Rang „{rank}“ passt nicht zum Rang davor, erwartet wäre „{expected}“. Der Spieler muss die Steigerung überarbeiten."
     },
     "Sync": {
       "Title": "Abgleich: Charaktere aktualisieren",

@@ -228,6 +228,10 @@ export async function applyLevelStep(actor, { level, decisions = {}, plannedLeve
   try {
     const commit = planStep(actor, level, decisions, plannedLevels);
     if (commit.unsupported.length) return { ok: false, reasons: [...commit.unsupported] };
+    // Last safeguard behind the plan check: a skill increase that does not follow the sheet's rank.
+    if (commit.rankMismatch.length) {
+      return { ok: false, reasons: ["skill-rank-mismatch"], items: commit.rankMismatch.map((m) => `${m.skill} (${m.toRank}, ${m.expected})`), notReady: true };
+    }
     // Complete or nothing (Jules, 18.12.2026): a feat that cannot be created as planned stops this
     // level before anything is written. No second attempt without the feat.
     const blocked = await featsToSkip(actor, commit.feats);

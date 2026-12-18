@@ -66,7 +66,7 @@ export function syncPreview({ actualLevel, targetLevel, levels = [] }) {
       else if (!c.optional || c.choiceMissing) open.push(c);
     }
     openCount += open.length;
-    out.push({ level, state: planned.state ?? null, picks, open, desktop, missingChoices: planned.missingChoices ?? [] });
+    out.push({ level, state: planned.state ?? null, picks, open, desktop, missingChoices: planned.missingChoices ?? [], rankIssues: planned.rankIssues ?? [] });
   }
   const blocker = firstBlockedLevel(levels, actualLevel, targetLevel);
   return { fromLevel: actualLevel, toLevel: targetLevel, reach: blocker ? blocker.level - 1 : targetLevel, blockedAt: blocker?.level ?? null, blocker, levels: out, openCount };

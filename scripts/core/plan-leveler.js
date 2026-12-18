@@ -8,6 +8,7 @@ import { parseAllPrerequisiteNodes } from "./leveler/prerequisites/parsers.js";
 import { withEnglishPrerequisites } from "./leveler/prerequisites/english-prerequisites.js";
 import { PLAN_FEAT_KEYS } from "./leveler/utils/feat-skill-rules.js";
 import { featChoiceLabel, missingFeatChoices } from "./feat-choices.js";
+import { SKILLS } from "./leveler/constants.js";
 
 /**
  * Bridge between this module's plan (scripts/core/plan.js) and the plan
@@ -144,6 +145,31 @@ export function applyLevelerValidation(plan, actualLevel, validation, revisions 
  * its feats with missing choices ([{ name, uuid }]), spellsOnDesktop lists the levels with spell
  * choices left for the desktop.
  */
+/**
+ * Skill increases of a planned level whose rank is not "rank before + 1" (Jules, 18.12.2026: write
+ * only complete and rule-conforming levels). Leveler's validator only checks the maximum rank of the
+ * level, so untrained to master at level 7 passed. The rank before comes from the sheet plus the
+ * earlier planned levels and the other choices of this level, as the picker computes it
+ * (level-choices.js skillIncreaseOptions). Lores are not checked here (no fixed skill list).
+ * Returns [{ skill, toRank, expected }].
+ */
+export function skillRankIssues(levelerPlan, level, actor) {
+  const data = levelerPlan?.levels?.[level];
+  if (!actor || !data) return [];
+  const issues = [];
+  for (const key of ["skillIncreases", "customSkillIncreases"]) {
+    (data[key] ?? []).forEach((increase, index) => {
+      const skill = String(increase?.skill ?? "").trim().toLowerCase();
+      if (!SKILLS.includes(skill)) return;
+      const without = structuredClone(levelerPlan);
+      without.levels[level][key] = without.levels[level][key].filter((_, i) => i !== index);
+      const rank = Number(computeBuildState(actor, without, level).skills?.[skill] ?? 0);
+      if (Number(increase.toRank) !== rank + 1) issues.push({ skill, toRank: Number(increase.toRank), expected: rank + 1 });
+    });
+  }
+  return issues;
+}
+
 export function validateWithLeveler(plan, actualLevel, context = {}) {
   const levelerPlan = toLevelerPlan(plan, context);
   const actor = context.actor ?? null;
@@ -152,6 +178,7 @@ export function validateWithLeveler(plan, actualLevel, context = {}) {
   const states = {};
   const review = {};
   const missingChoices = {};
+  const rankIssues = {};
   for (const key of Object.keys(plan.levels)) {
     const level = Number(key);
     let state = levelStateFromLeveler(validation?.levelResults?.[level]);
@@ -159,6 +186,11 @@ export function validateWithLeveler(plan, actualLevel, context = {}) {
     if (actor && level > actualLevel) {
       const feats = unverifiedFeats(levelerPlan, level, actor);
       if (feats.length > 0) review[level] = feats;
+      const ranks = skillRankIssues(levelerPlan, level, actor);
+      if (ranks.length > 0) {
+        rankIssues[level] = ranks;
+        if (state !== LEVEL_STATE.UNKNOWN) state = LEVEL_STATE.INVALID;
+      }
     }
     if (typeof context.featChoices === "function" && level > actualLevel) {
       const missing = missingFeatChoices(levelerPlan.levels[key], PLAN_FEAT_KEYS.filter((k) => k !== "customFeats"), context.featChoices);
@@ -172,5 +204,5 @@ export function validateWithLeveler(plan, actualLevel, context = {}) {
   const spellsOnDesktop = Object.entries(validation?.levelResults ?? {})
     .filter(([level, result]) => Number(level) > actualLevel && result?.deferredSpells?.length > 0)
     .map(([level]) => Number(level));
-  return { plan: applyLevelerValidation(plan, actualLevel, validation, revisions, states), validation, review, missingChoices, spellsOnDesktop };
+  return { plan: applyLevelerValidation(plan, actualLevel, validation, revisions, states), validation, review, missingChoices, spellsOnDesktop, rankIssues };
 }

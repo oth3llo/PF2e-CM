@@ -248,3 +248,40 @@ test("L5A-14: a planned feat whose own choice is missing keeps an otherwise vali
   assert.equal(withChoice.plan.levels["2"].state, "valid");
   assert.deepEqual(withChoice.missingChoices, {});
 });
+
+/** Plan for level `level` with the given skill increases (actor one level below). */
+function rankPlan(level, increases) {
+  const data = alchemistLevel(level, false);
+  data.skillIncreases = increases;
+  return setDecisions(emptyPlan(level - 1), level - 1, level, data);
+}
+
+test("M3-S2-RANK-1: untrained to master is invalid and reports the expected rank", () => {
+  const plan = rankPlan(7, [{ skill: "arcana", toRank: 3 }]);
+  const result = validateWithLeveler(plan, 6, { ...context, actor: mockActor(6) });
+  assert.equal(result.plan.levels["7"].state, "invalid");
+  assert.deepEqual(result.rankIssues[7], [{ skill: "arcana", toRank: 3, expected: 1 }]);
+});
+
+test("M3-S2-RANK-2: a rank at or below the sheet rank is invalid too (too low)", () => {
+  const plan = rankPlan(7, [{ skill: "arcana", toRank: 2 }]);
+  const result = validateWithLeveler(plan, 6, { ...context, actor: mockActor(6, { arcana: 2 }) });
+  assert.equal(result.plan.levels["7"].state, "invalid");
+  assert.deepEqual(result.rankIssues[7], [{ skill: "arcana", toRank: 2, expected: 3 }]);
+});
+
+test("M3-S2-RANK-3: rank exactly one above the sheet rank raises no rank issue", () => {
+  const plan = rankPlan(7, [{ skill: "arcana", toRank: 3 }]);
+  const result = validateWithLeveler(plan, 6, { ...context, actor: mockActor(6, { arcana: 2 }) });
+  assert.equal(result.rankIssues[7], undefined);
+});
+
+test("M3-S2-RANK-4: a chain over two planned levels is checked against the earlier plan", () => {
+  let plan = rankPlan(3, [{ skill: "arcana", toRank: 1 }]);
+  const data = alchemistLevel(4, false);
+  data.skillIncreases = [{ skill: "arcana", toRank: 3 }];
+  plan = setDecisions(plan, 2, 4, data);
+  const result = validateWithLeveler(plan, 2, { ...context, actor: mockActor(2) });
+  assert.equal(result.rankIssues[3], undefined);
+  assert.deepEqual(result.rankIssues[4], [{ skill: "arcana", toRank: 3, expected: 2 }]);
+});

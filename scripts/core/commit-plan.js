@@ -187,6 +187,8 @@ export function buildCommitPlan({ levelData = {}, level, actorSnapshot = {}, opt
     if (!loreWanted.has(slug) || toRank > loreWanted.get(slug)) loreWanted.set(slug, toRank);
   };
 
+  const rankMismatch = [];
+  const intTrained = new Set((levelData.intBonusSkills ?? []).map(skillSlug).filter((slug) => slug && !isLore(slug)));
   const increases = [...(levelData.skillIncreases ?? []), ...(levelData.customSkillIncreases ?? [])];
   for (const increase of increases) {
     const slug = skillSlug(increase?.skill);
@@ -196,10 +198,15 @@ export function buildCommitPlan({ levelData = {}, level, actorSnapshot = {}, opt
       wantLore(slug, toRank);
       continue;
     }
-    if (toRank > rankNow(slug)) {
-      touch(`system.skills.${slug}.rank`, sourceRank(slug), toRank);
-      summary.push({ kind: "skill", label: slug, detail: String(toRank), rank: toRank });
+    // Jules, 18.12.2026: only rule-conforming levels are written. An increase must raise the rank by exactly
+    // one (a skill the Int bonus of the same level trains counts as trained); anything else is reported.
+    const expected = Math.max(rankNow(slug), intTrained.has(slug) ? 1 : 0) + 1;
+    if (toRank !== expected) {
+      rankMismatch.push({ skill: slug, toRank, expected });
+      continue;
     }
+    touch(`system.skills.${slug}.rank`, sourceRank(slug), toRank);
+    summary.push({ kind: "skill", label: slug, detail: String(toRank), rank: toRank });
   }
   for (const raw of levelData.intBonusSkills ?? []) {
     const slug = skillSlug(raw);
@@ -265,6 +272,7 @@ export function buildCommitPlan({ levelData = {}, level, actorSnapshot = {}, opt
     snapshot: { update: snapshotUpdate, lores: snapshotLores },
     summary,
     unsupported,
+    rankMismatch,
   };
 }
 
