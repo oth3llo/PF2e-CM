@@ -2,7 +2,7 @@
 
 Kurzprüfung von Hand nach jedem Build, der in eine Welt geht. Sie deckt jeden Tab, jede Schaltfläche und die Darstellung ab, Dauer etwa 20 Minuten. Der ausführliche Abnahmetest für G1 bleibt POC-MOB (M1 bis M11 in `ENTWICKLUNGSSTAND.md`); die Spalte "M" verweist darauf, wo sich ein Schritt überschneidet.
 
-Stand des Codes: 0.3.1. Wenn sich Tabs, Aktionen oder Texte ändern, diese Datei im selben Commit anpassen.
+Stand des Codes: 0.3.2. Wenn sich Tabs, Aktionen oder Texte ändern, diese Datei im selben Commit anpassen.
 
 ## Aufbau
 
@@ -18,7 +18,7 @@ Zum Zurücksetzen auf "nicht eingerichtet": als GM in der Konsole `game.settings
 
 | Nr | M | Schritt | Erwartung | ok |
 |---|---|---|---|---|
-| S1 | M1 | GM lädt die Welt im Zustand "nicht eingerichtet" | Hinweis "Bitte zuerst die Einrichtung abschließen"; Konsole zeigt `pf2e-cm \| ready (0.3.1)` | |
+| S1 | M1 | GM lädt die Welt im Zustand "nicht eingerichtet" | Hinweis "Bitte zuerst die Einrichtung abschließen"; Konsole zeigt `pf2e-cm \| ready (0.3.2)` | |
 | S2 | | Seitenleiste Actors, als GM und als Spieler | Schaltfläche "Character Manager" mit Handy-Symbol im Kopf der Liste, genau einmal (auch nach Wechsel zwischen Seitenleisten-Tabs) | |
 | S3 | | Spieler am Desktop lädt die Welt | Shell öffnet sich nicht von selbst | |
 | S4 | M4 | Spieler am Smartphone lädt die Welt | Shell öffnet sich von selbst, bildschirmfüllend | |
@@ -80,6 +80,8 @@ Am Handy im privaten Tab, Tab "Mehr" zeigt 0.3.0. Testcharakter: Kämpfer auf St
 | ST10 | | Ein gewähltes Talent ohne Folgen über "Auswahl entfernen" löschen | Popup "Auswahl entfernen?" mit "… wird entfernt.", ohne Liste. Abbrechen ändert nichts, Bestätigen leert die Zeile | |
 | ST11 | | Stufe 10, Attributsteigerungen mit Intelligenz, Zusatzfertigkeit und Sprache wählen, speichern. Dann Intelligenz abwählen und speichern | Popup listet "Stufe 10 · Zusatz durch Intelligenz: (Fertigkeit), (Sprache)" | |
 | ST12 | | Stufe 6 vollständig planen, GM gibt 6 frei, "Stufe übernehmen" | Wie L5: übernommen. Danach ist Stufe 6 die aktuelle Stufe (aufgeklappt, hervorgehoben), die Pläne für 7 bis 10 bleiben erhalten | |
+| ST13 | | Entwicklung, Stufe 9 aufklappen, bis zu einer offenen Wahl scrollen, Picker öffnen, "Zurück" | Die Liste steht an derselben Stelle, Stufe 9 ist noch offen (ab 0.3.2) | |
+| ST14 | | Wie ST13, im Picker ein Talent markieren, "Übernehmen" (Popup mit Ja bestätigen) | Die Liste steht an derselben Stelle, Stufe 9 offen, Talent eingetragen (ab 0.3.2) | |
 
 ## Zielstufen und Vorschau des Abgleichs (M3 S1, ab 0.3.1, nur GM am Rechner)
 
