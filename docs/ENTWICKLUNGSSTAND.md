@@ -130,6 +130,8 @@ Hinweis für künftige Tests: Der Tab "Mehr" zeigt die Version vom Server, nicht
 
 Für die Kurzprüfung nach jedem Build gibt es zusätzlich `docs/SMOKETEST.md` (jeder Tab, jede Aktion, Darstellung).
 
+Automatische Kurzprüfung am emulierten Handy (nur lesend, 18.12.2026): `tools/mobile-smoke.mjs` meldet sich per Headless-Chromium (iPhone-Maße, Touch) als Spieler und GM an, öffnet die Shell, besucht jeden Tab, speichert Screenshots, prüft den Textkontrast (unter 3:1 gilt als Fehler) und meldet Konsolenfehler mit pf2e-cm. Aufruf: `FOUNDRY_URL=... FOUNDRY_PASSWORD=... node tools/mobile-smoke.mjs` (Playwright global installiert, `NODE_PATH` setzen; Passwort nur aus der Umgebung). Mit `SMOKE_OVERRIDE_DIR=<Checkout>` beantwortet das Skript die Dateien unter `/modules/pf2e-cm/` aus dem lokalen Stand statt vom Server, so lässt sich ein ungemergter Branch gegen einen Server mit Release prüfen (Einschränkung: nur Dateien, die im Checkout liegen; geänderte `module.json` und neue Kompendien nicht). Ersetzt keinen Test am echten Handy (Tastatur, Safe-Area, Touch-Gesten).
+
 Bitte für jeden Schritt Gerät, Browser, Ergebnis und bei Fehlern die Konsolenausgabe (F12) notieren. Das Ergebnis entscheidet, ob G1 bestanden ist.
 
 ## Entscheidungen 15.12.2026 zum Stufenaufstieg
