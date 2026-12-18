@@ -2,7 +2,7 @@
 
 Kurzprüfung von Hand nach jedem Build, der in eine Welt geht. Sie deckt jeden Tab, jede Schaltfläche und die Darstellung ab, Dauer etwa 20 Minuten. Der ausführliche Abnahmetest für G1 bleibt POC-MOB (M1 bis M11 in `ENTWICKLUNGSSTAND.md`); die Spalte "M" verweist darauf, wo sich ein Schritt überschneidet.
 
-Stand des Codes: 0.4.0. Wenn sich Tabs, Aktionen oder Texte ändern, diese Datei im selben Commit anpassen.
+Stand des Codes: 0.3.3. Wenn sich Tabs, Aktionen oder Texte ändern, diese Datei im selben Commit anpassen.
 
 ## Aufbau
 
@@ -12,13 +12,13 @@ Stand des Codes: 0.4.0. Wenn sich Tabs, Aktionen oder Texte ändern, diese Datei
 - Geräte: Desktop-Browser für den GM, ein Smartphone hochkant, ein Tablet quer.
 - Konsole (F12, am Handy über Remote-Debugging) offen lassen. Jede rote Meldung mit `pf2e-cm` ist ein Fehler, auch wenn die Oberfläche richtig aussieht.
 
-Zum Zurücksetzen auf "nicht eingerichtet": als GM in der Konsole `game.settings.set("pf2e-cm","setup",{complete:false,revision:0,completedAt:null})`, außerdem `levelLedger`, `syncLedger` und `syncTarget` auf `{}`. Freigaben gibt es ab 0.4.0 nicht mehr (ADR-003).
+Zum Zurücksetzen auf "nicht eingerichtet": als GM in der Konsole `game.settings.set("pf2e-cm","setup",{complete:false,revision:0,completedAt:null})`, außerdem `levelLedger`, `syncLedger` und `syncTarget` auf `{}`. Freigaben gibt es ab 0.3.3 nicht mehr (ADR-003).
 
 ## Start und Einstieg
 
 | Nr | M | Schritt | Erwartung | ok |
 |---|---|---|---|---|
-| S1 | M1 | GM lädt die Welt im Zustand "nicht eingerichtet" | Hinweis "Bitte zuerst die Einrichtung abschließen"; Konsole zeigt `pf2e-cm \| ready (0.4.0)` | |
+| S1 | M1 | GM lädt die Welt im Zustand "nicht eingerichtet" | Hinweis "Bitte zuerst die Einrichtung abschließen"; Konsole zeigt `pf2e-cm \| ready (0.3.3)` | |
 | S2 | | Seitenleiste Actors, als GM und als Spieler | Schaltfläche "Character Manager" mit Handy-Symbol im Kopf der Liste, genau einmal (auch nach Wechsel zwischen Seitenleisten-Tabs) | |
 | S3 | | Spieler am Desktop lädt die Welt | Shell öffnet sich nicht von selbst | |
 | S4 | M4 | Spieler am Smartphone lädt die Welt | Shell öffnet sich von selbst, bildschirmfüllend | |
@@ -56,7 +56,7 @@ Zum Zurücksetzen auf "nicht eingerichtet": als GM in der Konsole `game.settings
 |---|---|---|---|---|
 | D1 | | Tab antippen, ohne gewählten Charakter (A in der Auswahl) | "Wähle zuerst einen Charakter." | |
 | D2 | | Charakter mit Klasse auf Stufe N, Stufe N+1 in der Liste "Stufen" aufklappen (ab 0.3.0, vorher Überschrift "Stufe N+1 planen") | Eine Zeile je Wahl laut Klasse (z. B. Stufe 2: Klassentalent, Fertigkeitstalent; Stufe 5: Abstammungstalent, Fertigkeitssteigerung, 4 Attributsteigerungen), jeweils "offen" und "Wählen". Zauber und andere nicht unterstützte Wahlen zeigen "am Rechner wählen" | |
-| D3 | | Keine Zielstufe über der Bogenstufe (ab 0.4.0) | "Die Spielleitung hat noch keine neue Stufe festgelegt. Du kannst trotzdem vorausplanen." Keine Schaltfläche "Stufe übernehmen" | |
+| D3 | | Keine Zielstufe über der Bogenstufe (ab 0.3.3) | "Die Spielleitung hat noch keine neue Stufe festgelegt. Du kannst trotzdem vorausplanen." Keine Schaltfläche "Stufe übernehmen" | |
 | D4 | | GM setzt die Gruppenstufe auf N+1, Spieler hat den Tab offen | Ohne Neuladen: "Zielstufe: N+1." und "Plane bis Stufe N+1. Die Spielleitung spielt deine Planung beim nächsten Abgleich in den Bogen ein." | |
 | D5 | | Eine Stufe bis zur Zielstufe ist im Plan ungültig (z. B. Talent geplant, dessen Voraussetzung auf einer früheren geplanten Stufe wegfällt) | Zusätzlich in Warnfarbe: "Stufe X ist im Plan ungültig. Überarbeite sie, sonst spielt der Abgleich nur die Stufen davor ein." | |
 
@@ -66,7 +66,7 @@ Am Handy im privaten Tab, Tab "Mehr" zeigt 0.3.0. Testcharakter: Kämpfer auf St
 
 | Nr | M | Schritt | Erwartung | ok |
 |---|---|---|---|---|
-| ST1 | | Tab "Entwicklung" öffnen | Oben "Stufenaufstieg" mit der Zielstufe (ab 0.4.0). Darunter "Stufen": 20 Zeilen untereinander. Nur Stufe 5 ist aufgeklappt, Rahmen und Titel in der Akzentfarbe, Marke "aktuelle Stufe". Stufen 1 bis 4 zeigen "erreicht", 6 bis 20 "planbar" oder ihren Stand | |
+| ST1 | | Tab "Entwicklung" öffnen | Oben "Stufenaufstieg" mit der Zielstufe (ab 0.3.3). Darunter "Stufen": 20 Zeilen untereinander. Nur Stufe 5 ist aufgeklappt, Rahmen und Titel in der Akzentfarbe, Marke "aktuelle Stufe". Stufen 1 bis 4 zeigen "erreicht", 6 bis 20 "planbar" oder ihren Stand | |
 | ST2 | | Stufe 5 ansehen | Talente der Stufe aus dem Bogen (z. B. Klassentalent, Abstammungstalent) und die 4 Attributsteigerungen. Bei "Fertigkeitssteigerung" steht "PF2e speichert nicht, auf welcher Stufe gesteigert wurde". Keine Schaltflächen zum Ändern | |
 | ST3 | | Stufe 1 aufklappen | Abstammung, Herkunft, Hintergrund, Klasse; Talente der Stufe 1 und die Attributsteigerungen der Erstellung | |
 | ST4 | | Nach unten scrollen, Stufe 12 antippen, erneut antippen | Klappt auf und wieder zu, die Liste bleibt an derselben Stelle (ab 0.3.1); Stufe 5 bleibt offen | |
@@ -77,7 +77,7 @@ Am Handy im privaten Tab, Tab "Mehr" zeigt 0.3.0. Testcharakter: Kämpfer auf St
 | ST9 | | ST7 wiederholen und bestätigen | Stufe 7 zeigt die neue Fertigkeit. Stufen 8 und 9 sind aufgeklappt, das Fertigkeitstalent und die Steigerung stehen auf "Nicht gewählt", Marke "unvollständig" und "1 offen" im Titel | |
 | ST10 | | Ein gewähltes Talent ohne Folgen über "Auswahl entfernen" löschen | Popup "Auswahl entfernen?" mit "… wird entfernt.", ohne Liste. Abbrechen ändert nichts, Bestätigen leert die Zeile | |
 | ST11 | | Stufe 10, Attributsteigerungen mit Intelligenz, Zusatzfertigkeit und Sprache wählen, speichern. Dann Intelligenz abwählen und speichern | Popup listet "Stufe 10 · Zusatz durch Intelligenz: (Fertigkeit), (Sprache)" | |
-| ST12 | | Stufe 6 vollständig planen, GM setzt Zielstufe 6 und gleicht ab (ab 0.4.0, wie S2-5) | Eingespielt. Danach ist Stufe 6 die aktuelle Stufe (aufgeklappt, hervorgehoben), die Pläne für 7 bis 10 bleiben erhalten | |
+| ST12 | | Stufe 6 vollständig planen, GM setzt Zielstufe 6 und gleicht ab (ab 0.3.3, wie S2-5) | Eingespielt. Danach ist Stufe 6 die aktuelle Stufe (aufgeklappt, hervorgehoben), die Pläne für 7 bis 10 bleiben erhalten | |
 
 ## Zielstufen und Vorschau des Abgleichs (M3 S1, ab 0.3.1, nur GM am Rechner)
 
@@ -112,7 +112,7 @@ Vorher am Handy einen privaten Tab nutzen oder die Seite neu laden, damit 0.2.3 
 | P11 | | Seite neu laden, Tab wieder öffnen | Auswahl ist noch da (gespeichert beim Spieler, nicht am Charakter) | |
 | P12 | | GM öffnet die Übersicht | Beim Charakter: "Plan für Stufe N+1 von (Spieler): (Stand)" und, falls vorhanden, "Bitte prüfen, bevor du freigibst:" mit Talent und Voraussetzung | |
 | P13 | | Welt mit Variante "Freier Archetyp" | Zusätzliche Zeile "Archetyp-Talent (Freier Archetyp)" auf geraden Stufen, als "optional, frei" | |
-| P14 | | (ab 0.4.0 entfallen: „Stufe übernehmen“ gibt es nicht mehr, siehe S2) | | |
+| P14 | | (ab 0.3.3 entfallen: „Stufe übernehmen“ gibt es nicht mehr, siehe S2) | | |
 
 ## Talent-Picker und Katalog-Cache (L4b, ab 0.1.12)
 
@@ -172,7 +172,7 @@ Deutscher Client mit Babele, Handy, **privater Tab** (sonst läuft womöglich no
 
 Vor dem Release prüfen, ob PF2e den gespeicherten Wert unverändert als `rule.selection` annimmt (L5-1 und L5-5).
 
-## Abgleich in die Bögen (M3 S2, ab 0.4.0, GM am Rechner)
+## Abgleich in die Bögen (M3 S2, ab 0.3.3, GM am Rechner)
 
 Ersetzt die Abschnitte L5 und POC-TXN (Freigabe und „Stufe übernehmen“ am Handy gibt es nicht mehr, ADR-003). Nur in einer Testwelt oder an **Duplikaten** (S2-0). Einstellung „Abgleich in die Bögen erlauben (Test)“ an. Spieler planen am Handy im **privaten Tab**.
 
@@ -201,7 +201,7 @@ Jede Zeile: Bild, Name, Spieler-Besitzer, Stufe, Statustext, passende Schaltflä
 | Nr | M | Schritt | Erwartung | ok |
 |---|---|---|---|---|
 | G1 | | GM öffnet Shell vor der Einrichtung | Überschrift "Einrichtung", Schaltfläche "Einrichtung öffnen" öffnet das Einrichtungsfenster | |
-| G2 | M3 | Nach der Einrichtung | Oben Knöpfe "Zielstufen und Vorschau" und "Abgleich öffnen". Alle Charaktere "Stufe entspricht dem erfassten Stand.", keine Freigabe-Schaltflächen (ab 0.4.0) | |
+| G2 | M3 | Nach der Einrichtung | Oben Knöpfe "Zielstufen und Vorschau" und "Abgleich öffnen". Alle Charaktere "Stufe entspricht dem erfassten Stand.", keine Freigabe-Schaltflächen (ab 0.3.3) | |
 | G5 | | Nach einem Abgleich (S2-5) | Kämpfer "entspricht dem erfassten Stand" mit der neuen Stufe, ohne Zutun | |
 | G7 | M8 | Stufe am PF2e-Bogen von Hand ändern | "Stufe außerhalb des Abgleichs geändert: N auf M.", Schaltfläche "Aktuelle Stufe übernehmen" | |
 | G8 | | "Aktuelle Stufe übernehmen" | Status "entspricht dem erfassten Stand" mit der neuen Stufe | |

@@ -67,7 +67,7 @@ Heute liest `applyFull` den Plan des eigenen Benutzers (`readPlan(actor)`) und d
 
 1. ~~Stufen, die im Plan „ungültig“ sind: trotzdem einspielen oder abwählen?~~ Entschieden (Jules, 16.12.2026): Ungültige neue Stufen werden nicht übernommen, der Abgleich endet darunter. Alte (erreichte) Stufen, die ungültig geworden sind, bekommen einen Hinweis zur Überarbeitung; das braucht die Prüfung erreichter Stufen und folgt mit S3.
 
-## Abweichungen in der Umsetzung (0.4.0)
+## Abweichungen in der Umsetzung (0.3.3)
 
 - Ledger speichert Talente als Liste `feats: [{ key, uuid, name, itemId }]` und ausgelassene als `skipped`, statt nach `choiceId`; so passt `missingOnReached` direkt auf das Planformat.
 - Nachtragen auf erreichten Stufen (Punkt 3.2) ist nicht verdrahtet: Spieler können erreichte Stufen erst mit S3 planen, vorher gäbe es nichts nachzutragen. `missingOnReached` ist rein umgesetzt und getestet.
