@@ -385,15 +385,24 @@ export class MobileShell extends ApplicationV2 {
     const key = `${this.tab}|${this.picker ? `${this.picker.level}:${this.picker.id}` : ""}`;
     const scrollers = [content, content.querySelector?.(".pf2e-cm-body")].filter(Boolean);
     const tops = key === this.#scrollKey ? scrollers.map((el) => el.scrollTop) : null;
+    const [prevTab, prevPicker] = (this.#scrollKey ?? "|").split("|");
+    const [tab, picker] = key.split("|");
+    // Opening a picker: remember where the list was. Leaving it (Übernehmen or Zurück): go back there.
+    if (picker && !prevPicker && tab === prevTab) this.#listTops = scrollers.map((el) => el.scrollTop);
+    const back = !picker && prevPicker && tab === prevTab ? this.#listTops : null;
+    if (!picker && !prevPicker) this.#listTops = null;
     content.innerHTML = result;
     this.#scrollKey = key;
-    if (!tops) return;
+    const restore = tops ?? back;
+    if (!restore) return;
     const after = [content, content.querySelector?.(".pf2e-cm-body")].filter(Boolean);
     after.forEach((el, i) => {
-      if (tops[i]) el.scrollTop = tops[i];
+      if (restore[i]) el.scrollTop = restore[i];
     });
+    if (back) this.#listTops = null;
   }
 
+  #listTops = null;
   #scrollKey = null;
 
   // ---------------------------------------------------------------- player
