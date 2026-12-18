@@ -554,9 +554,10 @@ test("L4b: the render path never waits for the description enrichment", async ()
   }
 });
 
-test("L4b: planner shows tiles for open required places and marks them as not chosen", async () => {
+test("L4b (geändert 0.3.1): open required places show once, as rows marked not chosen, without extra tiles", async () => {
   const dev = await renderAs(player, "development", "a2", { open: [6] });
-  assert.match(dev, /class="pf2e-cm-tile" data-action="pickChoice" data-choice="classFeat" data-level="6"><span>Klassentalent<\/span>\s*<strong>1<\/strong>/);
+  assert.ok(!dev.includes("pf2e-cm-tile"), "no tile box above the rows (Jules, test 0.3.0)");
+  assert.equal(dev.split('data-choice="classFeat" data-level="6"').length - 1, 1, "class feat offered once");
   assert.ok(dev.includes("Nicht gewählt"));
   assert.ok(dev.includes("is-missing"));
 });
@@ -877,7 +878,7 @@ test("M1: Entwicklung lists levels 1 to 20, only the reached level is expanded a
   assert.match(dev, /is-current is-open">\s*<button[^>]*data-level="5" aria-expanded="true"/);
   assert.match(dev, /data-level="6" aria-expanded="false"/);
   assert.equal(dev.split("aktuelle Stufe").length - 1, 1);
-  assert.ok(!dev.includes('data-choice="classFeat" data-level="6"'), "level 6 collapsed");
+  assert.match(dev, /data-level="6" aria-expanded="false"[\s\S]*?<div class="pf2e-cm-level-body" hidden>/, "level 6 body hidden");
 });
 
 test("M2: a level far ahead can be planned; the picker stores into that level", async () => {
@@ -924,5 +925,32 @@ test("M2: removing always asks; Abbrechen stores nothing and keeps the picker op
     globalThis.confirmAnswer = true;
     p.restore();
     await closePicker();
+  }
+});
+
+test("M3-S1: target window shows group mode, the sheet → target line and the planned picks", async () => {
+  game.user = gm;
+  const stored = { uuid: "Compendium.t.feats.Item.QuickBomber", name: "Quick <b>Bomber</b>", slug: "quick-bomber", level: 2, traits: ["alchemist"] };
+  const p = withPlanFlag({ schema: 1, baseLevel: 5, classSlug: "alchemist", updatedAt: 1, levels: { 6: { decisions: { classFeats: [stored] }, state: "incomplete", stale: false, revision: 1 } } });
+  const previous = settings.get("syncTarget");
+  settings.set("syncTarget", { mode: "group", groupLevel: 6, perActor: {} });
+  try {
+    const { TargetApp } = await import("../scripts/ui/target-app.js");
+    const app = new TargetApp();
+    const out = await app._renderHTML(await app._prepareContext());
+    assert.ok(!out.includes("MISSING:"), out.match(/MISSING:[^<"]*/)?.[0]);
+    assert.ok(out.includes('value="group" checked'));
+    assert.ok(out.includes("Bogen: Stufe 5 → Ziel: Stufe 6"));
+    assert.ok(out.includes("Klassentalent: Quick &lt;b&gt;Bomber&lt;/b&gt;"), "pick shown, name escaped");
+    assert.ok(out.includes("offen: Fertigkeitstalent"));
+    assert.ok(!out.includes('name="actorLevel"'), "no per-character dropdowns in group mode");
+    settings.set("syncTarget", { mode: "character", groupLevel: null, perActor: {} });
+    const per = await app._renderHTML(await app._prepareContext());
+    assert.ok(per.includes('name="actorLevel"'));
+    assert.ok(per.includes("Nichts zu tun"));
+  } finally {
+    settings.set("syncTarget", previous);
+    p.restore();
+    game.user = player;
   }
 });

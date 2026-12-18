@@ -2,6 +2,7 @@ import { MODULE_ID } from "../core/constants.js";
 import { normalizePlan, setDecisions, frontierLevel } from "../core/plan.js";
 import { planChange } from "../core/plan-consequences.js";
 import { committedLevel } from "../core/history.js";
+import { syncPreview } from "../core/sync-preview.js";
 import { MAX_LEVEL } from "../core/constants.js";
 import { validateWithLeveler, toLevelerPlan } from "../core/plan-leveler.js";
 import { levelChoices } from "../core/level-choices.js";
@@ -316,5 +317,21 @@ export function planSummary(actor) {
   } catch (err) {
     console.error(`${MODULE_ID} | plan summary failed`, err);
     return null;
+  }
+}
+
+/**
+ * For the GM (M3, S1): what the sync would write for this character up to targetLevel, from the
+ * owners' most recent plan. Read only. Never throws ({ error } instead).
+ */
+export function syncPreviewFor(actor, targetLevel) {
+  try {
+    const owned = readOwnersPlan(actor);
+    const ctx = planContext(actor, owned?.plan ?? readPlan(actor, null));
+    const preview = syncPreview({ actualLevel: actorLevel(actor), targetLevel, levels: ctx.levels ?? [] });
+    return { ...preview, user: owned?.user?.name ?? null, classKnown: Boolean(ctx.classDef) };
+  } catch (err) {
+    console.error(`${MODULE_ID} | sync preview failed`, err);
+    return { error: err.message };
   }
 }

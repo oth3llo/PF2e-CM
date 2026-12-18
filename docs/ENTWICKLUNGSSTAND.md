@@ -1,6 +1,6 @@
 # Entwicklungsstand
 
-**Stand:** 16. Dezember 2026, Modulversion 0.3.0
+**Stand:** 16. Dezember 2026, Modulversion 0.3.1
 
 ## Gates
 
@@ -55,6 +55,7 @@ Bekanntes Restrisiko (Review 15.12.2026): Foundry kennt kein Compare-and-swap. B
 
 Entscheidung Jules (15.12.2026): Die Konfliktprüfung vergleicht weiter den gesamten Bearbeitungsstand des Actors (`_stats.modifiedTime`), nicht nur Stufe und Klasse. Eine Ablehnung entsteht nur bei einer Änderung zwischen Antippen und Bestätigen; das gilt als selten genug. Aktuelle LP bleiben bei der Übernahme erhalten (PF2e addiert die Differenz der maximalen LP).
 | Stufen 1 bis 20 und Folgen von Änderungen (0.3.0, M1 und M2, Jules 16.12.2026): Der Tab "Entwicklung" listet alle Stufen untereinander, eingeklappt; nur die erreichte Stufe ist aufgeklappt und hervorgehoben. Erreichte Stufen zeigen Talente und Attributsteigerungen aus dem Bogen (nur Ansicht; Fertigkeitssteigerungen speichert PF2e nicht je Stufe). Jede Stufe über der erreichten ist planbar, in beliebiger Reihenfolge (PLAN-001 geändert). Ändern oder Entfernen einer Wahl fragt immer nach; Wahlen auf derselben oder späteren Stufen, deren Grundlage wegfällt (Voraussetzung, Rangfolge der Steigerungen, Zusatz durch Intelligenz), listet das Popup auf und leert sie nach Bestätigung (PLAN-006) | `scripts/core/plan-consequences.js`, `scripts/core/history.js`, `scripts/core/plan.js`, `scripts/foundry/planning.js`, `scripts/ui/shell.js`, `styles/pf2e-cm.css`, `lang/*.json` | `tests/plan-consequences.test.js` (PLAN-006), `tests/history.test.js` (M1), `tests/plan.test.js` (PLAN-01 geändert), `tests/ui-smoke.test.js` (M1, M2); Foundry-Test SMOKETEST ST1 bis ST12 offen |
+| Zielstufen und Vorschau (0.3.1, M3 Paket S1, Jules 16.12.2026): Welteinstellung `syncTarget` mit Modus Gruppenstufe oder Stufe je Charakter (Gruppe = Charaktere mit Spieler-Besitzer), Fenster "Zielstufen und Vorschau" (Einstellungsmenü und Knopf in der GM-Shell) mit Vorschau, was der Abgleich bis zur Zielstufe aus den Plänen einspielen würde (Wahlen, offene Wahlen, am Rechner). Schreibt nichts in Bögen. Ledger der geschriebenen Stände folgt mit S2, weil es erst beim Schreiben entsteht | `scripts/core/target-level.js`, `scripts/core/sync-preview.js`, `scripts/foundry/planning.js` (`syncPreviewFor`), `scripts/foundry/settings.js`, `scripts/ui/target-app.js`, `scripts/ui/choice-text.js` | `tests/sync-preview.test.js` (M3-S1), `tests/ui-smoke.test.js` (M3-S1); Foundry-Test SMOKETEST Z1 bis Z6 offen |
 
 ## Architektur
 
@@ -148,7 +149,7 @@ Bitte für jeden Schritt Gerät, Browser, Ergebnis und bei Fehlern die Konsolena
 
 ## Nächste Schritte
 
-0. **M3 Sync** planen und Jules vorlegen (siehe Entscheidungen 16.12.2026), danach Charaktererstellung (E).
+0. **M3 Sync** nach Projektdatei `plans/M3-Sync-plan.md`: S1 erledigt (0.3.1). Als Nächstes S2 (Abgleich vorwärts, Login-Popup, Makro, Protokoll-Journal nur für den GM, Ledger; „Stufe übernehmen“ am Handy und Freigaben entfallen, ADR-003), dann S3, S4, danach Charaktererstellung (E).
 
 1. Foundry-Test 0.1.8 (SMOKETEST P1 bis P14) und L5 (SMOKETEST L5-0 bis L5-9; Eintrag in der Ergebnistabelle bei Ausführung).
 2. **L5:** Übernahme mit Talenten: geplante Talente und Steigerungen beim Übernehmen auf den Actor schreiben (erweitert POC-TXN). Vorher: Levelers Prüftexte übersetzen. Talentbeschreibung im Picker (L4b) und Auswahl innerhalb von Talenten (L5a, Foundry-Test offen) sind umgesetzt; L5 muss die gespeicherten Auswahlen als `rule.selection` auf das neue Talent setzen (`presetChoiceSelections`) und in Foundry prüfen, dass PF2e den Dialog überspringt. Bei `filter`-Abfragen (maxTakable) und `attacks` (Waffen-Slugs) kann sich die Optionsliste bis zur Übernahme ändern; dafür braucht L5 den Dialog-Wächter (PickAThingPrompt abfangen, zurückrollen, Talent als "am Desktop wählen" melden). Bekannte Abweichung: Talente aus Zusatz-Archetypen nutzen noch nicht Levelers eigenen Build-State und `waivedPrerequisites`.

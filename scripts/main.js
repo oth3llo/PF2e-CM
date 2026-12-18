@@ -8,6 +8,7 @@ import { registerSettings, getSetting, SETTING } from "./foundry/settings.js";
 import { reconcile, reconcileAll } from "./foundry/gm.js";
 import { MobileShell, isMobileViewport } from "./ui/shell.js";
 import { SetupApp } from "./ui/setup-app.js";
+import { TargetApp } from "./ui/target-app.js";
 import { prepareFeatNames, resetFeatCatalog } from "./foundry/planning.js";
 import { schedulePreload } from "./foundry/preload.js";
 import { markBabeleReady } from "./foundry/feat-store.js";
@@ -21,15 +22,17 @@ function rerenderOpenApps() {
   const shell = MobileShell.instance;
   // An open choice picker shows nothing that other updates change; re-rendering would reset the search field.
   if (shell.rendered && !shell.picker) shell.render();
+  if (TargetApp.instance?.rendered) TargetApp.instance.render();
 }
 
 Hooks.once("init", () => {
   // Ported Leveler logic reads game/CONFIG only through this root (scripts/core/leveler/README.md).
   setRuntimeRoot(globalThis);
-  registerSettings({ SetupApp, onWorldStateChange: rerenderOpenApps });
+  registerSettings({ SetupApp, TargetApp, onWorldStateChange: rerenderOpenApps });
   game.modules.get(MODULE_ID).api = {
     open: () => MobileShell.open(),
     openSetup: () => new SetupApp().render({ force: true }),
+    openTargets: () => new TargetApp().render({ force: true }),
     core: { entry, plan, approval },
   };
   // English prerequisite texts for the checks (the German ones stay for display). Does not block:

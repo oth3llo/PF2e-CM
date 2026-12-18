@@ -6,6 +6,7 @@ export const SETTING = Object.freeze({
   LEDGER: "levelLedger",
   AUTO_OPEN: "autoOpenOnMobile",
   COMMIT_ENABLED: "commitInModule",
+  SYNC_TARGET: "syncTarget",
 });
 
 /**
@@ -14,7 +15,7 @@ export const SETTING = Object.freeze({
  * level ledger live here and not in actor flags, which every owner can write.
  * See docs/adr/ADR-001-autoritaetsmodell.md.
  */
-export function registerSettings({ SetupApp, onWorldStateChange }) {
+export function registerSettings({ SetupApp, TargetApp, onWorldStateChange }) {
   game.settings.register(MODULE_ID, SETTING.SETUP, {
     scope: "world",
     config: false,
@@ -54,6 +55,24 @@ export function registerSettings({ SetupApp, onWorldStateChange }) {
     default: false,
     onChange: onWorldStateChange,
   });
+  // M3: target level of the GM's sync, see core/target-level.js.
+  game.settings.register(MODULE_ID, SETTING.SYNC_TARGET, {
+    scope: "world",
+    config: false,
+    type: Object,
+    default: { mode: "group", groupLevel: null, perActor: {} },
+    onChange: onWorldStateChange,
+  });
+  if (TargetApp) {
+    game.settings.registerMenu(MODULE_ID, "targetMenu", {
+      name: "PF2ECM.Settings.TargetMenu.Name",
+      label: "PF2ECM.Settings.TargetMenu.Label",
+      hint: "PF2ECM.Settings.TargetMenu.Hint",
+      icon: "fa-solid fa-stairs",
+      type: TargetApp,
+      restricted: true,
+    });
+  }
   game.settings.registerMenu(MODULE_ID, "setupMenu", {
     name: "PF2ECM.Settings.SetupMenu.Name",
     label: "PF2ECM.Settings.SetupMenu.Label",
