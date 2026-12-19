@@ -13,7 +13,8 @@ import { CLASS_FEATURE_KEY } from "./class-feature-choices.js";
  *       feats: [{ key, uuid, name, itemId }],
  *       skipped: [{ key, uuid, name, reason }],   planned feats left out (choice missing or desktop only)
  *       classFeatures: [{ uuid, name, label }],   class features with a planned choice (K1), label = the choice (weapon group, ...)
- *       skillIncreases: [{ skill, toRank }], boosts: [attr], intBonusSkills: [], intBonusLanguages: []
+ *       skillIncreases: [{ skill, toRank }], boosts: [attr], intBonusSkills: [], intBonusLanguages: [],
+ *       undo                            data for taking the level back later (R1), see undoRecord
  *   } } } }
  *
  * Pure: no Foundry globals. Every function returns new objects.
@@ -26,13 +27,44 @@ export function ledgerLevel(ledger, actorUuid, level) {
   return ledger?.[actorUuid]?.levels?.[String(level)] ?? null;
 }
 
+/** Bounds so the whole-setting write of the ledger stays small (recordStep replaces the setting every time). */
+const UNDO_MAX_IDS = 200;
+
+/**
+ * What taking a written level back needs, from the marker the step wrote (R1, plan Erreichte-Stufen-aendern).
+ * Small facts only, no item sources:
+ *   version        format, 1
+ *   createdItemIds ids of everything step B1 created (feats, class features, Lores, what PF2e granted through them)
+ *   previous       { path: old value } of the Actor paths the step wrote (ranks, boosts, languages); "fehlt" = not in the source
+ *   loreRanks      [{ id, rank }] old ranks of Lores that were raised
+ *   grantedBy      { itemId: old grantedBy | null } of old items PF2e re-pointed
+ *   hp             stored hit points before the step, or null
+ *   parts          { [kind]: data } extension point for other writers (spells: slots, created spell ids)
+ * Returns null for a marker without snapshot (the level-only commit cannot be taken back).
+ */
+export function undoRecord(marker, parts = {}) {
+  const snapshot = marker?.snapshot;
+  if (!snapshot) return null;
+  const ids = [...new Set(list(marker.createdItemIds).filter((id) => typeof id === "string"))];
+  if (ids.length > UNDO_MAX_IDS) return null;
+  return {
+    version: 1,
+    createdItemIds: ids,
+    previous: structuredClone(snapshot.update ?? {}),
+    loreRanks: structuredClone(list(snapshot.lores)),
+    grantedBy: structuredClone(snapshot.grantedBy ?? {}),
+    hp: Number.isFinite(snapshot.hp) ? snapshot.hp : null,
+    parts: structuredClone(parts),
+  };
+}
+
 /**
  * One applied level step as a ledger entry.
  * commit: buildCommitPlan result (feats actually created, after skipped feats were removed).
  * createdIds: { [featUuid]: itemId } of the created feats. skipped: [{ key, uuid, name, reason }].
  * missingSkills: skill slugs whose rank did not arrive; left out of the entry.
  */
-export function stepRecord({ decisions = {}, commit, createdIds = {}, skipped = [], missingSkills = [], at, by, levelSet = true }) {
+export function stepRecord({ decisions = {}, commit, createdIds = {}, skipped = [], missingSkills = [], at, by, levelSet = true, undo = null }) {
   const missing = new Set(missingSkills);
   return {
     at,
@@ -51,6 +83,8 @@ export function stepRecord({ decisions = {}, commit, createdIds = {}, skipped = 
     boosts: list(decisions.abilityBoosts).filter((b) => typeof b === "string"),
     intBonusSkills: list(decisions.intBonusSkills).filter((s) => typeof s === "string"),
     intBonusLanguages: list(decisions.intBonusLanguages).filter((s) => typeof s === "string"),
+    // Without it the level cannot be taken back (R1): written before the module kept it, or too large.
+    ...(undo ? { undo: structuredClone(undo) } : {}),
   };
 }
 

@@ -21,6 +21,7 @@ import {
   grantItemUuids,
   grantedBySnapshot,
 } from "../core/commit-plan.js";
+import { undoRecord } from "../core/sync-ledger.js";
 import { SKILLS } from "../core/leveler/constants.js";
 import { choicesComplete, presetChoiceSelections, CHOICE_MODE } from "../core/feat-choices.js";
 import { SETTING, getSetting } from "./settings.js";
@@ -366,15 +367,15 @@ async function writeStep(actor, level, commit, classFeatures = { sources: [], ex
       return { ok: false, reasons: ["verify-failed"], rolledBack };
     }
     // The level is stored at this point; lowering it again would be riskier than reporting.
-    return { ok: false, reasons: ["verify-failed"], levelSet: actorLevel(after) === level, commit, createdIds };
+    return { ok: false, reasons: ["verify-failed"], levelSet: actorLevel(after) === level, commit, createdIds, undo: undoRecord(pending) };
   }
   const stored = after._source ?? after;
   const wrong = Object.entries(commit.update).filter(([path, value]) => {
     const match = SKILL_PATH.exec(path);
     return match && Number(stored.system?.skills?.[match[1]]?.rank) !== value;
   });
-  if (wrong.length) return { ok: false, reasons: ["skills-missing"], items: wrong.map(([path]) => SKILL_PATH.exec(path)[1]), levelSet: true, commit, createdIds, missingSkills: wrong.map(([path]) => SKILL_PATH.exec(path)[1]) };
-  return { ok: true, toLevel: pending.toLevel, commit, createdIds };
+  if (wrong.length) return { ok: false, reasons: ["skills-missing"], items: wrong.map(([path]) => SKILL_PATH.exec(path)[1]), levelSet: true, commit, createdIds, missingSkills: wrong.map(([path]) => SKILL_PATH.exec(path)[1]), undo: undoRecord(pending) };
+  return { ok: true, toLevel: pending.toLevel, commit, createdIds, undo: undoRecord(pending) };
 }
 
 /** Clear a stuck marker. Level and records stay as they are; a full commit with a snapshot is rolled back first. */

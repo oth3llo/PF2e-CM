@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { stepRecord, recordStep, ledgerLevel, missingOnReached, syncReport, reportHtml } from "../scripts/core/sync-ledger.js";
+import { stepRecord, undoRecord, recordStep, ledgerLevel, missingOnReached, syncReport, reportHtml } from "../scripts/core/sync-ledger.js";
 import { raiseTarget, targetLevelFor } from "../scripts/core/target-level.js";
 import { syncPreview, firstBlockedLevel, levelBlocker } from "../scripts/core/sync-preview.js";
 
@@ -108,4 +108,33 @@ test("K1: the class feature choice (weapon group) is recorded and shown in the r
   const out = String(reportHtml(report, { t: (key, data) => (data ? `${key}|${data.name ?? ""}|${data.choice ?? ""}` : key) }));
   assert.ok(out.includes("PF2ECM.Sync.Log.ClassFeature|Fighter Weapon Mastery|Schwerter"));
   assert.ok(!out.includes("LevelOnly"), "a level with a class feature choice is not 'only the level'");
+});
+
+test("REV-07 undoRecord: small facts from the marker, no item sources, null without snapshot or when too large", () => {
+  const marker = {
+    createdItemIds: ["a", "b", "a"],
+    snapshot: { update: { "system.skills.athletics.rank": "fehlt" }, lores: [{ id: "l1", rank: 1 }], grantedBy: { x: null }, hp: 30 },
+  };
+  const undo = undoRecord(marker, { spells: { slots: 1 } });
+  assert.deepEqual(undo, {
+    version: 1,
+    createdItemIds: ["a", "b"],
+    previous: { "system.skills.athletics.rank": "fehlt" },
+    loreRanks: [{ id: "l1", rank: 1 }],
+    grantedBy: { x: null },
+    hp: 30,
+    parts: { spells: { slots: 1 } },
+  });
+  assert.equal(undoRecord({ createdItemIds: ["a"] }), null, "the level-only commit has no snapshot");
+  assert.equal(undoRecord({ ...marker, createdItemIds: Array.from({ length: 201 }, (_, i) => `i${i}`) }), null);
+  assert.equal(undoRecord({ snapshot: { update: {} } }).hp, null);
+  // A copy: changing the marker later does not change the record.
+  marker.snapshot.update["system.skills.athletics.rank"] = 9;
+  assert.equal(undo.previous["system.skills.athletics.rank"], "fehlt");
+});
+
+test("REV-07 stepRecord keeps the undo record; an entry without one has no undo field", () => {
+  const undo = undoRecord({ createdItemIds: ["a"], snapshot: { update: {} } });
+  assert.deepEqual(stepRecord({ decisions: {}, commit, at: 1, by: "SL", undo }).undo, undo);
+  assert.equal("undo" in stepRecord({ decisions: {}, commit, at: 1, by: "SL" }), false);
 });
