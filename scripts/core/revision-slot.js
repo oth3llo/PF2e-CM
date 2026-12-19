@@ -90,31 +90,28 @@ class ItemList extends Array {
   }
 }
 
-const bind = (target, value) => (typeof value === "function" ? value.bind(target) : value);
-
 /**
  * The actor as it was after `level`: proficiency ranks as given, level set, items without `excludeIds`.
  * Attributes, ancestry, class and the rest stay as they are (see the file comment).
  * ranks: { skill: rank } or null (ranks then stay as they are now; the caller refuses rank-dependent checks).
+ *
+ * Built with Object.create, not a Proxy: Foundry defines `items` and `system` as read-only,
+ * non-configurable properties, and a Proxy may not report another value for those (found in the
+ * test world). The view inherits everything else, getters included, so `actor.class` and
+ * `actor.heritage` read the view's items.
  */
 export function actorAtLevel(actor, { level, ranks = null, excludeIds = new Set() }) {
   const items = ItemList.from([...(actor.items ?? [])].filter((item) => !excludeIds.has(item.id)));
-  const system = new Proxy(actor.system ?? {}, {
-    get(target, prop) {
-      if (prop === "skills" && ranks) {
-        return Object.fromEntries(Object.entries(target.skills ?? {}).map(([slug, data]) => [slug, { ...data, rank: ranks[slug] ?? data?.rank ?? 0 }]));
-      }
-      if (prop === "details") return { ...target.details, level: { ...(target.details?.level ?? {}), value: level } };
-      return Reflect.get(target, prop);
-    },
-  });
-  return new Proxy(actor, {
-    get(target, prop) {
-      if (prop === "items") return items;
-      if (prop === "system") return system;
-      return bind(target, Reflect.get(target, prop, target));
-    },
-  });
+  const system = Object.create(actor.system ?? {});
+  if (ranks) {
+    const skills = Object.fromEntries(Object.entries(actor.system?.skills ?? {}).map(([slug, data]) => [slug, { ...data, rank: ranks[slug] ?? data?.rank ?? 0 }]));
+    Object.defineProperty(system, "skills", { value: skills, enumerable: true });
+  }
+  Object.defineProperty(system, "details", { value: { ...(actor.system?.details ?? {}), level: { ...(actor.system?.details?.level ?? {}), value: level } }, enumerable: true });
+  const view = Object.create(actor);
+  Object.defineProperty(view, "items", { value: items, enumerable: true });
+  Object.defineProperty(view, "system", { value: system, enumerable: true });
+  return view;
 }
 
 /**

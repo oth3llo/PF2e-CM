@@ -174,6 +174,9 @@ test("REV-20 actorAtLevel: ranks, level and items come from the view, the actor 
       return this.name;
     },
   };
+  // Foundry defines these as read-only and non-configurable: the view must not need to change them.
+  Object.defineProperty(actor, "items", { value: actor.items, writable: false, configurable: false });
+  Object.defineProperty(actor, "system", { value: actor.system, writable: false, configurable: false });
   const view = actorAtLevel(actor, { level: 4, ranks: { athletics: 1, stealth: 1 }, excludeIds: new Set(["y"]) });
   assert.equal(view.system.skills.athletics.rank, 1);
   assert.equal(view.system.details.level.value, 4);
