@@ -31,6 +31,10 @@
         "Name": "Target levels",
         "Label": "Target levels and preview",
         "Hint": "Group level or level per character for the sync, with a preview of the planned content."
+      },
+      "LevelUndo": {
+        "Name": "Allow taking a level back (test)",
+        "Hint": "The GM may take back the top level the sync wrote for a character (the level drops by one, and so does this character's target). Only together with \"Allow the sync to write sheets\". Lowers hit points too. Still being tested, try it with duplicated characters only."
       }
     },
     "Error": {
@@ -389,7 +393,17 @@
         "ledger-failed": "The sheet is changed, the ledger entry is still missing. The GM must finish the operation.",
         "item-lost": "An item was lost.",
         "item-unexpected": "An unexpected item appeared.",
-        "item-not-deleted": "An item was not deleted."
+        "item-not-deleted": "An item was not deleted.",
+        "undo-disabled": "Taking a level back is switched off.",
+        "level-not-top": "Only the top level of the character can be taken back.",
+        "no-entry": "There is no ledger entry for this level.",
+        "no-undo": "This level was written without undo data (before version 0.3.8).",
+        "revised-level": "A feat of this level was swapped or removed afterwards.",
+        "undo-drift": "The sheet differs from what the sync wrote.",
+        "manual-items": "There are entries of this level or class features that the sync did not write.",
+        "older-items": "An item to delete is older than the sync of this level.",
+        "undo-unknown-path": "A written value cannot be checked exactly.",
+        "class-features-left": "Class features of the old level are still there after lowering. Please finish and check the sheet."
       },
       "Draft": {
         "Heading": "Change feats of reached levels",
@@ -433,6 +447,20 @@
         "Finish": "Finish",
         "Done": "{actor}: done.",
         "Failed": "{actor}: not complete. The marker stays, please check the sheet."
+      },
+      "Undo": {
+        "Heading": "Take a level back",
+        "Hint": "Takes back the top level the sync wrote for a character. Only if the sheet still matches exactly what the sync wrote.",
+        "Button": "Take level {level} back",
+        "Review": "Reset level {level} to level {to}",
+        "HpNote": "Hit points drop with it (now {value}/{max}); PF2e works that out itself when the level goes down.",
+        "TargetNote": "This character's target becomes level {to}. In group mode the setting switches to per character, everyone else keeps their current target.",
+        "Apply": "Take level back",
+        "ConfirmTitle": "Take a level back",
+        "ConfirmText": "Really reset {actor} from level {level} to level {to}? Feats and class features of the level are deleted from the sheet, hit points drop.",
+        "Done": "Level taken back: now level {level}, hit points {value}/{max}.",
+        "Detached": "These items stay without a granter:",
+        "Marker": "Take level {level} back"
       }
     }
   },

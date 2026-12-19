@@ -9,6 +9,7 @@ export const SETTING = Object.freeze({
   SYNC_LEDGER: "syncLedger",
   MACRO_CREATED: "macroCreated",
   REACHED_EDITS: "reachedEdits",
+  LEVEL_UNDO: "levelUndo",
 });
 
 /**
@@ -55,6 +56,16 @@ export function registerSettings({ SetupApp, TargetApp, onWorldStateChange }) {
   game.settings.register(MODULE_ID, SETTING.REACHED_EDITS, {
     name: "PF2ECM.Settings.ReachedEdits.Name",
     hint: "PF2ECM.Settings.ReachedEdits.Hint",
+    scope: "world",
+    config: true,
+    type: Boolean,
+    default: false,
+    onChange: onWorldStateChange,
+  });
+  // R7: take the top level back (ADR-004). Needs commitInModule too. Off by default.
+  game.settings.register(MODULE_ID, SETTING.LEVEL_UNDO, {
+    name: "PF2ECM.Settings.LevelUndo.Name",
+    hint: "PF2ECM.Settings.LevelUndo.Hint",
     scope: "world",
     config: true,
     type: Boolean,

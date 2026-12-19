@@ -305,6 +305,29 @@ test("REV-32 a stuck revision marker shows the way back in the GM window, also w
   }
 });
 
+test("LUN-20 GM window: the level undo list needs its own switch; the review says why a level cannot be taken back", async () => {
+  const { RevisionApp } = await import("../scripts/ui/revision-app.js");
+  try {
+    game.user = gm;
+    settings.set("commitInModule", true);
+    settings.set("reachedEdits", false);
+    settings.set("levelUndo", false);
+    const off = await new RevisionApp()._renderHTML(await new RevisionApp()._prepareContext());
+    assert.ok(!off.includes('data-action="pickUndo"'));
+    settings.set("levelUndo", true);
+    const app = new RevisionApp();
+    const on = await app._renderHTML(await app._prepareContext());
+    assert.ok(!on.includes("MISSING:"), on.match(/MISSING:[^<"]*/)?.[0]);
+    assert.ok(on.includes('data-action="pickUndo"'), "list with its own switch");
+    assert.ok(on.includes("Amiri &lt;b&gt;"));
+    assert.ok(!on.includes('data-action="pickActor"'), "feat edits stay off");
+  } finally {
+    settings.set("commitInModule", false);
+    settings.set("levelUndo", false);
+    game.user = player;
+  }
+});
+
 test("POC-TXN (M3-S2): a stuck operation shows the player a note without button; the GM sees it in the overview", async () => {
   const a2 = actors.find((a) => a.id === "a2");
   a2.flags["pf2e-cm"] = { pendingOperation: { operationId: "op", fromLevel: 5, toLevel: 6, startedAt: 0 } };
