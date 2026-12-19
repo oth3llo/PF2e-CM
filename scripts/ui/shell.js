@@ -24,6 +24,7 @@ import {
   BOOST_ATTRIBUTES,
 } from "../core/level-choices.js";
 import { CHOICE_MODE, applyChoiceModes } from "../core/feat-choices.js";
+import { storedClassFeature, withClassFeatureChoice } from "../core/class-feature-choices.js";
 import { needsConfirmation } from "../core/plan-consequences.js";
 import { choiceLabel, selectionText, rankLabel, configLabel, skillLabel, attributeLabel } from "./choice-text.js";
 import { englishPrerequisitesInfo } from "../core/leveler/prerequisites/english-prerequisites.js";
@@ -1199,6 +1200,14 @@ export class MobileShell extends ApplicationV2 {
     const level = Number(target.dataset.level);
     this.picker = { id: target.dataset.choice, level };
     this.levelOpen.add(level);
+    // K1: a class feature has no list to pick from, only its own choices: straight to the question.
+    const id = target.dataset.choice;
+    if (typeof id === "string" && id.startsWith("classFeature:")) {
+      const uuid = id.slice("classFeature:".length);
+      const name = this.#currentChoice()?.choice?.label ?? null;
+      this.choiceStep = { uuid, feat: { uuid, name: name ?? "" }, selections: {}, current: null, marked: null };
+      return this.#advanceChoice();
+    }
     this.render();
   }
 
@@ -1267,6 +1276,7 @@ export class MobileShell extends ApplicationV2 {
       markFeatDesktop(step.uuid, result.reason);
       this.#applyModes();
       this.choiceStep = null;
+      if (this.picker?.id?.startsWith?.("classFeature:")) this.resetPicker();
       ui.notifications.warn(t("PF2ECM.Plan.ChoiceDesktop"));
       this.render();
       return;
@@ -1278,7 +1288,28 @@ export class MobileShell extends ApplicationV2 {
       return;
     }
     const { feat, selections } = step;
+    const picked = this.#currentChoice();
+    if (picked?.choice.type === "classFeature") {
+      await this.#storeClassFeature(picked, storedClassFeature(feat, selections));
+      return;
+    }
     await this.#store(({ planner, choice }) => applyChoice(planner.decisions, choice, feat, { selections }));
+  }
+
+  /**
+   * K1: store the choices of a class feature in the plan of its level. No confirmation: nothing else in the
+   * plan builds on them (Leveler's checks do not read them).
+   */
+  async #storeClassFeature({ actor, planner, choice }, entry) {
+    let stored = false;
+    await guarded(async () => {
+      await storeLevels(actor, { [planner.level]: withClassFeatureChoice(planner.decisions, choice.featUuid, entry) });
+      this.levelOpen.add(planner.level);
+      stored = true;
+    });
+    if (stored) this.resetPicker();
+    else this.choiceStep = null;
+    this.render();
   }
 
   static #onMarkOption(_event, target) {
@@ -1308,6 +1339,8 @@ export class MobileShell extends ApplicationV2 {
 
   /** Back to the feat list: the feat and its choices are dropped, the stored plan stays as it was. */
   static #onCancelChoice() {
+    // A class feature (K1) has no list behind its question: back means leaving the picker.
+    if (this.picker?.id?.startsWith?.("classFeature:")) this.resetPicker();
     this.choiceStep = null;
     this.render();
   }

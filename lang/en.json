@@ -94,7 +94,7 @@
       "operation-pending": "An apply operation is already running or needs to be checked.",
       "commit-disabled": "Writing sheets from the sync is turned off.",
       "verify-failed": "The new level could not be confirmed after saving.",
-      "choices-missing": "A planned feat still lacks its choice inside the feat.",
+      "choices-missing": "A planned feat or class feature still lacks its choice.",
       "choice-desktop": "A planned feat needs its choice on the desktop in the PF2e sheet.",
       "manual-attributes": "The character uses manual attribute values; the module cannot apply attribute boosts.",
       "choice-prompt": "PF2e asked for a choice inside a feat after all.",
@@ -112,7 +112,9 @@
       "approval-level-mismatch": "The approval does not match the current level.",
       "level-stale": "The level has to be checked again after a change before it.",
       "level-incomplete": "The level is not completely planned, open:",
-      "skill-rank-mismatch": "A skill increase does not follow the rank on the sheet; nothing is written."
+      "skill-rank-mismatch": "A skill increase does not follow the rank on the sheet; nothing is written.",
+      "choice-stale": "A planned choice inside a class feature no longer matches what PF2e offers. Please choose again.",
+      "class-features-left": "PF2e would still add a class feature with a choice by itself after creating it. Nothing was applied."
     },
     "GM": {
       "SetupFirst": "PF2e Character Manager: please complete setup first.",
@@ -185,7 +187,8 @@
         "spells": "Spells",
         "dualClassFeat": "Dual class feat",
         "mythicFeat": "Mythic feat",
-        "abpPotency": "Automatic bonus progression"
+        "abpPotency": "Automatic bonus progression",
+        "classFeature": "Class feature"
       },
       "Blocked": {
         "Prerequisite": "Prerequisite missing: {text}",

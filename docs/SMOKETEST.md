@@ -2,7 +2,7 @@
 
 Kurzprüfung von Hand nach jedem Build, der in eine Welt geht. Sie deckt jeden Tab, jede Schaltfläche und die Darstellung ab, Dauer etwa 20 Minuten. Der ausführliche Abnahmetest für G1 bleibt POC-MOB (M1 bis M11 in `ENTWICKLUNGSSTAND.md`); die Spalte "M" verweist darauf, wo sich ein Schritt überschneidet.
 
-Stand des Codes: 0.3.6. Wenn sich Tabs, Aktionen oder Texte ändern, diese Datei im selben Commit anpassen.
+Stand des Codes: 0.3.7. Wenn sich Tabs, Aktionen oder Texte ändern, diese Datei im selben Commit anpassen.
 
 ## Aufbau
 
@@ -199,6 +199,12 @@ Ersetzt die Abschnitte L5 und POC-TXN (Freigabe und „Stufe übernehmen“ am H
 | S2-12 | | Zweiter GM-Client (oder Assistent) öffnet über die Shell „Abgleich öffnen“ | „Den Abgleich führt nur die aktive Spielleitung aus.“ | |
 | S2-13 | | Einstellung „Abgleich in die Bögen erlauben“ aus, Abgleich öffnen | Hinweis „Schreiben ist aus …“, „Übernehmen“ ausgegraut; kein Login-Popup | |
 | S2-14 | | Kämpfer Stufe 4 → 5 abgleichen (Weapon Mastery wählt PF2e selbst, ab 0.3.6) | Während „Läuft …“ steht im Abgleich-Fenster der Hinweis, dass PF2e ein eigenes Fenster öffnet und der Abgleich dort auf die Wahl wartet. Der Hinweis erscheint nur während des Laufs, nicht davor oder danach | |
+| K1-1 | | Spieler (Handy) mit Kämpfer auf Stufe 4 öffnet Entwicklung, Stufe 5 | Neben Klassentalent usw. eine Kachel „Fighter Weapon Mastery“ (Nicht gewählt, rot), Stufe zeigt „offen“ | |
+| K1-2 | | Kachel „Wählen“ | Auswahlschritt „Waffengruppe“ mit den Gruppen aus PF2e, nach „Übernehmen“ steht die Gruppe (z. B. „Schwert“) in der Kachel, kein Bestätigungsdialog | |
+| K1-3 | | GM: Zielstufe 5, Abgleich öffnen, **bevor** der Spieler gewählt hat | Vorschau: Stufe 5 nicht bereit, offen: Fighter Weapon Mastery; Charakter gesperrt | |
+| K1-4 | | Nach der Wahl: Abgleich „Übernehmen“ | **Kein PF2e-Fenster**, Abgleich meldet „fertig“. Bogen: Stufe 5, Klassenmerkmal „Fighter Weapon Mastery“ einmal, mit der gewählten Gruppe, Waffenmeisterschaft wirkt im Bogen (Rang in der Gruppe) | |
+| K1-5 | | Protokoll/Konsole prüfen, Bogen auf doppelte Klassenmerkmale ansehen | Jedes Klassenmerkmal der Stufe 5 genau einmal, TP wie bei 0.3.6 | |
+| K1-6 | | Abbruch: Konsole `PF2ECM_FAIL_AFTER_B1 = 5`, Kämpfer-Kopie auf 4 abgleichen | Stufe 5 zurückgesetzt, auch „Fighter Weapon Mastery“ ist wieder weg (vorher blieb ein von PF2e angelegtes Merkmal stehen) | |
 
 ## Tab "Charakter", GM-Übersicht
 

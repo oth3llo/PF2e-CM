@@ -627,3 +627,136 @@ test("M3-S2 sync (Jules 18.12.): the first level is not ready, so nothing at all
   assert.deepEqual([actor.level, raw.reached, raw.reasons], [1, 1, ["level-stale"]]);
   assert.deepEqual(calls, []);
 });
+
+// ---------------------------------------------------------------- K1 (0.3.7): choices inside class features
+
+const featureDoc = (uuid, name, rules) => ({
+  uuid,
+  sourceId: uuid,
+  name,
+  system: { rules, level: { value: 2 }, category: "classfeature" },
+  toObject: () => structuredClone({ name, type: "feat", _stats: { compendiumSource: uuid }, system: { rules, level: { value: 2 }, category: "classfeature" } }),
+});
+
+const MASTERY_RULES = [{ key: "ChoiceSet", flag: "fighterWeaponMastery", choices: "weaponGroups" }];
+
+/** An actor whose class grants a Fighter-like pair of features on level 2 (PF2e's createGrantedItems filter is mimicked by the module). */
+function withClassFeatures(features, { onSecondCall = null } = {}) {
+  let calls2 = 0;
+  actor.itemTypes = {
+    get feat() {
+      return [...actor.items].filter((i) => i.system?.category === "classfeature").map((i) => ({ category: "classfeature", sourceId: i._stats?.compendiumSource }));
+    },
+  };
+  actor.class = {
+    system: { items: Object.fromEntries(features.map((f, i) => [`f${i}`, { uuid: f.uuid, name: f.name, level: 2 }])) },
+    createGrantedItems: async () => {
+      calls2 += 1;
+      return calls2 > 1 && onSecondCall ? onSecondCall(features) : features;
+    },
+  };
+  for (const f of features) docs.set(f.uuid, f);
+}
+
+const mastery = () => featureDoc("Compendium.mastery", "Fighter Weapon Mastery", MASTERY_RULES);
+const plain = () => featureDoc("Compendium.plain", "Shield Block", []);
+const stored = (value = "sword") => ({
+  classFeatureChoices: { "Compendium.mastery": { uuid: "Compendium.mastery", name: "Fighter Weapon Mastery", choiceSelections: { 0: { flag: "fighterWeaponMastery", value, label: "Schwerter" } }, choices: { fighterWeaponMastery: value } } },
+});
+
+async function classFeatureSetup() {
+  const mod = await import("../scripts/foundry/class-features.js");
+  mod.setChoiceValidatorForTests(async () => true);
+  return mod;
+}
+
+test("K1-01 a class feature with a choice is created in B1 with the planned selection, together with the other new features; PF2e adds nothing in B2", async () => {
+  const mod = await classFeatureSetup();
+  try {
+    withClassFeatures([mastery(), plain()]);
+    plan = planFor(stored());
+    const result = await run();
+    reachedTwo(result);
+    const create = calls.find((c) => c[0] === "create");
+    assert.deepEqual(create[1], ["Fighter Weapon Mastery", "Shield Block"]);
+    const item = [...actor.items].find((i) => i.name === "Fighter Weapon Mastery");
+    assert.equal(item._source.system.rules[0].selection, "sword");
+    assert.equal(item._source.flags.pf2e.rulesSelections.fighterWeaponMastery, "sword");
+    // The marker named the ids before anything was created.
+    assert.equal(create[2].createdItemIds.length, 2);
+    assert.equal(actor.level, 2);
+  } finally {
+    mod.setChoiceValidatorForTests(null);
+  }
+});
+
+test("K1-02 a class feature whose choice is not planned stops the level before step A", async () => {
+  const mod = await classFeatureSetup();
+  try {
+    withClassFeatures([mastery(), plain()]);
+    plan = planFor({});
+    const result = await run();
+    assert.deepEqual([result.ok, result.reasons, result.items, result.notReady], [false, ["choices-missing"], ["Fighter Weapon Mastery"], true]);
+    assert.deepEqual(calls, []);
+  } finally {
+    mod.setChoiceValidatorForTests(null);
+  }
+});
+
+test("K1-03 a stored choice PF2e does not offer any more stops the level before step A (choice-stale)", async () => {
+  const mod = await classFeatureSetup();
+  try {
+    mod.setChoiceValidatorForTests(async () => false);
+    withClassFeatures([mastery()]);
+    plan = planFor(stored("gone"));
+    const result = await run();
+    assert.deepEqual([result.ok, result.reasons, result.items], [false, ["choice-stale"], ["Fighter Weapon Mastery"]]);
+    assert.deepEqual(calls, []);
+  } finally {
+    mod.setChoiceValidatorForTests(null);
+  }
+});
+
+test("K1-04 a class feature that only the desktop can answer is left to PF2e; no class feature without choices is touched", async () => {
+  const mod = await classFeatureSetup();
+  try {
+    withClassFeatures([featureDoc("Compendium.owned-cf", "Pick Owned", [{ key: "ChoiceSet", choices: { ownedItems: true, types: ["weapon"] } }]), plain()]);
+    plan = planFor({});
+    const result = await run();
+    reachedTwo(result);
+    assert.equal(calls.some((c) => c[0] === "create"), false, "nothing created by the module");
+  } finally {
+    mod.setChoiceValidatorForTests(null);
+  }
+});
+
+test("K1-05 PF2e would still add a feature with a choice after B1 (source id differs): the level is rolled back, nothing written", async () => {
+  const mod = await classFeatureSetup();
+  try {
+    withClassFeatures([mastery()], { onSecondCall: () => [featureDoc("Compendium.mastery-other", "Fighter Weapon Mastery", MASTERY_RULES)] });
+    docs.set("Compendium.mastery-other", featureDoc("Compendium.mastery-other", "Fighter Weapon Mastery", MASTERY_RULES));
+    plan = planFor(stored());
+    const result = await run();
+    assert.deepEqual([result.ok, result.reasons, result.rolledBack], [false, ["class-features-left"], true]);
+    assert.equal(actor.items.size, 0);
+    assert.equal(actor.level, 1);
+    assert.equal(actor.flags["pf2e-cm"].pendingOperation, null);
+  } finally {
+    mod.setChoiceValidatorForTests(null);
+  }
+});
+
+test("K1-06 B2 fails after the module created the class features: they are deleted with the way back", async () => {
+  const mod = await classFeatureSetup();
+  try {
+    globalThis.PF2ECM_FAIL_AFTER_B1 = true;
+    withClassFeatures([mastery(), plain()]);
+    plan = planFor(stored());
+    const result = await run();
+    assert.deepEqual([result.ok, result.rolledBack], [false, true]);
+    assert.equal(actor.items.size, 0);
+    assert.equal(result.classFeatures, undefined, "no stray class features to report");
+  } finally {
+    mod.setChoiceValidatorForTests(null);
+  }
+});
