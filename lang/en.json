@@ -301,6 +301,7 @@
       },
       "Log": {
         "Feat": "Feat: {name}",
+        "ClassFeature": "Class feature: {name} ({choice})",
         "Skill": "Skill: {skill}, {rank}",
         "Boosts": "Attribute boosts: {list}",
         "Languages": "Languages: {list}",

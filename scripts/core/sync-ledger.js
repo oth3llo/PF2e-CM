@@ -1,5 +1,7 @@
 import { COMMIT_FEAT_KEYS } from "./commit-plan.js";
 import { html } from "./html.js";
+import { featChoiceLabel } from "./feat-choices.js";
+import { CLASS_FEATURE_KEY } from "./class-feature-choices.js";
 
 /**
  * What the GM's sync wrote, per character and level (ADR-003 point 5, M3 S2).
@@ -10,6 +12,7 @@ import { html } from "./html.js";
  *       levelSet,                       true when this step raised the sheet to the level
  *       feats: [{ key, uuid, name, itemId }],
  *       skipped: [{ key, uuid, name, reason }],   planned feats left out (choice missing or desktop only)
+ *       classFeatures: [{ uuid, name, label }],   class features with a planned choice (K1), label = the choice (weapon group, ...)
  *       skillIncreases: [{ skill, toRank }], boosts: [attr], intBonusSkills: [], intBonusLanguages: []
  *   } } } }
  *
@@ -37,6 +40,9 @@ export function stepRecord({ decisions = {}, commit, createdIds = {}, skipped = 
     levelSet,
     feats: list(commit?.feats).map((f) => ({ key: f.key, uuid: f.uuid, name: f.name ?? null, itemId: createdIds[f.uuid] ?? null })),
     skipped: skipped.map((s) => ({ key: s.key ?? null, uuid: s.uuid ?? null, name: s.name ?? null, reason: s.reason ?? null })),
+    classFeatures: Object.values(decisions[CLASS_FEATURE_KEY] ?? {})
+      .map((f) => ({ uuid: f?.uuid ?? null, name: f?.name ?? null, label: featChoiceLabel(f) || null }))
+      .filter((f) => f.label),
     skillIncreases: [...list(decisions.skillIncreases), ...list(decisions.customSkillIncreases)]
       .filter((i) => i?.skill)
       .map((i) => ({ skill: typeof i.skill === "string" ? i.skill : String(i.skill?.slug ?? i.skill), toRank: Number(i.toRank) }))
@@ -104,6 +110,7 @@ export function syncReport(result) {
       level,
       feats: list(entry?.feats).map((f) => f.name ?? f.uuid),
       skipped: list(entry?.skipped).map((s) => s.name ?? s.uuid),
+      classFeatures: list(entry?.classFeatures).map((f) => ({ name: f.name ?? f.uuid ?? "", label: f.label ?? "" })),
       skillIncreases: list(entry?.skillIncreases),
       boosts: list(entry?.boosts),
       intBonusSkills: list(entry?.intBonusSkills),
@@ -128,6 +135,7 @@ export function reportHtml(report, { t, skill = (s) => s, rank = (r) => String(r
   const levels = report.levels.map((l) => {
     const rows = [
       ...l.feats.map((name) => html`<li>${t("PF2ECM.Sync.Log.Feat", { name })}</li>`),
+      ...(l.classFeatures ?? []).map((f) => html`<li>${t("PF2ECM.Sync.Log.ClassFeature", { name: f.name, choice: f.label })}</li>`),
       ...l.skillIncreases.map((s) => html`<li>${t("PF2ECM.Sync.Log.Skill", { skill: skill(s.skill), rank: rank(s.toRank) })}</li>`),
       ...(l.boosts.length ? [html`<li>${t("PF2ECM.Sync.Log.Boosts", { list: l.boosts.map(attribute).join(", ") })}</li>`] : []),
       ...l.intBonusSkills.map((s) => html`<li>${t("PF2ECM.Sync.Log.Skill", { skill: skill(s), rank: rank(1) })}</li>`),

@@ -301,6 +301,7 @@
       },
       "Log": {
         "Feat": "Talent: {name}",
+        "ClassFeature": "Klassenmerkmal: {name} ({choice})",
         "Skill": "Fertigkeit: {skill}, {rank}",
         "Boosts": "Attributsteigerungen: {list}",
         "Languages": "Sprachen: {list}",
