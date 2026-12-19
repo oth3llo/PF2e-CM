@@ -1,3 +1,4 @@
+import { shellAllowed } from "../core/shell-access.js";
 import { MODULE_ID } from "../core/constants.js";
 import { html, raw } from "../core/html.js";
 import { resolveEntry, ROUTE } from "../core/entry.js";
@@ -147,6 +148,7 @@ export class MobileShell extends ApplicationV2 {
 
   /** Open full-screen on phones and tablets, as a normal window elsewhere. */
   static async open() {
+    if (!shellAllowed({ isGM: game.user.isGM, isMobile: isMobileViewport() })) return;
     const app = MobileShell.instance;
     if (!app.#choicesSubscribed) {
       app.#choicesSubscribed = true;

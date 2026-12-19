@@ -8,6 +8,7 @@ import { registerSettings, getSetting, SETTING } from "./foundry/settings.js";
 import { ensureLevelUpMacro } from "./foundry/macro.js";
 import { isActiveGM } from "./foundry/sync.js";
 import { MobileShell, isMobileViewport } from "./ui/shell.js";
+import { shellAllowed } from "./core/shell-access.js";
 import { SetupApp } from "./ui/setup-app.js";
 import { TargetApp } from "./ui/target-app.js";
 import { SyncApp, promptSyncOnLogin, levelUpDialog } from "./ui/sync-app.js";
@@ -106,6 +107,7 @@ Hooks.on("updateUser", rerenderOpenApps);
 Hooks.on("renderActorDirectory", (_app, element) => {
   const root = element instanceof HTMLElement ? element : element?.[0];
   if (!root || root.querySelector(`.${MODULE_ID}-open`)) return;
+  if (!shellAllowed({ isGM: game.user.isGM, isMobile: isMobileViewport() })) return;
   const target = root.querySelector(".header-actions") ?? root.querySelector(".directory-header");
   if (!target) return;
   const button = document.createElement("button");
