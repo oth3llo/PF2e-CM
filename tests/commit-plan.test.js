@@ -175,9 +175,10 @@ test("L5-13 rollbackPlan reads items and old values from the marker", () => {
     loreRestores: [{ id: "L1", rank: 1 }],
     grantedBy: {},
     hp: null,
+    slotRestore: null,
     phase: "B1",
   });
-  assert.deepEqual(rollbackPlan({}), { deleteItemIds: [], update: {}, loreRestores: [], grantedBy: {}, hp: null, phase: "A" });
+  assert.deepEqual(rollbackPlan({}), { deleteItemIds: [], update: {}, loreRestores: [], grantedBy: {}, hp: null, slotRestore: null, phase: "A" });
 });
 
 test("L5-14 canRollBack: failed or conflicting operation with snapshot and old level only", () => {

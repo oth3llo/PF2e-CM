@@ -82,7 +82,7 @@ export async function syncActor(actor, targetLevel) {
     const step = await applyLevelStep(actor, { level, decisions, plannedLevels });
     const levelSet = step.ok || step.levelSet === true;
     if (levelSet) {
-      const entry = stepRecord({ decisions, commit: step.commit, createdIds: step.createdIds, missingSkills: step.missingSkills ?? [], undo: step.undo ?? null, at: Date.now(), by: game.user.name });
+      const entry = stepRecord({ decisions, commit: step.commit, createdIds: step.createdIds, missingSkills: step.missingSkills ?? [], undo: step.undo ?? null, slots: step.slots ?? null, at: Date.now(), by: game.user.name });
       // In the report first: a failing ledger write must not hide a level that is on the sheet.
       result.steps.push({ level, entry });
       result.reached = level;
