@@ -78,6 +78,8 @@ Am Handy im privaten Tab, Tab "Mehr" zeigt 0.3.0. Testcharakter: Kämpfer auf St
 | ST10 | | Ein gewähltes Talent ohne Folgen über "Auswahl entfernen" löschen | Popup "Auswahl entfernen?" mit "… wird entfernt.", ohne Liste. Abbrechen ändert nichts, Bestätigen leert die Zeile | |
 | ST11 | | Stufe 10, Attributsteigerungen mit Intelligenz, Zusatzfertigkeit und Sprache wählen, speichern. Dann Intelligenz abwählen und speichern | Popup listet "Stufe 10 · Zusatz durch Intelligenz: (Fertigkeit), (Sprache)" | |
 | ST12 | | Stufe 6 vollständig planen, GM setzt Zielstufe 6 und gleicht ab (ab 0.3.3, wie S2-5) | Eingespielt. Danach ist Stufe 6 die aktuelle Stufe (aufgeklappt, hervorgehoben), die Pläne für 7 bis 10 bleiben erhalten | |
+| ST13 | | Entwicklung, Stufe 9 aufklappen, bis zu einer offenen Wahl scrollen, Picker öffnen, "Zurück" | Die Liste steht an derselben Stelle, Stufe 9 ist noch offen (ab 0.3.2) | |
+| ST14 | | Wie ST13, im Picker ein Talent markieren, "Übernehmen" (Popup mit Ja bestätigen) | Die Liste steht an derselben Stelle, Stufe 9 offen, Talent eingetragen (ab 0.3.2) | |
 
 ## Zielstufen und Vorschau des Abgleichs (M3 S1, ab 0.3.1, nur GM am Rechner)
 
