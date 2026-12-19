@@ -2,7 +2,7 @@
 
 Kurzprüfung von Hand nach jedem Build, der in eine Welt geht. Sie deckt jeden Tab, jede Schaltfläche und die Darstellung ab, Dauer etwa 20 Minuten. Der ausführliche Abnahmetest für G1 bleibt POC-MOB (M1 bis M11 in `ENTWICKLUNGSSTAND.md`); die Spalte "M" verweist darauf, wo sich ein Schritt überschneidet.
 
-Stand des Codes: 0.3.3. Wenn sich Tabs, Aktionen oder Texte ändern, diese Datei im selben Commit anpassen.
+Stand des Codes: 0.3.4. Wenn sich Tabs, Aktionen oder Texte ändern, diese Datei im selben Commit anpassen.
 
 ## Aufbau
 
@@ -189,6 +189,7 @@ Ersetzt die Abschnitte L5 und POC-TXN (Freigabe und „Stufe übernehmen“ am H
 | S2-5 | | Haken bei Charakter B wegnehmen, „Übernehmen“ | Knopf zeigt „Läuft …“, Kennzeichen „läuft“ → „fertig“. Danach Zusammenfassung: Kämpfer Stufe 5 → 7, je Stufe Talente, Fertigkeit mit Rang. Charakter B unverändert (Stufe wie vorher) | |
 | S2-6 | | Kämpfer-Bogen am Rechner prüfen | Stufe 7, Talente an den Plätzen Klasse 6, Fertigkeit 6, Allgemein 7, Routine mit Auswahl, Fertigkeit gesteigert, Klassenmerkmale 6 und 7 je einmal, TP gestiegen. Kein PF2e-Dialog während des Abgleichs (Ausnahme: Klassenmerkmal mit eigener Auswahl, bekannte Grenze) | |
 | S2-7 | | Journal-Verzeichnis | Journal „PF2e-CM Protokoll“, für Spieler nicht sichtbar (als Spieler prüfen). Seite „<Kämpfer>“ mit Datum, Spieler, je Stufe was geschrieben wurde. Keine Seite für Charakter B | |
+| S2-0b | | GM (Desktop) startet die Welt neu, Welteinstellung „Stufe im Modul übernehmen“ an, Zielstufe über Sheetstufe gesetzt (ab 0.3.4: Makro liegt auf dem ersten freien Platz der Makroleiste; ohne Zielstufe oder bei ausgeschalteter Einstellung steht in der Konsole `sync prompt skipped: …`) | Makro „Stufenaufstieg“ in der Leiste; Popup „Charaktere aktualisieren“ nur, wenn Einstellung an und mindestens ein Charakter unter seiner Zielstufe liegt | |
 | S2-2c | | Rangsprung: Der GM hebt im Bogen von Spieler A eine geplante Fertigkeit nicht an, Spieler A plant aber auf Stufe 8 „Meister“ in einer Fertigkeit, die im Bogen ungeübt ist (oder eine Steigerung auf den Rang, den der Bogen schon hat). Zielstufe 8, Vorschau | Stufe 8 ist „ungültig“ mit Hinweis zum Fertigkeitsrang (erwartet Rang X), Charakter gesperrt, nichts im Bogen, Protokoll ohne Eintrag | |
 | S2-8 | | Spieler A plant Stufe 8 unvollständig (z. B. Fertigkeitstalent offen) und setzt eines mit fehlender Innenwahl (Altplan, „Routine“ ohne Auswahl). Makro „Stufenaufstieg“, „Der ganzen Gruppe“, Ja | Gruppenstufe +1 (8), Abgleich-Fenster öffnet. Der Kämpfer ist abgehakt-gesperrt, Hinweis „Stufe 8 ist nicht bereit: Die Stufe ist nicht vollständig geplant, offen: Fertigkeitstalent“ („Nichts wird geschrieben, …“, wenn schon die nächste Stufe betroffen ist). Nach „Übernehmen“ (anderer Charakter) steht für den Kämpfer nichts im Bogen und nichts im Protokoll | |
 | S2-9 | | Makro, einen einzelnen Charakter wählen | Modus wechselt auf „Stufe je Charakter“; nur dieser Charakter bekommt +1, die anderen behalten ihre Zielstufe (in „Zielstufen und Vorschau“ prüfen) | |

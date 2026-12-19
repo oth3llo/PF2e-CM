@@ -184,9 +184,16 @@ export class SyncApp extends ApplicationV2 {
  * "Charaktere aktualisieren / Überspringen". Skip stores nothing; the next login asks again.
  */
 export async function promptSyncOnLogin() {
-  if (!isActiveGM() || !commitEnabled()) return;
+  if (!isActiveGM()) return;
+  if (!commitEnabled()) {
+    console.info(`${MODULE_ID} | sync prompt skipped: world setting "commitInModule" is off`);
+    return;
+  }
   const rows = syncCandidates();
-  if (!rows.length) return;
+  if (!rows.length) {
+    console.info(`${MODULE_ID} | sync prompt skipped: no group character has a target level above its sheet level`);
+    return;
+  }
   const content = html`<p>${t("PF2ECM.Sync.LoginText")}</p>
     <ul>${rows.map((r) => html`<li>${r.actor.name}: ${t("PF2ECM.Target.FromTo", { from: r.actual, to: r.to })}</li>`)}</ul>`.text;
   const choice = await DialogV2.wait({
