@@ -335,7 +335,7 @@
     "Revision": {
       "Title": "Change reached levels",
       "Open": "Change reached levels",
-      "Intro": "Swap or remove a feat of a reached level. The sheet is written only when the result can be fully checked and follows the rules; otherwise it stays as it is.",
+      "Intro": "Change reached levels: swap or remove feats, move skill increases, take back the top level. The sheet is written only when the result can be fully checked and follows the rules; otherwise it stays as it is.",
       "Disabled": "Off. Turn on \"Allow the sync to write sheets\" and \"Allow changes to reached levels\" in the module settings, on copies first.",
       "Gone": "The character is gone.",
       "NoSlots": "No feats found on reached levels (level 1 and feats outside a slot are not offered here).",

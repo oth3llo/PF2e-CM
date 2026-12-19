@@ -335,7 +335,7 @@
     "Revision": {
       "Title": "Erreichte Stufen ändern",
       "Open": "Erreichte Stufen ändern",
-      "Intro": "Ein Talent einer erreichten Stufe tauschen oder entfernen. Geschrieben wird nur, wenn das Ergebnis vollständig prüfbar und regelkonform ist; sonst bleibt der Bogen unverändert.",
+      "Intro": "Erreichte Stufen ändern: Talente tauschen oder entfernen, Fertigkeitssteigerungen verlegen, die oberste Stufe zurücknehmen. Geschrieben wird nur, wenn das Ergebnis vollständig prüfbar und regelkonform ist; sonst bleibt der Bogen unverändert.",
       "Disabled": "Aus. Dazu in den Moduleinstellungen „Abgleich in die Bögen erlauben“ und „Änderungen an erreichten Stufen erlauben“ einschalten, zuerst nur an Kopien.",
       "Gone": "Der Charakter ist nicht mehr da.",
       "NoSlots": "Keine Talente auf erreichten Stufen gefunden (Stufe 1 und Talente ohne Platz gibt es hier nicht).",
