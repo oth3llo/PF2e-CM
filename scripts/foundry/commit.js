@@ -22,6 +22,9 @@ import {
   grantedBySnapshot,
 } from "../core/commit-plan.js";
 import { undoRecord } from "../core/sync-ledger.js";
+import { planSlotChange, slotUpdate, slotSnapshot, slotUndoPart, verifySlots, SLOT_REASON } from "../core/spell-slots.js";
+import { resolveClassEdition } from "../core/leveler/classes/editions.js";
+import { ensureActorClassRegistered } from "../core/leveler/classes/ensure.js";
 import { SKILLS } from "../core/leveler/constants.js";
 import { choicesComplete, presetChoiceSelections, CHOICE_MODE } from "../core/feat-choices.js";
 import { SETTING, getSetting } from "./settings.js";
@@ -139,6 +142,10 @@ async function rollBack(actor, pending) {
         await actor.updateEmbeddedDocuments("Item", lores.map((l) => ({ _id: l.id, "system.proficient.value": l.rank })));
       }
     }
+    // Z5a: spell slots are written in B2 only; give them back with the Lore ranks.
+    if (plan.phase === "B2" && plan.slotRestore && actor.items?.get(plan.slotRestore._id)) {
+      await actor.updateEmbeddedDocuments("Item", [plan.slotRestore]);
+    }
     const changes = { [FLAG("pendingOperation")]: abortChanges().pendingOperation };
     // Toughness and similar feats raise the current hit points when they are created.
     if (Number.isFinite(plan.hp) && storedHp(actor) !== plan.hp) changes["system.attributes.hp.value"] = plan.hp;
@@ -199,6 +206,39 @@ const createdView = (item) => ({
   rules: item._source?.system?.rules ?? item.system?.rules ?? [],
 });
 
+/** The actor's spellcasting entries as plain data (source values: the slots are stored there). */
+export function readSlotEntries(actor) {
+  return [...(actor.items ?? [])]
+    .filter((item) => item.type === "spellcastingEntry")
+    .map((item) => {
+      const source = item._source?.system ?? item.system ?? {};
+      return {
+        id: item.id,
+        preparedType: source.prepared?.value ?? null,
+        tradition: source.tradition?.value ?? null,
+        slots: Object.fromEntries(
+          Object.entries(source.slots ?? {}).map(([key, slot]) => [key, { max: Number(slot?.max ?? 0), value: Number(slot?.value ?? 0) }]),
+        ),
+      };
+    });
+}
+
+/** Z5a: what the level writes into the class's spell slots (reads only). */
+function prepareSlotStep(actor, level) {
+  let classDef = null;
+  try {
+    classDef = ensureActorClassRegistered(actor);
+    if (classDef) classDef = resolveClassEdition(classDef, actor);
+  } catch (error) {
+    console.error(`${MODULE_ID} | slot plan`, error);
+  }
+  if (!classDef?.spellcasting?.slots) return { classDef: null, plan: { skip: SLOT_REASON.NO_CLASS } };
+  const entries = readSlotEntries(actor);
+  const plan = planSlotChange({ classDef, level, entries });
+  const entry = entries.find((e) => e.id === plan.entryId);
+  return { classDef, plan, allBefore: entry?.slots ?? {} };
+}
+
 const SKILL_PATH = /^system\.skills\.([^.]+)\.rank$/;
 
 /** The commit plan of one level from the actor as it is now. */
@@ -221,7 +261,7 @@ function planStep(actor, level, decisions, plannedLevels) {
  * A failure rolls back this level only; earlier levels stay. notReady: a planned feat cannot be created
  * as planned; nothing was written.
  */
-export async function applyLevelStep(actor, { level, decisions = {}, plannedLevels = {} }) {
+export async function applyLevelStep(actor, { level, decisions = {}, plannedLevels = {}, slotDeviation = "skip" }) {
   if (!commitEnabled()) return { ok: false, reasons: ["commit-disabled"] };
   if (inFlight.has(actor.uuid)) return { ok: false, reasons: [REASON.OPERATION_PENDING] };
   if (actorLevel(actor) + 1 !== level) return { ok: false, reasons: ["level-mismatch"] };
@@ -246,7 +286,13 @@ export async function applyLevelStep(actor, { level, decisions = {}, plannedLeve
     if (classFeatures.blocked.length) {
       return { ok: false, reasons: [...new Set(classFeatures.blocked.map((b) => b.reason))], items: classFeatures.blocked.map((b) => b.name ?? b.uuid), notReady: true };
     }
-    return await writeStep(actor, level, commit, classFeatures);
+    // Z5a: spell slots. A sheet that deviates from the class table keeps its slots ("skip": the slot part
+    // is left out and reported, the level goes on; "block": the level stops before anything is written).
+    const slots = prepareSlotStep(actor, level);
+    if (slots.plan.skip === SLOT_REASON.DEVIATES && slotDeviation === "block") {
+      return { ok: false, reasons: [SLOT_REASON.DEVIATES], items: slots.plan.ranks.map((r) => `${r}`), notReady: true };
+    }
+    return await writeStep(actor, level, commit, classFeatures, slots);
   } catch (error) {
     console.error(`${MODULE_ID} | level step failed`, error);
     return { ok: false, error };
@@ -255,7 +301,8 @@ export async function applyLevelStep(actor, { level, decisions = {}, plannedLeve
   }
 }
 
-async function writeStep(actor, level, commit, classFeatures = { sources: [], expected: [] }) {
+async function writeStep(actor, level, commit, classFeatures = { sources: [], expected: [] }, slots = { plan: { skip: SLOT_REASON.NO_CLASS } }) {
+  const slotWrites = slots.plan.writes ?? [];
   // Reads only, nothing written yet.
   const built = await buildSources(commit, level);
   const { createdIds } = built;
@@ -274,7 +321,7 @@ async function writeStep(actor, level, commit, classFeatures = { sources: [], ex
     userId: game.user.id,
     now: now(),
     attemptId: foundry.utils.randomID(16),
-    snapshot: { ...commit.snapshot, grantedBy, hp: storedHp(actor) ?? null },
+    snapshot: { ...commit.snapshot, grantedBy, hp: storedHp(actor) ?? null, ...(slotWrites.length ? { spellSlots: slotSnapshot(slots.plan.entryId, slotWrites) } : {}) },
   });
   // Step A, with the ids of everything step B1 is going to create: a crash while creating leaves a trace.
   let pending = { ...begun, createdItemIds: plannedIds };
@@ -324,6 +371,12 @@ async function writeStep(actor, level, commit, classFeatures = { sources: [], ex
     if (commit.loreUpdates.length) {
       await actor.updateEmbeddedDocuments("Item", commit.loreUpdates.map((l) => ({ _id: l.id, "system.proficient.value": l.rank })));
     }
+    // Z5a: the slots of the class entry (an item field: not part of the actor update below).
+    if (slotWrites.length) {
+      await actor.updateEmbeddedDocuments("Item", [slotUpdate(slots.plan.entryId, slotWrites)]);
+      const slotFail = globalThis.PF2ECM_FAIL_AFTER_SLOTS;
+      if (slotFail === true || slotFail === level) throw new Error("PF2ECM_FAIL_AFTER_SLOTS (test switch)");
+    }
     const changes = commitChanges(pending, readTxn(actor).appliedOperations);
     await actor.update({
       ...commit.update,
@@ -353,6 +406,10 @@ async function writeStep(actor, level, commit, classFeatures = { sources: [], ex
   }
 
   const after = game.actors.get(actor.id) ?? actor;
+  const parts = slotWrites.length ? { spellSlots: slotUndoPart(slots.plan.entryId, slotWrites) } : {};
+  const slotInfo = slotWrites.length
+    ? { written: slotWrites.map((w) => ({ rank: w.rank, max: w.after.max })), warnings: slots.plan.warnings ?? [] }
+    : { skipped: slots.plan.skip ?? null, ranks: slots.plan.ranks ?? [], warnings: slots.plan.warnings ?? [] };
   const ok = verifyCommitted({
     operationId: pending.operationId,
     toLevel: pending.toLevel,
@@ -367,15 +424,20 @@ async function writeStep(actor, level, commit, classFeatures = { sources: [], ex
       return { ok: false, reasons: ["verify-failed"], rolledBack };
     }
     // The level is stored at this point; lowering it again would be riskier than reporting.
-    return { ok: false, reasons: ["verify-failed"], levelSet: actorLevel(after) === level, commit, createdIds, undo: undoRecord(pending) };
+    return { ok: false, reasons: ["verify-failed"], levelSet: actorLevel(after) === level, commit, createdIds, undo: undoRecord(pending, parts), slots: slotInfo };
   }
   const stored = after._source ?? after;
   const wrong = Object.entries(commit.update).filter(([path, value]) => {
     const match = SKILL_PATH.exec(path);
     return match && Number(stored.system?.skills?.[match[1]]?.rank) !== value;
   });
-  if (wrong.length) return { ok: false, reasons: ["skills-missing"], items: wrong.map(([path]) => SKILL_PATH.exec(path)[1]), levelSet: true, commit, createdIds, missingSkills: wrong.map(([path]) => SKILL_PATH.exec(path)[1]), undo: undoRecord(pending) };
-  return { ok: true, toLevel: pending.toLevel, commit, createdIds, undo: undoRecord(pending) };
+  if (slotWrites.length) {
+    const check = verifySlots({ classDef: slots.classDef, entryId: slots.plan.entryId, writes: slotWrites, entries: readSlotEntries(after), allBefore: slots.allBefore });
+    // The level is stored: no way back here (as with skills), the report says what is wrong.
+    if (!check.ok) return { ok: false, reasons: ["spell-slots-missing"], items: check.problems, levelSet: true, commit, createdIds, undo: undoRecord(pending, parts), slots: slotInfo };
+  }
+  if (wrong.length) return { ok: false, reasons: ["skills-missing"], items: wrong.map(([path]) => SKILL_PATH.exec(path)[1]), levelSet: true, commit, createdIds, missingSkills: wrong.map(([path]) => SKILL_PATH.exec(path)[1]), undo: undoRecord(pending, parts), slots: slotInfo };
+  return { ok: true, toLevel: pending.toLevel, commit, createdIds, undo: undoRecord(pending, parts), slots: slotInfo };
 }
 
 /** Clear a stuck marker. Level and records stay as they are; a full commit with a snapshot is rolled back first. */
