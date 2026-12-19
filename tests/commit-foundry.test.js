@@ -173,6 +173,10 @@ test("L5-20 full commit: A, B1 with ids in the marker, B2, marker null", async (
   const result = await run();
   reachedTwo(result);
   assert.deepEqual(result.createdIds, { "Compendium.a": "rid1" });
+  // R1: what taking the level back needs travels with the result (the marker is cleared in B2).
+  assert.equal(result.undo.version, 1);
+  assert.deepEqual(result.undo.createdItemIds, ["rid1"]);
+  assert.deepEqual(result.undo.previous, { "system.skills.athletics.rank": 0 });
   assert.deepEqual(calls.map((c) => (c[0] === "setFlag" ? `setFlag:${c[2]?.phase ?? c[2]}` : c[0])), [
     "setFlag:A",
     "create",
