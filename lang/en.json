@@ -403,7 +403,14 @@
         "manual-items": "There are entries of this level or class features that the sync did not write.",
         "older-items": "An item to delete is older than the sync of this level.",
         "undo-unknown-path": "A written value cannot be checked exactly.",
-        "class-features-left": "Class features of the old level are still there after lowering. Please finish and check the sheet."
+        "class-features-left": "Class features of the old level are still there after lowering. Please finish and check the sheet.",
+        "no-increase": "The sync did not write this increase at this level.",
+        "same-skill": "Same skill.",
+        "later-use": "A later level raises or trains one of the two skills.",
+        "rank-drift": "The rank on the sheet differs from the ledger.",
+        "rank-cap": "The new rank is not reachable at this level yet.",
+        "feat-depends-on-ranks": "Feats since this level depend on ranks or cannot be read.",
+        "not-a-skill": "Not a standard skill."
       },
       "Draft": {
         "Heading": "Change feats of reached levels",
@@ -461,6 +468,12 @@
         "Done": "Level taken back: now level {level}, hit points {value}/{max}.",
         "Detached": "These items stay without a granter:",
         "Marker": "Take level {level} back"
+      },
+      "Skill": {
+        "Heading": "Move a skill increase",
+        "None": "The sync has not recorded a skill increase of a reached level for this character.",
+        "ConfirmTitle": "Move a skill increase",
+        "ConfirmText": "Move the increase of level {level} on {actor} from {from} to {to}? The rank of {from} drops by one, the rank of {to} rises by one."
       }
     }
   },

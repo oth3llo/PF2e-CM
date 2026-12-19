@@ -144,7 +144,7 @@ export function levelUndoVerdict(ctx) {
   if (!entry) add(UNDO_REASON.NO_ENTRY);
   else if (entry.levelSet === false) add(UNDO_REASON.NO_ENTRY);
   else if (!undo || undo.version !== 1 || !Array.isArray(undo.createdItemIds)) add(UNDO_REASON.NO_UNDO);
-  if (entry && list(entry.revisions).length) add(UNDO_REASON.REVISED);
+  if (entry && (list(entry.revisions).length || list(entry.skillSwaps).length)) add(UNDO_REASON.REVISED);
   if (ctx.markerOpen) add(UNDO_REASON.MARKER_OPEN);
   if (ctx.variant?.manualAttributes || ctx.variant?.gradualBoosts) add(UNDO_REASON.VARIANT);
   if (!entry || !undo || undo.version !== 1) return { ok: false, reasons, deleteIds: [], targetIds: [], detached: [], regrantIds: [] };

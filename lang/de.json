@@ -403,7 +403,14 @@
         "manual-items": "Es gibt Einträge dieser Stufe oder Klassenmerkmale, die nicht vom Abgleich stammen.",
         "older-items": "Ein zu löschendes Item ist älter als der Abgleich dieser Stufe.",
         "undo-unknown-path": "Ein geschriebener Wert lässt sich nicht genau prüfen.",
-        "class-features-left": "Nach dem Absenken sind noch Klassenmerkmale der alten Stufe da. Bitte „Abschließen“ und den Bogen prüfen."
+        "class-features-left": "Nach dem Absenken sind noch Klassenmerkmale der alten Stufe da. Bitte „Abschließen“ und den Bogen prüfen.",
+        "no-increase": "Auf dieser Stufe wurde diese Steigerung nicht vom Abgleich geschrieben.",
+        "same-skill": "Gleiche Fertigkeit.",
+        "later-use": "Eine spätere Stufe steigert oder trainiert eine der beiden Fertigkeiten.",
+        "rank-drift": "Der Rang am Bogen weicht vom Ledger ab.",
+        "rank-cap": "Der neue Rang ist auf dieser Stufe noch nicht erreichbar.",
+        "feat-depends-on-ranks": "Talente seit dieser Stufe hängen von Rängen ab oder sind nicht lesbar.",
+        "not-a-skill": "Keine Standardfertigkeit."
       },
       "Draft": {
         "Heading": "Talente erreichter Stufen ändern",
@@ -461,6 +468,12 @@
         "Done": "Stufe zurückgenommen: jetzt Stufe {level}, Trefferpunkte {value}/{max}.",
         "Detached": "Diese Items bleiben ohne Zuordnung stehen:",
         "Marker": "Stufe {level} zurücknehmen"
+      },
+      "Skill": {
+        "Heading": "Fertigkeitssteigerung verschieben",
+        "None": "Der Abgleich hat für diesen Charakter keine Fertigkeitssteigerung erreichter Stufen festgehalten.",
+        "ConfirmTitle": "Fertigkeitssteigerung verschieben",
+        "ConfirmText": "Bei {actor} die Steigerung von Stufe {level} von {from} auf {to} verschieben? Der Rang von {from} sinkt um eins, der von {to} steigt um eins."
       }
     }
   },

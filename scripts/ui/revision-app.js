@@ -9,6 +9,10 @@ import { previewRevision, applyRevision, reachedEditsEnabled, revisionMarkers, r
 import { reachedFeatSlots, revisionCandidates } from "../foundry/revision-options.js";
 import { openDrafts, checkDraft, dropDraft } from "../foundry/revision-drafts.js";
 import { levelUndoEnabled, previewLevelUndo, undoLevel } from "../foundry/level-undo.js";
+import { previewSkillSwap, applySkillSwap } from "../foundry/revision-skill.js";
+import { SKILLS } from "../core/leveler/constants.js";
+import { getSetting, SETTING } from "../foundry/settings.js";
+import { skillLabel } from "./choice-text.js";
 import { DRAFT_KIND } from "../core/revision-draft.js";
 
 const { ApplicationV2, DialogV2 } = foundry.applications.api;
@@ -43,6 +47,9 @@ export class RevisionApp extends ApplicationV2 {
       applyRevision: RevisionApp.#onApply,
       recoverRevision: RevisionApp.#onRecover,
       pickUndo: RevisionApp.#onPickUndo,
+      pickSkillActor: RevisionApp.#onPickSkillActor,
+      pickIncrease: RevisionApp.#onPickIncrease,
+      pickSkillTo: RevisionApp.#onPickSkillTo,
       applyUndo: RevisionApp.#onApplyUndo,
       checkDraft: RevisionApp.#onCheckDraft,
       rejectDraft: RevisionApp.#onRejectDraft,
@@ -82,7 +89,7 @@ export class RevisionApp extends ApplicationV2 {
     if (ctx.denied) return html`<div class="pf2e-cm-body"><p>${t("PF2ECM.Sync.ActiveGMOnly")}</p></div>`.text;
     if (!ctx.ok) return html`<div class="pf2e-cm-body"><p class="pf2e-cm-note">${t("PF2ECM.Revision.Disabled")}</p>${ctx.recover ? this.#renderMarkers() : ""}</div>`.text;
     const { step } = this.#view;
-    const body = step === "undo" ? this.#renderUndo() : step === "slots" ? this.#renderSlots() : step === "pick" ? this.#renderPick() : step === "review" ? await this.#renderReview() : step === "result" ? this.#renderResult() : this.#renderActors();
+    const body = step === "skillList" ? this.#renderSkillList() : step === "skillTo" ? this.#renderSkillTo() : step === "undo" ? this.#renderUndo() : step === "slots" ? this.#renderSlots() : step === "pick" ? this.#renderPick() : step === "review" ? await this.#renderReview() : step === "result" ? this.#renderResult() : this.#renderActors();
     return html`<div class="pf2e-cm-body"><p class="pf2e-cm-note">${t("PF2ECM.Revision.Intro")}</p>${body}</div>`.text;
   }
 
@@ -118,8 +125,42 @@ export class RevisionApp extends ApplicationV2 {
     const actors = groupActors().filter((a) => actorLevel(a) >= 2);
     if (!actors.length) return html`<p>${t("PF2ECM.Setup.NoCharacters")}</p>`;
     const edits = reachedEditsEnabled();
-    return html`${this.#renderMarkers()}${levelUndoEnabled() ? this.#renderUndoList(actors) : ""}${edits ? this.#renderDrafts() : ""}${edits ? html`<h3>${t("PF2ECM.Revision.Title")}</h3><ul class="pf2e-cm-list">${actors.map((a) => html`<li><button type="button" class="pf2e-cm-row" data-action="pickActor" data-uuid="${a.uuid}">
+    return html`${this.#renderMarkers()}${levelUndoEnabled() ? this.#renderUndoList(actors) : ""}${edits ? this.#renderDrafts() : ""}${edits ? this.#renderSkillActors(actors) : ""}${edits ? html`<h3>${t("PF2ECM.Revision.Title")}</h3><ul class="pf2e-cm-list">${actors.map((a) => html`<li><button type="button" class="pf2e-cm-row" data-action="pickActor" data-uuid="${a.uuid}">
       <span class="pf2e-cm-grow"><strong>${a.name}</strong><br><span class="pf2e-cm-muted">${t("PF2ECM.Level", { level: actorLevel(a) })}</span></span></button></li>`)}</ul>` : ""}`;
+  }
+
+  /** R8a: move a skill increase of a reached level to another skill. */
+  #renderSkillActors(actors) {
+    return html`<h3>${t("PF2ECM.Revision.Skill.Heading")}</h3>
+      <ul class="pf2e-cm-list">${actors.map((a) => html`<li><button type="button" class="pf2e-cm-row" data-action="pickSkillActor" data-uuid="${a.uuid}">
+        <span class="pf2e-cm-grow"><strong>${a.name}</strong></span></button></li>`)}</ul>`;
+  }
+
+  #renderSkillList() {
+    const actor = this.#actor();
+    if (!actor) return html`<p>${t("PF2ECM.Revision.Gone")}</p>`;
+    const levels = getSetting(SETTING.SYNC_LEDGER)?.[actor.uuid]?.levels ?? {};
+    const rows = Object.entries(levels)
+      .filter(([level]) => Number(level) >= 2 && Number(level) <= actorLevel(actor))
+      .flatMap(([level, entry]) => (entry.skillIncreases ?? []).map((i) => ({ level: Number(level), skill: i.skill, toRank: i.toRank })))
+      .filter((r) => SKILLS.includes(r.skill))
+      .sort((a, b) => a.level - b.level);
+    return html`<h3>${actor.name}</h3>
+      ${rows.length ? html`<ul class="pf2e-cm-list">${rows.map((r) => html`<li class="pf2e-cm-plan-row"><span class="pf2e-cm-grow"><span class="pf2e-cm-muted">${t("PF2ECM.Level", { level: r.level })}</span><br><strong>${skillLabel(r.skill)}</strong></span>
+        <button type="button" data-action="pickIncrease" data-level="${r.level}" data-skill="${r.skill}">${t("PF2ECM.Revision.Replace")}</button></li>`)}</ul>` : html`<p>${t("PF2ECM.Revision.Skill.None")}</p>`}
+      <div class="pf2e-cm-actions"><button type="button" data-action="back">${t("PF2ECM.Plan.Back")}</button></div>`;
+  }
+
+  #renderSkillTo() {
+    const actor = this.#actor();
+    if (!actor) return html`<p>${t("PF2ECM.Revision.Gone")}</p>`;
+    const { level, from } = this.#view;
+    const rows = SKILLS.filter((s) => s !== from).map((to) => ({ to, preview: previewSkillSwap(actor, { kind: "skillSwap", level, from, to }) }));
+    return html`<h3>${actor.name}</h3><p><strong>${t("PF2ECM.Level", { level })} · ${skillLabel(from)}</strong> → ?</p>
+      <ul class="pf2e-cm-list">${rows.map(({ to, preview }) => html`<li class="pf2e-cm-plan-row"><span class="pf2e-cm-grow"><strong>${skillLabel(to)}</strong>
+          ${preview.verdict.ok ? "" : html`<br><span class="pf2e-cm-muted">${preview.verdict.reasons.map((r) => reasonText(r.code) + (r.items?.length ? ` (${r.items.join(", ")})` : "")).join(" · ")}</span>`}</span>
+        <button type="button" data-action="pickSkillTo" data-skill="${to}" ${preview.verdict.ok && !this.#busy ? "" : "disabled"}>${t("PF2ECM.Revision.Apply")}</button></li>`)}</ul>
+      <div class="pf2e-cm-actions"><button type="button" data-action="back" ${this.#busy ? "disabled" : ""}>${t("PF2ECM.Plan.Back")}</button></div>`;
   }
 
   /** R7: the characters whose top level can be taken back (ADR-004). */
@@ -275,6 +316,42 @@ export class RevisionApp extends ApplicationV2 {
     this.render();
   }
 
+  static #onPickSkillActor(_event, target) {
+    this.#view = { step: "skillList", actorUuid: target.dataset.uuid };
+    this.render();
+  }
+
+  static #onPickIncrease(_event, target) {
+    this.#view = { ...this.#view, step: "skillTo", level: Number(target.dataset.level), from: target.dataset.skill };
+    this.render();
+  }
+
+  static async #onPickSkillTo(_event, target) {
+    if (this.#busy) return;
+    const actor = this.#actor();
+    if (!actor) return;
+    const { level, from } = this.#view;
+    const to = target.dataset.skill;
+    const confirmed = await DialogV2.confirm({
+      window: { title: t("PF2ECM.Revision.Skill.ConfirmTitle") },
+      content: html`<p>${t("PF2ECM.Revision.Skill.ConfirmText", { actor: actor.name, level, from: skillLabel(from), to: skillLabel(to) })}</p>`.text,
+      rejectClose: false,
+    });
+    if (!confirmed) return;
+    this.#busy = true;
+    this.render();
+    let result;
+    try {
+      result = await applySkillSwap(actor, { kind: "skillSwap", level, from, to });
+    } catch (err) {
+      console.error(`${MODULE_ID} | skill swap`, err);
+      result = { ok: false, reasons: [err.message] };
+    }
+    this.#busy = false;
+    this.#view = { ...this.#view, step: "result", result };
+    this.render();
+  }
+
   static #onPickUndo(_event, target) {
     this.#view = { step: "undo", actorUuid: target.dataset.uuid };
     this.render();
@@ -361,7 +438,11 @@ export class RevisionApp extends ApplicationV2 {
   }
 
   static #onBack() {
-    if (this.#view.step === "undo") {
+    if (this.#view.step === "skillTo") {
+      this.#view = { step: "skillList", actorUuid: this.#view.actorUuid };
+      return this.render();
+    }
+    if (this.#view.step === "skillList" || this.#view.step === "undo") {
       this.#view = { step: "actors" };
       return this.render();
     }

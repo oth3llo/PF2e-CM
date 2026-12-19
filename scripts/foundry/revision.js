@@ -5,6 +5,7 @@ import { ownsMarker } from "../core/transaction.js";
 import { scanRevision } from "../core/revision-scan.js";
 import { revisionVerdict } from "../core/revision-verdict.js";
 import { loweredTarget, slotLevelOf } from "../core/level-undo.js";
+import { swappedEntry } from "../core/revision-skill.js";
 import {
   REVISION_PHASE,
   beginRevision,
@@ -138,6 +139,11 @@ export async function restoreRevision(actor, marker) {
   try {
     // RC: the sheet already shows the change; finish ledger and marker instead of undoing it.
     if (marker.phase === REVISION_PHASE.C) return finishRevision(actor, marker);
+    // R8a: one Actor update that carries phase RC; no phase RC in the marker means the update never arrived: nothing to undo.
+    if (marker.change?.kind === "skillSwap") {
+      await actor.update({ [`flags.${MODULE_ID}.${FLAG}`]: null });
+      return true;
+    }
     // R7: decided by the level the sheet holds, not by the phase: once the level is N-1 the undo is done and only
     // the bookkeeping is missing; re-creating the items of level N on a sheet of level N-1 would break it.
     if (marker.change?.kind === "levelUndo" && actorLevel(actor) < marker.level) return finishRevision(actor, marker);
@@ -217,6 +223,17 @@ async function finishLevelUndo(actor, marker) {
 /** Phase RC: write the ledger entry (once) and clear the marker. Returns true when both are done. */
 async function finishRevision(actor, marker) {
   if (marker.change?.kind === "levelUndo") return finishLevelUndo(actor, marker);
+  if (marker.change?.kind === "skillSwap") {
+    const { from, to, toRankTo } = marker.journal;
+    const ledger = structuredClone(getSetting(SETTING.SYNC_LEDGER) ?? {});
+    const entry = ledger[actor.uuid]?.levels?.[String(marker.level)];
+    if (entry) {
+      ledger[actor.uuid].levels[String(marker.level)] = swappedEntry(entry, { from, to, toRankTo, at: Date.now(), by: game.user.name });
+      await setSetting(SETTING.SYNC_LEDGER, ledger);
+    }
+    await actor.update({ [`flags.${MODULE_ID}.${FLAG}`]: null });
+    return true;
+  }
   const level = marker.level;
   const ledger = structuredClone(getSetting(SETTING.SYNC_LEDGER) ?? {});
   const entry = ledger[actor.uuid]?.levels?.[String(level)];
