@@ -107,7 +107,7 @@ export function planContext(actor, plan = readPlan(actor)) {
   // K1: the class features of the coming levels and their choices (loaded in the background too).
   warmClassFeatures(actor, level);
   const context = { classSlug: classDef.slug, actor, options, featChoices: cachedFeatChoices };
-  const { plan: validated, validation, review, missingChoices, spellsOnDesktop, rankIssues } = validateWithLeveler(plan, actual, context);
+  const { plan: validated, validation, review, missingChoices, spellsOnDesktop, rankIssues, spellNeeds } = validateWithLeveler(plan, actual, context);
   const levels = [];
   for (let l = level; l <= MAX_LEVEL; l += 1) {
     const entry = validated.levels[String(l)] ?? null;
@@ -125,6 +125,7 @@ export function planContext(actor, plan = readPlan(actor)) {
       missingChoices: missingChoices?.[l] ?? [],
       rankIssues: rankIssues?.[l] ?? [],
       spellsOnDesktop: spellsOnDesktop?.includes(l) ?? false,
+      spellNeeds: spellNeeds?.[l] ?? [],
       validation: validation?.levelResults?.[l] ?? null,
       review: review?.[l] ?? [],
       state: entry ? (entry.stale ? "stale" : entry.state) : null,

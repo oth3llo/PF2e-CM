@@ -45,3 +45,14 @@ test("SPL-04: the validator message still comes from the first open need", () =>
   const result = validateLevel(plan, SORCERER, 4);
   assert.ok(result.issues.some((i) => i.message === "1 spell(s) not yet selected"));
 });
+
+test("SPL-05: spellNeedsByLevel lists only levels above the actor's with spell choices", async () => {
+  const { spellNeedsByLevel } = await import("../scripts/core/plan-leveler.js");
+  const plan = createPlan("sorcerer");
+  const byLevel = spellNeedsByLevel(plan, 3);
+  assert.ok(!byLevel[3], "level 3 is already reached");
+  assert.equal(byLevel[4][0].kind, "repertoire");
+  addLevelSpell(plan, 4, { uuid: "u", name: "U", rank: 2 });
+  assert.equal(spellNeedsByLevel(plan, 3)[4][0].planned, 1);
+  assert.deepEqual(spellNeedsByLevel(createPlan("fighter"), 3), {});
+});

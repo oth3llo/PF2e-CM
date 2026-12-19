@@ -36,3 +36,9 @@ export function selectionText(c) {
 
 /** Labels for sync reports (core/sync-ledger.js reportHtml). */
 export const reportLabels = () => ({ t, skill: skillLabel, rank: rankLabel, attribute: attributeLabel, choiceName: choiceLabel, reason: (r) => (game.i18n.has?.(`PF2ECM.Reason.${r}`) ? t(`PF2ECM.Reason.${r}`) : String(r)) });
+
+/** One open spell need of a level (Z2): "Zauberbuch: 0 von 2 gewählt". */
+export function spellNeedText(need) {
+  const key = ["spellbook", "spellbook-cantrip", "dedication-cantrip", "dedication-rank", "signature"].includes(need.kind) ? need.kind : "repertoire";
+  return t(`PF2ECM.Plan.SpellNeed.${key}`, { planned: need.planned, required: need.required, name: need.name ?? "", rank: need.rank ?? "" });
+}

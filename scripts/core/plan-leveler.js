@@ -1,14 +1,15 @@
 import { LEVEL_STATE } from "./constants.js";
 import { setValidation } from "./plan.js";
 import { PLAN_STATUS } from "./leveler/constants.js";
-import { validatePlan } from "./leveler/plan/plan-validator.js";
+import { validatePlan, getSpellSelectionNeeds } from "./leveler/plan/plan-validator.js";
+import { ClassRegistry } from "./leveler/classes/registry.js";
 import { computeBuildState } from "./leveler/plan/build-state.js";
 import { checkPrerequisites } from "./leveler/prerequisites/prerequisite-checker.js";
 import { parseAllPrerequisiteNodes } from "./leveler/prerequisites/parsers.js";
 import { withEnglishPrerequisites } from "./leveler/prerequisites/english-prerequisites.js";
 import { PLAN_FEAT_KEYS } from "./leveler/utils/feat-skill-rules.js";
 import { featChoiceLabel, missingFeatChoices } from "./feat-choices.js";
-import { SKILLS } from "./leveler/constants.js";
+import { SKILLS, MAX_LEVEL } from "./leveler/constants.js";
 
 /**
  * Bridge between this module's plan (scripts/core/plan.js) and the plan
@@ -170,6 +171,22 @@ export function skillRankIssues(levelerPlan, level, actor) {
   return issues;
 }
 
+/**
+ * Spell choices still open per level above actualLevel (Z2): { [level]: needs } with only the levels
+ * where the class picks spells at level-up and the need list is not empty (see getSpellSelectionNeeds).
+ * Display only: deferSpells still keeps them from holding a level.
+ */
+export function spellNeedsByLevel(levelerPlan, actualLevel, actor = null) {
+  const classDef = ClassRegistry.get(levelerPlan?.classSlug, actor);
+  const result = {};
+  if (!classDef) return result;
+  for (let level = Math.max(2, actualLevel + 1); level <= MAX_LEVEL; level += 1) {
+    const needs = getSpellSelectionNeeds(levelerPlan.levels?.[level] ?? {}, level, classDef, actor, levelerPlan);
+    if (needs?.some((n) => n.required > 0)) result[level] = needs.filter((n) => n.required > 0);
+  }
+  return result;
+}
+
 export function validateWithLeveler(plan, actualLevel, context = {}) {
   const levelerPlan = toLevelerPlan(plan, context);
   const actor = context.actor ?? null;
@@ -204,5 +221,5 @@ export function validateWithLeveler(plan, actualLevel, context = {}) {
   const spellsOnDesktop = Object.entries(validation?.levelResults ?? {})
     .filter(([level, result]) => Number(level) > actualLevel && result?.deferredSpells?.length > 0)
     .map(([level]) => Number(level));
-  return { plan: applyLevelerValidation(plan, actualLevel, validation, revisions, states), validation, review, missingChoices, spellsOnDesktop, rankIssues };
+  return { plan: applyLevelerValidation(plan, actualLevel, validation, revisions, states), validation, review, missingChoices, spellsOnDesktop, rankIssues, spellNeeds: spellNeedsByLevel(levelerPlan, actualLevel, actor) };
 }
