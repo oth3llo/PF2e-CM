@@ -40,7 +40,7 @@ const dynamicKeys = [
   ...["class", "archetype", "all"].map((s) => `PF2ECM.Plan.Tab.${s}`),
   // M3 S2: sync progress and reasons of a sync step (scripts/foundry/sync.js, commit.js).
   ...["running", "done", "failed"].map((s) => `PF2ECM.Sync.State.${s}`),
-  ...["skill-rank-mismatch", "level-invalid", "level-stale", "level-incomplete", "choices-missing", "choice-desktop", "level-mismatch", "not-active-gm", "rollback-failed", "class-features", "commit-disabled", "verify-failed", "skills-missing", "manual-attributes", "item-missing", "choice-prompt", "choice-stale", "class-features-left", "choices-missing"].map((r) => `PF2ECM.Reason.${r}`),
+  ...["skill-rank-mismatch", "level-invalid", "level-stale", "level-incomplete", "choices-missing", "choice-desktop", "level-mismatch", "not-active-gm", "rollback-failed", "class-features", "commit-disabled", "verify-failed", "skills-missing", "manual-attributes", "item-missing", "choice-prompt", "choice-stale", "class-features-left"].map((r) => `PF2ECM.Reason.${r}`),
 ];
 
 for (const [lang, data] of langs) {

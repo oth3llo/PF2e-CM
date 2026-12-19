@@ -380,7 +380,9 @@ export function verifyCreated({ feats = [], created = [], prompts = [], expected
     reasons.add("choice-prompt");
     for (const name of prompts) if (name) items.add(name);
     const named = feats.filter((f) => f.name && prompts.includes(f.name));
-    const blamed = named.length ? named : feats.filter((f) => Object.keys(f.choiceSelections ?? {}).length);
+    // A prompt of a class feature the module created itself is not the fault of a planned feat.
+    const ownFeature = expected.some((f) => f.name && prompts.includes(f.name));
+    const blamed = named.length ? named : ownFeature ? [] : feats.filter((f) => Object.keys(f.choiceSelections ?? {}).length);
     for (const feat of blamed) featUuids.add(feat.uuid);
   }
 

@@ -40,7 +40,9 @@ export function classFeatureRefs(actor, level) {
  */
 export function classFeatureChoicesFor(actor, level, decisions = {}) {
   const out = [];
+  const onSheet = new Set([...(actor?.items ?? [])].map((item) => item?._stats?.compendiumSource).filter(Boolean));
   for (const ref of classFeatureRefs(actor, level)) {
+    if (onSheet.has(ref.uuid)) continue; // PF2e does not add it again, so nothing is asked
     const classification = cachedFeatChoices(ref.uuid);
     if (!classification || classification.mode === CHOICE_MODE.NONE) continue;
     out.push(classFeatureChoice({ ...ref, classification, stored: decisions?.[CLASS_FEATURE_KEY]?.[ref.uuid] ?? null }));

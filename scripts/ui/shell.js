@@ -1301,14 +1301,12 @@ export class MobileShell extends ApplicationV2 {
    * plan builds on them (Leveler's checks do not read them).
    */
   async #storeClassFeature({ actor, planner, choice }, entry) {
-    let stored = false;
     await guarded(async () => {
       await storeLevels(actor, { [planner.level]: withClassFeatureChoice(planner.decisions, choice.featUuid, entry) });
       this.levelOpen.add(planner.level);
-      stored = true;
     });
-    if (stored) this.resetPicker();
-    else this.choiceStep = null;
+    // Stored or failed: either way back to the list (a class feature has no other picker to fall back to).
+    this.resetPicker();
     this.render();
   }
 

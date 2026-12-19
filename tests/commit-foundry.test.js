@@ -760,3 +760,34 @@ test("K1-06 B2 fails after the module created the class features: they are delet
     mod.setChoiceValidatorForTests(null);
   }
 });
+
+test("K1-07 PF2e's own filter in _preUpdate finds the module's class features and adds none again (no duplicate)", async () => {
+  const mod = await classFeatureSetup();
+  try {
+    withClassFeatures([mastery(), plain()]);
+    const original = actor.update.bind(actor);
+    // PF2e 8.7.2 CharacterPF2e._preUpdate: class features above the old level, not yet on the actor by sourceId.
+    actor.update = async (changes) => {
+      if ("system.details.level.value" in changes) {
+        const granted = await actor.class.createGrantedItems({ level: changes["system.details.level.value"] });
+        const missing = granted.filter((f) => f.system.level.value > actor.level && !actor.itemTypes.feat.some((cf) => cf.sourceId === f.sourceId));
+        if (missing.length) await actor.createEmbeddedDocuments("Item", missing.map((f) => f.toObject()), { keepId: true });
+      }
+      return original(changes);
+    };
+    plan = planFor(stored());
+    reachedTwo(await run());
+    const creates = calls.filter((c) => c[0] === "create");
+    assert.equal(creates.length, 1, "only the module's creation, none from PF2e");
+    assert.equal([...actor.items].filter((i) => i.name === "Fighter Weapon Mastery").length, 1);
+  } finally {
+    mod.setChoiceValidatorForTests(null);
+  }
+});
+
+test("K1-08 a prompt of a class feature the module created does not mark planned feats as desktop", async () => {
+  const { verifyCreated } = await import("../scripts/core/commit-plan.js");
+  const feats = [{ uuid: "F", name: "Assurance", choiceSelections: { 0: { value: "athletics" } } }];
+  const r = verifyCreated({ feats, created: [{ id: "1", sourceId: "F", rules: [] }, { id: "2", sourceId: "Compendium.mastery", rules: [] }], prompts: ["Fighter Weapon Mastery"], expected: [{ uuid: "Compendium.mastery", name: "Fighter Weapon Mastery" }] });
+  assert.deepEqual([r.ok, r.reasons, r.featUuids], [false, ["choice-prompt"], []]);
+});
