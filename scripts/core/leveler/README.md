@@ -45,7 +45,7 @@ Kompendium-Zugriffe (`game.packs`, `fromUuid`, `game.items`, `localStorage`) lau
 |---|---|
 | `plan/build-state.js` | `globalThis.fromUuidSync` über `runtimeRoot()`; `foundry.utils.getProperty` durch eine lokale Punktpfad-Funktion ersetzt |
 | `plan/feat-grants.js` | `fromUuid` über `runtimeRoot()`; ohne Foundry liefert die Auflösung `null` statt zu werfen |
-| `plan/plan-validator.js` | Einstellung `enforceSubclassDedicationRequirement` über `moduleSetting()` (Standard `false` wie Leveler); Option `deferSpells`: fehlende Zauberwahlen kommen als `deferredSpells` zurück statt als Fehler (Zauber am Rechner, 0.2.3) |
+| `plan/plan-validator.js` | Einstellung `enforceSubclassDedicationRequirement` über `moduleSetting()` (Standard `false` wie Leveler); Option `deferSpells`: fehlende Zauberwahlen kommen als `deferredSpells` zurück statt als Fehler (Zauber am Rechner, 0.2.3); `validateSpells` zählt über die neue, exportierte `getSpellSelectionNeeds` (offene Zauberwahlen als Daten, gleiche Regeln und Meldungen, Paket Z1) |
 | `plan/plan-store.js` | `savePlan` und `clearPlan` entfernt (schrieben Actor-Flags); `getPlan` liest null-sicher |
 | `utils/spellcasting-support.js` | `ensureActorHasSpellbook` entfernt (legte ein Item am Actor an) |
 | `prerequisites/prerequisite-checker.js` | `checkPrerequisites` gibt zusätzlich `evaluated` zurück (`null` = nicht prüfbar); `met` unverändert |

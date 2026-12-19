@@ -452,33 +452,60 @@ function validateClassFeat(feats, level, actor) {
 }
 
 function validateSpells(levelData, level, classDef, actor, plan) {
+  // PF2e-CM: the counting moved to getSpellSelectionNeeds (also used by the phone plan to show
+  // what is open); the first open need still yields the same message as in Leveler.
+  const needs = getSpellSelectionNeeds(levelData, level, classDef, actor, plan);
+  const open = needs?.find((need) => need.missing > 0);
+  return open ? { severity: 'error', message: spellNeedMessage(open) } : null;
+}
+
+function spellNeedMessage(need) {
+  switch (need.kind) {
+    case 'spellbook': return `${need.missing} spellbook spell(s) not yet selected`;
+    case 'spellbook-cantrip': return `${need.missing} spellbook cantrip(s) not yet selected`;
+    case 'dedication-cantrip': return `${need.missing} ${need.name} cantrip(s) not yet selected`;
+    case 'dedication-rank': return `${need.missing} ${need.name} ${ordinal(need.rank)}-rank spell(s) not yet selected`;
+    case 'signature': return `${need.missing} signature spell(s) not yet selected`;
+    default: return `${need.missing} spell(s) not yet selected`;
+  }
+}
+
+/**
+ * What a level still asks for in spell choices, as data (PF2e-CM addition, extracted from Leveler's
+ * validateSpells without changing its rules). Returns null when the class picks no spells at level-up
+ * (no spellcasting, or prepared without a spellbook), otherwise a list of
+ * { kind, required, planned, missing, rank?, name? } in the order Leveler reports them. An empty list
+ * means nothing to choose at this level. Kinds: spellbook, spellbook-cantrip, dedication-cantrip,
+ * dedication-rank, repertoire (new spontaneous slots), signature.
+ */
+export function getSpellSelectionNeeds(levelData, level, classDef, actor = null, plan = null) {
   if (!classDef?.spellcasting?.slots) return null;
   const hasSpellbook = SPELLBOOK_CLASSES.includes(classDef.slug);
   if (classDef.spellcasting.type !== 'spontaneous' && !hasSpellbook) return null;
 
-  const planned = levelData.spells ?? [];
+  const planned = levelData?.spells ?? [];
   const primaryPlanned = planned.filter((spell) => (spell.entryType ?? 'primary') === 'primary');
+  const needs = [];
+  const add = (kind, required, have, extra = {}) =>
+    needs.push({ kind, required, planned: have, missing: Math.max(0, required - have), ...extra });
 
   if (hasSpellbook) {
     const bonusCantripSelections = getSpellbookBonusCantripSelectionCount(plan, level);
     const plannedRankSelections = primaryPlanned.filter((spell) => !(spell?.isCantrip === true || spell?.rank === 0)).length;
     const plannedCantrips = primaryPlanned.filter((spell) => spell?.isCantrip === true || spell?.rank === 0).length;
-
-    if (plannedRankSelections < 2) {
-      return {
-        severity: 'error',
-        message: `${2 - plannedRankSelections} spellbook spell(s) not yet selected`,
-      };
+    add('spellbook', 2, plannedRankSelections);
+    add('spellbook-cantrip', bonusCantripSelections, plannedCantrips);
+    for (const config of collectDedicationSpellcastingConfigs(plan, level)) {
+      const sectionSpells = planned.filter((spell) => spell.entryType === config.entryType);
+      const sectionCantrips = sectionSpells.filter((spell) => spell?.isCantrip === true || spell?.rank === 0).length;
+      add('dedication-cantrip', config.cantripSelectionCount, sectionCantrips, { name: config.name, entryType: config.entryType });
+      for (const [rawRank, rawCount] of Object.entries(config.rankSelectionCounts ?? {})) {
+        const rank = Number(rawRank);
+        const atRank = sectionSpells.filter((spell) => Number(spell?.rank ?? spell?.baseRank ?? -1) === rank).length;
+        add('dedication-rank', Number(rawCount ?? 0), atRank, { name: config.name, entryType: config.entryType, rank });
+      }
     }
-    if (plannedCantrips < bonusCantripSelections) {
-      return {
-        severity: 'error',
-        message: `${bonusCantripSelections - plannedCantrips} spellbook cantrip(s) not yet selected`,
-      };
-    }
-    const dedicationIssue = validateDedicationSpellSelections(plan, level, planned);
-    if (dedicationIssue) return dedicationIssue;
-    return null;
+    return needs;
   }
 
   const currentSlots = classDef.spellcasting.slots[level];
@@ -489,7 +516,6 @@ function validateSpells(levelData, level, classDef, actor, plan) {
   const subclassChoices = getSubclassChoices(subclassItem);
 
   let totalNewSlots = 0;
-
   for (const [rank, counts] of Object.entries(currentSlots)) {
     const total = Array.isArray(counts) ? counts[0] + counts[1] : counts;
     const prevVal = prevSlots?.[rank];
@@ -499,61 +525,22 @@ function validateSpells(levelData, level, classDef, actor, plan) {
 
     const rankNum = Number(rank);
     const grantedCount = Number.isFinite(rankNum) ? getGrantedSpellCount(subclassItem?.slug, subclassChoices, rankNum) : 0;
-
     totalNewSlots += Math.max(0, gainedSlots - grantedCount);
   }
+  if (totalNewSlots === 0) return needs;
 
-  if (totalNewSlots === 0) return null;
-
-  if (planned.length < totalNewSlots) {
-    const missing = totalNewSlots - planned.length;
-    return { severity: 'error', message: `${missing} spell(s) not yet selected` };
-  }
+  add('repertoire', totalNewSlots, planned.length);
 
   const signatureClassDef = resolveClassEdition(classDef, actor);
   const requiredSignatureRanks = getRequiredSignatureSpellRanks(signatureClassDef, level);
-  const selectedSignatures = (levelData.signatureSpells ?? []).filter(
+  const selectedSignatures = (levelData?.signatureSpells ?? []).filter(
     (spell) => (spell?.entryType ?? 'primary') === 'primary',
   );
-  const missingSignatureRanks = requiredSignatureRanks.filter(
+  const missingRanks = requiredSignatureRanks.filter(
     (rank) => !selectedSignatures.some((spell) => Number(spell?.rank) === rank),
   );
-  if (missingSignatureRanks.length > 0) {
-    return {
-      severity: 'error',
-      message: `${missingSignatureRanks.length} signature spell(s) not yet selected`,
-    };
-  }
-
-  return null;
-}
-
-function validateDedicationSpellSelections(plan, level, plannedSpells) {
-  const configs = collectDedicationSpellcastingConfigs(plan, level);
-  for (const config of configs) {
-    const sectionSpells = plannedSpells.filter((spell) => spell.entryType === config.entryType);
-    const plannedCantrips = sectionSpells.filter((spell) => spell?.isCantrip === true || spell?.rank === 0).length;
-    if (plannedCantrips < config.cantripSelectionCount) {
-      return {
-        severity: 'error',
-        message: `${config.cantripSelectionCount - plannedCantrips} ${config.name} cantrip(s) not yet selected`,
-      };
-    }
-
-    for (const [rawRank, rawCount] of Object.entries(config.rankSelectionCounts ?? {})) {
-      const rank = Number(rawRank);
-      const requiredCount = Number(rawCount ?? 0);
-      const plannedAtRank = sectionSpells.filter((spell) => Number(spell?.rank ?? spell?.baseRank ?? -1) === rank).length;
-      if (plannedAtRank < requiredCount) {
-        return {
-          severity: 'error',
-          message: `${requiredCount - plannedAtRank} ${config.name} ${ordinal(rank)}-rank spell(s) not yet selected`,
-        };
-      }
-    }
-  }
-
-  return null;
+  add('signature', requiredSignatureRanks.length, requiredSignatureRanks.length - missingRanks.length);
+  return needs;
 }
 
 function collectDedicationSpellcastingConfigs(plan, level) {
