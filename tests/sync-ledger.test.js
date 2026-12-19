@@ -94,6 +94,22 @@ test("M3-S2 (Jules 18.12.): the preview reaches only up to the level below the f
   assert.deepEqual(syncPreview({ actualLevel: 5, targetLevel: 6, levels }).reach, 6);
 });
 
+test("K1: the class feature choice (weapon group) is recorded and shown in the report and the log", () => {
+  const decisions = {
+    classFeatureChoices: {
+      "C.wm": { uuid: "C.wm", name: "Fighter Weapon Mastery", choiceSelections: { 0: { flag: "weaponGroup", value: "sword", label: "Schwerter" } }, choices: { weaponGroup: "sword" } },
+      "C.none": { uuid: "C.none", name: "Without choice", choiceSelections: {}, choices: {} },
+    },
+  };
+  const entry = stepRecord({ decisions, commit: { feats: [] }, at: 1, by: "SL" });
+  assert.deepEqual(entry.classFeatures, [{ uuid: "C.wm", name: "Fighter Weapon Mastery", label: "Schwerter" }]);
+  const report = syncReport({ name: "A", fromLevel: 4, reached: 5, targetLevel: 5, steps: [{ level: 5, entry }] });
+  assert.deepEqual(report.levels[0].classFeatures, [{ name: "Fighter Weapon Mastery", label: "Schwerter" }]);
+  const out = String(reportHtml(report, { t: (key, data) => (data ? `${key}|${data.name ?? ""}|${data.choice ?? ""}` : key) }));
+  assert.ok(out.includes("PF2ECM.Sync.Log.ClassFeature|Fighter Weapon Mastery|Schwerter"));
+  assert.ok(!out.includes("LevelOnly"), "a level with a class feature choice is not 'only the level'");
+});
+
 test("REV-07 undoRecord: small facts from the marker, no item sources, null without snapshot or when too large", () => {
   const marker = {
     createdItemIds: ["a", "b", "a"],
