@@ -30,7 +30,7 @@ export function previewSkillSwap(actor, change) {
       const needs = prerequisiteNeeds({ uuid: v.sourceId, name: v.name, system: item?._source?.system ?? item?.system, _source: item?._source });
       return { name: v.name, checkable: needs.checkable, rankDependent: needs.rankDependent };
     });
-  const selections = views.map((v) => ({ name: v.name, values: v.selections ?? [] })).filter((s) => s.values.length);
+  const selections = views.filter((v) => v.type === "feat" && v.category !== "classfeature" && ((v.slotLevel ?? 0) >= change.level || (v.taken ?? 0) >= change.level)).map((v) => ({ name: v.name, values: v.selections ?? [] })).filter((s) => s.values.length);
   const verdict = skillSwapVerdict(change, {
     actualLevel: actorLevel(actor),
     ledgerLevels: getSetting(SETTING.SYNC_LEDGER)?.[actor.uuid]?.levels ?? {},
