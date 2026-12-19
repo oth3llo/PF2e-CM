@@ -20,8 +20,8 @@
         "Hint": "Spieler, Charaktere und Ausgangsstufen erfassen."
       },
       "CommitEnabled": {
-        "Name": "Stufenübernahme im Modul erlauben (Test)",
-        "Hint": "Spieler können eine freigegebene Stufe im Character Manager selbst übernehmen. Das Modul setzt nur die Stufenzahl; PF2e ergänzt Trefferpunkte und Klassenmerkmale. Noch im Test, zuerst in einer Testwelt ausprobieren."
+        "Name": "Abgleich in die Bögen erlauben (Test)",
+        "Hint": "Der Abgleich der Spielleitung schreibt die geplanten Stufen in die PF2e-Bögen (Talente, Steigerungen, Sprachen, Stufe). PF2e ergänzt Trefferpunkte und Klassenmerkmale. Noch im Test, zuerst mit duplizierten Charakteren ausprobieren."
       },
       "TargetMenu": {
         "Name": "Zielstufen",
@@ -59,39 +59,19 @@
     "Development": {
       "NoActor": "Wähle zuerst einen Charakter.",
       "LevelUp": "Stufenaufstieg",
-      "Approved": "Stufe {level} ist von der Spielleitung freigegeben.",
-      "Reached": "Stufe {level} ist übernommen. Die Spielleitung verbucht sie, sobald sie angemeldet ist.",
-      "NotApproved": "Keine Freigabe für die nächste Stufe.",
-      "Apply": "Stufe übernehmen",
-      "ApplyLater": "Die Übernahme im Modul ist noch in Arbeit.",
-      "ApplyManually": "Die Übernahme im Modul ist noch in Arbeit. Bis dahin stellst du die Stufe am Rechner im PF2e-Charakterbogen um; die Spielleitung sieht das automatisch.",
-      "ApplyHint": "Das Modul übernimmt, was du für die Stufe geplant hast (Talente, Steigerungen, Sprachen). Ohne Planung setzt es nur die Stufe. Trefferpunkte und Klassenmerkmale ergänzt PF2e.",
-      "ConfirmTitle": "Stufe {level} übernehmen",
-      "ConfirmText": "{name} steigt auf Stufe {level}. Talente und Steigerungen bleiben offen, bis du sie im PF2e-Bogen am Rechner wählst. Fortfahren?",
-      "Applied": "{name} ist jetzt auf Stufe {level}.",
-      "Failed": "Die Übernahme hat nicht geklappt: {reason}",
-      "InProgress": "Eine Übernahme läuft gerade.",
+      "InProgress": "Gerade wird eine Stufe in den Bogen geschrieben.",
       "Abort": "Vorgang verwerfen",
       "Txn": {
-        "recovery-required": "Die letzte Übernahme wurde nicht abgeschlossen. Die Stufe ist unverändert. Verwirf den Vorgang und versuche es erneut, oder sag der Spielleitung Bescheid.",
-        "reached-elsewhere": "Die Stufe wurde außerhalb des Moduls gesetzt, während eine Übernahme offen war. Verwirf den Vorgang.",
-        "conflict": "Die Stufe passt nicht zur letzten Übernahme. Verwirf den Vorgang und sag der Spielleitung Bescheid."
+        "recovery-required": "Das letzte Einspielen in den Bogen wurde nicht abgeschlossen. Die Stufe ist unverändert. Die Spielleitung räumt das in ihrer Übersicht auf.",
+        "reached-elsewhere": "Die Stufe wurde außerhalb des Moduls gesetzt, während ein Abgleich offen war. Die Spielleitung räumt das in ihrer Übersicht auf.",
+        "conflict": "Die Stufe passt nicht zum letzten Abgleich. Bitte der Spielleitung Bescheid sagen."
       },
-      "ConfirmFull": "{name} steigt auf Stufe {level}. Das Modul übernimmt:",
-      "ConfirmFullNote": "PF2e ergänzt Klassenmerkmale und Trefferpunkte selbst.",
-      "FailedItems": "Betroffen: {items}.",
-      "RolledBack": "Alles wurde zurückgesetzt, nichts übernommen.",
-      "RolledBackClassFeatures": "Zurückgesetzt. PF2e hat eventuell Klassenmerkmale der neuen Stufe angelegt, bitte im Bogen prüfen.",
       "AbortFailed": "Der Vorgang konnte nicht verworfen werden. Bitte die Spielleitung informieren.",
       "RollbackFailed": "Das Zurücksetzen ist nicht vollständig gelungen; bitte im Tab Entwicklung „Vorgang verwerfen“ nutzen.",
-      "Summary": {
-        "feat": "Talent",
-        "skill": "Fertigkeit",
-        "boost": "Attributssteigerung",
-        "language": "Sprache",
-        "lore": "Wissensfertigkeit"
-      },
-      "ConfirmSpellsNote": "Zauber dieser Stufe trägst du danach am Rechner im PF2e-Bogen ein."
+      "Target": "Zielstufe: {level}.",
+      "TargetHint": "Plane bis Stufe {level}. Die Spielleitung spielt deine Planung beim nächsten Abgleich in den Bogen ein.",
+      "NoTarget": "Die Spielleitung hat noch keine neue Stufe festgelegt. Du kannst trotzdem vorausplanen.",
+      "LevelNotReady": "Stufe {level} ist noch nicht vollständig und regelkonform geplant. Die Spielleitung spielt nur die Stufen davor ein."
     },
     "Slot": {
       "actual": "erreicht",
@@ -104,8 +84,6 @@
       "locked": "gesperrt"
     },
     "Reason": {
-      "no-approval": "Keine Freigabe der Spielleitung.",
-      "approval-level-mismatch": "Die Freigabe passt nicht zur aktuellen Stufe.",
       "plan-not-valid": "Die nächste Stufe ist nicht vollständig und gültig geplant.",
       "already-applied": "Dieser Vorgang wurde bereits angewendet.",
       "actor-changed": "Der Charakter wurde seit der Prüfung geändert.",
@@ -114,25 +92,35 @@
       "not-owner": "Du besitzt diesen Charakter nicht.",
       "plan-outdated": "Die Planung beruht auf einer anderen Stufe und muss neu geprüft werden.",
       "operation-pending": "Eine Übernahme läuft bereits oder muss geprüft werden.",
-      "commit-disabled": "Die Übernahme im Modul ist ausgeschaltet.",
+      "commit-disabled": "Der Abgleich in die Bögen ist ausgeschaltet.",
       "verify-failed": "Die neue Stufe ließ sich nach dem Speichern nicht bestätigen.",
       "choices-missing": "Für ein geplantes Talent fehlt noch die Auswahl im Talent.",
       "choice-desktop": "Ein geplantes Talent braucht seine Auswahl am Rechner im PF2e-Bogen.",
       "manual-attributes": "Der Charakter nutzt manuelle Attributswerte; Attributssteigerungen kann das Modul nicht übernehmen.",
       "choice-prompt": "PF2e hat bei einem Talent doch nach einer Auswahl gefragt.",
       "item-missing": "Ein geplantes Talent konnte nicht angelegt werden.",
-      "skills-missing": "Die Fertigkeitsränge sind nach dem Speichern nicht angekommen."
+      "skills-missing": "Die Fertigkeitsränge sind nach dem Speichern nicht angekommen.",
+      "level-mismatch": "Die Stufe im Bogen passt nicht zum Abgleich.",
+      "not-active-gm": "Nur die aktive Spielleitung kann abgleichen.",
+      "rollback-failed": "Das Zurücksetzen ist nicht vollständig gelungen; bitte den Bogen prüfen.",
+      "class-features": "PF2e hat eventuell Klassenmerkmale der neuen Stufe angelegt, bitte im Bogen prüfen.",
+      "level-invalid": "Die Stufe ist im Plan ungültig.",
+      "class-unknown": "Die Klasse des Charakters ist dem Modul unbekannt; der Plan lässt sich nicht prüfen.",
+      "plan-check-failed": "Der Plan ließ sich nicht prüfen; nichts wurde geschrieben.",
+      "ledger-failed": "Der Stand des Abgleichs ließ sich nicht speichern.",
+      "no-approval": "Keine Freigabe der Spielleitung.",
+      "approval-level-mismatch": "Die Freigabe passt nicht zur aktuellen Stufe.",
+      "level-stale": "Die Stufe muss nach einer Änderung davor neu geprüft werden.",
+      "level-incomplete": "Die Stufe ist nicht vollständig geplant, offen:",
+      "skill-rank-mismatch": "Eine Fertigkeitssteigerung passt nicht zum Rang im Bogen; nichts wird geschrieben."
     },
     "GM": {
       "SetupFirst": "PF2e Character Manager: Bitte zuerst die Einrichtung abschließen.",
-      "Approve": "Stufe {level} freigeben",
-      "Revoke": "Freigabe zurückziehen",
       "Acknowledge": "Aktuelle Stufe übernehmen",
       "DevelopmentLater": "Die Pläne der Spieler siehst du in der Übersicht im Tab Charakter.",
-      "Book": "Jetzt verbuchen",
-      "Txn": "Übernahme im Modul offen: {state}",
+      "Txn": "Abgleich in den Bogen offen: {state}",
       "Plan": "Plan für Stufe {level} von {user}: {state}",
-      "PlanReview": "Bitte prüfen, bevor du freigibst:",
+      "PlanReview": "Bitte prüfen, bevor du abgleichst:",
       "PlanFeats": "Geplante Talente: {feats}",
       "PlanChoicesMissing": "Auswahl im Talent fehlt: {feats}",
       "PlanSpellsDesktop": "Zauber am PC ergänzen."
@@ -140,14 +128,14 @@
     "Status": {
       "unrecorded": "Kein Ausgangsstand erfasst.",
       "in-sync": "Stufe entspricht dem erfassten Stand.",
+      "untracked-change": "Stufe außerhalb des Abgleichs geändert: {from} auf {to}.",
       "approval-open": "Stufe {level} freigegeben, noch nicht übernommen.",
-      "approval-applied": "Freigegebene Stufe {level} übernommen, wird verbucht.",
-      "untracked-change": "Stufe ohne Freigabe geändert: {from} auf {to}."
+      "approval-applied": "Freigegebene Stufe {level} übernommen, wird verbucht."
     },
     "More": {
       "User": "Angemeldet als",
       "Version": "Modulversion",
-      "Scope": "Entwicklungsstand: Routing, Einrichtung, Freigaben, Planung der nächsten Stufe (Talente, Fertigkeit, Attribute; ohne Zauber) und als Test die Übernahme der Stufenzahl (Welteinstellung, Standard aus). Die Übernahme der geplanten Stufe mit Talenten und Steigerungen (L5) ist neu und in Foundry noch nicht getestet; Charaktererstellung fehlt noch.",
+      "Scope": "Entwicklungsstand: Routing, Einrichtung, Planung der Stufen bis 20 (Talente, Fertigkeit, Attribute; ohne Zauber), Zielstufen und der Abgleich der Spielleitung in die Bögen (Welteinstellung, Standard aus, in Foundry noch nicht getestet). Charaktererstellung fehlt noch.",
       "Logout": "Abmelden"
     },
     "TxnState": {
@@ -166,8 +154,8 @@
       "Heading": "Stufe {level} planen",
       "State": "Stand: {state}",
       "Issues": "{count} Punkte offen oder fehlerhaft (englische Prüftexte aus Leveler)",
-      "Review": "Bitte prüfen: Diese Voraussetzungen kann das Modul nicht selbst prüfen. Die Spielleitung sieht sie bei der Freigabe.",
-      "Hint": "Planen kannst du jede Stufe bis 20, in beliebiger Reihenfolge. Übernommen wird immer nur die nächste Stufe, und nur wenn sie vollständig ist. Zauber plant das Modul noch nicht: Zauberklassen übernehmen trotzdem und wählen ihre Zauber danach am Rechner.",
+      "Review": "Bitte prüfen: Diese Voraussetzungen kann das Modul nicht selbst prüfen. Die Spielleitung sieht sie in der Vorschau des Abgleichs.",
+      "Hint": "Planen kannst du jede Stufe bis 20, in beliebiger Reihenfolge. Die Spielleitung spielt beim Abgleich alles bis zur Zielstufe ein; offene Wahlen halten das nicht auf, ungültige Stufen schon. Zauber plant das Modul noch nicht: Zauberklassen steigen trotzdem auf und wählen ihre Zauber danach am Rechner.",
       "Desktop": "am Rechner wählen",
       "Open": "offen",
       "Optional": "optional, frei",
@@ -266,7 +254,7 @@
     },
     "Target": {
       "Title": "Zielstufen und Vorschau",
-      "Intro": "Der Abgleich bringt jeden Charakter der Gruppe auf seine Zielstufe und spielt dabei ein, was die Spieler geplant haben. Er senkt nie eine Stufe ab. Offene Wahlen halten ihn nicht auf; sie werden beim nächsten Abgleich nachgetragen.",
+      "Intro": "Der Abgleich bringt jeden Charakter der Gruppe auf seine Zielstufe und spielt dabei ein, was die Spieler geplant haben. Er senkt nie eine Stufe ab. Geschrieben werden nur vollständige, gültige Stufen; unter der ersten anderen endet der Abgleich.",
       "ModeGroup": "Gruppenstufe (eine Stufe für alle)",
       "ModeCharacter": "Stufe je Charakter",
       "GroupLevel": "Gruppenstufe:",
@@ -277,10 +265,55 @@
       "Open": "offen: {label}",
       "Desktop": "am Rechner: {label}",
       "LevelOnly": "Nur die Stufe, hier gibt es nichts zu wählen.",
-      "OpenNote": "{count} Wahlen sind noch offen. Die Stufe wird trotzdem gesetzt; die Lücken füllt der nächste Abgleich.",
-      "PreviewOnly": "Diese Vorschau schreibt nichts in die Bögen. Der Abgleich selbst folgt im nächsten Paket.",
+      "OpenNote": "{count} Wahlen sind noch offen. Die Stufe davon wird nicht geschrieben, der Abgleich endet darunter.",
       "GMOnly": "Nur die Spielleitung kann Zielstufen sehen und setzen.",
-      "CheckLevel": "Diese Stufe ist nicht gültig oder muss neu geprüft werden. Der Spieler sollte sie vor dem Abgleich ansehen."
+      "CheckLevel": "Diese Stufe ist nicht gültig oder muss neu geprüft werden. Der Spieler sollte sie vor dem Abgleich ansehen.",
+      "SyncHint": "Geschrieben wird erst über „Abgleich öffnen“, das Makro „Stufenaufstieg“ oder die Frage beim Login.",
+      "RankIssue": "{skill}: Der Rang „{rank}“ passt nicht zum Rang davor, erwartet wäre „{expected}“. Der Spieler muss die Steigerung überarbeiten."
+    },
+    "Sync": {
+      "Title": "Abgleich: Charaktere aktualisieren",
+      "Open": "Abgleich öffnen",
+      "Intro": "Je Charakter siehst du, was auf welcher Stufe in den Bogen kommt. Geschrieben werden nur vollständige, gültige Stufen, der Abgleich endet unter der ersten, die es nicht ist. Nimm den Haken weg, um einen Charakter auszulassen. Erst „Übernehmen“ schreibt.",
+      "Disabled": "Schreiben ist aus. Schalte in den Moduleinstellungen „Abgleich in die Bögen erlauben“ ein.",
+      "Apply": "Übernehmen",
+      "Running": "Läuft …",
+      "Skip": "Überspringen",
+      "Close": "Schließen",
+      "Update": "Charaktere aktualisieren",
+      "NothingToDo": "Kein Charakter liegt unter seiner Zielstufe.",
+      "NoneChosen": "Kein Charakter war angehakt, nichts wurde geschrieben.",
+      "Done": "Abgleich fertig",
+      "LogHint": "Dasselbe steht im Journal „PF2e-CM Protokoll“ (nur für die Spielleitung sichtbar).",
+      "ActiveGMOnly": "Den Abgleich führt nur die aktive Spielleitung aus.",
+      "LoginTitle": "Charaktere aktualisieren?",
+      "LoginText": "Diese Charaktere liegen unter ihrer Zielstufe:",
+      "Range": "Stufe {from} → {to}",
+      "FailedAt": "Abgebrochen auf Stufe {level}. Diese Stufe wurde zurückgesetzt, frühere bleiben.",
+      "State": {
+        "running": "läuft",
+        "done": "fertig",
+        "failed": "Fehler"
+      },
+      "Log": {
+        "Feat": "Talent: {name}",
+        "Skill": "Fertigkeit: {skill}, {rank}",
+        "Boosts": "Attributsteigerungen: {list}",
+        "Languages": "Sprachen: {list}",
+        "Skipped": "offen gelassen: {name}",
+        "LevelOnly": "Nur die Stufe."
+      },
+      "StoppedBefore": "Stufe {level} wurde nicht geschrieben, weil sie nicht vollständig und regelkonform ist; ab hier wird nichts mehr geschrieben.",
+      "Partial": "Stufe {level} ist gesetzt, aber nicht vollständig eingespielt; bitte den Bogen prüfen.",
+      "BlockedStop": "Stufe {level} ist nicht bereit: {reason}. Der Abgleich endet auf Stufe {reach}.",
+      "BlockedNext": "Stufe {level} ist nicht bereit: {reason}. Nichts wird geschrieben, bis der Spieler sie vervollständigt hat."
+    },
+    "Macro": {
+      "Name": "Stufenaufstieg",
+      "Question": "Möchtest du einem Charakter oder der Gruppe einen Stufenaufstieg geben?",
+      "Group": "Der ganzen Gruppe",
+      "Yes": "Ja",
+      "No": "Nein"
     }
   },
   "PF2E_LEVELER": {

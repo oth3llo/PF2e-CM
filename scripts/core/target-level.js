@@ -55,3 +55,26 @@ export function withTarget(raw, { mode, groupLevel, actorUuid, level }) {
   }
   return next;
 }
+
+/**
+ * Level-up from the macro (M3, S2): the target one level higher for the whole group or for one
+ * character. sheetLevels: { [actorUuid]: level } of every character of the group.
+ *
+ * - Group: mode group, groupLevel = highest target of the group + 1 (a target below the sheet
+ *   counts as the sheet level, so the step is never swallowed by an old, lower value).
+ * - One character: its target + 1. Coming from mode group, every character keeps its current
+ *   target as its own value first, so switching the mode lowers nobody.
+ * Capped at MAX_LEVEL. Returns a new object.
+ */
+export function raiseTarget(raw, { actorUuid = null, sheetLevels = {} } = {}) {
+  const target = normalizeTarget(raw);
+  const current = (uuid) => targetLevelFor(target, uuid, Number(sheetLevels[uuid] ?? 1));
+  if (!actorUuid) {
+    const highest = Math.max(0, ...Object.keys(sheetLevels).map(current), target.mode === TARGET_MODE.GROUP ? target.groupLevel ?? 0 : 0);
+    return { ...target, mode: TARGET_MODE.GROUP, groupLevel: Math.min(MAX_LEVEL, Math.max(1, highest + 1)) };
+  }
+  const perActor = { ...target.perActor };
+  if (target.mode === TARGET_MODE.GROUP) for (const uuid of Object.keys(sheetLevels)) perActor[uuid] = current(uuid);
+  perActor[actorUuid] = Math.min(MAX_LEVEL, current(actorUuid) + 1);
+  return { ...target, mode: TARGET_MODE.CHARACTER, perActor };
+}

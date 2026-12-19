@@ -1,5 +1,5 @@
 /**
- * Full level commit (L5) against stand-ins for actor, items and hooks. Proves the order of the
+ * One level step of the GM's sync (M3 S2, built on the L5 commit) against stand-ins for actor, items and hooks. Proves the order of the
  * writes, the dialog guard and the way back; whether PF2e behaves like the stand-ins is
  * SMOKETEST L5-1 ff.
  */
@@ -153,18 +153,26 @@ beforeEach(async () => {
   docs.set("Compendium.a", featDoc("Compendium.a", "Power Attack"));
   docs.set("Compendium.assurance", featDoc("Compendium.assurance", "Assurance", [{ key: "ChoiceSet", flag: "skill", choices: { config: "skills" } }]));
   settings.set("commitInModule", true);
-  settings.set("approvals", { "Actor.a1": { toLevel: 2, operationId: "op-1" } });
   plan = planFor({ classFeats: [{ uuid: "Compendium.a", name: "Power Attack" }], skillIncreases: [{ skill: "athletics", toRank: 1 }] });
   const { resetFeatChoices } = await import("../scripts/foundry/feat-choices.js");
   resetFeatChoices();
 });
 
 const load = () => import("../scripts/foundry/commit.js");
-const run = async () => (await load()).applyApprovedLevel("Actor.a1", { baseRevision: 100, confirmed: true });
+// The sync passes the decisions of the next level; ADR-003 replaced the player's approved commit.
+const run = async () => {
+  const decisions = plan?.levels?.[String(actor.level + 1)]?.decisions ?? {};
+  return (await load()).applyLevelStep(actor, { level: actor.level + 1, decisions, plannedLevels: { [actor.level + 1]: decisions } });
+};
+const reachedTwo = (result) => {
+  assert.equal(result.ok, true, JSON.stringify(result.reasons ?? result.error?.message));
+  assert.equal(result.toLevel, 2);
+};
 
 test("L5-20 full commit: A, B1 with ids in the marker, B2, marker null", async () => {
   const result = await run();
-  assert.deepEqual(result, { ok: true, toLevel: 2 });
+  reachedTwo(result);
+  assert.deepEqual(result.createdIds, { "Compendium.a": "rid1" });
   assert.deepEqual(calls.map((c) => (c[0] === "setFlag" ? `setFlag:${c[2]?.phase ?? c[2]}` : c[0])), [
     "setFlag:A",
     "create",
@@ -182,30 +190,27 @@ test("L5-20 full commit: A, B1 with ids in the marker, B2, marker null", async (
   assert.equal(item._source.system.level.taken, 2);
   assert.equal(actor.level, 2);
   assert.equal(actor._source.system.skills.athletics.rank, 1);
-  assert.deepEqual(actor.flags["pf2e-cm"].appliedOperations, ["op-1"]);
+  assert.deepEqual(actor.flags["pf2e-cm"].appliedOperations, [calls[0][2].operationId]);
   assert.equal(actor.flags["pf2e-cm"].pendingOperation, null);
   assert.equal(hooks.get("renderPickAThingPrompt")?.length ?? 0, 0, "hooks removed");
 });
 
-test("L5-21 a prompt during B1 is closed, everything is rolled back and the feat becomes desktop", async () => {
+test("M3-S2 (replaces L5-21) a prompt during B1 is closed and the whole level rolled back; no second attempt without the feat", async () => {
   plan = planFor({ classFeats: [{ uuid: "Compendium.a", name: "Power Attack" }], skillIncreases: [{ skill: "athletics", toRank: 1 }] });
   behaviour.promptFor = "Power Attack";
   const result = await run();
-  assert.equal(result.ok, false);
-  assert.deepEqual(result.reasons, ["choice-prompt"]);
-  assert.deepEqual(result.items, ["Power Attack"]);
-  assert.equal(result.rolledBack, true);
+  assert.deepEqual([result.ok, result.reasons, result.items, result.rolledBack], [false, ["choice-prompt"], ["Power Attack"], true]);
   assert.ok(calls.some((c) => c[0] === "closePrompt"));
+  assert.equal(calls.filter((c) => c[0] === "create").length, 1, "created once, not again without the feat");
   assert.equal(actor.items.size, 0);
-  assert.equal(actor.level, 1);
-  assert.equal(actor._source.system.skills.athletics.rank, 0);
+  assert.equal(actor.level, 1, "level not set");
+  assert.equal(actor._source.system.skills.athletics.rank, 0, "nothing of the level arrived");
   assert.equal(actor.flags["pf2e-cm"].pendingOperation, null);
-  assert.equal(actor.flags["pf2e-cm"].appliedOperations, undefined);
   const { cachedFeatChoices } = await import("../scripts/foundry/feat-choices.js");
   assert.equal(cachedFeatChoices("Compendium.a").mode, "desktop");
 });
 
-test("L5-22 a ChoiceSet PF2e had to ignore is caught after B1 and rolled back", async () => {
+test("M3-S2 (replaces L5-22) a ChoiceSet PF2e had to ignore rolls the level back", async () => {
   plan = planFor({ skillFeats: [{ uuid: "Compendium.assurance", name: "Assurance", choiceSelections: { 0: { flag: "skill", value: "athletics", label: "Athletik" } } }] });
   behaviour.ignoreRules = true;
   const result = await run();
@@ -214,13 +219,21 @@ test("L5-22 a ChoiceSet PF2e had to ignore is caught after B1 and rolled back", 
   assert.equal(actor.level, 1);
 });
 
-test("L5-23 a planned feat that cannot be read is reported as item-missing, nothing stays", async () => {
+test("M3-S2 (replaces L5-23) a planned feat that cannot be read stops the level before step A", async () => {
   const { inspectFeatChoices } = await import("../scripts/foundry/feat-choices.js");
   await inspectFeatChoices(actor, "Compendium.a");
   docs.delete("Compendium.a");
   const result = await run();
-  assert.deepEqual([result.ok, result.reasons, result.items], [false, ["item-missing"], ["Power Attack"]]);
+  assert.deepEqual([result.ok, result.reasons, result.items, result.notReady], [false, ["item-missing"], ["Power Attack"], true]);
   assert.deepEqual(calls, [], "nothing written, not even the marker");
+});
+
+test("M3-S2-RANK-7 a skill increase that jumps a rank stops the level before step A", async () => {
+  plan = planFor({ skillIncreases: [{ skill: "athletics", toRank: 3 }] });
+  const result = await run();
+  assert.deepEqual([result.ok, result.reasons, result.notReady], [false, ["skill-rank-mismatch"], true]);
+  assert.deepEqual(calls, [], "nothing written, not even the marker");
+  assert.equal(actor.level, 1);
 });
 
 test("L5-24 B2 throws (test switch): items deleted, values restored, marker null", async () => {
@@ -263,8 +276,9 @@ test("L5-26 crash recovery: Zurücksetzen undoes the operation from the marker",
   assert.deepEqual(actor.flags["pf2e-cm"].pendingOperation.createdItemIds, ["rid1"]);
   assert.equal(actor.items.size, 1);
 
-  // Page reloaded later: the marker is old enough, the way back works now.
+  // Page reloaded later: the marker is old enough, the way back works now. Only a GM clears it (ADR-003).
   delete globalThis.PF2ECM_FAIL_AFTER_B1;
+  game.user.isGM = true;
   behaviour.failDelete = false;
   assert.equal(await abortOperation("Actor.a1"), false, "not while the operation may still run");
   clock += 60_000;
@@ -274,31 +288,33 @@ test("L5-26 crash recovery: Zurücksetzen undoes the operation from the marker",
   assert.equal(actor._source.system.skills.athletics.rank, 0);
   assert.equal(actor.level, 1);
   assert.equal(actor.flags["pf2e-cm"].pendingOperation, null);
+  delete game.user.isGM;
 });
 
-test("L5-27 plan without decisions for the level: level-only commit as before", async () => {
+test("M3-S2 (replaces L5-27) a level without decisions goes the same way with an empty snapshot", async () => {
   plan = planFor({ classFeats: [], skillIncreases: [] });
-  const result = await run();
-  assert.deepEqual(result, { ok: true, toLevel: 2 });
-  assert.deepEqual(calls.map((c) => c[0]), ["setFlag", "update"]);
-  assert.equal(calls[0][2].snapshot, undefined);
+  let result = await run();
+  reachedTwo(result);
+  assert.deepEqual(calls.map((c) => c[0]), ["setFlag", "setFlag", "setFlag", "update"]);
+  assert.deepEqual(calls[0][2].snapshot.update, {});
   assert.equal(actor.level, 2);
   // And with no plan stored at all.
   plan = null;
   actor = makeActor();
   calls = [];
-  assert.deepEqual(await run(), { ok: true, toLevel: 2 });
-  assert.deepEqual(calls.map((c) => c[0]), ["setFlag", "update"]);
+  result = await run();
+  reachedTwo(result);
+  assert.equal(calls.filter((c) => c[0] === "create").length, 0);
 });
 
-test("L5-28 a planned feat with a missing choice is refused before step A, nothing is written", async () => {
+test("M3-S2 (replaces L5-28) a planned feat with a missing choice stops the level before step A", async () => {
   plan = planFor({ skillFeats: [{ uuid: "Compendium.assurance", name: "Assurance", choiceSelections: {} }] });
   const result = await run();
   assert.deepEqual([result.ok, result.reasons, result.items], [false, ["choices-missing"], ["Assurance"]]);
   assert.deepEqual(calls, []);
 });
 
-test("L5-29 a planned feat that needs the desktop is refused before step A; with its choice it goes through", async () => {
+test("M3-S2 (replaces L5-29) a planned feat that needs the desktop stops the level; with its choice it goes through", async () => {
   docs.set("Compendium.owned", featDoc("Compendium.owned", "Pick Owned", [{ key: "ChoiceSet", choices: { ownedItems: true, types: ["weapon"] } }]));
   plan = planFor({ generalFeats: [{ uuid: "Compendium.owned", name: "Pick Owned" }] });
   let result = await run();
@@ -307,17 +323,27 @@ test("L5-29 a planned feat that needs the desktop is refused before step A; with
 
   plan = planFor({ skillFeats: [{ uuid: "Compendium.assurance", name: "Assurance", choiceSelections: { 0: { flag: "skill", value: "athletics", label: "Athletik" } } }] });
   result = await run();
-  assert.deepEqual(result, { ok: true, toLevel: 2 });
-  const item = actor.items.get("rid1");
+  reachedTwo(result);
+  const item = [...actor.items][0];
   assert.equal(item._source.system.rules[0].selection, "athletics");
   assert.equal(item._source.flags.pf2e.rulesSelections.skill, "athletics");
   assert.equal(item._source.system.location, "skill-2");
 });
 
+test("M3-S2 a step for the wrong level or while a marker is open writes nothing", async () => {
+  const { applyLevelStep } = await load();
+  assert.deepEqual((await applyLevelStep(actor, { level: 3, decisions: {} })).reasons, ["level-mismatch"]);
+  actor.flags["pf2e-cm"].pendingOperation = { operationId: "x", fromLevel: 1, toLevel: 2, startedAt: clock };
+  assert.deepEqual((await applyLevelStep(actor, { level: 2, decisions: {} })).reasons, ["operation-pending"]);
+  settings.set("commitInModule", false);
+  actor.flags["pf2e-cm"].pendingOperation = null;
+  assert.deepEqual((await applyLevelStep(actor, { level: 2, decisions: {} })).reasons, ["commit-disabled"]);
+  assert.deepEqual(calls, []);
+});
+
 test("L5-30 manual attributes with a planned boost are refused before step A", async () => {
   actor.system.build.attributes.manual = true;
   plan = planFor({ abilityBoosts: ["str"] });
-  settings.set("approvals", { "Actor.a1": { toLevel: 2, operationId: "op-1" } });
   const result = await run();
   assert.deepEqual([result.ok, result.reasons], [false, ["manual-attributes"]]);
   assert.deepEqual(calls, []);
@@ -349,11 +375,10 @@ const withGrantFeat = () => {
 
 test("L5-44 B1: society (not set in the sheet) as Int bonus skill becomes a rank, no Lore item is created", async () => {
   plan = planFor({ intBonusSkills: ["society"] });
-  settings.set("approvals", { "Actor.a1": { toLevel: 2, operationId: "op-1" } });
   actor.system.build.attributes = {};
   delete actor._source.system.skills.society;
   const result = await run();
-  assert.deepEqual(result, { ok: true, toLevel: 2 });
+  reachedTwo(result);
   assert.equal(actor._source.system.skills.society.rank, 1);
   assert.equal(actor.items.size, 0);
   assert.equal(calls.filter((c) => c[0] === "create").length, 0);
@@ -466,4 +491,139 @@ test("L5-49 K3: class features PF2e created before B2 failed are kept and report
   actor.setFlag = async (scope, key, value) => original(scope, key, value);
   const plain = await run();
   assert.equal(plain.classFeatures, undefined);
+});
+
+// ---------------------------------------------------------------- M3 S2: the GM's sync over several levels
+
+async function asActiveGM(fn) {
+  const playerUser = game.user;
+  const previous = { user: game.user, users: game.users, CONST: globalThis.CONST };
+  globalThis.CONST = { DOCUMENT_OWNERSHIP_LEVELS: { OWNER: 3 } };
+  actor.name = "Valeros";
+  actor.testUserPermission = (u) => u.id === "p1";
+  game.user = { id: "gm", name: "SL", isGM: true, getFlag: () => null };
+  game.users = Object.assign([{ ...playerUser, name: "Spielerin", isGM: false }], { activeGM: { isSelf: true } });
+  settings.set("syncLedger", {});
+  settings.set("levelLedger", {});
+  game.settings.set = async (_m, key, value) => settings.set(key, value);
+  // The plan's own verdict stands in for Leveler's check (class rules are tested elsewhere).
+  const sync = await import("../scripts/foundry/sync.js");
+  sync.setPlanCheckForTests((_actor, p) => ({ classDef: { slug: "fighter" }, plan: p }));
+  try {
+    return await fn();
+  } finally {
+    sync.setPlanCheckForTests(null);
+    Object.assign(game, { user: previous.user, users: previous.users });
+    globalThis.CONST = previous.CONST;
+    delete game.settings.set;
+  }
+}
+
+const twoLevels = (two, three, { state3 = "valid" } = {}) => ({
+  schema: 1,
+  baseLevel: 1,
+  updatedAt: 1,
+  levels: {
+    2: { decisions: two, state: "valid", stale: false, revision: 1 },
+    3: { decisions: three, state: state3, stale: false, revision: 1 },
+  },
+});
+
+test("M3-S2 sync: two levels in a row, ledger and trusted level written", async () => {
+  docs.set("Compendium.b", featDoc("Compendium.b", "Second"));
+  plan = twoLevels(
+    { classFeats: [{ uuid: "Compendium.a", name: "Power Attack" }] },
+    { skillFeats: [{ uuid: "Compendium.b", name: "Second" }], skillIncreases: [{ skill: "athletics", toRank: 1 }] },
+  );
+  const { syncActor } = await import("../scripts/foundry/sync.js");
+  const { syncReport } = await import("../scripts/core/sync-ledger.js");
+  const raw = await asActiveGM(() => syncActor(actor, 3));
+  assert.equal(actor.level, 3);
+  assert.deepEqual([raw.fromLevel, raw.reached, raw.failedAt, raw.user], [1, 3, null, "Spielerin"]);
+  const ledger = settings.get("syncLedger")["Actor.a1"].levels;
+  assert.deepEqual(ledger[2].feats.map((f) => f.name), ["Power Attack"]);
+  assert.deepEqual(ledger[3].feats.map((f) => f.name), ["Second"]);
+  assert.deepEqual(ledger[3].skillIncreases, [{ skill: "athletics", toRank: 1 }]);
+  assert.equal(settings.get("levelLedger")["Actor.a1"], 3);
+  const report = syncReport(raw);
+  assert.deepEqual(report.levels.map((l) => [l.level, l.feats, l.skipped]), [[2, ["Power Attack"], []], [3, ["Second"], []]]);
+});
+
+test("M3-S2 sync: a failure in level 3 rolls back level 3 only; level 2 stays", async () => {
+  plan = twoLevels({ classFeats: [{ uuid: "Compendium.a", name: "Power Attack" }] }, { skillIncreases: [{ skill: "athletics", toRank: 1 }] });
+  const original = actor.update.bind(actor);
+  actor.update = async (changes) => {
+    if (changes["system.details.level.value"] === 3) throw new Error("server refused");
+    return original(changes);
+  };
+  const { syncActor } = await import("../scripts/foundry/sync.js");
+  const raw = await asActiveGM(() => syncActor(actor, 3));
+  assert.equal(actor.level, 2);
+  assert.deepEqual([raw.reached, raw.failedAt], [2, 3]);
+  assert.equal(actor.items.size, 1, "the feat of level 2 stays");
+  assert.equal(actor._source.system.skills.athletics.rank, 0, "level 3 rolled back");
+  assert.equal(actor.flags["pf2e-cm"].pendingOperation, null);
+  assert.deepEqual(Object.keys(settings.get("syncLedger")["Actor.a1"].levels), ["2"]);
+});
+
+test("M3-S2 sync (Jules 18.12.): a level that is not ready (invalid) is not written; the sync ends below it", async () => {
+  plan = twoLevels({ classFeats: [{ uuid: "Compendium.a", name: "Power Attack" }] }, { skillIncreases: [{ skill: "athletics", toRank: 1 }] }, { state3: "invalid" });
+  const { syncActor } = await import("../scripts/foundry/sync.js");
+  const raw = await asActiveGM(() => syncActor(actor, 3));
+  assert.equal(actor.level, 2);
+  assert.deepEqual([raw.reached, raw.failedAt, raw.reasons, raw.stoppedBefore], [2, 3, ["level-invalid"], true]);
+  assert.equal(actor._source.system.skills.athletics.rank, 0, "nothing of level 3 written");
+});
+
+test("M3-S2 sync: only the active GM writes", async () => {
+  plan = twoLevels({}, {});
+  const { syncActor } = await import("../scripts/foundry/sync.js");
+  const raw = await syncActor(actor, 3);
+  assert.deepEqual(raw.reasons, ["not-active-gm"]);
+  assert.deepEqual(calls, []);
+});
+
+test("M3-S2 sync (review): without a verdict on the plan nothing is written", async () => {
+  plan = twoLevels({}, {});
+  const sync = await import("../scripts/foundry/sync.js");
+  const raw = await asActiveGM(async () => {
+    sync.setPlanCheckForTests(() => ({ classDef: null, plan }));
+    return sync.syncActor(actor, 3);
+  });
+  assert.deepEqual(raw.reasons, ["class-unknown"]);
+  const thrown = await asActiveGM(async () => {
+    sync.setPlanCheckForTests(() => { throw new Error("boom"); });
+    return sync.syncActor(actor, 3);
+  });
+  assert.deepEqual(thrown.reasons, ["plan-check-failed"]);
+  assert.deepEqual(calls, []);
+});
+
+test("M3-S2 sync (Jules 18.12.): an incomplete level is not written, the ready levels before it are; reason and open choices in the report", async () => {
+  plan = twoLevels({ classFeats: [{ uuid: "Compendium.a", name: "Power Attack" }] }, { skillIncreases: [{ skill: "athletics", toRank: 1 }] });
+  const sync = await import("../scripts/foundry/sync.js");
+  const open = { id: "skillFeat", type: "skillFeat", supported: true, optional: false, selection: null, label: null };
+  const raw = await asActiveGM(async () => {
+    sync.setPlanCheckForTests((_a, p) => ({
+      classDef: { slug: "fighter" },
+      plan: p,
+      levels: [{ level: 2, state: "valid", choices: [] }, { level: 3, state: "incomplete", choices: [open] }],
+    }));
+    return sync.syncActor(actor, 3);
+  });
+  assert.equal(actor.level, 2);
+  assert.deepEqual([raw.reached, raw.failedAt, raw.reasons, raw.stoppedBefore], [2, 3, ["level-incomplete"], true]);
+  assert.deepEqual(raw.blockedChoices.map((c) => c.type), ["skillFeat"]);
+  assert.equal(actor._source.system.skills.athletics.rank, 0, "nothing of level 3 written");
+});
+
+test("M3-S2 sync (Jules 18.12.): the first level is not ready, so nothing at all is written", async () => {
+  plan = twoLevels({ classFeats: [{ uuid: "Compendium.a", name: "Power Attack" }] }, {});
+  const sync = await import("../scripts/foundry/sync.js");
+  const raw = await asActiveGM(async () => {
+    sync.setPlanCheckForTests((_a, p) => ({ classDef: { slug: "fighter" }, plan: p, levels: [{ level: 2, state: "stale", choices: [] }, { level: 3, state: "valid", choices: [] }] }));
+    return sync.syncActor(actor, 3);
+  });
+  assert.deepEqual([actor.level, raw.reached, raw.reasons], [1, 1, ["level-stale"]]);
+  assert.deepEqual(calls, []);
 });

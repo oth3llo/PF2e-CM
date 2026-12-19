@@ -2,18 +2,20 @@ import { MODULE_ID } from "../core/constants.js";
 
 export const SETTING = Object.freeze({
   SETUP: "setup",
-  APPROVALS: "approvals",
   LEDGER: "levelLedger",
   AUTO_OPEN: "autoOpenOnMobile",
   COMMIT_ENABLED: "commitInModule",
   SYNC_TARGET: "syncTarget",
+  SYNC_LEDGER: "syncLedger",
+  MACRO_CREATED: "macroCreated",
 });
 
 /**
  * World settings are written only by users with the SETTINGS_MODIFY
- * permission (GM and Assistant GM by default). That is why approvals and the
- * level ledger live here and not in actor flags, which every owner can write.
- * See docs/adr/ADR-001-autoritaetsmodell.md.
+ * permission (GM and Assistant GM by default). That is why the target levels
+ * and both ledgers live here and not in actor flags, which every owner can write.
+ * See docs/adr/ADR-001-autoritaetsmodell.md and ADR-003. The per-level approvals
+ * of ADR-001 are gone (ADR-003); an old "approvals" value in a world is ignored.
  */
 export function registerSettings({ SetupApp, TargetApp, onWorldStateChange }) {
   game.settings.register(MODULE_ID, SETTING.SETUP, {
@@ -21,13 +23,6 @@ export function registerSettings({ SetupApp, TargetApp, onWorldStateChange }) {
     config: false,
     type: Object,
     default: { complete: false, revision: 0, completedAt: null },
-    onChange: onWorldStateChange,
-  });
-  game.settings.register(MODULE_ID, SETTING.APPROVALS, {
-    scope: "world",
-    config: false,
-    type: Object,
-    default: {},
     onChange: onWorldStateChange,
   });
   game.settings.register(MODULE_ID, SETTING.LEDGER, {
@@ -62,6 +57,19 @@ export function registerSettings({ SetupApp, TargetApp, onWorldStateChange }) {
     type: Object,
     default: { mode: "group", groupLevel: null, perActor: {} },
     onChange: onWorldStateChange,
+  });
+  // M3 S2: what the sync wrote per character and level, see core/sync-ledger.js.
+  game.settings.register(MODULE_ID, SETTING.SYNC_LEDGER, {
+    scope: "world",
+    config: false,
+    type: Object,
+    default: {},
+  });
+  game.settings.register(MODULE_ID, SETTING.MACRO_CREATED, {
+    scope: "world",
+    config: false,
+    type: Boolean,
+    default: false,
   });
   if (TargetApp) {
     game.settings.registerMenu(MODULE_ID, "targetMenu", {

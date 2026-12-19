@@ -104,7 +104,7 @@ export function planContext(actor, plan = readPlan(actor)) {
   // classified are loaded in the background (the UI draws again when they are there).
   warmPlannedFeatChoices(actor, plan, actual);
   const context = { classSlug: classDef.slug, actor, options, featChoices: cachedFeatChoices };
-  const { plan: validated, validation, review, missingChoices, spellsOnDesktop } = validateWithLeveler(plan, actual, context);
+  const { plan: validated, validation, review, missingChoices, spellsOnDesktop, rankIssues } = validateWithLeveler(plan, actual, context);
   const levels = [];
   for (let l = level; l <= MAX_LEVEL; l += 1) {
     const entry = validated.levels[String(l)] ?? null;
@@ -118,6 +118,7 @@ export function planContext(actor, plan = readPlan(actor)) {
       decisions,
       choices,
       missingChoices: missingChoices?.[l] ?? [],
+      rankIssues: rankIssues?.[l] ?? [],
       spellsOnDesktop: spellsOnDesktop?.includes(l) ?? false,
       validation: validation?.levelResults?.[l] ?? null,
       review: review?.[l] ?? [],

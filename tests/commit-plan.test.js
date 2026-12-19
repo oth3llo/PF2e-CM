@@ -291,3 +291,16 @@ test("L5-43 K4: allowCustom with item choices is ignored by PF2e without a dialo
   const prompted = verifyCreated({ feats, created: [{ id: "1", name: "A", sourceId: "Compendium.a", rules: [] }], prompts: ["A"] });
   assert.deepEqual(prompted.reasons, ["choice-prompt"]);
 });
+
+test("M3-S2-RANK-5: a rank jump or a too low rank is reported and not written", () => {
+  const jump = buildCommitPlan({ levelData: { skillIncreases: [{ skill: "acrobatics", toRank: 3 }] }, level: 7, actorSnapshot: snap() });
+  assert.deepEqual(jump.rankMismatch, [{ skill: "acrobatics", toRank: 3, expected: 1 }]);
+  assert.equal(jump.summary.some((s) => s.kind === "skill"), false);
+  const low = buildCommitPlan({ levelData: { skillIncreases: [{ skill: "stealth", toRank: 2 }] }, level: 7, actorSnapshot: snap() });
+  assert.deepEqual(low.rankMismatch, [{ skill: "stealth", toRank: 2, expected: 3 }]);
+});
+
+test("M3-S2-RANK-6: a skill trained by the Int bonus of the same level may rise to trained+1 only", () => {
+  const ok = buildCommitPlan({ levelData: { intBonusSkills: ["acrobatics"], skillIncreases: [{ skill: "acrobatics", toRank: 2 }] }, level: 5, actorSnapshot: snap() });
+  assert.deepEqual(ok.rankMismatch, []);
+});

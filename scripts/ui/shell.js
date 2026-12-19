@@ -2,7 +2,9 @@ import { shellAllowed } from "../core/shell-access.js";
 import { MODULE_ID } from "../core/constants.js";
 import { html, raw } from "../core/html.js";
 import { resolveEntry, ROUTE } from "../core/entry.js";
-import { ACTOR_STATUS, isApprovalCurrent } from "../core/approval.js";
+import { ACTOR_STATUS } from "../core/approval.js";
+import { targetLevelFor } from "../core/target-level.js";
+import { firstBlockedLevel } from "../core/sync-preview.js";
 import { SETTING, getSetting } from "../foundry/settings.js";
 import { descriptionHtml } from "../foundry/enrich.js";
 import { ClassRegistry } from "../core/leveler/classes/registry.js";
@@ -34,9 +36,9 @@ import {
   markFeatDesktop,
   onFeatChoicesLoaded,
 } from "../foundry/feat-choices.js";
-import { overviewRows, approve, revoke, recordLevels, bookApplied } from "../foundry/gm.js";
+import { overviewRows, recordLevels } from "../foundry/gm.js";
 import { TXN_STATE, canAbort, PENDING_TIMEOUT_MS } from "../core/transaction.js";
-import { commitEnabled, operationState, applyApprovedLevel, abortOperation, previewCommit, now } from "../foundry/commit.js";
+import { operationState, abortOperation, now } from "../foundry/commit.js";
 
 const { ApplicationV2 } = foundry.applications.api;
 const t = (key, data) => (data ? game.i18n.format(key, data) : game.i18n.localize(key));
@@ -63,8 +65,8 @@ const TABLET_QUERY = "(any-pointer: coarse) and (hover: none)";
 
 /**
  * Mobile application shell (UX-001, POC-MOB). One window with three tabs.
- * GM actions only write world settings. The only actor writes are the
- * level-only commit and its abort in foundry/commit.js, off by default.
+ * GM actions only write world settings. Actors are written only by the GM's
+ * sync (foundry/sync.js, off by default) and by clearing a stuck marker here.
  */
 export class MobileShell extends ApplicationV2 {
   static DEFAULT_OPTIONS = {
@@ -81,11 +83,8 @@ export class MobileShell extends ApplicationV2 {
       openSheet: MobileShell.#onOpenSheet,
       openSetup: MobileShell.#onOpenSetup,
       openTargets: MobileShell.#onOpenTargets,
-      approve: MobileShell.#onApprove,
-      revoke: MobileShell.#onRevoke,
+      openSync: MobileShell.#onOpenSync,
       acknowledge: MobileShell.#onAcknowledge,
-      book: MobileShell.#onBook,
-      applyLevel: MobileShell.#onApplyLevel,
       abortTxn: MobileShell.#onAbortTxn,
       pickChoice: MobileShell.#onPickChoice,
       closePicker: MobileShell.#onClosePicker,
@@ -385,24 +384,15 @@ export class MobileShell extends ApplicationV2 {
     const key = `${this.tab}|${this.picker ? `${this.picker.level}:${this.picker.id}` : ""}`;
     const scrollers = [content, content.querySelector?.(".pf2e-cm-body")].filter(Boolean);
     const tops = key === this.#scrollKey ? scrollers.map((el) => el.scrollTop) : null;
-    const [prevTab, prevPicker] = (this.#scrollKey ?? "|").split("|");
-    const [tab, picker] = key.split("|");
-    // Opening a picker: remember where the list was. Leaving it (Übernehmen or Zurück): go back there.
-    if (picker && !prevPicker && tab === prevTab) this.#listTops = scrollers.map((el) => el.scrollTop);
-    const back = !picker && prevPicker && tab === prevTab ? this.#listTops : null;
-    if (!picker && !prevPicker) this.#listTops = null;
     content.innerHTML = result;
     this.#scrollKey = key;
-    const restore = tops ?? back;
-    if (!restore) return;
+    if (!tops) return;
     const after = [content, content.querySelector?.(".pf2e-cm-body")].filter(Boolean);
     after.forEach((el, i) => {
-      if (restore[i]) el.scrollTop = restore[i];
+      if (tops[i]) el.scrollTop = tops[i];
     });
-    if (back) this.#listTops = null;
   }
 
-  #listTops = null;
   #scrollKey = null;
 
   // ---------------------------------------------------------------- player
@@ -460,13 +450,8 @@ export class MobileShell extends ApplicationV2 {
     const { actor, planner } = ctx;
     if (!actor) return html`<p class="pf2e-cm-muted">${t("PF2ECM.Development.NoActor")}</p>`;
     if (planner?.choice) return this.#renderPicker(planner);
-    const level = actorLevel(actor);
-    const stored = getSetting(SETTING.APPROVALS)[actor.uuid] ?? null;
-    // An approval the actor already reached stays until a GM client books it (ADR-001).
-    const reached = Boolean(stored) && level >= stored.toLevel;
-    const approval = stored && isApprovalCurrent(stored, level) ? stored : null;
     return html`<h2>${t("PF2ECM.Development.LevelUp")}</h2>
-      ${this.#renderLevelUp(actor, { stored, approval, reached })}
+      ${this.#renderLevelUp(actor, planner)}
       ${this.#renderLevels(actor, planner)}`;
   }
 
@@ -987,7 +972,11 @@ export class MobileShell extends ApplicationV2 {
     }, Math.max(ms, 500));
   }
 
-  #renderLevelUp(actor, { stored, approval, reached }) {
+  /**
+   * Level-up block (ADR-003): no button any more. The GM's sync writes the planned levels up to the
+   * target; the player sees the target and what to plan for it.
+   */
+  #renderLevelUp(actor, planner) {
     const txn = operationState(actor);
     if (txn.state === TXN_STATE.IN_PROGRESS) {
       // Nothing else re-renders when a stuck marker times out; check again once it has.
@@ -995,25 +984,17 @@ export class MobileShell extends ApplicationV2 {
       return html`<p>${t("PF2ECM.Development.InProgress")}</p>`;
     }
     if (canAbort(txn.state)) {
-      return html`<p class="pf2e-cm-note">${t(`PF2ECM.Development.Txn.${txn.state}`)}</p>
-        <div class="pf2e-cm-actions">
-          <button type="button" data-action="abortTxn">${t("PF2ECM.Development.Abort")}</button>
-        </div>`;
+      // Only the GM clears a marker of the sync (GM overview); the player is told so.
+      return html`<p class="pf2e-cm-note">${t(`PF2ECM.Development.Txn.${txn.state}`)}</p>`;
     }
-    if (reached) return html`<p>${t("PF2ECM.Development.Reached", { level: stored.toLevel })}</p>`;
-    if (!approval) {
-      return html`<p>${t("PF2ECM.Development.NotApproved")}</p>
-        <button type="button" disabled>${t("PF2ECM.Development.Apply")}</button>
-        ${commitEnabled() ? "" : html`<p class="pf2e-cm-muted">${t("PF2ECM.Development.ApplyLater")}</p>`}`;
-    }
-    if (!commitEnabled()) {
-      return html`<p>${t("PF2ECM.Development.Approved", { level: approval.toLevel })}</p>
-        <button type="button" disabled>${t("PF2ECM.Development.Apply")}</button>
-        <p class="pf2e-cm-muted">${t("PF2ECM.Development.ApplyManually")}</p>`;
-    }
-    return html`<p>${t("PF2ECM.Development.Approved", { level: approval.toLevel })}</p>
-      <button type="button" class="pf2e-cm-primary" data-action="applyLevel">${t("PF2ECM.Development.Apply")}</button>
-      <p class="pf2e-cm-muted">${t("PF2ECM.Development.ApplyHint")}</p>`;
+    const level = actorLevel(actor);
+    const target = targetLevelFor(getSetting(SETTING.SYNC_TARGET), actor.uuid, level);
+    if (target <= level) return html`<p class="pf2e-cm-muted">${t("PF2ECM.Development.NoTarget")}</p>`;
+    // Jules, 18.12.2026: only complete, valid levels are written; the player is told where it stops.
+    const blocked = firstBlockedLevel(planner?.levels ?? [], level, target);
+    return html`<p>${t("PF2ECM.Development.Target", { level: target })}</p>
+      <p class="pf2e-cm-muted">${t("PF2ECM.Development.TargetHint", { level: target })}</p>
+      ${blocked ? html`<p class="pf2e-cm-note">${t("PF2ECM.Development.LevelNotReady", { level: blocked.level })}</p>` : ""}`;
   }
 
   // -------------------------------------------------------------------- GM
@@ -1026,7 +1007,10 @@ export class MobileShell extends ApplicationV2 {
     }
     const rows = overviewRows();
     if (!rows.length) return html`<p>${t("PF2ECM.Setup.NoCharacters")}</p>`;
-    return html`<div class="pf2e-cm-actions"><button type="button" data-action="openTargets">${t("PF2ECM.Settings.TargetMenu.Label")}</button></div>
+    return html`<div class="pf2e-cm-actions">
+        <button type="button" data-action="openTargets">${t("PF2ECM.Settings.TargetMenu.Label")}</button>
+        <button type="button" data-action="openSync">${t("PF2ECM.Sync.Open")}</button>
+      </div>
       <ul class="pf2e-cm-list pf2e-cm-gm">
       ${rows.map((r) => html`<li class="pf2e-cm-gm-row status-${r.status}">
         <div class="pf2e-cm-gm-head">
@@ -1072,14 +1056,6 @@ export class MobileShell extends ApplicationV2 {
       case ACTOR_STATUS.UNRECORDED:
       case ACTOR_STATUS.UNTRACKED_CHANGE:
         return html`<button type="button" data-action="acknowledge" data-uuid="${uuid}">${t("PF2ECM.GM.Acknowledge")}</button>`;
-      case ACTOR_STATUS.APPROVAL_APPLIED:
-        return html`<button type="button" data-action="book" data-uuid="${uuid}">${t("PF2ECM.GM.Book")}</button>`;
-      case ACTOR_STATUS.APPROVAL_OPEN:
-        return html`<button type="button" data-action="revoke" data-uuid="${uuid}">${t("PF2ECM.GM.Revoke")}</button>`;
-      case ACTOR_STATUS.IN_SYNC:
-        return r.level < 20
-          ? html`<button type="button" class="pf2e-cm-primary" data-action="approve" data-uuid="${uuid}">${t("PF2ECM.GM.Approve", { level: r.level + 1 })}</button>`
-          : "";
       default:
         return "";
     }
@@ -1139,63 +1115,13 @@ export class MobileShell extends ApplicationV2 {
     new SetupApp().render({ force: true });
   }
 
-  static async #onApprove(_event, target) {
-    await guarded(() => approve(target.dataset.uuid));
-  }
-
-  static async #onRevoke(_event, target) {
-    await guarded(() => revoke(target.dataset.uuid));
+  static async #onOpenSync() {
+    const { SyncApp } = await import("./sync-app.js");
+    SyncApp.open();
   }
 
   static async #onAcknowledge(_event, target) {
     await guarded(() => recordLevels({ actorUuids: [target.dataset.uuid] }));
-  }
-
-  static async #onBook(_event, target) {
-    await guarded(async () => bookApplied(await fromUuid(target.dataset.uuid)));
-  }
-
-  static async #onApplyLevel() {
-    const actor = game.actors.get(this.actorId);
-    if (!actor) return;
-    // Conflicts while the dialog is open are caught by comparing this revision (LVL-002).
-    const baseRevision = actorRevision(actor);
-    const level = actorLevel(actor) + 1;
-    let preview;
-    try {
-      preview = await previewCommit(actor);
-    } catch (err) {
-      console.error(`${MODULE_ID} |`, err);
-      ui.notifications.error(err.message);
-      return;
-    }
-    if (preview.full) {
-      const refusal = preview.unsupported[0] ?? preview.blocker?.reason;
-      if (refusal) {
-        reportFailure({ reasons: [refusal], items: preview.blocker?.items });
-        return;
-      }
-    }
-    const spellsLater = spellsLeftForDesktop(actor);
-    const content = preview.full
-      ? html`<p>${t("PF2ECM.Development.ConfirmFull", { name: actor.name, level })}</p>
-          <ul>${summaryRows(preview.summary).map((row) => html`<li>${row}</li>`)}</ul>
-          <p>${t("PF2ECM.Development.ConfirmFullNote")}</p>
-          ${spellsLater ? html`<p>${t("PF2ECM.Development.ConfirmSpellsNote")}</p>` : ""}`.text
-      : html`<p>${t("PF2ECM.Development.ConfirmText", { name: actor.name, level })}</p>`.text;
-    const confirmed = await foundry.applications.api.DialogV2.confirm({
-      window: { title: t("PF2ECM.Development.ConfirmTitle", { level }) },
-      content,
-      rejectClose: false,
-    });
-    if (!confirmed) return;
-    const result = await applyApprovedLevel(actor.uuid, { baseRevision, confirmed: true });
-    if (result.ok) {
-      ui.notifications.info(t("PF2ECM.Development.Applied", { name: actor.name, level: result.toLevel }));
-    } else {
-      reportFailure(result);
-    }
-    this.render();
   }
 
   static async #onAbortTxn(_event, target) {
@@ -1445,38 +1371,6 @@ async function guarded(fn) {
   }
 }
 
-/** One line per entry of the commit summary (core/commit-plan.js), as plain texts for the confirmation dialog. */
-function summaryRows(summary) {
-  return summary.map((entry) => {
-    const kind = t(`PF2ECM.Development.Summary.${entry.kind}`);
-    switch (entry.kind) {
-      case "feat":
-        return `${kind}: ${entry.detail ? `${entry.label} (${entry.detail})` : entry.label}`;
-      case "skill":
-        return `${kind}: ${skillLabel(entry.label)}, ${rankLabel(entry.rank)}`;
-      case "lore":
-        return `${kind}: ${entry.label}, ${rankLabel(entry.rank)}`;
-      case "boost":
-        return `${kind}: ${attributeLabel(entry.label)}`;
-      case "language":
-        return `${kind}: ${configLabel("languages", entry.label)}`;
-      default:
-        return String(entry.label);
-    }
-  });
-}
-
-/** Error message for a refused or failed commit; names the feats and says what was undone. */
-function reportFailure(result) {
-  let reason = result.reasons?.length
-    ? result.reasons.map((r) => t(`PF2ECM.Reason.${r}`)).join(" ")
-    : (result.error?.message ?? "?");
-  if (result.items?.length) reason += ` ${t("PF2ECM.Development.FailedItems", { items: result.items.join(", ") })}`;
-  if (result.rolledBack === true) reason += ` ${t(result.classFeatures ? "PF2ECM.Development.RolledBackClassFeatures" : "PF2ECM.Development.RolledBack")}`;
-  if (result.rolledBack === false) reason += ` ${t("PF2ECM.Development.RollbackFailed")}`;
-  ui.notifications.error(t("PF2ECM.Development.Failed", { reason }));
-}
-
 /** Planned feat as "Name (choice)". */
 const nameWithChoice = (feat) => (feat?.choice ? `${feat.name} (${feat.choice})` : String(feat?.name ?? ""));
 
@@ -1497,12 +1391,3 @@ function blockedText(reason) {
   return "?";
 }
 
-/** Whether the next level leaves spell choices for the desktop (shown in the confirmation). Never throws. */
-function spellsLeftForDesktop(actor) {
-  try {
-    return planContext(actor).spellsOnDesktop === true;
-  } catch (err) {
-    console.debug(`${MODULE_ID} | spells check`, err);
-    return false;
-  }
-}

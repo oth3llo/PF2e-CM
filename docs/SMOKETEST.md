@@ -2,7 +2,7 @@
 
 Kurzprüfung von Hand nach jedem Build, der in eine Welt geht. Sie deckt jeden Tab, jede Schaltfläche und die Darstellung ab, Dauer etwa 20 Minuten. Der ausführliche Abnahmetest für G1 bleibt POC-MOB (M1 bis M11 in `ENTWICKLUNGSSTAND.md`); die Spalte "M" verweist darauf, wo sich ein Schritt überschneidet.
 
-Stand des Codes: 0.3.2. Wenn sich Tabs, Aktionen oder Texte ändern, diese Datei im selben Commit anpassen.
+Stand des Codes: 0.3.3. Wenn sich Tabs, Aktionen oder Texte ändern, diese Datei im selben Commit anpassen.
 
 ## Aufbau
 
@@ -12,13 +12,13 @@ Stand des Codes: 0.3.2. Wenn sich Tabs, Aktionen oder Texte ändern, diese Datei
 - Geräte: Desktop-Browser für den GM, ein Smartphone hochkant, ein Tablet quer.
 - Konsole (F12, am Handy über Remote-Debugging) offen lassen. Jede rote Meldung mit `pf2e-cm` ist ein Fehler, auch wenn die Oberfläche richtig aussieht.
 
-Zum Zurücksetzen auf "nicht eingerichtet": als GM in der Konsole `game.settings.set("pf2e-cm","setup",{complete:false,revision:0,completedAt:null})`, außerdem `approvals` und `levelLedger` auf `{}`.
+Zum Zurücksetzen auf "nicht eingerichtet": als GM in der Konsole `game.settings.set("pf2e-cm","setup",{complete:false,revision:0,completedAt:null})`, außerdem `levelLedger`, `syncLedger` und `syncTarget` auf `{}`. Freigaben gibt es ab 0.3.3 nicht mehr (ADR-003).
 
 ## Start und Einstieg
 
 | Nr | M | Schritt | Erwartung | ok |
 |---|---|---|---|---|
-| S1 | M1 | GM lädt die Welt im Zustand "nicht eingerichtet" | Hinweis "Bitte zuerst die Einrichtung abschließen"; Konsole zeigt `pf2e-cm \| ready (0.3.2)` | |
+| S1 | M1 | GM lädt die Welt im Zustand "nicht eingerichtet" | Hinweis "Bitte zuerst die Einrichtung abschließen"; Konsole zeigt `pf2e-cm \| ready (0.3.3)` | |
 | S2 | | Seitenleiste Actors, als GM und als Spieler | Schaltfläche "Character Manager" mit Handy-Symbol im Kopf der Liste, genau einmal (auch nach Wechsel zwischen Seitenleisten-Tabs) | |
 | S3 | | Spieler am Desktop lädt die Welt | Shell öffnet sich nicht von selbst | |
 | S4 | M4 | Spieler am Smartphone lädt die Welt | Shell öffnet sich von selbst, bildschirmfüllend | |
@@ -56,11 +56,9 @@ Zum Zurücksetzen auf "nicht eingerichtet": als GM in der Konsole `game.settings
 |---|---|---|---|---|
 | D1 | | Tab antippen, ohne gewählten Charakter (A in der Auswahl) | "Wähle zuerst einen Charakter." | |
 | D2 | | Charakter mit Klasse auf Stufe N, Stufe N+1 in der Liste "Stufen" aufklappen (ab 0.3.0, vorher Überschrift "Stufe N+1 planen") | Eine Zeile je Wahl laut Klasse (z. B. Stufe 2: Klassentalent, Fertigkeitstalent; Stufe 5: Abstammungstalent, Fertigkeitssteigerung, 4 Attributsteigerungen), jeweils "offen" und "Wählen". Zauber und andere nicht unterstützte Wahlen zeigen "am Rechner wählen" | |
-| D3 | | Ohne Freigabe | "Keine Freigabe für die nächste Stufe.", darunter "Die Übernahme im Modul ist noch in Arbeit." Keine Gründeliste | |
-| D4 | M6 | GM gibt N+1 frei, Spieler hat den Tab offen | Ohne Neuladen: "Stufe N+1 ist von der Spielleitung freigegeben." und der Hinweis, die Stufe am Rechner im PF2e-Charakterbogen umzustellen. Der Satz "nicht vollständig und gültig geplant" erscheint nicht (ab 0.1.5) | |
-| D5 | | "Stufe übernehmen" | Schaltfläche ist ausgegraut, Hinweis "Die Übernahme im Modul ist noch in Arbeit." darunter | |
-| D6 | | GM zieht die Freigabe zurück | Spieleransicht fällt ohne Neuladen auf "Keine Freigabe" zurück | |
-| D7 | M7 | GM erteilt Freigabe und meldet sich ab, Spieler stellt die Stufe am Rechner um | Am Handy: "Stufe N+1 ist übernommen. Die Spielleitung verbucht sie, sobald sie angemeldet ist." Kein Hinweis zum Umstellen, keine Schaltfläche | |
+| D3 | | Keine Zielstufe über der Bogenstufe (ab 0.3.3) | "Die Spielleitung hat noch keine neue Stufe festgelegt. Du kannst trotzdem vorausplanen." Keine Schaltfläche "Stufe übernehmen" | |
+| D4 | | GM setzt die Gruppenstufe auf N+1, Spieler hat den Tab offen | Ohne Neuladen: "Zielstufe: N+1." und "Plane bis Stufe N+1. Die Spielleitung spielt deine Planung beim nächsten Abgleich in den Bogen ein." | |
+| D5 | | Eine Stufe bis zur Zielstufe ist im Plan ungültig (z. B. Talent geplant, dessen Voraussetzung auf einer früheren geplanten Stufe wegfällt) | Zusätzlich in Warnfarbe: "Stufe X ist im Plan ungültig. Überarbeite sie, sonst spielt der Abgleich nur die Stufen davor ein." | |
 
 ## Stufen 1 bis 20 und Folgen von Änderungen (M1, M2, ab 0.3.0)
 
@@ -68,7 +66,7 @@ Am Handy im privaten Tab, Tab "Mehr" zeigt 0.3.0. Testcharakter: Kämpfer auf St
 
 | Nr | M | Schritt | Erwartung | ok |
 |---|---|---|---|---|
-| ST1 | | Tab "Entwicklung" öffnen | Oben "Stufenaufstieg" wie bisher. Darunter "Stufen": 20 Zeilen untereinander. Nur Stufe 5 ist aufgeklappt, Rahmen und Titel in der Akzentfarbe, Marke "aktuelle Stufe". Stufen 1 bis 4 zeigen "erreicht", 6 bis 20 "planbar" oder ihren Stand | |
+| ST1 | | Tab "Entwicklung" öffnen | Oben "Stufenaufstieg" mit der Zielstufe (ab 0.3.3). Darunter "Stufen": 20 Zeilen untereinander. Nur Stufe 5 ist aufgeklappt, Rahmen und Titel in der Akzentfarbe, Marke "aktuelle Stufe". Stufen 1 bis 4 zeigen "erreicht", 6 bis 20 "planbar" oder ihren Stand | |
 | ST2 | | Stufe 5 ansehen | Talente der Stufe aus dem Bogen (z. B. Klassentalent, Abstammungstalent) und die 4 Attributsteigerungen. Bei "Fertigkeitssteigerung" steht "PF2e speichert nicht, auf welcher Stufe gesteigert wurde". Keine Schaltflächen zum Ändern | |
 | ST3 | | Stufe 1 aufklappen | Abstammung, Herkunft, Hintergrund, Klasse; Talente der Stufe 1 und die Attributsteigerungen der Erstellung | |
 | ST4 | | Nach unten scrollen, Stufe 12 antippen, erneut antippen | Klappt auf und wieder zu, die Liste bleibt an derselben Stelle (ab 0.3.1); Stufe 5 bleibt offen | |
@@ -79,7 +77,7 @@ Am Handy im privaten Tab, Tab "Mehr" zeigt 0.3.0. Testcharakter: Kämpfer auf St
 | ST9 | | ST7 wiederholen und bestätigen | Stufe 7 zeigt die neue Fertigkeit. Stufen 8 und 9 sind aufgeklappt, das Fertigkeitstalent und die Steigerung stehen auf "Nicht gewählt", Marke "unvollständig" und "1 offen" im Titel | |
 | ST10 | | Ein gewähltes Talent ohne Folgen über "Auswahl entfernen" löschen | Popup "Auswahl entfernen?" mit "… wird entfernt.", ohne Liste. Abbrechen ändert nichts, Bestätigen leert die Zeile | |
 | ST11 | | Stufe 10, Attributsteigerungen mit Intelligenz, Zusatzfertigkeit und Sprache wählen, speichern. Dann Intelligenz abwählen und speichern | Popup listet "Stufe 10 · Zusatz durch Intelligenz: (Fertigkeit), (Sprache)" | |
-| ST12 | | Stufe 6 vollständig planen, GM gibt 6 frei, "Stufe übernehmen" | Wie L5: übernommen. Danach ist Stufe 6 die aktuelle Stufe (aufgeklappt, hervorgehoben), die Pläne für 7 bis 10 bleiben erhalten | |
+| ST12 | | Stufe 6 vollständig planen, GM setzt Zielstufe 6 und gleicht ab (ab 0.3.3, wie S2-5) | Eingespielt. Danach ist Stufe 6 die aktuelle Stufe (aufgeklappt, hervorgehoben), die Pläne für 7 bis 10 bleiben erhalten | |
 | ST13 | | Entwicklung, Stufe 9 aufklappen, bis zu einer offenen Wahl scrollen, Picker öffnen, "Zurück" | Die Liste steht an derselben Stelle, Stufe 9 ist noch offen (ab 0.3.2) | |
 | ST14 | | Wie ST13, im Picker ein Talent markieren, "Übernehmen" (Popup mit Ja bestätigen) | Die Liste steht an derselben Stelle, Stufe 9 offen, Talent eingetragen (ab 0.3.2) | |
 
@@ -116,7 +114,7 @@ Vorher am Handy einen privaten Tab nutzen oder die Seite neu laden, damit 0.2.3 
 | P11 | | Seite neu laden, Tab wieder öffnen | Auswahl ist noch da (gespeichert beim Spieler, nicht am Charakter) | |
 | P12 | | GM öffnet die Übersicht | Beim Charakter: "Plan für Stufe N+1 von (Spieler): (Stand)" und, falls vorhanden, "Bitte prüfen, bevor du freigibst:" mit Talent und Voraussetzung | |
 | P13 | | Welt mit Variante "Freier Archetyp" | Zusätzliche Zeile "Archetyp-Talent (Freier Archetyp)" auf geraden Stufen, als "optional, frei" | |
-| P14 | | Stufe übernehmen (falls Übernahme an) | Nur die Stufe ändert sich; die geplanten Talente stehen danach nicht am Charakter (kommt mit L5). Die Planung zeigt nun Stufe N+2 | |
+| P14 | | (ab 0.3.3 entfallen: „Stufe übernehmen“ gibt es nicht mehr, siehe S2) | | |
 
 ## Talent-Picker und Katalog-Cache (L4b, ab 0.1.12)
 
@@ -176,40 +174,28 @@ Deutscher Client mit Babele, Handy, **privater Tab** (sonst läuft womöglich no
 
 Vor dem Release prüfen, ob PF2e den gespeicherten Wert unverändert als `rule.selection` annimmt (L5-1 und L5-5).
 
-## Übernahme der geplanten Stufe mit Talenten (L5)
+## Abgleich in die Bögen (M3 S2, ab 0.3.3, GM am Rechner)
 
-Nur in einer Testwelt oder auf einem **Duplikat** eines Testcharakters (L5-0), nicht am Spielcharakter. Deutscher Client, Handy, **privater Tab** (Cache). GM schaltet "Stufenübernahme im Modul erlauben (Test)" ein. Für jeden Durchgang: GM gibt die Stufe frei, Spieler plant die Stufe vollständig (Picker mit "Übernehmen", ChoiceSet-Talente mit Auswahl).
-
-| Nr | M | Schritt | Erwartung | ok |
-|---|---|---|---|---|
-| L5-0 | | Testcharakter duplizieren (Actor-Verzeichnis, Rechtsklick, Duplizieren); Duplikat dem Spielerkonto zuweisen | Duplikat vorhanden, Original bleibt unberührt | |
-| L5-1 | | Magier 1 -> 2: Klassentalent, Fertigkeitstalent "Routine (Assurance)" mit Auswahl Athletik planen (Zauber nicht planbar, Zeile "am Rechner wählen"), freigeben, "Stufe übernehmen" | Plan "gültig" mit Hinweis "Zauber dieser Stufe wählst du nach dem Aufstieg am Rechner …"; GM-Übersicht zeigt "Zauber am PC ergänzen." (ab 0.2.3). Bestätigungsdialog listet beide Talente (Gewissheit mit "(Athletik)"), den Satz "PF2e ergänzt Klassenmerkmale und Trefferpunkte selbst." und den Zauberhinweis. Nach der Übernahme im Bogen prüfen und notieren: hat PF2e die Zauberplätze für Stufe 2 selbst angepasst? Nach "Fortfahren" **kein** PF2e-Dialog, Meldung "ist jetzt auf Stufe 2". Am Rechner im Bogen: beide Talente an den richtigen Plätzen (Klasse 2, Fertigkeit 2), Fertigkeitsgewissheit mit Athletik, kein doppeltes Talent, Klassenmerkmale einmal | |
-| L5-2 | | Stufe 4 -> 5: vier Attributssteigerungen inkl. Intelligenz, Fertigkeitssteigerung, Zusatzfertigkeit und Sprache durch Intelligenz, ein Allgemeines Talent planen und übernehmen | Dialog listet Talent, Fertigkeit mit Rang, vier Attribute, Sprache. Im Bogen: Attribute gestiegen (Intelligenz nur einmal), Fertigkeit auf dem geplanten Rang, Zusatzfertigkeit geübt, Sprache vorhanden, Stufe 5 | |
-| L5-3 | | Eine Fertigkeitssteigerung auf eine Lore (vorhandene Lore anheben, neue Lore über Intelligenz) planen und übernehmen | Vorhandene Lore im Rang gestiegen, neue Lore als Item mit Namen "<Name> Lore" angelegt | |
-| L5-4 | | Talent wählen, dessen Auswahl der Picker nur am Desktop kann ("Auswahl nur am Desktop möglich") | Im Picker gedämpft, nicht wählbar. Falls es per Altplan doch im Plan steht: Übernahme wird vor dem Start verweigert ("braucht seine Auswahl am Rechner"), am Charakter ändert sich nichts | |
-| L5-5 | | Talent mit Item-UUID-Auswahl (z. B. Widmung eines Archetyps, Abstammungstalent mit Erbe-Auswahl) und Assurance je einmal übernehmen | Kein PF2e-Dialog; die Auswahl steht im Bogen wie geplant. Erscheint doch ein Dialog: er schließt sich sofort, Meldung nennt das Talent, "Alles wurde zurückgesetzt, nichts übernommen", am Charakter keine neuen Items und Stufe unverändert; das Talent ist danach im Picker gedämpft. **Konsole und Talentname notieren** | |
-| L5-6 | | Konsole: `PF2ECM_FAIL_AFTER_B1 = true`, dann Übernahme wie L5-1 | Fehlermeldung, Rückweg: angelegte Talente und Lores sind wieder weg, Fertigkeitsränge, Attribute, Sprachen und Lore-Ränge wie vorher, Stufe unverändert, kein Marker (Tab Entwicklung zeigt wieder "Stufe übernehmen"). Danach `PF2ECM_FAIL_AFTER_B1 = false` und Übernahme klappt | |
-| L5-7 | | Seite während der Übernahme neu laden (Netzwerk im Browser drosseln oder Flugmodus nach dem Antippen, wenn reproduzierbar) | Nach 60 s zeigt der Tab Entwicklung "nicht abgeschlossen" mit "Vorgang verwerfen". Danach: neue Items weg, Werte wie vorher, Stufe unverändert. Kein Absturz, wenn nichts angelegt war. Die IDs der geplanten Talente stehen schon im Marker (Flag `pf2e-cm.pendingOperation.createdItemIds`), also auch bei einem Abbruch mitten im Anlegen: danach darf kein Talent aus dem Plan am Charakter übrig sein. Zusätzlich: Trefferpunkte (Zähigkeit) wieder wie vorher | |
-| L5-8 | | Kämpfer 8 -> 9 (oder anderes Klassenmerkmal mit Auswahl auf der neuen Stufe) | Bekannte Grenze: PF2e fragt selbst nach der Klassenmerkmal-Auswahl; das ist erwartet, keine doppelte Frage. Notieren, wie der Dialog am Handy aussieht | |
-| L5-9 | | Plan der Stufe leer lassen, übernehmen | Wie T1: nur die Stufe, alter Dialogtext | |
-| L5-10 | | Plan von vor 0.2.3 (Magier, gespeichert als "unvollständig") nach dem Update öffnen, ohne etwas zu ändern; freigeben, übernehmen | Plan zeigt "gültig", Übernahme startet (das Modul prüft den Plan beim Übernehmen neu, nicht den gespeicherten Stand) | |
-
-## Stufenübernahme im Modul (POC-TXN, ab 0.1.6)
-
-Voraussetzung: Testwelt oder Kopie, nicht die laufende Kampagne. GM schaltet unter Einstellungen, Modul "Stufenübernahme im Modul erlauben (Test)" ein. Spieler B am Handy im privaten Tab, Charakter auf Stufe N mit Klasse.
+Ersetzt die Abschnitte L5 und POC-TXN (Freigabe und „Stufe übernehmen“ am Handy gibt es nicht mehr, ADR-003). Nur in einer Testwelt oder an **Duplikaten** (S2-0). Einstellung „Abgleich in die Bögen erlauben (Test)“ an. Spieler planen am Handy im **privaten Tab**.
 
 | Nr | M | Schritt | Erwartung | ok |
 |---|---|---|---|---|
-| T0 | | Einstellung aus, Freigabe erteilt | Wie D4: Schaltfläche ausgegraut, Hinweis auf den PF2e-Bogen | |
-| T1 | | Einstellung an, GM gibt N+1 frei, B tippt "Stufe übernehmen", bestätigt | Dialog nennt Stufe N+1 und offene Talente. Danach Meldung "ist jetzt auf Stufe N+1". Am Rechner im PF2e-Bogen: Stufe N+1, maximale TP höher, Klassenmerkmale der Stufe N+1 vorhanden (einmal, nicht doppelt). GM-Übersicht verbucht wie bei M7 | |
-| T1b | | Im Dialog "Nein" | Nichts passiert, Stufe unverändert | |
-| T2 | | Neue Freigabe, B tippt zweimal schnell auf "Stufe übernehmen" und bestätigt beide Dialoge, falls zwei erscheinen | Genau eine Stufe mehr; der zweite Versuch meldet "läuft bereits" oder "Freigabe passt nicht" | |
-| T3 | | Neue Freigabe, B auf Handy und Rechner gleichzeitig angemeldet, auf beiden "Stufe übernehmen" bis zum Dialog, dann kurz nacheinander bestätigen | Genau eine Stufe mehr, das zweite Gerät meldet einen Grund. Klassenmerkmale im PF2e-Bogen zählen: doppelte Merkmale sind das bekannte Restrisiko (ENTWICKLUNGSSTAND), bitte notieren | |
-| T4 | | Neue Freigabe, B öffnet den Dialog, GM ändert in der Zeit etwas am Actor (z. B. TP), B bestätigt | Meldung "Der Charakter wurde seit der Prüfung geändert", Stufe unverändert | |
-| T5 | | Neue Freigabe, B tippt, bestätigt und schaltet sofort den Flugmodus ein; nach 1 Minute wieder online, Seite neu laden | Entweder Stufe N+1 ohne Hinweis, oder "Die letzte Übernahme wurde nicht abgeschlossen" mit "Vorgang verwerfen"; GM sieht "Übernahme im Modul offen". Nach Verwerfen lässt sich erneut übernehmen | |
-| T6 | | Kein GM angemeldet (Freigabe vorher erteilt), B übernimmt | Übernahme klappt; Tab zeigt "Stufe N+1 ist übernommen"; nach GM-Anmeldung verbucht | |
-| T6b | | Zustand aus T5 als GM ansehen | GM-Übersicht zeigt den offenen Vorgang und "Vorgang verwerfen"; Verwerfen räumt ihn ab | |
-| T7 | | Einstellung wieder aus | Schaltfläche wieder ausgegraut | |
+| S2-0 | | Kämpfer auf Stufe 5 duplizieren, Duplikat Spieler A geben; zweiten Charakter (Spieler B) duplizieren. In der Shell bei beiden „Aktuelle Stufe übernehmen“ | Beide „Stufe entspricht dem erfassten Stand.“ | |
+| S2-1 | | Welt als GM neu laden | Im Makroverzeichnis gibt es das Makro „Stufenaufstieg“ (einmalig; gelöscht wird es nicht neu angelegt). Kein Login-Popup, solange keine Zielstufe über einer Bogenstufe liegt | |
+| S2-2 | | Spieler A plant am Handy für den Kämpfer Stufe 6 (Klassentalent, Fertigkeitstalent, z. B. „Routine“ mit Auswahl) und Stufe 7 (Allgemeines Talent, Fertigkeitssteigerung). Spieler B plant nichts | Pläne gespeichert | |
+| S2-2b | | Spieler B plant gar nichts. Zielstufe wie in S2-3 | Charakter B ist gesperrt und nicht angehakt, Hinweis „… nicht bereit … offen: Klassentalent …“ (Kämpfer 6). Auch Stufen ohne Pflichtwahl wären bereit; nur offene Pflichtwahlen sperren | |
+| S2-3 | | Zielstufen: Gruppenstufe 7. Welt als GM neu laden | Popup „Charaktere aktualisieren?“ mit beiden Charakteren und „Bogen: Stufe N → Ziel: Stufe 7“. „Überspringen“ schließt es; nach erneutem Laden kommt es wieder | |
+| S2-4 | | „Charaktere aktualisieren“ | Fenster „Abgleich“: je Charakter ein Haken (an), Vorschau je Stufe wie bei den Zielstufen | |
+| S2-5 | | Haken bei Charakter B wegnehmen, „Übernehmen“ | Knopf zeigt „Läuft …“, Kennzeichen „läuft“ → „fertig“. Danach Zusammenfassung: Kämpfer Stufe 5 → 7, je Stufe Talente, Fertigkeit mit Rang. Charakter B unverändert (Stufe wie vorher) | |
+| S2-6 | | Kämpfer-Bogen am Rechner prüfen | Stufe 7, Talente an den Plätzen Klasse 6, Fertigkeit 6, Allgemein 7, Routine mit Auswahl, Fertigkeit gesteigert, Klassenmerkmale 6 und 7 je einmal, TP gestiegen. Kein PF2e-Dialog während des Abgleichs (Ausnahme: Klassenmerkmal mit eigener Auswahl, bekannte Grenze) | |
+| S2-7 | | Journal-Verzeichnis | Journal „PF2e-CM Protokoll“, für Spieler nicht sichtbar (als Spieler prüfen). Seite „<Kämpfer>“ mit Datum, Spieler, je Stufe was geschrieben wurde. Keine Seite für Charakter B | |
+| S2-2c | | Rangsprung: Der GM hebt im Bogen von Spieler A eine geplante Fertigkeit nicht an, Spieler A plant aber auf Stufe 8 „Meister“ in einer Fertigkeit, die im Bogen ungeübt ist (oder eine Steigerung auf den Rang, den der Bogen schon hat). Zielstufe 8, Vorschau | Stufe 8 ist „ungültig“ mit Hinweis zum Fertigkeitsrang (erwartet Rang X), Charakter gesperrt, nichts im Bogen, Protokoll ohne Eintrag | |
+| S2-8 | | Spieler A plant Stufe 8 unvollständig (z. B. Fertigkeitstalent offen) und setzt eines mit fehlender Innenwahl (Altplan, „Routine“ ohne Auswahl). Makro „Stufenaufstieg“, „Der ganzen Gruppe“, Ja | Gruppenstufe +1 (8), Abgleich-Fenster öffnet. Der Kämpfer ist abgehakt-gesperrt, Hinweis „Stufe 8 ist nicht bereit: Die Stufe ist nicht vollständig geplant, offen: Fertigkeitstalent“ („Nichts wird geschrieben, …“, wenn schon die nächste Stufe betroffen ist). Nach „Übernehmen“ (anderer Charakter) steht für den Kämpfer nichts im Bogen und nichts im Protokoll | |
+| S2-9 | | Makro, einen einzelnen Charakter wählen | Modus wechselt auf „Stufe je Charakter“; nur dieser Charakter bekommt +1, die anderen behalten ihre Zielstufe (in „Zielstufen und Vorschau“ prüfen) | |
+| S2-10 | | Spieler plant Stufen N+1 (vollständig) und N+2 (vollständig), danach ändert er N+1 so, dass N+2 ungültig wird (Talent mit Voraussetzung aus N+1). Zielstufe N+2 | Vorschau: „Stufe N+2 ist nicht bereit: Die Stufe ist im Plan ungültig. Der Abgleich endet auf Stufe N+1.“ Nach „Übernehmen“ steht der Bogen auf N+1, Bericht und Protokoll nennen Stufe N+2 und den Grund. Ist schon N+1 nicht bereit: Haken aus und gesperrt, nichts wird geschrieben | |
+| S2-11 | | Charakter auf Stufe N, Zielstufe N+2. Konsole: `PF2ECM_FAIL_AFTER_B1 = N+2` (die Zahl, z. B. `7`), dann abgleichen | Stufe N+1 geschrieben, N+2 zurückgesetzt („Abgebrochen auf Stufe N+2 …“), keine Reste von N+2 im Bogen, Bogen auf N+1. Danach `PF2ECM_FAIL_AFTER_B1 = false` | |
+| S2-12 | | Zweiter GM-Client (oder Assistent) öffnet über die Shell „Abgleich öffnen“ | „Den Abgleich führt nur die aktive Spielleitung aus.“ | |
+| S2-13 | | Einstellung „Abgleich in die Bögen erlauben“ aus, Abgleich öffnen | Hinweis „Schreiben ist aus …“, „Übernehmen“ ausgegraut; kein Login-Popup | |
 
 ## Tab "Charakter", GM-Übersicht
 
@@ -218,16 +204,13 @@ Jede Zeile: Bild, Name, Spieler-Besitzer, Stufe, Statustext, passende Schaltflä
 | Nr | M | Schritt | Erwartung | ok |
 |---|---|---|---|---|
 | G1 | | GM öffnet Shell vor der Einrichtung | Überschrift "Einrichtung", Schaltfläche "Einrichtung öffnen" öffnet das Einrichtungsfenster | |
-| G2 | M3 | Nach der Einrichtung | Alle Charaktere "Stufe entspricht dem erfassten Stand." mit Schaltfläche "Stufe N+1 freigeben"; auf Stufe 20 keine Schaltfläche | |
-| G3 | M6 | "Stufe N+1 freigeben" | Status "Stufe N+1 freigegeben, noch nicht übernommen.", Schaltfläche "Freigabe zurückziehen" | |
-| G4 | | "Freigabe zurückziehen" | Zurück auf "entspricht dem erfassten Stand" | |
-| G5 | M7 | Freigabe erteilen, Spieler setzt die Stufe im PF2e-Bogen auf N+1, GM online | Wird automatisch verbucht, Zeile wieder "entspricht dem erfassten Stand" mit N+1 | |
-| G6 | | Wie G5, aber GM erst danach einloggen | Beim Laden der Welt verbucht. Falls die Zeile doch "wird verbucht" zeigt: "Jetzt verbuchen" bringt sie auf den erfassten Stand | |
-| G7 | M8 | Stufe ohne Freigabe ändern | "Stufe ohne Freigabe geändert: N auf M.", Schaltfläche "Aktuelle Stufe übernehmen" | |
+| G2 | M3 | Nach der Einrichtung | Oben Knöpfe "Zielstufen und Vorschau" und "Abgleich öffnen". Alle Charaktere "Stufe entspricht dem erfassten Stand.", keine Freigabe-Schaltflächen (ab 0.3.3) | |
+| G5 | | Nach einem Abgleich (S2-5) | Kämpfer "entspricht dem erfassten Stand" mit der neuen Stufe, ohne Zutun | |
+| G7 | M8 | Stufe am PF2e-Bogen von Hand ändern | "Stufe außerhalb des Abgleichs geändert: N auf M.", Schaltfläche "Aktuelle Stufe übernehmen" | |
 | G8 | | "Aktuelle Stufe übernehmen" | Status "entspricht dem erfassten Stand" mit der neuen Stufe | |
 | G9 | | Neuen Charakter nach der Einrichtung anlegen | "Kein Ausgangsstand erfasst.", "Aktuelle Stufe übernehmen" erfasst ihn | |
 | G10 | | GM-Tab "Entwicklung" | Nur der Hinweis, dass die Gruppenansicht später kommt | |
-| G11 | M9 | Spieler in der Konsole `game.settings.set("pf2e-cm","approvals",{})` | Foundry verweigert, GM-Übersicht unverändert | |
+| G11 | M9 | Spieler in der Konsole `game.settings.set("pf2e-cm","syncTarget",{mode:"group",groupLevel:20})` | Foundry verweigert, Zielstufen unverändert | |
 
 ## Tab "Mehr"
 

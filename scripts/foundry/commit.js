@@ -1,5 +1,5 @@
 import { MODULE_ID } from "../core/constants.js";
-import { checkCommit, REASON } from "../core/approval.js";
+import { REASON } from "../core/approval.js";
 import {
   beginOperation,
   commitChanges,
@@ -11,10 +11,10 @@ import {
   ownsMarker,
   withCreatedItems,
   withPhase,
+  TXN_STATE,
 } from "../core/transaction.js";
 import {
   buildCommitPlan,
-  hasDecisions,
   rollbackPlan,
   rollbackItems,
   verifyCreated,
@@ -24,22 +24,16 @@ import {
 import { SKILLS } from "../core/leveler/constants.js";
 import { choicesComplete, presetChoiceSelections, CHOICE_MODE } from "../core/feat-choices.js";
 import { SETTING, getSetting } from "./settings.js";
-import { actorLevel, actorRevision } from "./actors.js";
-import { readPlan, variantOptions, planContext } from "./planning.js";
+import { actorLevel } from "./actors.js";
+import { variantOptions } from "./planning.js";
 import { inspectFeatChoices, markFeatDesktop } from "./feat-choices.js";
 import { withPromptGuard } from "./commit-guard.js";
 
 /**
- * Level commit on the owner's client (POC-TXN, ADR-001 Nachtrag; L5).
- * The only module code that writes to an actor. Off unless the GM enables
- * the world setting "commitInModule". POC-TXN passed for the level step in
- * Foundry (0.1.6); L5 extends exactly this path.
+ * One level step of the GM's sync (ADR-003, M3 S2; built on the L5 commit).
+ * The only module code that writes to an actor. Off unless the GM enables the world
+ * setting "commitInModule". Runs on the active GM's client (scripts/foundry/sync.js).
  *
- * Level-only mode (no planned decisions for the next level): flags.pf2e-cm.pendingOperation
- * (step A), then in one update system.details.level.value, flags.pf2e-cm.appliedOperations
- * and flags.pf2e-cm.pendingOperation = null (step B).
- *
- * Full mode (the player's plan has decisions for the next level):
  *   A   marker with snapshot of the values to be overwritten
  *   B1  feats and new Lores in one createEmbeddedDocuments under the dialog guard,
  *       created item ids into the marker, then verification
@@ -48,6 +42,10 @@ import { withPromptGuard } from "./commit-guard.js";
  * An error in B1 or B2 deletes the created items and writes the snapshot back.
  * Foundry has no transactions: the way back is best effort. Prompts that PF2e opens
  * itself during B2 (class features of the new level) are not intercepted.
+ *
+ * A level is written complete or not at all (Jules, 18.12.2026): a planned feat whose inner choice is
+ * missing, can only be made on the desktop or whose item is gone stops the level before step A; a feat
+ * that makes PF2e open a dialog rolls the level back (and is marked "desktop"). No attempt without it.
  */
 
 const LEVEL_PATH = "system.details.level.value";
@@ -73,37 +71,6 @@ export function readTxn(actor) {
 export function operationState(actor, at = now()) {
   const { pending, appliedOperations } = readTxn(actor);
   return classifyOperation({ pending, actualLevel: actorLevel(actor), appliedOperations, now: at });
-}
-
-/** The player's plan with a fresh verdict (the stored one if validation fails). */
-function currentPlan(actor) {
-  const stored = readPlan(actor);
-  try {
-    return planContext(actor, stored).plan ?? stored;
-  } catch (err) {
-    console.error(`${MODULE_ID} | plan check`, err);
-    return stored;
-  }
-}
-
-/** Gate as the button sees it. baseRevision is the revision the player confirmed against. */
-export function commitGate(actor, { baseRevision, confirmed, requirePlan = false }) {
-  const { pending, appliedOperations } = readTxn(actor);
-  return checkCommit({
-    approval: getSetting(SETTING.APPROVALS)[actor.uuid] ?? null,
-    actualLevel: actorLevel(actor),
-    // Full commit: judged now, not as stored. The stored verdict is from the last change of a
-    // decision and can predate a rule change (0.2.3: spells no longer hold a level). The
-    // level-only commit does not check the plan, so it skips the work.
-    plan: requirePlan ? currentPlan(actor) : readPlan(actor),
-    appliedOperations,
-    baseRevision,
-    currentRevision: actorRevision(actor),
-    playerConfirmed: confirmed,
-    isOwner: actor.isOwner,
-    requirePlan,
-    pendingOperation: pending,
-  });
 }
 
 /** The actor as the commit plan needs it (values that may be overwritten). */
@@ -141,52 +108,6 @@ export function readActorSnapshot(actor) {
 }
 
 const sourceIdOf = (item) => item?._stats?.compendiumSource ?? item?.flags?.core?.sourceId ?? item?.sourceId ?? null;
-
-/**
- * The full commit data of the next level, or null for the level-only commit
- * (the plan has no decisions for it). Reads only.
- */
-export function fullCommitData(actor) {
-  const plan = readPlan(actor);
-  const toLevel = actorLevel(actor) + 1;
-  const decisions = plan.levels?.[String(toLevel)]?.decisions;
-  if (!hasDecisions(decisions)) return null;
-  const plannedLevels = Object.fromEntries(Object.entries(plan.levels ?? {}).map(([level, entry]) => [level, entry?.decisions ?? {}]));
-  const options = variantOptions(actor);
-  const commit = buildCommitPlan({
-    levelData: decisions,
-    level: toLevel,
-    actorSnapshot: readActorSnapshot(actor),
-    options: { ancestralParagon: options.ancestralParagon === true },
-    plannedLevels,
-  });
-  return { toLevel, commit };
-}
-
-/** First blocker among the planned feats: a missing choice or one only the desktop can make. Reads only. */
-async function choiceBlocker(actor, feats) {
-  const desktop = [];
-  const missing = [];
-  for (const feat of feats) {
-    const classification = await inspectFeatChoices(actor, feat.uuid);
-    if (classification.mode === CHOICE_MODE.DESKTOP) desktop.push(feat.name ?? feat.uuid);
-    else if (!choicesComplete(feat, classification)) missing.push(feat.name ?? feat.uuid);
-  }
-  if (desktop.length) return { reason: REASON.CHOICE_DESKTOP, items: desktop };
-  if (missing.length) return { reason: REASON.CHOICES_MISSING, items: missing };
-  return null;
-}
-
-/**
- * For the confirmation dialog: { full: false } for the level-only commit, else
- * { full: true, summary, unsupported, blocker } (blocker: { reason, items } or null).
- */
-export async function previewCommit(actor) {
-  const data = fullCommitData(actor);
-  if (!data) return { full: false };
-  const blocker = await choiceBlocker(actor, data.commit.feats);
-  return { full: true, summary: data.commit.summary, unsupported: data.commit.unsupported, blocker };
-}
 
 const storedHp = (actor) => actor._source?.system?.attributes?.hp?.value ?? actor.system?.attributes?.hp?.value;
 
@@ -227,28 +148,45 @@ async function rollBack(actor, pending) {
   }
 }
 
-/** Item sources for step B1: planned feats and new Lores. Returns { sources } or { missing: [names] }. */
-async function buildSources(commit, level) {
-  const sources = [];
-  const missing = [];
-  for (const feat of commit.feats) {
+/**
+ * Planned feats that cannot be created as planned: the inner choice is missing, only the desktop can
+ * make it, or the compendium item is gone. Reads only. Returns [{ key, uuid, name, reason }].
+ */
+async function featsToSkip(actor, feats) {
+  const skip = [];
+  for (const feat of feats) {
     const item = await fromUuid(feat.uuid);
     if (!item) {
-      missing.push(feat.name ?? feat.uuid);
+      skip.push({ key: feat.key, uuid: feat.uuid, name: feat.name, reason: "item-missing" });
       continue;
     }
+    const classification = await inspectFeatChoices(actor, feat.uuid);
+    if (classification.mode === CHOICE_MODE.DESKTOP) skip.push({ key: feat.key, uuid: feat.uuid, name: feat.name, reason: REASON.CHOICE_DESKTOP });
+    else if (!choicesComplete(feat, classification)) skip.push({ key: feat.key, uuid: feat.uuid, name: feat.name, reason: REASON.CHOICES_MISSING });
+  }
+  return skip;
+}
+
+/** Item sources for step B1: planned feats and new Lores, with their ids set up front. */
+async function buildSources(commit, level) {
+  const sources = [];
+  const createdIds = {};
+  for (const feat of commit.feats) {
+    const item = await fromUuid(feat.uuid);
     // Like Leveler's prepareForCreation: location and level taken, then the choices as rule selections.
     const data = foundry.utils.deepClone(item.toObject());
     data.system.location = feat.location;
     data.system.level = { ...data.system.level, taken: level };
-    sources.push(presetChoiceSelections(data, feat.choiceSelections));
+    const source = presetChoiceSelections(data, feat.choiceSelections);
+    // Ids up front: the marker names them before anything is created (created with keepId).
+    source._id = foundry.utils.randomID(16);
+    createdIds[feat.uuid] = source._id;
+    sources.push(source);
   }
   for (const lore of commit.loreCreates) {
-    sources.push({ name: lore.name, type: "lore", system: { proficient: { value: lore.rank } } });
+    sources.push({ _id: foundry.utils.randomID(16), name: lore.name, type: "lore", system: { proficient: { value: lore.rank } } });
   }
-  // Ids up front: the marker names them before anything is created (created with keepId).
-  for (const source of sources) source._id = foundry.utils.randomID(16);
-  return missing.length ? { missing } : { sources };
+  return { sources, createdIds };
 }
 
 const createdView = (item) => ({
@@ -259,88 +197,69 @@ const createdView = (item) => ({
   rules: item._source?.system?.rules ?? item.system?.rules ?? [],
 });
 
-/**
- * Apply the approved level. Returns { ok, reasons } or { ok: false, error }.
- * Never throws for an expected refusal; unexpected errors leave the marker in
- * place so the next render shows recovery-required after the timeout (level-only
- * mode) or roll back (full mode).
- */
-export async function applyApprovedLevel(actorUuid, { baseRevision, confirmed }) {
-  if (!commitEnabled()) return { ok: false, reasons: ["commit-disabled"] };
-  if (inFlight.has(actorUuid)) return { ok: false, reasons: [REASON.OPERATION_PENDING] };
-  inFlight.add(actorUuid);
-  try {
-    const actor = await fromUuid(actorUuid);
-    if (!actor) return { ok: false, reasons: [REASON.NOT_OWNER] };
-    const full = fullCommitData(actor);
-    const gate = commitGate(actor, { baseRevision, confirmed, requirePlan: Boolean(full) });
-    if (!gate.ok) return gate;
-    if (full) return await applyFull(actor, full.commit);
-    return await applyLevelOnly(actor);
-  } catch (error) {
-    console.error(`${MODULE_ID} | level commit failed`, error);
-    return { ok: false, error };
-  } finally {
-    inFlight.delete(actorUuid);
-  }
-}
-
-async function applyLevelOnly(actor) {
-  const approval = getSetting(SETTING.APPROVALS)[actor.uuid];
-  const pending = beginOperation({
-    approval,
-    actualLevel: actorLevel(actor),
-    userId: game.user.id,
-    now: now(),
-    attemptId: foundry.utils.randomID(16),
-  });
-  // Step A
-  await actor.setFlag(MODULE_ID, "pendingOperation", pending);
-  // Foundry has no compare-and-swap. If another device wrote its marker after ours,
-  // stop here: this narrows, but cannot close, the window for a double step B
-  // (residual risk: duplicate class features, see ENTWICKLUNGSSTAND).
-  if (!ownsMarker(readTxn(actor).pending, pending.attemptId)) {
-    return { ok: false, reasons: [REASON.OPERATION_PENDING] };
-  }
-  // Step B
-  const changes = commitChanges(pending, readTxn(actor).appliedOperations);
-  await actor.update({
-    [LEVEL_PATH]: changes.level,
-    [FLAG("appliedOperations")]: changes.appliedOperations,
-    [FLAG("pendingOperation")]: changes.pendingOperation,
-  });
-  // Verify against what the client now holds after the server confirmed the update.
-  const after = game.actors.get(actor.id) ?? actor;
-  const ok = verifyCommitted({
-    operationId: pending.operationId,
-    toLevel: pending.toLevel,
-    actualLevel: actorLevel(after),
-    ...readTxn(after),
-  });
-  return ok ? { ok: true, toLevel: pending.toLevel } : { ok: false, reasons: ["verify-failed"] };
-}
-
 const SKILL_PATH = /^system\.skills\.([^.]+)\.rank$/;
 
-async function applyFull(actor, commit) {
-  if (commit.unsupported.length) return { ok: false, reasons: [...commit.unsupported] };
-  const blocker = await choiceBlocker(actor, commit.feats);
-  if (blocker) return { ok: false, reasons: [blocker.reason], items: blocker.items };
+/** The commit plan of one level from the actor as it is now. */
+function planStep(actor, level, decisions, plannedLevels) {
+  const options = variantOptions(actor);
+  return buildCommitPlan({
+    levelData: decisions ?? {},
+    level,
+    actorSnapshot: readActorSnapshot(actor),
+    options: { ancestralParagon: options.ancestralParagon === true },
+    plannedLevels,
+  });
+}
 
-  const approval = getSetting(SETTING.APPROVALS)[actor.uuid];
-  const level = approval.toLevel;
+/**
+ * Raise the actor by exactly one level with the planned decisions of that level (also incomplete
+ * ones). plannedLevels: { [level]: decisions } of the whole plan (gradual boosts read other levels).
+ *
+ * Returns { ok: true, toLevel, commit, createdIds } or { ok: false, reasons | error, rolledBack, items }.
+ * A failure rolls back this level only; earlier levels stay. notReady: a planned feat cannot be created
+ * as planned; nothing was written.
+ */
+export async function applyLevelStep(actor, { level, decisions = {}, plannedLevels = {} }) {
+  if (!commitEnabled()) return { ok: false, reasons: ["commit-disabled"] };
+  if (inFlight.has(actor.uuid)) return { ok: false, reasons: [REASON.OPERATION_PENDING] };
+  if (actorLevel(actor) + 1 !== level) return { ok: false, reasons: ["level-mismatch"] };
+  if (operationState(actor).state !== TXN_STATE.IDLE) return { ok: false, reasons: [REASON.OPERATION_PENDING] };
+  inFlight.add(actor.uuid);
+  try {
+    const commit = planStep(actor, level, decisions, plannedLevels);
+    if (commit.unsupported.length) return { ok: false, reasons: [...commit.unsupported] };
+    // Last safeguard behind the plan check: a skill increase that does not follow the sheet's rank.
+    if (commit.rankMismatch.length) {
+      return { ok: false, reasons: ["skill-rank-mismatch"], items: commit.rankMismatch.map((m) => `${m.skill} (${m.toRank}, ${m.expected})`), notReady: true };
+    }
+    // Complete or nothing (Jules, 18.12.2026): a feat that cannot be created as planned stops this
+    // level before anything is written. No second attempt without the feat.
+    const blocked = await featsToSkip(actor, commit.feats);
+    if (blocked.length) {
+      return { ok: false, reasons: [...new Set(blocked.map((b) => b.reason))], items: blocked.map((b) => b.name ?? b.uuid), notReady: true };
+    }
+    return await writeStep(actor, level, commit);
+  } catch (error) {
+    console.error(`${MODULE_ID} | level step failed`, error);
+    return { ok: false, error };
+  } finally {
+    inFlight.delete(actor.uuid);
+  }
+}
+
+async function writeStep(actor, level, commit) {
   // Reads only, nothing written yet.
-  const built = await buildSources(commit, level);
-  if (built.missing) return { ok: false, reasons: ["item-missing"], items: built.missing };
-  const plannedIds = built.sources.map((source) => source._id);
+  const { sources, createdIds } = await buildSources(commit, level);
+  const plannedIds = sources.map((source) => source._id);
   const allItems = [...(actor.items ?? [])];
   const preIds = new Set(allItems.map((item) => item.id));
   const grantedBy = grantedBySnapshot(
     allItems.map((item) => ({ id: item.id, sourceId: sourceIdOf(item), grantedBy: item.flags?.pf2e?.grantedBy ?? null })),
-    grantItemUuids(built.sources),
+    grantItemUuids(sources),
   );
   const begun = beginOperation({
-    approval,
+    toLevel: level,
+    operationId: foundry.utils.randomID(16),
     actualLevel: actorLevel(actor),
     userId: game.user.id,
     now: now(),
@@ -356,8 +275,8 @@ async function applyFull(actor, commit) {
   let created = [];
   let prompts = [];
   try {
-    if (built.sources.length) {
-      const guarded = await withPromptGuard(() => actor.createEmbeddedDocuments("Item", built.sources, { keepId: true }));
+    if (sources.length) {
+      const guarded = await withPromptGuard(() => actor.createEmbeddedDocuments("Item", sources, { keepId: true }));
       created = [...(guarded.result ?? [])];
       prompts = guarded.prompts;
     }
@@ -381,7 +300,9 @@ async function applyFull(actor, commit) {
     const reached = withPhase(pending, "B2");
     await actor.setFlag(MODULE_ID, "pendingOperation", reached);
     pending = reached;
-    if (globalThis.PF2ECM_FAIL_AFTER_B1) throw new Error("PF2ECM_FAIL_AFTER_B1 (test switch)");
+    // Test switch: true fails every level, a number only that level (SMOKETEST S2-11).
+    const failSwitch = globalThis.PF2ECM_FAIL_AFTER_B1;
+    if (failSwitch === true || failSwitch === level) throw new Error("PF2ECM_FAIL_AFTER_B1 (test switch)");
     if (commit.loreUpdates.length) {
       await actor.updateEmbeddedDocuments("Item", commit.loreUpdates.map((l) => ({ _id: l.id, "system.proficient.value": l.rank })));
     }
@@ -420,19 +341,29 @@ async function applyFull(actor, commit) {
     actualLevel: actorLevel(after),
     ...readTxn(after),
   });
-  // The level is stored at this point; lowering it again would be riskier than reporting.
-  if (!ok) return { ok: false, reasons: ["verify-failed"] };
+  if (!ok) {
+    // The update returned without error but did not arrive (e.g. another module's preUpdate hook
+    // returned false): the level is still the old one, so undo B1 now instead of leaving it to the timeout.
+    if (actorLevel(after) === pending.fromLevel) {
+      const rolledBack = await rollBack(actor, pending);
+      return { ok: false, reasons: ["verify-failed"], rolledBack };
+    }
+    // The level is stored at this point; lowering it again would be riskier than reporting.
+    return { ok: false, reasons: ["verify-failed"], levelSet: actorLevel(after) === level, commit, createdIds };
+  }
   const stored = after._source ?? after;
   const wrong = Object.entries(commit.update).filter(([path, value]) => {
     const match = SKILL_PATH.exec(path);
     return match && Number(stored.system?.skills?.[match[1]]?.rank) !== value;
   });
-  if (wrong.length) return { ok: false, reasons: ["skills-missing"], items: wrong.map(([path]) => SKILL_PATH.exec(path)[1]) };
-  return { ok: true, toLevel: pending.toLevel };
+  if (wrong.length) return { ok: false, reasons: ["skills-missing"], items: wrong.map(([path]) => SKILL_PATH.exec(path)[1]), levelSet: true, commit, createdIds, missingSkills: wrong.map(([path]) => SKILL_PATH.exec(path)[1]) };
+  return { ok: true, toLevel: pending.toLevel, commit, createdIds };
 }
 
 /** Clear a stuck marker. Level and records stay as they are; a full commit with a snapshot is rolled back first. */
 export async function abortOperation(actorUuid) {
+  // Only the GM's sync sets markers now (ADR-003), so only a GM clears them.
+  if (!game.user?.isGM) return false;
   const actor = await fromUuid(actorUuid);
   if (!actor?.isOwner) return false;
   const { state, pending } = operationState(actor);
