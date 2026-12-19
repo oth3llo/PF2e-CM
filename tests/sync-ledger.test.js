@@ -122,3 +122,15 @@ test("REV-07 stepRecord keeps the undo record; an entry without one has no undo 
   assert.deepEqual(stepRecord({ decisions: {}, commit, at: 1, by: "SL", undo }).undo, undo);
   assert.equal("undo" in stepRecord({ decisions: {}, commit, at: 1, by: "SL" }), false);
 });
+
+test("Z5a: spell slot changes are recorded and shown in the report", () => {
+  const slots = { written: [{ rank: 1, from: 2, max: 3, kind: "catchup" }, { rank: 2, from: 0, max: 2, kind: "step" }], warnings: [{ rank: 3, code: "slot-above", max: 4, table: 3 }] };
+  const entry = stepRecord({ decisions: {}, commit: { feats: [] }, slots, at: 1, by: "SL" });
+  assert.deepEqual(entry.spellSlots, slots);
+  assert.equal(stepRecord({ decisions: {}, commit: { feats: [] }, slots: { written: [], warnings: [], skipped: null }, at: 1, by: "SL" }).spellSlots, undefined);
+  const report = syncReport({ name: "A", fromLevel: 2, reached: 3, targetLevel: 3, steps: [{ level: 3, entry }] });
+  const out = String(reportHtml(report, { t: (key, d) => `${key}|${JSON.stringify(d ?? {})}` }));
+  assert.ok(out.includes("PF2ECM.Sync.Log.SlotsCatchup"));
+  assert.ok(out.includes("PF2ECM.Sync.Log.Slots|"));
+  assert.ok(out.includes("PF2ECM.Sync.Log.SlotsAbove"));
+});

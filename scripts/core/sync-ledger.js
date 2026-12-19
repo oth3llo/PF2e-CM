@@ -61,7 +61,7 @@ export function undoRecord(marker, parts = {}) {
  * createdIds: { [featUuid]: itemId } of the created feats. skipped: [{ key, uuid, name, reason }].
  * missingSkills: skill slugs whose rank did not arrive; left out of the entry.
  */
-export function stepRecord({ decisions = {}, commit, createdIds = {}, skipped = [], missingSkills = [], at, by, levelSet = true, undo = null }) {
+export function stepRecord({ decisions = {}, commit, createdIds = {}, skipped = [], missingSkills = [], at, by, levelSet = true, undo = null, slots = null }) {
   const missing = new Set(missingSkills);
   return {
     at,
@@ -79,6 +79,8 @@ export function stepRecord({ decisions = {}, commit, createdIds = {}, skipped = 
     intBonusLanguages: list(decisions.intBonusLanguages).filter((s) => typeof s === "string"),
     // Without it the level cannot be taken back (R1): written before the module kept it, or too large.
     ...(undo ? { undo: structuredClone(undo) } : {}),
+    // Z5a: what happened to the class's spell slots (written ranks, warnings, or why the part was left out)
+    ...(slots && (slots.written?.length || slots.warnings?.length || slots.skipped) ? { spellSlots: structuredClone(slots) } : {}),
   };
 }
 
@@ -138,6 +140,7 @@ export function syncReport(result) {
       level,
       feats: list(entry?.feats).map((f) => f.name ?? f.uuid),
       skipped: list(entry?.skipped).map((s) => s.name ?? s.uuid),
+      spellSlots: entry?.spellSlots ?? null,
       skillIncreases: list(entry?.skillIncreases),
       boosts: list(entry?.boosts),
       intBonusSkills: list(entry?.intBonusSkills),
@@ -166,10 +169,20 @@ export function reportHtml(report, { t, skill = (s) => s, rank = (r) => String(r
       ...(l.boosts.length ? [html`<li>${t("PF2ECM.Sync.Log.Boosts", { list: l.boosts.map(attribute).join(", ") })}</li>`] : []),
       ...l.intBonusSkills.map((s) => html`<li>${t("PF2ECM.Sync.Log.Skill", { skill: skill(s), rank: rank(1) })}</li>`),
       ...(l.languages.length ? [html`<li>${t("PF2ECM.Sync.Log.Languages", { list: l.languages.join(", ") })}</li>`] : []),
+      ...slotRows(l.spellSlots, t),
       ...l.skipped.map((name) => html`<li class="pf2e-cm-open-choice">${t("PF2ECM.Sync.Log.Skipped", { name })}</li>`),
     ];
     return html`<li><strong>${t("PF2ECM.Level", { level: l.level })}</strong>
       <ul>${rows.length ? rows : html`<li>${t("PF2ECM.Sync.Log.LevelOnly")}</li>`}</ul></li>`;
   });
   return html`${head}${when}${range}${failed}${levels.length ? html`<ul>${levels}</ul>` : ""}`;
+}
+
+/** Report lines for the spell slots of one level (Z5a): raised ranks, ranks above the table, or why nothing was written. */
+function slotRows(info, t) {
+  if (!info) return [];
+  const rows = (info.written ?? []).map((w) => html`<li>${t(w.kind === "catchup" ? "PF2ECM.Sync.Log.SlotsCatchup" : "PF2ECM.Sync.Log.Slots", { rank: w.rank, from: w.from, to: w.max })}</li>`);
+  for (const w of info.warnings ?? []) rows.push(html`<li class="pf2e-cm-muted">${t("PF2ECM.Sync.Log.SlotsAbove", { rank: w.rank, max: w.max, table: w.table })}</li>`);
+  if (info.skipped && info.skipped !== "no-spellcasting") rows.push(html`<li class="pf2e-cm-open-choice">${t("PF2ECM.Sync.Log.SlotsSkipped", { reason: info.skipped })}</li>`);
+  return rows;
 }

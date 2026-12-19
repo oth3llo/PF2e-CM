@@ -215,6 +215,7 @@ export function readSlotEntries(actor) {
       return {
         id: item.id,
         preparedType: source.prepared?.value ?? null,
+        flexible: source.prepared?.flexible === true,
         tradition: source.tradition?.value ?? null,
         slots: Object.fromEntries(
           Object.entries(source.slots ?? {}).map(([key, slot]) => [key, { max: Number(slot?.max ?? 0), value: Number(slot?.value ?? 0) }]),
@@ -234,7 +235,8 @@ function prepareSlotStep(actor, level) {
   }
   if (!classDef?.spellcasting?.slots) return { classDef: null, plan: { skip: SLOT_REASON.NO_CLASS } };
   const entries = readSlotEntries(actor);
-  const plan = planSlotChange({ classDef, level, entries });
+  const featSlugs = [...(actor.items ?? [])].filter((item) => item.type === "feat").map((item) => item.slug ?? item.system?.slug).filter(Boolean);
+  const plan = planSlotChange({ classDef, level, entries, featSlugs });
   const entry = entries.find((e) => e.id === plan.entryId);
   return { classDef, plan, allBefore: entry?.slots ?? {} };
 }
@@ -408,7 +410,7 @@ async function writeStep(actor, level, commit, classFeatures = { sources: [], ex
   const after = game.actors.get(actor.id) ?? actor;
   const parts = slotWrites.length ? { spellSlots: slotUndoPart(slots.plan.entryId, slotWrites) } : {};
   const slotInfo = slotWrites.length
-    ? { written: slotWrites.map((w) => ({ rank: w.rank, max: w.after.max })), warnings: slots.plan.warnings ?? [] }
+    ? { written: slotWrites.map((w) => ({ rank: w.rank, from: w.before.max, max: w.after.max, kind: w.kind })), warnings: slots.plan.warnings ?? [] }
     : { skipped: slots.plan.skip ?? null, ranks: slots.plan.ranks ?? [], warnings: slots.plan.warnings ?? [] };
   const ok = verifyCommitted({
     operationId: pending.operationId,
