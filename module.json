@@ -2,7 +2,7 @@
   "id": "pf2e-cm",
   "title": "PF2e Character Manager",
   "description": "Mobile Charakterverwaltung für Pathfinder 2e. Entwicklungsstand: Login-Routing, GM-Einrichtung, Planung der Stufen am Handy (Talente, Fertigkeit, Attribute) und der Abgleich der Spielleitung, der die Planung bis zur Zielstufe in die Bögen schreibt (Welteinstellung, Standard aus), mit Protokoll-Journal. Noch keine Charaktererstellung.",
-  "version": "0.3.9",
+  "version": "0.3.10",
   "authors": [
     {
       "name": "oth3llo"
@@ -10,7 +10,7 @@
   ],
   "url": "https://github.com/oth3llo/PF2e-CM",
   "manifest": "https://github.com/oth3llo/PF2e-CM/releases/latest/download/module.json",
-  "download": "https://github.com/oth3llo/PF2e-CM/releases/download/v0.3.9/module.zip",
+  "download": "https://github.com/oth3llo/PF2e-CM/releases/download/v0.3.10/module.zip",
   "compatibility": {
     "minimum": "14"
   },

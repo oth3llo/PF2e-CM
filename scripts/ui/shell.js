@@ -40,7 +40,10 @@ import {
 import { overviewRows, recordLevels } from "../foundry/gm.js";
 import { TXN_STATE, canAbort, PENDING_TIMEOUT_MS } from "../core/transaction.js";
 import { operationState, abortOperation, now } from "../foundry/commit.js";
-import { reachedEditsEnabled } from "../foundry/revision.js";
+import { reachedEditsEnabled, previewRevision } from "../foundry/revision.js";
+import { reachedFeatSlots, revisionCandidates } from "../foundry/revision-options.js";
+import { ownDrafts, saveOwnDraft, discardOwnDraft } from "../foundry/revision-drafts.js";
+import { DRAFT_KIND } from "../core/revision-draft.js";
 
 const { ApplicationV2 } = foundry.applications.api;
 const t = (key, data) => (data ? game.i18n.format(key, data) : game.i18n.localize(key));
@@ -100,6 +103,9 @@ export class MobileShell extends ApplicationV2 {
       toggleDraft: MobileShell.#onToggleDraft,
       saveBoosts: MobileShell.#onSaveBoosts,
       toggleLevel: MobileShell.#onToggleLevel,
+      draftChange: MobileShell.#onDraftChange,
+      draftRemove: MobileShell.#onDraftRemove,
+      draftDiscard: MobileShell.#onDraftDiscard,
       logout: MobileShell.#onLogout,
     },
   };
@@ -143,6 +149,10 @@ export class MobileShell extends ApplicationV2 {
   #featRowsKey = null;
   /** For the empty-list hint: feats loaded in total and the class they were filtered for. */
   #catalogInfo = { size: 0, classSlug: "" };
+  /** Candidate list of the open revision picker (R4c): { itemId, loading } or { itemId, rows, choice, error }. */
+  #revisionData = null;
+  /** Slots and own drafts for the reached level bodies of one render; null when revisions are off. */
+  #revisionView = null;
 
   static #instance = null;
   static get instance() {
@@ -258,6 +268,39 @@ export class MobileShell extends ApplicationV2 {
     return ctx;
   }
 
+  /** R4c: the picker for the replacement of a feat on a reached level. Rows come from the strict candidate list. */
+  #prepareRevisionPicker(actor, planner) {
+    const rev = this.picker.revision;
+    const slot = reachedFeatSlots(actor).find((s) => s.itemId === rev.itemId);
+    if (!slot) {
+      this.resetPicker();
+      return planner;
+    }
+    const out = { ...planner, level: slot.level, revisionPicker: { ...rev, name: slot.name }, choice: { id: "revision", key: "revision", type: slot.type, selection: null } };
+    if (this.#revisionData?.itemId !== rev.itemId) {
+      const mine = { itemId: rev.itemId, loading: true };
+      this.#revisionData = mine;
+      this.#featRows = [];
+      revisionCandidates(actor, rev.itemId)
+        .catch((err) => {
+          console.error(`${MODULE_ID} | revision candidates`, err);
+          return { rows: [], error: err.message };
+        })
+        .then((result) => {
+          if (this.#revisionData !== mine) return;
+          this.#revisionData = { itemId: rev.itemId, ...result };
+          this.#featRows = result.rows ?? [];
+          this.#applyModes();
+          if (this.rendered) this.render()?.catch?.((err) => console.error(`${MODULE_ID} |`, err));
+        });
+    }
+    const data = this.#revisionData;
+    if (data.loading) out.featLoading = true;
+    else if (data.error) out.pickerError = data.error;
+    else out.featRows = this.#featRows;
+    return out;
+  }
+
   async #preparePlanner(actor) {
     let planner;
     try {
@@ -266,6 +309,7 @@ export class MobileShell extends ApplicationV2 {
       console.error(`${MODULE_ID} |`, err);
       return { error: err.message };
     }
+    if (this.picker?.revision) return this.#prepareRevisionPicker(actor, planner);
     const picked = this.picker ? pickedLevel(planner, this.picker.level) : null;
     const choice = picked ? picked.choices.find((c) => c.id === this.picker.id && c.supported) : null;
     if (!choice) {
@@ -473,6 +517,7 @@ export class MobileShell extends ApplicationV2 {
     }
     if (planner?.error) return html`<p class="pf2e-cm-note">${t("PF2ECM.Plan.Error", { error: planner.error })}</p>`;
     const reachedList = reachedLevels(actor);
+    this.#revisionView = reachedEditsEnabled() && planner?.classDef ? { slots: reachedFeatSlots(actor), drafts: ownDrafts(actor) } : null;
     const planned = new Map((planner?.levels ?? []).map((l) => [l.level, l]));
     const rows = [];
     for (let level = 1; level <= 20; level += 1) {
@@ -525,7 +570,113 @@ export class MobileShell extends ApplicationV2 {
     const list = rows.length || extras.length
       ? html`<ul class="pf2e-cm-list pf2e-cm-plan">${rows}${extras}</ul>`
       : html`<p class="pf2e-cm-muted">${t("PF2ECM.Plan.NothingOnLevel")}</p>`;
-    return html`${intro}${list}<p class="pf2e-cm-muted">${t("PF2ECM.Plan.ReachedReadOnly")}</p>`;
+    return html`${intro}${list}${this.#renderRevisionSlots(actor, reached.level)}${this.#revisionView ? "" : html`<p class="pf2e-cm-muted">${t("PF2ECM.Plan.ReachedReadOnly")}</p>`}`;
+  }
+
+  /**
+   * R4c: the feats of a reached level with "Ändern" / "Entfernen". Both only write a draft into the own
+   * plan; the GM window checks and applies it. A stored draft shows its pre-check (read only, same
+   * verdict as the GM's, which runs again at the time of writing).
+   */
+  #renderRevisionSlots(actor, level) {
+    const view = this.#revisionView;
+    if (!view) return "";
+    const slots = view.slots.filter((s) => s.level === level);
+    if (!slots.length) return "";
+    const rows = slots.map((s) => {
+      const draft = view.drafts.find((d) => d.oldItemId === s.itemId);
+      if (!draft) {
+        return html`<li class="pf2e-cm-plan-row"><span class="pf2e-cm-grow"><span class="pf2e-cm-muted">${t(`PF2ECM.Revision.Slot.${s.type}`)}</span><br><strong>${s.name}</strong></span>
+          <button type="button" data-action="draftChange" data-item="${s.itemId}">${t("PF2ECM.Revision.Draft.Change")}</button>
+          <button type="button" data-action="draftRemove" data-item="${s.itemId}">${t("PF2ECM.Revision.Draft.Remove")}</button></li>`;
+      }
+      const text = draft.kind === DRAFT_KIND.SWAP ? t("PF2ECM.Revision.Draft.ToNew", { old: s.name, new: draft.newFeat.name }) : t("PF2ECM.Revision.Draft.ToRemoved", { old: s.name });
+      return html`<li class="pf2e-cm-plan-row is-open"><span class="pf2e-cm-grow"><span class="pf2e-cm-tag is-review">${t("PF2ECM.Revision.Draft.Pending")}</span><br><strong>${text}</strong>
+          ${this.#draftCheck(actor, draft)}</span>
+          <button type="button" data-action="draftDiscard" data-item="${s.itemId}">${t("PF2ECM.Revision.Draft.Discard")}</button></li>`;
+    });
+    return html`<h3>${t("PF2ECM.Revision.Draft.Heading")}</h3><p class="pf2e-cm-muted">${t("PF2ECM.Revision.Draft.Hint")}</p><ul class="pf2e-cm-list pf2e-cm-plan">${rows}</ul>`;
+  }
+
+  /** Read only pre-check of a draft for the player. */
+  #draftCheck(actor, draft) {
+    let preview;
+    try {
+      preview = previewRevision(actor, { kind: draft.kind, level: draft.level, oldItemId: draft.oldItemId });
+    } catch (err) {
+      console.debug(`${MODULE_ID} | revision pre-check`, err);
+      return html`<br><span class="pf2e-cm-muted">${t("PF2ECM.Revision.Draft.CheckUnavailable")}</span>`;
+    }
+    if (preview.verdict.ok) return html`<br><span class="pf2e-cm-muted">${t("PF2ECM.Revision.Draft.CheckOk")}</span>`;
+    const reasonText = (code) => (game.i18n.has?.(`PF2ECM.Revision.Reason.${code}`) ? t(`PF2ECM.Revision.Reason.${code}`) : code);
+    return html`<br><span class="pf2e-cm-note">${t("PF2ECM.Revision.Draft.CheckNo")}</span><ul>${preview.verdict.reasons.map((r) => html`<li>${reasonText(r.code)}</li>`)}</ul>`;
+  }
+
+  static #onDraftChange(_event, target) {
+    const actor = game.actors.get(this.actorId);
+    const slot = actor ? reachedFeatSlots(actor).find((s) => s.itemId === target.dataset.item) : null;
+    if (!slot) return;
+    this.resetPicker();
+    this.picker = { id: "revision", level: slot.level, revision: { itemId: slot.itemId, oldName: slot.name } };
+    this.levelOpen.add(slot.level);
+    this.render();
+  }
+
+  static async #onDraftRemove(_event, target) {
+    const actor = game.actors.get(this.actorId);
+    const slot = actor ? reachedFeatSlots(actor).find((s) => s.itemId === target.dataset.item) : null;
+    if (!slot) return;
+    const confirmed = await foundry.applications.api.DialogV2.confirm({
+      window: { title: t("PF2ECM.Plan.Confirm.TitleRemove") },
+      content: html`<p>${t("PF2ECM.Revision.Draft.ConfirmRemove", { old: slot.name })}</p>`.text,
+      rejectClose: false,
+    });
+    if (!confirmed) return;
+    await guarded(() => saveOwnDraft(actor, { kind: DRAFT_KIND.REMOVE, level: slot.level, oldItemId: slot.itemId, oldName: slot.name }));
+    this.levelOpen.add(slot.level);
+    this.render();
+  }
+
+  static async #onDraftDiscard(_event, target) {
+    const actor = game.actors.get(this.actorId);
+    if (!actor) return;
+    const name = actor.items.get(target.dataset.item)?.name ?? "";
+    const confirmed = await foundry.applications.api.DialogV2.confirm({
+      window: { title: t("PF2ECM.Revision.Draft.Discard") },
+      content: html`<p>${t("PF2ECM.Revision.Draft.ConfirmDiscard", { old: name })}</p>`.text,
+      rejectClose: false,
+    });
+    if (!confirmed) return;
+    await guarded(() => discardOwnDraft(actor, target.dataset.item));
+    this.render();
+  }
+
+  /** "Übernehmen" in the revision picker: store the marked feat as a draft. Nothing is written to the sheet. */
+  async #saveRevisionDraft() {
+    const rev = this.picker?.revision;
+    const actor = game.actors.get(this.actorId);
+    const uuid = this.#markedUuid();
+    const row = this.#featRows.find((r) => r.uuid === uuid && r.selectable);
+    if (!rev || !actor || !row) return;
+    // Version 1 takes only replacements without choices of their own: the writer needs every choice before it starts.
+    const classification = await inspectFeatChoices(actor, uuid);
+    if (classification?.mode !== CHOICE_MODE.NONE) {
+      ui.notifications.warn(t("PF2ECM.Revision.ChoiceOwn"));
+      return;
+    }
+    if (this.picker?.revision !== rev) return;
+    const level = this.picker.level;
+    let stored = false;
+    await guarded(async () => {
+      await saveOwnDraft(actor, { kind: DRAFT_KIND.SWAP, level, oldItemId: rev.itemId, oldName: rev.oldName, newFeat: { uuid, key: this.#revisionData?.choice?.key ?? null, name: row.name } });
+      stored = true;
+    });
+    if (stored) {
+      this.levelOpen.add(level);
+      this.resetPicker();
+      ui.notifications.info(t("PF2ECM.Revision.Draft.Saved"));
+    }
+    this.render();
   }
 
   /** A level above the character's: plan it here, any level up to 20 (M2). */
@@ -577,7 +728,19 @@ export class MobileShell extends ApplicationV2 {
     </li>`;
   }
 
+  #renderRevisionPicker(planner) {
+    const rev = planner.revisionPicker;
+    const head = html`<div class="pf2e-cm-picker-head">
+        <button type="button" data-action="closePicker">${t("PF2ECM.Plan.Back")}</button>
+        <h2 class="pf2e-cm-grow">${t("PF2ECM.Revision.Draft.PickerTitle", { old: rev.name })} · ${t("PF2ECM.Level", { level: planner.level })}</h2>
+      </div>`;
+    if (planner.pickerError) return html`${head}<p class="pf2e-cm-note">${game.i18n.has?.(`PF2ECM.Revision.Reason.${planner.pickerError}`) ? t(`PF2ECM.Revision.Reason.${planner.pickerError}`) : planner.pickerError}</p>`;
+    if (planner.featLoading) return html`${head}<p class="pf2e-cm-note">${t("PF2ECM.Revision.Loading")}</p>`;
+    return html`${head}<p class="pf2e-cm-muted">${t("PF2ECM.Revision.Hidden", { count: this.#featRows.filter((r) => !r.selectable).length })}</p>${this.#renderFeatPicker(planner.choice, this.#featRows)}`;
+  }
+
   #renderPicker(planner) {
+    if (planner.revisionPicker) return this.#renderRevisionPicker(planner);
     const c = planner.choice;
     const head = html`<div class="pf2e-cm-picker-head">
         <button type="button" data-action="closePicker">${t("PF2ECM.Plan.Back")}</button>
@@ -640,6 +803,11 @@ export class MobileShell extends ApplicationV2 {
 
   /** Close the picker and forget everything it held. */
   resetPicker() {
+    if (this.picker?.revision) {
+      this.#revisionData = null;
+      this.#featRows = [];
+      this.#featRowsKey = null;
+    }
     this.picker = null;
     this.choiceStep = null;
     this.draft = null;
@@ -1243,6 +1411,7 @@ export class MobileShell extends ApplicationV2 {
 
   /** "Übernehmen": store the marked feat. */
   static async #onChooseFeat() {
+    if (this.picker?.revision) return this.#saveRevisionDraft();
     const uuid = this.#markedUuid();
     const row = this.#featRows.find((r) => r.uuid === uuid);
     if (!row?.selectable || this.choiceStep) return;

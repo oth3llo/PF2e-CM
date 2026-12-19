@@ -242,6 +242,45 @@ test("REV-30 revision window: off without both world settings, lists the group w
   }
 });
 
+test("REV-31 GM revision window lists player drafts with escaped text; the shell offers Ändern only with both settings", async () => {
+  const a2 = actors.find((a) => a.id === "a2");
+  const feat = { id: "f1", type: "feat", name: "Slot <i>Feat</i>", _source: { system: { location: "class-4" } }, system: { location: "class-4" } };
+  const feat2 = { id: "f2", type: "feat", name: "Other", _source: { system: { location: "class-4" } }, system: { location: "class-4" } };
+  a2.items = Object.assign([feat, feat2], { get: (id) => [feat, feat2].find((i) => i.id === id) });
+  const plan = { schema: 1, baseLevel: 5, levels: {}, updatedAt: 1, revisions: [
+    { kind: "featSwap", level: 4, oldItemId: "f1", oldName: "Slot <i>Feat</i>", newFeat: { uuid: "Compendium.x.Item.n", key: "classFeat", name: "Neu <b>" }, at: 1 },
+    { kind: "levelDown", level: 4, oldItemId: "zz", oldName: "junk" },
+  ] };
+  const getFlag = player.getFlag;
+  player.getFlag = (_scope, key) => (key === "plans" ? { a2: JSON.stringify(plan) } : null);
+  try {
+    game.user = gm;
+    settings.set("commitInModule", true);
+    settings.set("reachedEdits", true);
+    const { RevisionApp } = await import("../scripts/ui/revision-app.js");
+    const gmView = await new RevisionApp()._renderHTML(await new RevisionApp()._prepareContext());
+    assert.ok(!gmView.includes("MISSING:"), gmView.match(/MISSING:[^<"]*/)?.[0]);
+    assert.ok(gmView.includes('data-action="checkDraft"'));
+    assert.ok(gmView.includes("Neu &lt;b&gt;"), "new name escaped");
+    assert.ok(!gmView.includes("Neu <b>"));
+    assert.ok(!gmView.includes("junk"), "malformed draft dropped");
+    const on = await renderAs(player, "development", "a2", { open: [4] });
+    assert.ok(on.includes('data-action="draftChange"'), "slot with Ändern");
+    assert.ok(on.includes("Slot &lt;i&gt;Feat&lt;/i&gt;"));
+    assert.ok(on.includes('data-action="draftDiscard"'), "stored draft can be withdrawn");
+    assert.ok(on.includes('data-action="draftRemove" data-item="f2"'), "slot without draft offers Entfernen");
+    settings.set("reachedEdits", false);
+    const off = await renderAs(player, "development", "a2", { open: [4] });
+    assert.ok(!off.includes('data-action="draftChange"'), "off by default");
+  } finally {
+    player.getFlag = getFlag;
+    a2.items = [];
+    settings.set("commitInModule", false);
+    settings.set("reachedEdits", false);
+    game.user = player;
+  }
+});
+
 test("POC-TXN (M3-S2): a stuck operation shows the player a note without button; the GM sees it in the overview", async () => {
   const a2 = actors.find((a) => a.id === "a2");
   a2.flags["pf2e-cm"] = { pendingOperation: { operationId: "op", fromLevel: 5, toLevel: 6, startedAt: 0 } };

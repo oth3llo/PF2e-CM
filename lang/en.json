@@ -390,6 +390,38 @@
         "item-lost": "An item was lost.",
         "item-unexpected": "An unexpected item appeared.",
         "item-not-deleted": "An item was not deleted."
+      },
+      "Draft": {
+        "Heading": "Change feats of reached levels",
+        "Hint": "Enter a request here. The sheet is only written once the GM has checked and applied it, and only if everything follows the rules.",
+        "Change": "Change",
+        "Remove": "Remove",
+        "Pending": "Request to the GM",
+        "ToNew": "{old} → {new}",
+        "ToRemoved": "{old} will be removed",
+        "Discard": "Withdraw request",
+        "CheckOk": "Pre-check: looks clean. The GM checks again when applying.",
+        "CheckNo": "Pre-check: not possible like this:",
+        "CheckUnavailable": "Pre-check not possible. The GM checks when applying.",
+        "PickerTitle": "Replacement for {old}",
+        "Saved": "Request saved.",
+        "SaveFailed": "The request could not be saved.",
+        "ConfirmDiscard": "Withdraw the request for {old}?",
+        "Gm": {
+          "Heading": "Player requests",
+          "None": "No open requests.",
+          "From": "from {user}",
+          "Check": "Check",
+          "Reject": "Reject",
+          "RejectConfirm": "Reject the request for {old} on {actor}? It is removed from the player's plan.",
+          "State": {
+            "gone": "The feat is no longer on the sheet.",
+            "moved": "The feat is no longer on this level.",
+            "not-offered": "The replacement is no longer offered.",
+            "choice-own": "The replacement has choices of its own. Not possible in this version."
+          }
+        },
+        "ConfirmRemove": "Request to remove {old}? The GM applies it later if everything fits."
       }
     }
   },

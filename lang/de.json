@@ -390,6 +390,38 @@
         "item-lost": "Ein Item ging verloren.",
         "item-unexpected": "Unerwartetes Item aufgetaucht.",
         "item-not-deleted": "Ein Item wurde nicht gelöscht."
+      },
+      "Draft": {
+        "Heading": "Talente erreichter Stufen ändern",
+        "Hint": "Hier trägst du einen Wunsch ein. Der Bogen wird erst geschrieben, wenn die Spielleitung ihn geprüft und angewendet hat, und nur, wenn alles regelkonform ist.",
+        "Change": "Ändern",
+        "Remove": "Entfernen",
+        "Pending": "Wunsch an die Spielleitung",
+        "ToNew": "{old} → {new}",
+        "ToRemoved": "{old} wird entfernt",
+        "Discard": "Wunsch zurücknehmen",
+        "CheckOk": "Vorab-Prüfung: sieht sauber aus. Die Spielleitung prüft beim Anwenden erneut.",
+        "CheckNo": "Vorab-Prüfung: so nicht möglich:",
+        "CheckUnavailable": "Vorab-Prüfung nicht möglich. Die Spielleitung prüft beim Anwenden.",
+        "PickerTitle": "Ersatz für {old}",
+        "Saved": "Wunsch gespeichert.",
+        "SaveFailed": "Der Wunsch konnte nicht gespeichert werden.",
+        "ConfirmDiscard": "Den Wunsch für {old} zurücknehmen?",
+        "Gm": {
+          "Heading": "Wünsche der Spieler",
+          "None": "Keine offenen Wünsche.",
+          "From": "von {user}",
+          "Check": "Prüfen",
+          "Reject": "Ablehnen",
+          "RejectConfirm": "Den Wunsch für {old} bei {actor} ablehnen? Er wird aus dem Plan des Spielers entfernt.",
+          "State": {
+            "gone": "Das Talent ist nicht mehr auf dem Bogen.",
+            "moved": "Das Talent liegt nicht mehr auf dieser Stufe.",
+            "not-offered": "Das Ersatztalent wird so nicht mehr angeboten.",
+            "choice-own": "Das Ersatztalent hat eigene Wahlen. In dieser Version nicht möglich."
+          }
+        },
+        "ConfirmRemove": "Wunsch eintragen: {old} entfernen? Die Spielleitung wendet das später an, wenn alles passt."
       }
     }
   },

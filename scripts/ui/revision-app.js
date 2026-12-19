@@ -7,6 +7,8 @@ import { groupActors, isActiveGM } from "../foundry/sync.js";
 import { inspectFeatChoices } from "../foundry/feat-choices.js";
 import { previewRevision, applyRevision, reachedEditsEnabled } from "../foundry/revision.js";
 import { reachedFeatSlots, revisionCandidates } from "../foundry/revision-options.js";
+import { openDrafts, checkDraft, dropDraft } from "../foundry/revision-drafts.js";
+import { DRAFT_KIND } from "../core/revision-draft.js";
 
 const { ApplicationV2, DialogV2 } = foundry.applications.api;
 const t = (key, data) => (data ? game.i18n.format(key, data) : game.i18n.localize(key));
@@ -38,6 +40,8 @@ export class RevisionApp extends ApplicationV2 {
       removeSlot: RevisionApp.#onRemoveSlot,
       back: RevisionApp.#onBack,
       applyRevision: RevisionApp.#onApply,
+      checkDraft: RevisionApp.#onCheckDraft,
+      rejectDraft: RevisionApp.#onRejectDraft,
       closeRevision: RevisionApp.#onClose,
     },
   };
@@ -48,11 +52,14 @@ export class RevisionApp extends ApplicationV2 {
   #view = { step: "actors" };
   #candidates = null;
   #busy = false;
+  /** Result of the last "Prüfen" per draft (key actor uuid + feat id): the state code that blocks it. */
+  #draftNotes = new Map();
 
   static open() {
     const app = RevisionApp.instance ?? new RevisionApp();
     app.#view = { step: "actors" };
     app.#candidates = null;
+    app.#draftNotes = new Map();
     app.render({ force: true });
     return app;
   }
@@ -74,10 +81,27 @@ export class RevisionApp extends ApplicationV2 {
     return html`<div class="pf2e-cm-body"><p class="pf2e-cm-note">${t("PF2ECM.Revision.Intro")}</p>${body}</div>`.text;
   }
 
+  /** R4c: what players wrote into their plans. Each one is checked again on the real sheet before it can be applied. */
+  #renderDrafts() {
+    const drafts = openDrafts();
+    const rows = drafts.map(({ actor, user, draft }) => {
+      const note = this.#draftNotes.get(`${actor.uuid}|${draft.oldItemId}|${user.id}`);
+      // The old name comes from the sheet; the new one is what the player wrote and is replaced by the checked row at "Prüfen".
+      const oldName = actor.items?.get?.(draft.oldItemId)?.name ?? draft.oldName;
+      const text = draft.kind === DRAFT_KIND.SWAP ? t("PF2ECM.Revision.Draft.ToNew", { old: oldName, new: draft.newFeat.name }) : t("PF2ECM.Revision.Draft.ToRemoved", { old: oldName });
+      return html`<li class="pf2e-cm-plan-row"><span class="pf2e-cm-grow"><strong>${actor.name}</strong> · ${t("PF2ECM.Level", { level: draft.level })}<br>${text}<br>
+          <span class="pf2e-cm-muted">${t("PF2ECM.Revision.Draft.Gm.From", { user: user.name })}</span>
+          ${note ? html`<br><span class="pf2e-cm-note">${t(`PF2ECM.Revision.Draft.Gm.State.${note}`)}</span>` : ""}</span>
+        <button type="button" data-action="checkDraft" data-uuid="${actor.uuid}" data-item="${draft.oldItemId}" data-user="${user.id}">${t("PF2ECM.Revision.Draft.Gm.Check")}</button>
+        <button type="button" data-action="rejectDraft" data-uuid="${actor.uuid}" data-item="${draft.oldItemId}" data-user="${user.id}">${t("PF2ECM.Revision.Draft.Gm.Reject")}</button></li>`;
+    });
+    return html`<h3>${t("PF2ECM.Revision.Draft.Gm.Heading")}</h3>${rows.length ? html`<ul class="pf2e-cm-list pf2e-cm-plan">${rows}</ul>` : html`<p class="pf2e-cm-muted">${t("PF2ECM.Revision.Draft.Gm.None")}</p>`}`;
+  }
+
   #renderActors() {
     const actors = groupActors().filter((a) => actorLevel(a) >= 2);
     if (!actors.length) return html`<p>${t("PF2ECM.Setup.NoCharacters")}</p>`;
-    return html`<ul class="pf2e-cm-list">${actors.map((a) => html`<li><button type="button" class="pf2e-cm-row" data-action="pickActor" data-uuid="${a.uuid}">
+    return html`${this.#renderDrafts()}<h3>${t("PF2ECM.Revision.Title")}</h3><ul class="pf2e-cm-list">${actors.map((a) => html`<li><button type="button" class="pf2e-cm-row" data-action="pickActor" data-uuid="${a.uuid}">
       <span class="pf2e-cm-grow"><strong>${a.name}</strong><br><span class="pf2e-cm-muted">${t("PF2ECM.Level", { level: actorLevel(a) })}</span></span></button></li>`)}</ul>`;
   }
 
@@ -208,7 +232,59 @@ export class RevisionApp extends ApplicationV2 {
     this.render();
   }
 
+  /** "Prüfen": check the draft against the real sheet; if it still holds, open the review step with the same verdict as a hand made change. */
+  static async #onCheckDraft(_event, target) {
+    const actor = fromUuidSync(target.dataset.uuid);
+    const entry = actor ? openDrafts().find((d) => d.actor.uuid === actor.uuid && d.draft.oldItemId === target.dataset.item && d.user.id === target.dataset.user) : null;
+    if (!entry) return this.render();
+    const { draft } = entry;
+    const key = `${actor.uuid}|${draft.oldItemId}|${entry.user.id}`;
+    let status;
+    try {
+      status = await checkDraft(actor, draft);
+    } catch (err) {
+      console.error(`${MODULE_ID} | revision draft`, err);
+      this.#draftNotes.set(key, "gone");
+      return this.render();
+    }
+    if (!status.change) {
+      this.#draftNotes.set(key, status.reason ?? status.state);
+      return this.render();
+    }
+    this.#draftNotes.delete(key);
+    this.#candidates = status.candidates;
+    this.#view = {
+      step: "review",
+      actorUuid: actor.uuid,
+      itemId: draft.oldItemId,
+      level: status.slot.level,
+      oldName: status.slot.name,
+      feat: status.row ? { uuid: status.row.uuid, name: status.row.name } : null,
+      fromDraft: entry.user.id,
+    };
+    this.render();
+  }
+
+  static async #onRejectDraft(_event, target) {
+    const actor = fromUuidSync(target.dataset.uuid);
+    if (!actor) return;
+    const entry = openDrafts().find((d) => d.actor.uuid === actor.uuid && d.draft.oldItemId === target.dataset.item && d.user.id === target.dataset.user);
+    const confirmed = await DialogV2.confirm({
+      window: { title: t("PF2ECM.Revision.Draft.Gm.Reject") },
+      content: html`<p>${t("PF2ECM.Revision.Draft.Gm.RejectConfirm", { old: entry?.draft.oldName ?? "", actor: actor.name })}</p>`.text,
+      rejectClose: false,
+    });
+    if (!confirmed) return;
+    await dropDraft(actor, target.dataset.item, entry?.user);
+    this.render();
+  }
+
   static #onBack() {
+    if (this.#view.fromDraft) {
+      this.#view = { step: "actors" };
+      this.#candidates = null;
+      return this.render();
+    }
     const step = this.#view.step;
     this.#view = { ...this.#view, step: step === "review" ? (this.#view.feat ? "pick" : "slots") : step === "pick" ? "slots" : "actors" };
     if (this.#view.step === "actors") this.#view = { step: "actors" };
@@ -230,6 +306,8 @@ export class RevisionApp extends ApplicationV2 {
     let result;
     try {
       result = await applyRevision(actor, this.#change());
+      // The wish is handled once the sheet holds it; a failed attempt keeps it for another look.
+      if (result.ok && this.#view.fromDraft) await dropDraft(actor, this.#view.itemId, game.users.get(this.#view.fromDraft)).catch((err) => console.error(`${MODULE_ID} | revision draft`, err));
     } catch (err) {
       console.error(`${MODULE_ID} | revision`, err);
       result = { ok: false, reasons: [err.message] };
