@@ -32,24 +32,12 @@ beforeEach(() => {
 
 const load = () => import("../scripts/foundry/macro.js");
 
-test("M3-S2-MACRO-1 the level-up macro is created once and put on the first free hotbar slot", async () => {
-  hotbar = { 1: "x" };
+test("M3-S2-MACRO-1 the level-up macro is created once and not put on the hotbar", async () => {
   const { ensureLevelUpMacro } = await load();
   await ensureLevelUpMacro();
-  assert.equal(created.length, 1);
-  assert.deepEqual(assigned, [2]);
   await ensureLevelUpMacro();
   assert.equal(created.length, 1);
-  assert.deepEqual(assigned, [2], "placed only once per user");
-});
-
-test("M3-S2-MACRO-2 a macro made by 0.3.3 (setting set, not on the hotbar) is placed once", async () => {
-  store.set("macroCreated", true);
-  globalThis.game.macros.push({ id: "old", getFlag: () => true });
-  const { ensureLevelUpMacro } = await load();
-  await ensureLevelUpMacro();
-  assert.equal(created.length, 0);
-  assert.deepEqual(assigned, [1]);
+  assert.deepEqual(assigned, []);
 });
 
 test("M3-S2-MACRO-3 a macro the GM deleted is not created again", async () => {
@@ -58,4 +46,32 @@ test("M3-S2-MACRO-3 a macro the GM deleted is not created again", async () => {
   await ensureLevelUpMacro();
   assert.equal(created.length, 0);
   assert.deepEqual(assigned, []);
+});
+
+test("M3-S2-MACRO-4 0.3.4 placed the macro on the hotbar: it is taken off once, the macro itself stays", async () => {
+  store.set("macroCreated", true);
+  const macro = { id: "old", getFlag: () => true };
+  globalThis.game.macros.push(macro);
+  hotbar = { 1: "mine", 3: "old" };
+  flags.set("hotbarPlaced", true);
+  const removed = [];
+  globalThis.game.user.assignHotbarMacro = async (m, slot) => { removed.push([m, slot]); delete hotbar[slot]; };
+  globalThis.game.user.unsetFlag = async (_m, k) => flags.delete(k);
+  const { ensureLevelUpMacro } = await load();
+  await ensureLevelUpMacro();
+  assert.deepEqual(removed, [[null, 3]]);
+  assert.deepEqual(hotbar, { 1: "mine" });
+  assert.equal(flags.has("hotbarPlaced"), false);
+  assert.equal(created.length, 0);
+});
+
+test("M3-S2-MACRO-5 a user the module never placed it for keeps their hotbar", async () => {
+  store.set("macroCreated", true);
+  globalThis.game.macros.push({ id: "old", getFlag: () => true });
+  hotbar = { 2: "old" };
+  const removed = [];
+  globalThis.game.user.assignHotbarMacro = async (m, slot) => removed.push(slot);
+  const { ensureLevelUpMacro } = await load();
+  await ensureLevelUpMacro();
+  assert.deepEqual(removed, []);
 });

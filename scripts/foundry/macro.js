@@ -19,25 +19,23 @@ export async function ensureLevelUpMacro() {
     });
   }
   if (getSetting(SETTING.MACRO_CREATED) !== true) await setSetting(SETTING.MACRO_CREATED, true);
-  if (macro) await placeOnHotbar(macro);
+  if (macro) await removeFromHotbar(macro);
 }
 
 /**
- * Puts the macro on the first free slot of the first hotbar page, once per GM user (user flag
- * hotbarPlaced). 0.3.3 only created it in the macro directory, where it is easy to miss. Never
- * throws: a missing slot just leaves the macro in the directory.
+ * Jules (19.12.2026): the macro stays in the macro directory, not on the hotbar. 0.3.4 placed it on
+ * the hotbar (user flag hotbarPlaced); this takes that placement away once. The macro itself and
+ * anything the GM put on the hotbar by hand are left alone: only a user whose flag says the module
+ * placed it is touched. Never throws.
  */
-async function placeOnHotbar(macro) {
+async function removeFromHotbar(macro) {
   try {
     const user = game.user;
-    if (user.getFlag(MODULE_ID, "hotbarPlaced") === true) return;
-    const hotbar = user.hotbar ?? {};
-    const onBar = Object.values(hotbar).includes(macro.id);
-    if (!onBar) {
-      const slot = Array.from({ length: 10 }, (_, i) => i + 1).find((n) => !hotbar[n]);
-      if (slot) await user.assignHotbarMacro(macro, slot);
+    if (user.getFlag(MODULE_ID, "hotbarPlaced") !== true) return;
+    for (const [slot, id] of Object.entries(user.hotbar ?? {})) {
+      if (id === macro.id) await user.assignHotbarMacro(null, Number(slot));
     }
-    await user.setFlag(MODULE_ID, "hotbarPlaced", true);
+    await user.unsetFlag(MODULE_ID, "hotbarPlaced");
   } catch (err) {
     console.warn(`${MODULE_ID} | hotbar`, err);
   }
