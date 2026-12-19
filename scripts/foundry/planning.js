@@ -62,6 +62,17 @@ export async function savePlan(actor, plan) {
   await game.user.setFlag(MODULE_ID, `${FLAG}.${actor.id}`, JSON.stringify(stored));
 }
 
+/**
+ * For the GM: change one owner's stored plan as it is (not rebased, updatedAt kept). Only the GM client
+ * calls this, to take a handled revision draft out of a player's plan (R4c).
+ */
+export async function rewriteStoredPlan(user, actor, change) {
+  const raw = rawPlan(user, actor);
+  if (!raw) return false;
+  await user.setFlag(MODULE_ID, `${FLAG}.${actor.id}`, JSON.stringify(change(raw)));
+  return true;
+}
+
 /** For the GM: the most recently changed plan of the actor's player owners. */
 export function readOwnersPlan(actor) {
   let best = null;
