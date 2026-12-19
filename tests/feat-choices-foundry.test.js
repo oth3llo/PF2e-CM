@@ -5,7 +5,7 @@
  */
 import { test, beforeEach, after } from "node:test";
 import assert from "node:assert/strict";
-import { inspectFeatChoices, choiceOptions, resetFeatChoices, cachedFeatChoices, classifyFeats } from "../scripts/foundry/feat-choices.js";
+import { storedChoicesStillValid, inspectFeatChoices, choiceOptions, resetFeatChoices, cachedFeatChoices, classifyFeats } from "../scripts/foundry/feat-choices.js";
 
 const docs = new Map();
 const calls = [];
@@ -135,4 +135,13 @@ test("L5A-27 choiceOptions finds the rule by sourceIndex when PF2e skipped an ea
   const result = await choiceOptions(actor, "feat", {});
   assert.equal(result.next.index, 1);
   assert.equal(result.next.flag, "second");
+});
+
+test("K1-V-01 storedChoicesStillValid: a stored value PF2e still offers is valid, a vanished or missing one is not", async () => {
+  docs.set("cf", doc([{ key: "ChoiceSet", flag: "mastery", choices: "weaponGroups", fake: opts("sword", "axe") }]));
+  const entry = (value) => ({ choiceSelections: { 0: { flag: "mastery", value, label: "x" } } });
+  assert.equal(await storedChoicesStillValid(actor, "cf", entry("sword")), true);
+  assert.equal(await storedChoicesStillValid(actor, "cf", entry("spear")), false);
+  assert.equal(await storedChoicesStillValid(actor, "cf", { choiceSelections: {} }), false);
+  assert.equal(await storedChoicesStillValid(actor, "missing", entry("sword")), false);
 });

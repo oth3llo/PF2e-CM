@@ -5,6 +5,7 @@ import { stepRecord, recordStep, syncReport } from "../core/sync-ledger.js";
 import { SETTING, getSetting, setSetting } from "./settings.js";
 import { actorLevel, characterActors, playerOwners } from "./actors.js";
 import { readOwnersPlan, readPlan, planContext } from "./planning.js";
+import { loadClassFeatures } from "./class-features.js";
 import { applyLevelStep, commitEnabled } from "./commit.js";
 import { appendLog } from "./sync-log.js";
 
@@ -59,6 +60,8 @@ export async function syncActor(actor, targetLevel) {
   let plan;
   let levels;
   try {
+    // K1: the class features of the levels in between must be known before the plan is judged.
+    await loadClassFeatures(actor, fromLevel + 1, targetLevel);
     const ctx = planCheck(actor, owned?.plan ?? readPlan(actor, null));
     if (!ctx.classDef) return { ...base, failedAt: fromLevel + 1, reasons: ["class-unknown"] };
     plan = ctx.plan;

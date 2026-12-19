@@ -361,10 +361,11 @@ const ignoredWithoutDialog = (rule) => rule.allowCustom === true && hasItemChoic
  * feats: planned feats of the commit plan. created: what the actor now holds from the creation, as
  * [{ id, name, sourceId, grantedBy, rules }] with rules = the item's source rules.
  * prompts: names of dialogs the guard closed.
+ * expected: [{ uuid, name }] class features the module created itself (K1); each must be there.
  * Returns { ok, reasons, items, featUuids }: items are names for the message, featUuids the planned feats
  * that must be marked "desktop".
  */
-export function verifyCreated({ feats = [], created = [], prompts = [] }) {
+export function verifyCreated({ feats = [], created = [], prompts = [], expected = [] }) {
   const reasons = new Set();
   const items = new Set();
   const featUuids = new Set();
@@ -379,7 +380,9 @@ export function verifyCreated({ feats = [], created = [], prompts = [] }) {
     reasons.add("choice-prompt");
     for (const name of prompts) if (name) items.add(name);
     const named = feats.filter((f) => f.name && prompts.includes(f.name));
-    const blamed = named.length ? named : feats.filter((f) => Object.keys(f.choiceSelections ?? {}).length);
+    // A prompt of a class feature the module created itself is not the fault of a planned feat.
+    const ownFeature = expected.some((f) => f.name && prompts.includes(f.name));
+    const blamed = named.length ? named : ownFeature ? [] : feats.filter((f) => Object.keys(f.choiceSelections ?? {}).length);
     for (const feat of blamed) featUuids.add(feat.uuid);
   }
 
@@ -390,6 +393,14 @@ export function verifyCreated({ feats = [], created = [], prompts = [] }) {
     if (index < 0) {
       reasons.add("item-missing");
       items.add(feat.name ?? feat.uuid);
+    } else available.splice(index, 1);
+  }
+
+  for (const feature of expected) {
+    const index = available.indexOf(feature.uuid);
+    if (index < 0) {
+      reasons.add("item-missing");
+      items.add(feature.name ?? feature.uuid);
     } else available.splice(index, 1);
   }
 

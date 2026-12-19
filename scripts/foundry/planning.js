@@ -21,6 +21,7 @@ import {
 import { actorLevel, playerOwners } from "./actors.js";
 import { cachedFeatChoices, classifyFeats, unclassified } from "./feat-choices.js";
 import { featChoiceLabel, choicesComplete } from "../core/feat-choices.js";
+import { classFeatureChoicesFor, warmClassFeatures } from "./class-features.js";
 import { PLAN_FEAT_KEYS } from "../core/leveler/utils/feat-skill-rules.js";
 
 /**
@@ -103,6 +104,8 @@ export function planContext(actor, plan = readPlan(actor)) {
   // L5a: classifications of the choices inside planned feats come from the cache; feats not yet
   // classified are loaded in the background (the UI draws again when they are there).
   warmPlannedFeatChoices(actor, plan, actual);
+  // K1: the class features of the coming levels and their choices (loaded in the background too).
+  warmClassFeatures(actor, level);
   const context = { classSlug: classDef.slug, actor, options, featChoices: cachedFeatChoices };
   const { plan: validated, validation, review, missingChoices, spellsOnDesktop, rankIssues } = validateWithLeveler(plan, actual, context);
   const levels = [];
@@ -113,6 +116,8 @@ export function planContext(actor, plan = readPlan(actor)) {
       const missing = c.key && c.selection ? !selectionComplete(c.selection) : false;
       return missing ? { ...c, choiceMissing: true } : c;
     });
+    // K1: choices inside the class features of this level (Fighter Weapon Mastery, ...).
+    choices.push(...classFeatureChoicesFor(actor, l, decisions));
     levels.push({
       level: l,
       decisions,

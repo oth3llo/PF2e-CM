@@ -180,3 +180,24 @@ export async function choiceOptions(actor, featUuid, selections = {}) {
     return { desktop: true, reason: DESKTOP_REASON.ERROR };
   }
 }
+
+/**
+ * True when the stored choices of a feat still fit what PF2e offers now: every stored value is one of the
+ * options PF2e builds today (in order, like its dialog would ask). Reads only. Used right before the
+ * commit, because PF2e's preselection only skips its dialog for a value it lists (#getPreselection).
+ */
+export async function storedChoicesStillValid(actor, featUuid, stored) {
+  const selections = {};
+  for (let guard = 0; guard < 20; guard += 1) {
+    const result = await choiceOptions(actor, featUuid, selections);
+    if (result.desktop) return false;
+    Object.assign(selections, result.skipped);
+    if (!result.next) return true;
+    const saved = stored?.choiceSelections?.[result.next.index];
+    if (!saved || saved.value === null || saved.value === undefined) return false;
+    const wanted = JSON.stringify(saved.value);
+    if (!result.next.options.some((option) => JSON.stringify(option.value) === wanted)) return false;
+    selections[result.next.index] = saved;
+  }
+  return false;
+}

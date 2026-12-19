@@ -28,6 +28,7 @@ import { actorLevel } from "./actors.js";
 import { variantOptions } from "./planning.js";
 import { inspectFeatChoices, markFeatDesktop } from "./feat-choices.js";
 import { withPromptGuard } from "./commit-guard.js";
+import { prepareClassFeatureStep, leftoverPickFeatures } from "./class-features.js";
 
 /**
  * One level step of the GM's sync (ADR-003, M3 S2; built on the L5 commit).
@@ -238,7 +239,13 @@ export async function applyLevelStep(actor, { level, decisions = {}, plannedLeve
     if (blocked.length) {
       return { ok: false, reasons: [...new Set(blocked.map((b) => b.reason))], items: blocked.map((b) => b.name ?? b.uuid), notReady: true };
     }
-    return await writeStep(actor, level, commit);
+    // K1: class features with choices are created by the module (choices preset), so PF2e finds them
+    // and opens no dialog while it stores the level. Missing or outdated choices stop the level.
+    const classFeatures = await prepareClassFeatureStep(actor, level, decisions);
+    if (classFeatures.blocked.length) {
+      return { ok: false, reasons: [...new Set(classFeatures.blocked.map((b) => b.reason))], items: classFeatures.blocked.map((b) => b.name ?? b.uuid), notReady: true };
+    }
+    return await writeStep(actor, level, commit, classFeatures);
   } catch (error) {
     console.error(`${MODULE_ID} | level step failed`, error);
     return { ok: false, error };
@@ -247,9 +254,11 @@ export async function applyLevelStep(actor, { level, decisions = {}, plannedLeve
   }
 }
 
-async function writeStep(actor, level, commit) {
+async function writeStep(actor, level, commit, classFeatures = { sources: [], expected: [] }) {
   // Reads only, nothing written yet.
-  const { sources, createdIds } = await buildSources(commit, level);
+  const built = await buildSources(commit, level);
+  const { createdIds } = built;
+  const sources = [...built.sources, ...classFeatures.sources];
   const plannedIds = sources.map((source) => source._id);
   const allItems = [...(actor.items ?? [])];
   const preIds = new Set(allItems.map((item) => item.id));
@@ -282,11 +291,19 @@ async function writeStep(actor, level, commit) {
     }
     pending = withCreatedItems(pending, [...plannedIds, ...created.map((item) => item.id)]);
     await actor.setFlag(MODULE_ID, "pendingOperation", pending);
-    const check = verifyCreated({ feats: commit.feats, created: created.map(createdView), prompts });
+    const check = verifyCreated({ feats: commit.feats, created: created.map(createdView), prompts, expected: classFeatures.expected });
     if (!check.ok) {
       for (const uuid of check.featUuids) markFeatDesktop(uuid);
       const rolledBack = await rollBack(actor, pending);
       return { ok: false, reasons: check.reasons, items: check.items, rolledBack };
+    }
+    // PF2e must find nothing left that it would ask about while storing the level (it filters by source id).
+    if (classFeatures.expected.length) {
+      const left = await leftoverPickFeatures(actor);
+      if (left.length) {
+        const rolledBack = await rollBack(actor, pending);
+        return { ok: false, reasons: ["class-features-left"], items: left, rolledBack };
+      }
     }
   } catch (error) {
     console.error(`${MODULE_ID} | step B1 failed`, error);

@@ -16,6 +16,7 @@ export const attributeLabel = (slug) => configLabel("abilities", slug);
 
 /** Name of a choice: "Klassentalent", "Fertigkeitssteigerung (…)", "4 Attributsteigerung(en)". */
 export function choiceLabel(c) {
+  if (c.type === "classFeature") return c.label ?? t("PF2ECM.Plan.Type.classFeature");
   if (c.type === "skillIncrease" && c.label) return t("PF2ECM.Plan.Type.skillIncreaseFrom", { label: c.label });
   return t(`PF2ECM.Plan.Type.${c.type}`, { count: c.count });
 }
@@ -24,9 +25,9 @@ export function choiceLabel(c) {
 export function selectionText(c) {
   const sel = c.selection;
   if (!sel) return c.optional ? t("PF2ECM.Plan.Optional") : t("PF2ECM.Plan.NotChosen");
-  if (c.key) {
+  if (c.key || c.type === "classFeature") {
     const label = featChoiceLabel(sel);
-    return label ? `${sel.name} (${label})` : sel.name;
+    return label ? (c.type === "classFeature" ? label : `${sel.name} (${label})`) : (sel.name ?? t("PF2ECM.Plan.NotChosen"));
   }
   if (c.type === "skillIncrease") return t("PF2ECM.Plan.SkillTo", { skill: skillLabel(sel.skill), rank: rankLabel(sel.toRank) });
   if (c.type === "abilityBoosts") return sel.map(attributeLabel).join(", ");

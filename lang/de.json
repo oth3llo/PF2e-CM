@@ -94,7 +94,7 @@
       "operation-pending": "Eine Übernahme läuft bereits oder muss geprüft werden.",
       "commit-disabled": "Der Abgleich in die Bögen ist ausgeschaltet.",
       "verify-failed": "Die neue Stufe ließ sich nach dem Speichern nicht bestätigen.",
-      "choices-missing": "Für ein geplantes Talent fehlt noch die Auswahl im Talent.",
+      "choices-missing": "Für ein geplantes Talent oder Klassenmerkmal fehlt noch die Auswahl.",
       "choice-desktop": "Ein geplantes Talent braucht seine Auswahl am Rechner im PF2e-Bogen.",
       "manual-attributes": "Der Charakter nutzt manuelle Attributswerte; Attributssteigerungen kann das Modul nicht übernehmen.",
       "choice-prompt": "PF2e hat bei einem Talent doch nach einer Auswahl gefragt.",
@@ -112,7 +112,9 @@
       "approval-level-mismatch": "Die Freigabe passt nicht zur aktuellen Stufe.",
       "level-stale": "Die Stufe muss nach einer Änderung davor neu geprüft werden.",
       "level-incomplete": "Die Stufe ist nicht vollständig geplant, offen:",
-      "skill-rank-mismatch": "Eine Fertigkeitssteigerung passt nicht zum Rang im Bogen; nichts wird geschrieben."
+      "skill-rank-mismatch": "Eine Fertigkeitssteigerung passt nicht zum Rang im Bogen; nichts wird geschrieben.",
+      "choice-stale": "Eine geplante Wahl in einem Klassenmerkmal passt nicht mehr zu dem, was PF2e anbietet. Bitte neu wählen.",
+      "class-features-left": "PF2e würde nach dem Anlegen noch ein Klassenmerkmal mit Auswahl selbst anlegen. Nichts wurde übernommen."
     },
     "GM": {
       "SetupFirst": "PF2e Character Manager: Bitte zuerst die Einrichtung abschließen.",
@@ -185,7 +187,8 @@
         "spells": "Zauber",
         "dualClassFeat": "Talent der Zweitklasse",
         "mythicFeat": "Mythisches Talent",
-        "abpPotency": "Automatische Bonusprogression"
+        "abpPotency": "Automatische Bonusprogression",
+        "classFeature": "Klassenmerkmal"
       },
       "Blocked": {
         "Prerequisite": "Voraussetzung fehlt: {text}",
@@ -278,6 +281,7 @@
       "Disabled": "Schreiben ist aus. Schalte in den Moduleinstellungen „Abgleich in die Bögen erlauben“ ein.",
       "Apply": "Übernehmen",
       "Running": "Läuft …",
+      "RunningHint": "Wenn PF2e bei der Übernahme eine Auswahl verlangt (z. B. die Waffenmeisterschaft des Kämpfers auf Stufe 5), öffnet es ein eigenes PF2e-Fenster. Der Abgleich wartet dort auf dich, bis du gewählt und bestätigt hast. Liegt das Fenster nicht obenauf, such es hinter diesem oder anderen Fenstern.",
       "Skip": "Überspringen",
       "Close": "Schließen",
       "Update": "Charaktere aktualisieren",
