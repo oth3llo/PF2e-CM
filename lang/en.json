@@ -278,6 +278,7 @@
       "Disabled": "Writing is off. Turn on \"Allow the sync to write sheets\" in the module settings.",
       "Apply": "Apply",
       "Running": "Running …",
+      "RunningHint": "If PF2e asks for a choice while applying (for example the Fighter's Weapon Mastery at level 5), it opens its own PF2e window. The sync waits there for you until you have chosen and confirmed. If that window is not on top, look behind this one or other windows.",
       "Skip": "Skip",
       "Close": "Close",
       "Update": "Update characters",

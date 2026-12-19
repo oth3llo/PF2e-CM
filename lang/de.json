@@ -278,6 +278,7 @@
       "Disabled": "Schreiben ist aus. Schalte in den Moduleinstellungen „Abgleich in die Bögen erlauben“ ein.",
       "Apply": "Übernehmen",
       "Running": "Läuft …",
+      "RunningHint": "Wenn PF2e bei der Übernahme eine Auswahl verlangt (z. B. die Waffenmeisterschaft des Kämpfers auf Stufe 5), öffnet es ein eigenes PF2e-Fenster. Der Abgleich wartet dort auf dich, bis du gewählt und bestätigt hast. Liegt das Fenster nicht obenauf, such es hinter diesem oder anderen Fenstern.",
       "Skip": "Überspringen",
       "Close": "Schließen",
       "Update": "Charaktere aktualisieren",

@@ -109,6 +109,7 @@ export class SyncApp extends ApplicationV2 {
           ${renderSyncPreview(row.preview)}
         </li>`;
       })}</ul>
+      ${busy ? html`<p class="pf2e-cm-note">${t("PF2ECM.Sync.RunningHint")}</p>` : ""}
       <div class="pf2e-cm-actions">
         <button type="button" class="pf2e-cm-primary" data-action="runSync" ${enabled && !busy ? "" : "disabled"}>${t(busy ? "PF2ECM.Sync.Running" : "PF2ECM.Sync.Apply")}</button>
         <button type="button" data-action="closeSync" ${busy ? "disabled" : ""}>${t("PF2ECM.Sync.Skip")}</button>

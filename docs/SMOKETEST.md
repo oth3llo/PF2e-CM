@@ -2,7 +2,7 @@
 
 Kurzprüfung von Hand nach jedem Build, der in eine Welt geht. Sie deckt jeden Tab, jede Schaltfläche und die Darstellung ab, Dauer etwa 20 Minuten. Der ausführliche Abnahmetest für G1 bleibt POC-MOB (M1 bis M11 in `ENTWICKLUNGSSTAND.md`); die Spalte "M" verweist darauf, wo sich ein Schritt überschneidet.
 
-Stand des Codes: 0.3.5. Wenn sich Tabs, Aktionen oder Texte ändern, diese Datei im selben Commit anpassen.
+Stand des Codes: 0.3.6. Wenn sich Tabs, Aktionen oder Texte ändern, diese Datei im selben Commit anpassen.
 
 ## Aufbau
 
@@ -198,6 +198,7 @@ Ersetzt die Abschnitte L5 und POC-TXN (Freigabe und „Stufe übernehmen“ am H
 | S2-11 | | Charakter auf Stufe N, Zielstufe N+2. Konsole: `PF2ECM_FAIL_AFTER_B1 = N+2` (die Zahl, z. B. `7`), dann abgleichen | Stufe N+1 geschrieben, N+2 zurückgesetzt („Abgebrochen auf Stufe N+2 …“), keine Reste von N+2 im Bogen, Bogen auf N+1. Danach `PF2ECM_FAIL_AFTER_B1 = false` | |
 | S2-12 | | Zweiter GM-Client (oder Assistent) öffnet über die Shell „Abgleich öffnen“ | „Den Abgleich führt nur die aktive Spielleitung aus.“ | |
 | S2-13 | | Einstellung „Abgleich in die Bögen erlauben“ aus, Abgleich öffnen | Hinweis „Schreiben ist aus …“, „Übernehmen“ ausgegraut; kein Login-Popup | |
+| S2-14 | | Kämpfer Stufe 4 → 5 abgleichen (Weapon Mastery wählt PF2e selbst, ab 0.3.6) | Während „Läuft …“ steht im Abgleich-Fenster der Hinweis, dass PF2e ein eigenes Fenster öffnet und der Abgleich dort auf die Wahl wartet. Der Hinweis erscheint nur während des Laufs, nicht davor oder danach | |
 
 ## Tab "Charakter", GM-Übersicht
 
