@@ -4,6 +4,8 @@ import { rollbackItems, verifyCreated, grantItemUuids, grantedBySnapshot } from 
 import { ownsMarker } from "../core/transaction.js";
 import { scanRevision } from "../core/revision-scan.js";
 import { revisionVerdict } from "../core/revision-verdict.js";
+import { loweredTarget, slotLevelOf } from "../core/level-undo.js";
+import { swappedEntry } from "../core/revision-skill.js";
 import {
   REVISION_PHASE,
   beginRevision,
@@ -19,6 +21,7 @@ import { withPromptGuard } from "./commit-guard.js";
 import { markFeatDesktop } from "./feat-choices.js";
 import { commitEnabled, operationState, readActorSnapshot, featsToSkip, buildSources, createdView, sourceIdOf, storedHp, inFlight, now } from "./commit.js";
 import { TXN_STATE } from "../core/transaction.js";
+import { groupActors } from "./sync.js";
 
 /**
  * Change a reached level: swap or remove one feat (R5, plan Erreichte-Stufen-aendern-plan.md).
@@ -41,7 +44,8 @@ const SLOT = /^([a-z-]+?)-(\d+)$/u;
 /** Both world settings on: commitInModule and reachedEdits. */
 export const reachedEditsEnabled = () => commitEnabled() && getSetting(SETTING.REACHED_EDITS) === true;
 
-const pendingOf = (actor) => actor.getFlag(MODULE_ID, FLAG) ?? null;
+export const REVISION_FLAG = FLAG;
+export const pendingOf = (actor) => actor.getFlag(MODULE_ID, FLAG) ?? null;
 
 /** Items as the scan needs them. */
 export function itemViews(actor) {
@@ -57,6 +61,12 @@ export function itemViews(actor) {
       itemGrants: Object.values(flags.itemGrants ?? {}).map((g) => ({ id: g.id, onDelete: g.onDelete ?? "detach" })),
       reevaluate: rules.some((r) => r?.key === "GrantItem" && r.reevaluateOnUpdate === true),
       selections: rules.flatMap((r) => [r?.selection, r?.choice].filter((v) => typeof v === "string")),
+      // R7: what the level undo needs to tell the sync's items from hand made ones
+      category: item._source?.system?.category ?? item.system?.category ?? null,
+      level: Number(item._source?.system?.level?.value ?? item.system?.level?.value ?? 0),
+      createdTime: Number.isFinite(item._stats?.createdTime) ? item._stats.createdTime : null,
+      slotLevel: slotLevelOf(item._source?.system?.location ?? item.system?.location),
+      taken: Number.isFinite(Number(item._source?.system?.level?.taken)) && item._source?.system?.level?.taken !== null ? Number(item._source.system.level.taken) : null,
     };
   });
 }
@@ -105,7 +115,7 @@ export function previewRevision(actor, change) {
   return { verdict: { ok: reasons.length === 0, reasons }, scan, location, old: old ? { id: old.id, name: old.name } : null };
 }
 
-const itemsNow = (actor) => [...(actor.items ?? [])].map((item) => ({ id: item.id, name: item.name, sourceId: sourceIdOf(item) }));
+export const itemsNow = (actor) => [...(actor.items ?? [])].map((item) => ({ id: item.id, name: item.name, sourceId: sourceIdOf(item) }));
 
 /** Way back up to RB3: delete what the revision created, re-point grantedBy, hit points, clear the marker. */
 async function undoCreated(actor, marker) {
@@ -129,6 +139,14 @@ export async function restoreRevision(actor, marker) {
   try {
     // RC: the sheet already shows the change; finish ledger and marker instead of undoing it.
     if (marker.phase === REVISION_PHASE.C) return finishRevision(actor, marker);
+    // R8a: one Actor update that carries phase RC; no phase RC in the marker means the update never arrived: nothing to undo.
+    if (marker.change?.kind === "skillSwap") {
+      await actor.update({ [`flags.${MODULE_ID}.${FLAG}`]: null });
+      return true;
+    }
+    // R7: decided by the level the sheet holds, not by the phase: once the level is N-1 the undo is done and only
+    // the bookkeeping is missing; re-creating the items of level N on a sheet of level N-1 would break it.
+    if (marker.change?.kind === "levelUndo" && actorLevel(actor) < marker.level) return finishRevision(actor, marker);
     if (marker.phase === REVISION_PHASE.B4) {
       const have = new Set([...(actor.items ?? [])].map((i) => i.id));
       const deleted = marker.journal.deleted.filter((s) => !have.has(s._id));
@@ -142,6 +160,7 @@ export async function restoreRevision(actor, marker) {
           return false;
         }
       }
+      await restoreLevelUndoExtras(actor, marker);
       // Detached children lost their grantedBy when the parent went: give it back.
       const back = Object.entries(marker.journal.detached ?? {}).filter(([id]) => actor.items?.get(id));
       if (back.length) await actor.updateEmbeddedDocuments("Item", back.map(([id, grantedBy]) => ({ _id: id, "flags.pf2e.grantedBy": grantedBy })));
@@ -168,8 +187,53 @@ export async function restoreRevision(actor, marker) {
   }
 }
 
+/** R7 way back: what the undo changed besides deleting items (pointers it reset, Lore ranks, spell slots). */
+async function restoreLevelUndoExtras(actor, marker) {
+  if (marker.change?.kind !== "levelUndo") return;
+  const pointers = Object.entries(marker.journal.regrantNow ?? {}).filter(([id]) => actor.items?.get(id));
+  if (pointers.length) {
+    await actor.updateEmbeddedDocuments("Item", pointers.map(([id, grantedBy]) => (grantedBy ? { _id: id, "flags.pf2e.grantedBy": grantedBy } : { _id: id, "flags.pf2e.-=grantedBy": null })));
+  }
+  const reverts = (marker.journal.itemRevert ?? []).filter((u) => actor.items?.get(u._id));
+  if (reverts.length) await actor.updateEmbeddedDocuments("Item", reverts);
+}
+
+/**
+ * R7 phase RC: the level is N-1. Drop the ledger entry of N, lower the character's target and the recorded level,
+ * keep the hit points inside the maximum, then clear the marker (last: the sync waits for it). Each step can be run twice.
+ */
+async function finishLevelUndo(actor, marker) {
+  const level = marker.level;
+  const ledger = structuredClone(getSetting(SETTING.SYNC_LEDGER) ?? {});
+  if (ledger[actor.uuid]?.levels?.[String(level)]) {
+    delete ledger[actor.uuid].levels[String(level)];
+    await setSetting(SETTING.SYNC_LEDGER, ledger);
+  }
+  const target = loweredTarget(getSetting(SETTING.SYNC_TARGET), { groupUuids: groupActors().map((a) => a.uuid), uuid: actor.uuid, level: level - 1 });
+  if (JSON.stringify(target) !== JSON.stringify(getSetting(SETTING.SYNC_TARGET))) await setSetting(SETTING.SYNC_TARGET, target);
+  const recorded = getSetting(SETTING.LEDGER) ?? {};
+  if (recorded[actor.uuid] !== level - 1) await setSetting(SETTING.LEDGER, { ...recorded, [actor.uuid]: level - 1 });
+  const changes = { [`flags.${MODULE_ID}.${FLAG}`]: null };
+  const hp = actor.system?.attributes?.hp;
+  if (Number.isFinite(hp?.max) && Number.isFinite(hp?.value) && hp.value > hp.max) changes["system.attributes.hp.value"] = hp.max;
+  await actor.update(changes);
+  return true;
+}
+
 /** Phase RC: write the ledger entry (once) and clear the marker. Returns true when both are done. */
 async function finishRevision(actor, marker) {
+  if (marker.change?.kind === "levelUndo") return finishLevelUndo(actor, marker);
+  if (marker.change?.kind === "skillSwap") {
+    const { from, to, toRankTo } = marker.journal;
+    const ledger = structuredClone(getSetting(SETTING.SYNC_LEDGER) ?? {});
+    const entry = ledger[actor.uuid]?.levels?.[String(marker.level)];
+    if (entry) {
+      ledger[actor.uuid].levels[String(marker.level)] = swappedEntry(entry, { from, to, toRankTo, at: Date.now(), by: game.user.name });
+      await setSetting(SETTING.SYNC_LEDGER, ledger);
+    }
+    await actor.update({ [`flags.${MODULE_ID}.${FLAG}`]: null });
+    return true;
+  }
   const level = marker.level;
   const ledger = structuredClone(getSetting(SETTING.SYNC_LEDGER) ?? {});
   const entry = ledger[actor.uuid]?.levels?.[String(level)];
@@ -195,6 +259,7 @@ export function revisionMarkers() {
       actor,
       state: revisionState(marker, now()),
       phase: marker.phase,
+      kind: marker.change?.kind ?? "featSwap",
       level: marker.level,
       oldName: actor.items?.get?.(marker.change?.oldItemId)?.name ?? marker.journal?.deleted?.find?.((s) => s._id === marker.change?.oldItemId)?.name ?? "",
       newName: marker.change?.newFeat?.name ?? "",

@@ -31,6 +31,10 @@
         "Name": "Zielstufen",
         "Label": "Zielstufen und Vorschau",
         "Hint": "Gruppenstufe oder Stufe je Charakter für den Abgleich, mit Vorschau der geplanten Inhalte."
+      },
+      "LevelUndo": {
+        "Name": "Stufe zurücknehmen erlauben (Test)",
+        "Hint": "Die Spielleitung darf die oberste vom Abgleich geschriebene Stufe eines Charakters zurücknehmen (Stufe sinkt um eins, das Ziel dieses Charakters ebenso). Nur zusammen mit „Abgleich in die Bögen erlauben“. Senkt die Trefferpunkte mit. Noch im Test, nur an duplizierten Charakteren ausprobieren."
       }
     },
     "Error": {
@@ -331,7 +335,7 @@
     "Revision": {
       "Title": "Erreichte Stufen ändern",
       "Open": "Erreichte Stufen ändern",
-      "Intro": "Ein Talent einer erreichten Stufe tauschen oder entfernen. Geschrieben wird nur, wenn das Ergebnis vollständig prüfbar und regelkonform ist; sonst bleibt der Bogen unverändert.",
+      "Intro": "Erreichte Stufen ändern: Talente tauschen oder entfernen, Fertigkeitssteigerungen verlegen, die oberste Stufe zurücknehmen. Geschrieben wird nur, wenn das Ergebnis vollständig prüfbar und regelkonform ist; sonst bleibt der Bogen unverändert.",
       "Disabled": "Aus. Dazu in den Moduleinstellungen „Abgleich in die Bögen erlauben“ und „Änderungen an erreichten Stufen erlauben“ einschalten, zuerst nur an Kopien.",
       "Gone": "Der Charakter ist nicht mehr da.",
       "NoSlots": "Keine Talente auf erreichten Stufen gefunden (Stufe 1 und Talente ohne Platz gibt es hier nicht).",
@@ -389,7 +393,24 @@
         "ledger-failed": "Der Bogen ist geändert, der Ledger-Eintrag fehlt noch. Spielleitung muss den Vorgang abschließen.",
         "item-lost": "Ein Item ging verloren.",
         "item-unexpected": "Unerwartetes Item aufgetaucht.",
-        "item-not-deleted": "Ein Item wurde nicht gelöscht."
+        "item-not-deleted": "Ein Item wurde nicht gelöscht.",
+        "undo-disabled": "Stufe zurücknehmen ist ausgeschaltet.",
+        "level-not-top": "Nur die oberste Stufe des Charakters kann zurückgenommen werden.",
+        "no-entry": "Für diese Stufe gibt es keinen Ledger-Eintrag.",
+        "no-undo": "Diese Stufe wurde ohne Rücknahme-Daten geschrieben (vor Version 0.3.8).",
+        "revised-level": "Ein Talent dieser Stufe wurde nachträglich getauscht oder entfernt.",
+        "undo-drift": "Der Bogen weicht von dem ab, was der Abgleich geschrieben hat.",
+        "manual-items": "Es gibt Einträge dieser Stufe oder Klassenmerkmale, die nicht vom Abgleich stammen.",
+        "older-items": "Ein zu löschendes Item ist älter als der Abgleich dieser Stufe.",
+        "undo-unknown-path": "Ein geschriebener Wert lässt sich nicht genau prüfen.",
+        "class-features-left": "Nach dem Absenken sind noch Klassenmerkmale der alten Stufe da. Bitte „Abschließen“ und den Bogen prüfen.",
+        "no-increase": "Auf dieser Stufe wurde diese Steigerung nicht vom Abgleich geschrieben.",
+        "same-skill": "Gleiche Fertigkeit.",
+        "later-use": "Eine spätere Stufe steigert oder trainiert eine der beiden Fertigkeiten.",
+        "rank-drift": "Der Rang am Bogen weicht vom Ledger ab.",
+        "rank-cap": "Der neue Rang ist auf dieser Stufe noch nicht erreichbar.",
+        "feat-depends-on-ranks": "Talente seit dieser Stufe hängen von Rängen ab oder sind nicht lesbar.",
+        "not-a-skill": "Keine Standardfertigkeit."
       },
       "Draft": {
         "Heading": "Talente erreichter Stufen ändern",
@@ -433,6 +454,26 @@
         "Finish": "Abschließen",
         "Done": "{actor}: erledigt.",
         "Failed": "{actor}: nicht vollständig. Der Marker bleibt, bitte den Bogen prüfen."
+      },
+      "Undo": {
+        "Heading": "Stufe zurücknehmen",
+        "Hint": "Nimmt die oberste vom Abgleich geschriebene Stufe eines Charakters zurück. Nur wenn der Bogen noch genau dem entspricht, was der Abgleich geschrieben hat.",
+        "Button": "Stufe {level} zurücknehmen",
+        "Review": "Stufe {level} auf Stufe {to} zurücksetzen",
+        "HpNote": "Die Trefferpunkte sinken mit (jetzt {value}/{max}), PF2e rechnet das beim Absenken selbst.",
+        "TargetNote": "Das Ziel dieses Charakters wird auf Stufe {to} gesetzt. Im Gruppenmodus wird auf „pro Charakter“ umgestellt, alle anderen behalten ihr bisheriges Ziel.",
+        "Apply": "Stufe zurücknehmen",
+        "ConfirmTitle": "Stufe zurücknehmen",
+        "ConfirmText": "{actor} wirklich von Stufe {level} auf Stufe {to} zurücksetzen? Talente und Klassenmerkmale der Stufe werden vom Bogen gelöscht, die Trefferpunkte sinken.",
+        "Done": "Stufe zurückgenommen: jetzt Stufe {level}, Trefferpunkte {value}/{max}.",
+        "Detached": "Diese Items bleiben ohne Zuordnung stehen:",
+        "Marker": "Stufe {level} zurücknehmen"
+      },
+      "Skill": {
+        "Heading": "Fertigkeitssteigerung verschieben",
+        "None": "Der Abgleich hat für diesen Charakter keine Fertigkeitssteigerung erreichter Stufen festgehalten.",
+        "ConfirmTitle": "Fertigkeitssteigerung verschieben",
+        "ConfirmText": "Bei {actor} die Steigerung von Stufe {level} von {from} auf {to} verschieben? Der Rang von {from} sinkt um eins, der von {to} steigt um eins."
       }
     }
   },
