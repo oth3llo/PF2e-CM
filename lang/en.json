@@ -305,6 +305,7 @@
         "SlotsCatchup": "Spell slots rank {rank}: raised from {from} to {to} (sheet was below the class table)",
         "SlotsAbove": "Rank {rank}: sheet has {max} spell slots, table {table}; not lowered, please check",
         "SlotsSkipped": "Spell slots not written ({reason})",
+        "ClassFeature": "Class feature: {name} ({choice})",
         "Skill": "Skill: {skill}, {rank}",
         "Boosts": "Attribute boosts: {list}",
         "Languages": "Languages: {list}",

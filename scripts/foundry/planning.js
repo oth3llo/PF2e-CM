@@ -89,6 +89,17 @@ export function variantOptions(actor) {
 }
 
 /**
+ * State shown for a planned level. Leveler's verdict does not know the choices inside class features
+ * (K1), so a level it calls valid is "incomplete" while one of those is open; the sync blocks on it anyway.
+ */
+function levelState(entry, choices) {
+  if (!entry) return null;
+  if (entry.stale) return "stale";
+  const open = choices.some((c) => c.type === "classFeature" && c.supported && (c.choiceMissing || !c.selection));
+  return open && entry.state === "valid" ? "incomplete" : entry.state;
+}
+
+/**
  * Everything the planner needs: the actor's next level as before
  * ({ classDef, level, plan, decisions, choices, validation, review, state, options })
  * plus `levels`, the same for every level from the next one up to 20
@@ -127,7 +138,7 @@ export function planContext(actor, plan = readPlan(actor)) {
       spellsOnDesktop: spellsOnDesktop?.includes(l) ?? false,
       validation: validation?.levelResults?.[l] ?? null,
       review: review?.[l] ?? [],
-      state: entry ? (entry.stale ? "stale" : entry.state) : null,
+      state: levelState(entry, choices),
     });
   }
   return {
