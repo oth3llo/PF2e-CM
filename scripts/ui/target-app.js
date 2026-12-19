@@ -38,7 +38,7 @@ export function renderSyncPreview(p) {
 export class TargetApp extends ApplicationV2 {
   static DEFAULT_OPTIONS = {
     id: `${MODULE_ID}-target`,
-    classes: [MODULE_ID, `${MODULE_ID}-target`],
+    classes: [MODULE_ID, `${MODULE_ID}-targetwin`],
     tag: "section",
     window: { title: "PF2ECM.Target.Title", resizable: true },
     position: { width: 600, height: 720 },
@@ -108,7 +108,11 @@ export class TargetApp extends ApplicationV2 {
   }
 
   _replaceHTML(result, content) {
+    // A redraw (setting changed, feat choices loaded in the background) must not throw the GM back to the top.
+    const top = content.querySelector(".pf2e-cm-body")?.scrollTop ?? 0;
     content.innerHTML = result;
+    const body = content.querySelector(".pf2e-cm-body");
+    if (body && top) body.scrollTop = top;
   }
 
   _onRender(context, options) {

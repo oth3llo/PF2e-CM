@@ -21,7 +21,7 @@
       },
       "CommitEnabled": {
         "Name": "Allow the sync to write sheets (test)",
-        "Hint": "The GM's sync writes the planned levels to the PF2e sheets (feats, increases, languages, level). PF2e adds hit points and class features. Still being tested, try it with duplicated characters first."
+        "Hint": "The GM's sync writes the planned levels to the PF2e sheets (feats, increases, languages, level). PF2e adds hit points and class features. Still being tested, try it with duplicated characters first. The macro \"Level up\" (raises the target level by 1 and opens the sync) is in the Macro Directory of the sidebar, not on the hotbar."
       },
       "TargetMenu": {
         "Name": "Target levels",

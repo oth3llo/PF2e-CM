@@ -21,7 +21,7 @@
       },
       "CommitEnabled": {
         "Name": "Abgleich in die Bögen erlauben (Test)",
-        "Hint": "Der Abgleich der Spielleitung schreibt die geplanten Stufen in die PF2e-Bögen (Talente, Steigerungen, Sprachen, Stufe). PF2e ergänzt Trefferpunkte und Klassenmerkmale. Noch im Test, zuerst mit duplizierten Charakteren ausprobieren."
+        "Hint": "Der Abgleich der Spielleitung schreibt die geplanten Stufen in die PF2e-Bögen (Talente, Steigerungen, Sprachen, Stufe). PF2e ergänzt Trefferpunkte und Klassenmerkmale. Noch im Test, zuerst mit duplizierten Charakteren ausprobieren. Das Makro „Stufenaufstieg“ (Zielstufe um 1 erhöhen und Abgleich öffnen) liegt im Makroverzeichnis der Seitenleiste, nicht auf der Makroleiste."
       },
       "TargetMenu": {
         "Name": "Zielstufen",
