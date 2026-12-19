@@ -26,7 +26,7 @@ import {
 import { CHOICE_MODE, applyChoiceModes } from "../core/feat-choices.js";
 import { storedClassFeature, withClassFeatureChoice } from "../core/class-feature-choices.js";
 import { needsConfirmation } from "../core/plan-consequences.js";
-import { choiceLabel, selectionText, rankLabel, configLabel, skillLabel, attributeLabel } from "./choice-text.js";
+import { choiceLabel, selectionText, spellNeedText, rankLabel, configLabel, skillLabel, attributeLabel } from "./choice-text.js";
 import { englishPrerequisitesInfo } from "../core/leveler/prerequisites/english-prerequisites.js";
 import {
   cachedFeatChoices,
@@ -537,7 +537,11 @@ export class MobileShell extends ApplicationV2 {
       ? html`<p class="pf2e-cm-note">${t("PF2ECM.Plan.ChoicesMissingNote", { feats: planned.missingChoices.map((f) => f.name ?? "?").join("; ") })}</p>`
       : "";
     return html`${missingNote}
-      ${planned.spellsOnDesktop ? html`<p class="pf2e-cm-muted">${t("PF2ECM.Plan.SpellsDesktopNote")}</p>` : ""}
+      ${planned.spellNeeds?.length
+        ? html`<div class="pf2e-cm-note"><p><strong>${t("PF2ECM.Plan.SpellNeeds")}</strong></p>
+            <ul>${planned.spellNeeds.map((n) => html`<li>${spellNeedText(n)}</li>`)}</ul>
+            <p class="pf2e-cm-muted">${t("PF2ECM.Plan.SpellsDesktopNote")}</p></div>`
+        : planned.spellsOnDesktop ? html`<p class="pf2e-cm-muted">${t("PF2ECM.Plan.SpellsDesktopNote")}</p>` : ""}
       ${choices.length
         ? html`<ul class="pf2e-cm-list pf2e-cm-plan">${choices.map((c) => this.#renderChoiceRow(c, level))}</ul>`
         : html`<p class="pf2e-cm-muted">${t("PF2ECM.Choices.None", { level })}</p>`}

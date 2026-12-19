@@ -230,6 +230,15 @@
         "NoDescription": "Keine Beschreibung vorhanden."
       },
       "SpellsDesktopNote": "Zauber dieser Stufe wählst du nach dem Aufstieg am Rechner im PF2e-Bogen. Sie halten die Übernahme nicht auf.",
+      "SpellNeeds": "Zauber (noch nicht wählbar)",
+      "SpellNeed": {
+        "repertoire": "Repertoire: {planned} von {required} neuen Zaubern geplant",
+        "spellbook": "Zauberbuch: {planned} von {required} Zaubern geplant",
+        "spellbook-cantrip": "Zauberbuch, Zaubertricks: {planned} von {required} geplant",
+        "dedication-cantrip": "{name}, Zaubertricks: {planned} von {required} geplant",
+        "dedication-rank": "{name}, Rang {rank}: {planned} von {required} geplant",
+        "signature": "Signaturzauber: {planned} von {required} geplant"
+      },
       "LevelsHeading": "Stufen",
       "CurrentLevel": "aktuelle Stufe",
       "OpenCount": "{count} offen",

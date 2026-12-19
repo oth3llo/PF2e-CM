@@ -230,6 +230,15 @@
         "NoDescription": "No description available."
       },
       "SpellsDesktopNote": "Choose this level's spells on a computer in the PF2e sheet after the level-up. They do not hold up applying the level.",
+      "SpellNeeds": "Spells (not selectable yet)",
+      "SpellNeed": {
+        "repertoire": "Repertoire: {planned} of {required} new spells planned",
+        "spellbook": "Spellbook: {planned} of {required} spells planned",
+        "spellbook-cantrip": "Spellbook cantrips: {planned} of {required} planned",
+        "dedication-cantrip": "{name} cantrips: {planned} of {required} planned",
+        "dedication-rank": "{name}, rank {rank}: {planned} of {required} planned",
+        "signature": "Signature spells: {planned} of {required} planned"
+      },
       "LevelsHeading": "Levels",
       "CurrentLevel": "current level",
       "OpenCount": "{count} open",
