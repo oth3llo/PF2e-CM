@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { deletionPlan, scanRevision } from "../scripts/core/revision-scan.js";
+import { verifyRevision, verifyRestored, revisedEntry } from "../scripts/core/revision-txn.js";
 import { ledgerCovers, ranksAfterLevel, ledgerDrift, revisionVerdict } from "../scripts/core/revision-verdict.js";
 
 const item = (id, extra = {}) => ({ id, name: id, type: "feat", sourceId: `C.${id}`, grantedBy: null, itemGrants: [], reevaluate: false, selections: [], ...extra });
@@ -108,4 +109,84 @@ test("REV-01 revisionVerdict: clean swap passes; gap, variant, marker, drift, sc
   const drifted = { ...base, ledgerLevels: led([2, 3, 4, 5]) };
   drifted.ledgerLevels[3].feats = [{ itemId: "gone", name: "X" }];
   assert.deepEqual(revisionVerdict(swap, drifted).reasons.map((r) => r.code), ["drift"]);
+});
+
+const marker = (over = {}) => ({ createdItemIds: ["n"], journal: { preIds: ["old", "kid", "x"], preSources: ["C.old", "C.kid", "C.x"], expectedGone: ["old"], deleted: [] }, ...over });
+const now = (...ids) => ids.map((id) => ({ id, name: id, sourceId: `C.${id}` }));
+
+test("REV-12 verifyRevision: after RB1 nothing may be lost or new; after RB4 exactly the expected items are gone", () => {
+  assert.equal(verifyRevision({ marker: marker(), itemsNow: now("old", "kid", "x", "n"), after: "RB1" }).ok, true);
+  assert.deepEqual(verifyRevision({ marker: marker(), itemsNow: now("old", "kid", "n"), after: "RB1" }).reasons.map((r) => r.code), ["item-lost"]);
+  assert.deepEqual(verifyRevision({ marker: marker(), itemsNow: now("old", "kid", "x", "n", "extra"), after: "RB1" }).reasons.map((r) => r.code), ["item-unexpected"]);
+  assert.equal(verifyRevision({ marker: marker(), itemsNow: now("kid", "x", "n"), after: "RB4" }).ok, true);
+  assert.deepEqual(verifyRevision({ marker: marker(), itemsNow: now("old", "kid", "x", "n"), after: "RB4" }).reasons.map((r) => r.code), ["item-not-deleted"]);
+  assert.deepEqual(verifyRevision({ marker: marker(), itemsNow: now("kid", "n"), after: "RB4" }).reasons.map((r) => r.code), ["item-lost"]);
+});
+
+test("REV-12 verifyRestored: by source id and count, missing and surplus both fail; created items are ignored", () => {
+  const m = marker();
+  assert.equal(verifyRestored({ marker: m, itemsNow: [...now("old", "kid", "x"), ...now("n")] }).ok, true);
+  assert.equal(verifyRestored({ marker: m, itemsNow: [{ id: "q", name: "Renamed", sourceId: "C.old" }, ...now("kid", "x")] }).ok, true, "a different id and name is fine");
+  assert.deepEqual(verifyRestored({ marker: m, itemsNow: now("kid", "x") }).missing, ["C.old"]);
+  assert.deepEqual(verifyRestored({ marker: m, itemsNow: [...now("old", "kid", "x"), { id: "copy", sourceId: "C.kid" }] }).surplus, ["C.kid"]);
+});
+
+test("REV-10 revisedEntry: replaces the feat record, logs the change once", () => {
+  const entry = { levelSet: true, feats: [{ itemId: "old", uuid: "C.old" }, { itemId: "z", uuid: "C.z" }] };
+  const out = revisedEntry(entry, { oldItemId: "old", newFeat: { uuid: "C.new", key: "classFeats", name: "New" }, newItemId: "n", at: 1, by: "SL" });
+  assert.deepEqual(out.feats.map((f) => f.itemId), ["z", "n"]);
+  assert.equal(out.revisions.length, 1);
+  assert.equal(revisedEntry(out, { oldItemId: "old", newFeat: { uuid: "C.new" }, newItemId: "n", at: 2, by: "SL" }).revisions.length, 1, "idempotent");
+  assert.deepEqual(entry.feats.map((f) => f.itemId), ["old", "z"], "input not mutated");
+  assert.deepEqual(revisedEntry(entry, { oldItemId: "old", newFeat: null, at: 1, by: "SL" }).feats.map((f) => f.itemId), ["z"]);
+});
+
+import { prerequisiteNeeds, laterItemIds, actorAtLevel } from "../scripts/core/revision-slot.js";
+
+const feat = (...texts) => ({ name: "X", slug: "x", system: { prerequisites: { value: texts.map((value) => ({ value })) }, traits: { value: [] } } });
+
+test("REV-20 prerequisiteNeeds: ranks and feats are checkable at a past level, attributes and unreadable text are not", () => {
+  assert.deepEqual(prerequisiteNeeds(feat()), { empty: true, checkable: true, rankDependent: false, types: [] });
+  const skill = prerequisiteNeeds(feat("expert in Athletics"));
+  assert.equal(skill.checkable, true);
+  assert.equal(skill.rankDependent, true);
+  assert.deepEqual(prerequisiteNeeds(feat("Power Attack")), { empty: false, checkable: true, rankDependent: false, types: ["feat"] });
+  const attribute = prerequisiteNeeds(feat("master in Stealth, Dexterity +3"));
+  assert.equal(attribute.checkable, false, "one attribute leaf inside an all-node");
+  assert.deepEqual(attribute.types.sort(), ["ability", "skill"]);
+});
+
+const it = (id, extra = {}) => ({ id, _source: { system: { location: extra.location ?? null, category: extra.category ?? "feat", level: { value: extra.level ?? 1 } }, flags: { pf2e: extra.grantedBy ? { grantedBy: { id: extra.grantedBy } } : {} } } });
+
+test("REV-20 laterItemIds: feats in later slots, later class features and their children are gone at that level", () => {
+  const items = [it("a", { location: "class-2" }), it("b", { location: "class-6" }), it("c", { category: "classfeature", level: 5 }), it("d", { category: "classfeature", level: 1 }), it("kid", { grantedBy: "b" }), it("kid2", { grantedBy: "kid" })];
+  assert.deepEqual([...laterItemIds(items, 4)].sort(), ["b", "c", "kid", "kid2"]);
+  assert.deepEqual([...laterItemIds(items, 6)].sort(), []);
+});
+
+test("REV-20 actorAtLevel: ranks, level and items come from the view, the actor object itself is not changed", () => {
+  const actor = {
+    id: "a",
+    name: "Amiri",
+    system: { skills: { athletics: { rank: 3 }, stealth: { rank: 1 } }, details: { level: { value: 9 } }, abilities: { str: { mod: 4 } } },
+    items: [{ id: "x" }, { id: "y" }],
+    describe() {
+      return this.name;
+    },
+  };
+  // Foundry defines these as read-only and non-configurable: the view must not need to change them.
+  Object.defineProperty(actor, "items", { value: actor.items, writable: false, configurable: false });
+  Object.defineProperty(actor, "system", { value: actor.system, writable: false, configurable: false });
+  const view = actorAtLevel(actor, { level: 4, ranks: { athletics: 1, stealth: 1 }, excludeIds: new Set(["y"]) });
+  assert.equal(view.system.skills.athletics.rank, 1);
+  assert.equal(view.system.details.level.value, 4);
+  assert.equal(view.system.abilities.str.mod, 4, "attributes stay as they are");
+  assert.deepEqual(view.items.filter(() => true).map((i) => i.id), ["x"]);
+  assert.equal(view.items.get("x").id, "x");
+  assert.equal(view.items.size, 1);
+  assert.equal(view.describe(), "Amiri", "methods keep working");
+  assert.equal(actor.system.skills.athletics.rank, 3);
+  assert.equal(actor.items.length, 2);
+  // without ranks the sheet's ranks stay
+  assert.equal(actorAtLevel(actor, { level: 4 }).system.skills.athletics.rank, 3);
 });

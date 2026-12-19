@@ -19,6 +19,10 @@
         "Label": "Open setup",
         "Hint": "Record players, characters and starting levels."
       },
+      "ReachedEdits": {
+        "Name": "Allow changes to reached levels (test)",
+        "Hint": "The GM may swap or remove feats of reached levels when the whole result is clean. Only together with \"Allow the sync to write sheets\". Still being tested, try it with duplicated characters only."
+      },
       "CommitEnabled": {
         "Name": "Allow the sync to write sheets (test)",
         "Hint": "The GM's sync writes the planned levels to the PF2e sheets (feats, increases, languages, level). PF2e adds hit points and class features. Still being tested, try it with duplicated characters first. The macro \"Level up\" (raises the target level by 1 and opens the sync) is in the Macro Directory of the sidebar, not on the hotbar."
@@ -323,6 +327,70 @@
       "Group": "The whole group",
       "Yes": "Yes",
       "No": "No"
+    },
+    "Revision": {
+      "Title": "Change reached levels",
+      "Open": "Change reached levels",
+      "Intro": "Swap or remove a feat of a reached level. The sheet is written only when the result can be fully checked and follows the rules; otherwise it stays as it is.",
+      "Disabled": "Off. Turn on \"Allow the sync to write sheets\" and \"Allow changes to reached levels\" in the module settings, on copies first.",
+      "Gone": "The character is gone.",
+      "NoSlots": "No feats found on reached levels (level 1 and feats outside a slot are not offered here).",
+      "Replace": "Replace",
+      "Remove": "Remove",
+      "Removed": "removed",
+      "Search": "Search",
+      "Loading": "Loading feats …",
+      "NoCandidates": "No matching feat found.",
+      "Hidden": "{count} feats are not offered (prerequisite not met or not safely checkable at that level).",
+      "ChoiceOwn": "This feat has choices of its own. Not possible in this version.",
+      "Deletes": "Will be deleted:",
+      "VerdictOk": "Can be applied",
+      "VerdictNo": "Cannot be applied:",
+      "Apply": "Apply",
+      "Applying": "Writing …",
+      "Done": "Changed.",
+      "Failed": "Not changed:",
+      "RolledBack": "Everything was reset.",
+      "RollbackFailed": "The way back is incomplete. The marker stays, please check the sheet.",
+      "Confirm": {
+        "Title": "Change a feat of a reached level",
+        "Text": "Really change {old} on {actor}? The feat and what hangs on it are deleted from the sheet."
+      },
+      "Slot": {
+        "classFeat": "Class feat",
+        "skillFeat": "Skill feat",
+        "generalFeat": "General feat",
+        "ancestryFeat": "Ancestry feat",
+        "archetypeFeat": "Archetype feat"
+      },
+      "Reason": {
+        "ledger-gap": "The ledger lacks entries for these levels, so ranks cannot be rewound.",
+        "level-unreached": "That level has not been reached.",
+        "unsupported-kind": "This kind of change is not possible yet.",
+        "unsupported-variant": "Variant not supported (manual attributes or gradual boosts).",
+        "marker-open": "Another operation is running or stuck on the sheet.",
+        "drift": "The sheet differs from the ledger.",
+        "slot-mismatch": "The feat is not in a slot of this level.",
+        "class-unknown": "Class unknown.",
+        "slot-unknown": "Slot unknown.",
+        "restrict": "PF2e would keep an item although it counts as deleted.",
+        "spell-cascade": "Touches spells or spellcasting entries (change on the PC).",
+        "reevaluate-grant": "The character has rules that add or remove items on every change.",
+        "duplicate-grant": "Old and new feat grant the same item, a copy would appear.",
+        "referenced": "Other items refer to the feat.",
+        "commit-disabled": "Writing is turned off.",
+        "not-active-gm": "Only the active GM may write.",
+        "operation-pending": "An operation is already running.",
+        "choices-missing": "The feat needs choices.",
+        "choice-desktop": "The feat can only be chosen on the PC.",
+        "item-missing": "Item not found.",
+        "choice-prompt": "PF2e wanted to ask for a choice.",
+        "marker-lost": "The marker was removed elsewhere.",
+        "ledger-failed": "The sheet is changed, the ledger entry is still missing. The GM must finish the operation.",
+        "item-lost": "An item was lost.",
+        "item-unexpected": "An unexpected item appeared.",
+        "item-not-deleted": "An item was not deleted."
+      }
     }
   },
   "PF2E_LEVELER": {

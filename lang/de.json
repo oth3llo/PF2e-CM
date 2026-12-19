@@ -19,6 +19,10 @@
         "Label": "Einrichtung öffnen",
         "Hint": "Spieler, Charaktere und Ausgangsstufen erfassen."
       },
+      "ReachedEdits": {
+        "Name": "Änderungen an erreichten Stufen erlauben (Test)",
+        "Hint": "Die Spielleitung darf Talente erreichter Stufen tauschen oder entfernen, wenn das Gesamtergebnis sauber ist. Nur zusammen mit „Abgleich in die Bögen erlauben“. Noch im Test, nur an duplizierten Charakteren ausprobieren."
+      },
       "CommitEnabled": {
         "Name": "Abgleich in die Bögen erlauben (Test)",
         "Hint": "Der Abgleich der Spielleitung schreibt die geplanten Stufen in die PF2e-Bögen (Talente, Steigerungen, Sprachen, Stufe). PF2e ergänzt Trefferpunkte und Klassenmerkmale. Noch im Test, zuerst mit duplizierten Charakteren ausprobieren. Das Makro „Stufenaufstieg“ (Zielstufe um 1 erhöhen und Abgleich öffnen) liegt im Makroverzeichnis der Seitenleiste, nicht auf der Makroleiste."
@@ -323,6 +327,70 @@
       "Group": "Der ganzen Gruppe",
       "Yes": "Ja",
       "No": "Nein"
+    },
+    "Revision": {
+      "Title": "Erreichte Stufen ändern",
+      "Open": "Erreichte Stufen ändern",
+      "Intro": "Ein Talent einer erreichten Stufe tauschen oder entfernen. Geschrieben wird nur, wenn das Ergebnis vollständig prüfbar und regelkonform ist; sonst bleibt der Bogen unverändert.",
+      "Disabled": "Aus. Dazu in den Moduleinstellungen „Abgleich in die Bögen erlauben“ und „Änderungen an erreichten Stufen erlauben“ einschalten, zuerst nur an Kopien.",
+      "Gone": "Der Charakter ist nicht mehr da.",
+      "NoSlots": "Keine Talente auf erreichten Stufen gefunden (Stufe 1 und Talente ohne Platz gibt es hier nicht).",
+      "Replace": "Ersetzen",
+      "Remove": "Entfernen",
+      "Removed": "entfernt",
+      "Search": "Suchen",
+      "Loading": "Lade Talente …",
+      "NoCandidates": "Kein passendes Talent gefunden.",
+      "Hidden": "{count} Talente werden nicht angeboten (Voraussetzung nicht erfüllt oder auf dieser Stufe nicht sicher prüfbar).",
+      "ChoiceOwn": "Dieses Talent hat eigene Wahlen. In dieser Version nicht möglich.",
+      "Deletes": "Gelöscht wird:",
+      "VerdictOk": "Kann übernommen werden",
+      "VerdictNo": "Kann nicht übernommen werden:",
+      "Apply": "Anwenden",
+      "Applying": "Schreibe …",
+      "Done": "Geändert.",
+      "Failed": "Nicht geändert:",
+      "RolledBack": "Alles wurde zurückgesetzt.",
+      "RollbackFailed": "Der Rückweg ist unvollständig. Der Marker bleibt stehen, bitte den Bogen prüfen.",
+      "Confirm": {
+        "Title": "Talent auf erreichter Stufe ändern",
+        "Text": "{old} bei {actor} wirklich ändern? Das Talent und was daran hängt wird vom Bogen gelöscht."
+      },
+      "Slot": {
+        "classFeat": "Klassentalent",
+        "skillFeat": "Fertigkeitstalent",
+        "generalFeat": "Allgemeines Talent",
+        "ancestryFeat": "Abstammungstalent",
+        "archetypeFeat": "Archetyptalent"
+      },
+      "Reason": {
+        "ledger-gap": "Für diese Stufen fehlen Ledger-Einträge, die Ränge sind nicht rückrechenbar.",
+        "level-unreached": "Diese Stufe ist noch nicht erreicht.",
+        "unsupported-kind": "Diese Art von Änderung ist noch nicht möglich.",
+        "unsupported-variant": "Variante nicht unterstützt (manuelle Attribute oder schrittweise Steigerungen).",
+        "marker-open": "Ein anderer Vorgang läuft oder hängt am Bogen.",
+        "drift": "Der Bogen weicht vom Ledger ab.",
+        "slot-mismatch": "Das Talent liegt nicht in einem Platz dieser Stufe.",
+        "class-unknown": "Klasse unbekannt.",
+        "slot-unknown": "Platz unbekannt.",
+        "restrict": "PF2e würde ein Item behalten, obwohl es als gelöscht gilt.",
+        "spell-cascade": "Betrifft Zauber oder Zaubereinträge (am Rechner ändern).",
+        "reevaluate-grant": "Der Charakter hat Regeln, die bei jeder Änderung Items anlegen oder löschen.",
+        "duplicate-grant": "Altes und neues Talent gewähren dasselbe Item, es entstünde eine Kopie.",
+        "referenced": "Andere Items verweisen auf das Talent.",
+        "commit-disabled": "Schreiben ist ausgeschaltet.",
+        "not-active-gm": "Nur die aktive Spielleitung darf schreiben.",
+        "operation-pending": "Ein Vorgang läuft schon.",
+        "choices-missing": "Das Talent braucht Wahlen.",
+        "choice-desktop": "Das Talent lässt sich nur am Rechner wählen.",
+        "item-missing": "Item nicht gefunden.",
+        "choice-prompt": "PF2e wollte eine Auswahl abfragen.",
+        "marker-lost": "Der Marker wurde von anderer Stelle entfernt.",
+        "ledger-failed": "Der Bogen ist geändert, der Ledger-Eintrag fehlt noch. Spielleitung muss den Vorgang abschließen.",
+        "item-lost": "Ein Item ging verloren.",
+        "item-unexpected": "Unerwartetes Item aufgetaucht.",
+        "item-not-deleted": "Ein Item wurde nicht gelöscht."
+      }
     }
   },
   "PF2E_LEVELER": {

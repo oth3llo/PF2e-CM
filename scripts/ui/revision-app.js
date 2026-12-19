@@ -1,0 +1,251 @@
+import { MODULE_ID } from "../core/constants.js";
+import { html } from "../core/html.js";
+import { searchRows } from "../core/level-choices.js";
+import { CHOICE_MODE } from "../core/feat-choices.js";
+import { actorLevel } from "../foundry/actors.js";
+import { groupActors, isActiveGM } from "../foundry/sync.js";
+import { inspectFeatChoices } from "../foundry/feat-choices.js";
+import { previewRevision, applyRevision, reachedEditsEnabled } from "../foundry/revision.js";
+import { reachedFeatSlots, revisionCandidates } from "../foundry/revision-options.js";
+
+const { ApplicationV2, DialogV2 } = foundry.applications.api;
+const t = (key, data) => (data ? game.i18n.format(key, data) : game.i18n.localize(key));
+const SHOWN = 40;
+
+/** Text for a reason code of the verdict, the scan or the writer; the code itself when there is none. */
+const reasonText = (code) => {
+  const key = `PF2ECM.Revision.Reason.${code}`;
+  return game.i18n.has?.(key) ? t(key) : code;
+};
+
+
+/**
+ * GM window "Erreichte Stufen ändern" (R4b, plan Erreichte-Stufen-aendern-plan.md): pick a character,
+ * a feat of a reached level, a replacement (or remove it), read the verdict, apply. Only the active GM,
+ * only with the world settings commitInModule and reachedEdits on. Writing is core/foundry/revision.js.
+ */
+export class RevisionApp extends ApplicationV2 {
+  static DEFAULT_OPTIONS = {
+    id: `${MODULE_ID}-revision`,
+    classes: [MODULE_ID, `${MODULE_ID}-sync`],
+    tag: "section",
+    window: { title: "PF2ECM.Revision.Title", resizable: true },
+    position: { width: 600, height: 760 },
+    actions: {
+      pickActor: RevisionApp.#onPickActor,
+      pickSlot: RevisionApp.#onPickSlot,
+      pickFeat: RevisionApp.#onPickFeat,
+      removeSlot: RevisionApp.#onRemoveSlot,
+      back: RevisionApp.#onBack,
+      applyRevision: RevisionApp.#onApply,
+      closeRevision: RevisionApp.#onClose,
+    },
+  };
+
+  static instance = null;
+
+  /** step: "actors" | "slots" | "pick" | "review" | "result" */
+  #view = { step: "actors" };
+  #candidates = null;
+  #busy = false;
+
+  static open() {
+    const app = RevisionApp.instance ?? new RevisionApp();
+    app.#view = { step: "actors" };
+    app.#candidates = null;
+    app.render({ force: true });
+    return app;
+  }
+
+  async _prepareContext() {
+    RevisionApp.instance = this;
+    return { ok: isActiveGM() && reachedEditsEnabled(), denied: !isActiveGM() };
+  }
+
+  #actor() {
+    return this.#view.actorUuid ? fromUuidSync(this.#view.actorUuid) : null;
+  }
+
+  async _renderHTML(ctx) {
+    if (ctx.denied) return html`<div class="pf2e-cm-body"><p>${t("PF2ECM.Sync.ActiveGMOnly")}</p></div>`.text;
+    if (!ctx.ok) return html`<div class="pf2e-cm-body"><p class="pf2e-cm-note">${t("PF2ECM.Revision.Disabled")}</p></div>`.text;
+    const { step } = this.#view;
+    const body = step === "slots" ? this.#renderSlots() : step === "pick" ? this.#renderPick() : step === "review" ? await this.#renderReview() : step === "result" ? this.#renderResult() : this.#renderActors();
+    return html`<div class="pf2e-cm-body"><p class="pf2e-cm-note">${t("PF2ECM.Revision.Intro")}</p>${body}</div>`.text;
+  }
+
+  #renderActors() {
+    const actors = groupActors().filter((a) => actorLevel(a) >= 2);
+    if (!actors.length) return html`<p>${t("PF2ECM.Setup.NoCharacters")}</p>`;
+    return html`<ul class="pf2e-cm-list">${actors.map((a) => html`<li><button type="button" class="pf2e-cm-row" data-action="pickActor" data-uuid="${a.uuid}">
+      <span class="pf2e-cm-grow"><strong>${a.name}</strong><br><span class="pf2e-cm-muted">${t("PF2ECM.Level", { level: actorLevel(a) })}</span></span></button></li>`)}</ul>`;
+  }
+
+  #renderSlots() {
+    const actor = this.#actor();
+    if (!actor) return html`<p>${t("PF2ECM.Revision.Gone")}</p>`;
+    const slots = reachedFeatSlots(actor);
+    return html`<h3>${actor.name}</h3>
+      ${slots.length ? html`<ul class="pf2e-cm-list">${slots.map((s) => html`<li class="pf2e-cm-plan-row"><span class="pf2e-cm-grow"><span class="pf2e-cm-muted">${t("PF2ECM.Level", { level: s.level })} · ${t(`PF2ECM.Revision.Slot.${s.type}`)}</span><br><strong>${s.name}</strong></span>
+        <button type="button" data-action="pickSlot" data-item="${s.itemId}">${t("PF2ECM.Revision.Replace")}</button>
+        <button type="button" data-action="removeSlot" data-item="${s.itemId}">${t("PF2ECM.Revision.Remove")}</button></li>`)}</ul>` : html`<p>${t("PF2ECM.Revision.NoSlots")}</p>`}
+      <div class="pf2e-cm-actions"><button type="button" data-action="back">${t("PF2ECM.Plan.Back")}</button></div>`;
+  }
+
+  #renderPick() {
+    const c = this.#candidates;
+    const back = html`<div class="pf2e-cm-actions"><button type="button" data-action="back">${t("PF2ECM.Plan.Back")}</button></div>`;
+    if (!c) return html`<p>${t("PF2ECM.Revision.Loading")}</p>${back}`;
+    if (c.error) return html`<p class="pf2e-cm-note">${reasonText(c.error)}</p>${back}`;
+    const ok = c.rows.filter((r) => r.selectable);
+    const shown = searchRows(ok, this.#view.search ?? "").slice(0, SHOWN);
+    return html`<p><strong>${c.slot.name}</strong> · ${t("PF2ECM.Level", { level: c.slot.level })}</p>
+      <input type="search" name="search" value="${this.#view.search ?? ""}" placeholder="${t("PF2ECM.Revision.Search")}">
+      <p class="pf2e-cm-muted">${t("PF2ECM.Revision.Hidden", { count: c.rows.length - ok.length })}</p>
+      ${shown.length ? html`<ul class="pf2e-cm-list">${shown.map((r) => html`<li><button type="button" class="pf2e-cm-row" data-action="pickFeat" data-uuid="${r.uuid}">
+        <span class="pf2e-cm-grow"><strong>${r.name}</strong><br><span class="pf2e-cm-muted">${t("PF2ECM.Level", { level: r.level })}</span></span></button></li>`)}</ul>` : html`<p>${t("PF2ECM.Revision.NoCandidates")}</p>`}
+      ${back}`;
+  }
+
+  async #renderReview() {
+    const actor = this.#actor();
+    const v = this.#view;
+    if (!actor) return html`<p>${t("PF2ECM.Revision.Gone")}</p>`;
+    const change = this.#change();
+    const preview = previewRevision(actor, change);
+    const names = (preview.scan?.deleteIds ?? []).map((id) => actor.items.get(id)?.name ?? id);
+    const reasons = preview.verdict.reasons;
+    return html`<p><strong>${v.oldName}</strong> → ${change.newFeat ? html`<strong>${change.newFeat.name}</strong>` : html`<em>${t("PF2ECM.Revision.Removed")}</em>`}</p>
+      ${names.length ? html`<p>${t("PF2ECM.Revision.Deletes")} ${names.join(", ")}</p>` : ""}
+      ${preview.verdict.ok ? html`<p class="pf2e-cm-tag is-done">${t("PF2ECM.Revision.VerdictOk")}</p>`
+        : html`<p class="pf2e-cm-note">${t("PF2ECM.Revision.VerdictNo")}</p><ul>${reasons.map((r) => html`<li>${reasonText(r.code)}${r.items?.length ? ` (${r.items.join(", ")})` : ""}</li>`)}</ul>`}
+      <div class="pf2e-cm-actions">
+        <button type="button" class="pf2e-cm-primary" data-action="applyRevision" ${preview.verdict.ok && !this.#busy ? "" : "disabled"}>${t(this.#busy ? "PF2ECM.Revision.Applying" : "PF2ECM.Revision.Apply")}</button>
+        <button type="button" data-action="back" ${this.#busy ? "disabled" : ""}>${t("PF2ECM.Plan.Back")}</button>
+      </div>`;
+  }
+
+  #renderResult() {
+    const r = this.#view.result;
+    return html`${r.ok ? html`<p class="pf2e-cm-tag is-done">${t("PF2ECM.Revision.Done")}</p>`
+      : html`<p class="pf2e-cm-note">${t("PF2ECM.Revision.Failed")}</p><ul>${(r.reasons ?? []).map((c) => html`<li>${reasonText(c)}</li>`)}</ul>${r.items?.length ? html`<p>${r.items.join(", ")}</p>` : ""}
+      ${r.rolledBack === false ? html`<p class="pf2e-cm-note">${t("PF2ECM.Revision.RollbackFailed")}</p>` : r.rolledBack ? html`<p>${t("PF2ECM.Revision.RolledBack")}</p>` : ""}`}
+      <div class="pf2e-cm-actions"><button type="button" data-action="closeRevision">${t("PF2ECM.Sync.Close")}</button></div>`;
+  }
+
+  #change() {
+    const v = this.#view;
+    const feat = v.feat;
+    return {
+      kind: feat ? "featSwap" : "featRemove",
+      level: v.level,
+      oldItemId: v.itemId,
+      newFeat: feat ? { uuid: feat.uuid, key: this.#candidates?.choice?.key ?? null, name: feat.name, choiceSelections: {} } : null,
+    };
+  }
+
+  _replaceHTML(result, content) {
+    const top = content.querySelector(".pf2e-cm-body")?.scrollTop ?? 0;
+    content.innerHTML = result;
+    const body = content.querySelector(".pf2e-cm-body");
+    if (body && top) body.scrollTop = top;
+  }
+
+  _onRender(context, options) {
+    super._onRender?.(context, options);
+    const search = this.element?.querySelector?.("input[name=search]");
+    search?.addEventListener("input", () => {
+      this.#view.search = search.value;
+      const pos = search.selectionStart;
+      this.render().then(() => {
+        const again = this.element?.querySelector?.("input[name=search]");
+        again?.focus();
+        again?.setSelectionRange?.(pos, pos);
+      });
+    });
+  }
+
+  static #onPickActor(_event, target) {
+    this.#view = { step: "slots", actorUuid: target.dataset.uuid };
+    this.render();
+  }
+
+  static async #onPickSlot(_event, target) {
+    const actor = this.#actor();
+    const itemId = target.dataset.item;
+    const slot = reachedFeatSlots(actor).find((s) => s.itemId === itemId);
+    this.#view = { ...this.#view, step: "pick", itemId, level: slot?.level, oldName: slot?.name, search: "", feat: null };
+    this.#candidates = null;
+    this.render();
+    try {
+      this.#candidates = await revisionCandidates(actor, itemId);
+    } catch (err) {
+      console.error(`${MODULE_ID} | revision candidates`, err);
+      this.#candidates = { rows: [], error: err.message };
+    }
+    if (this.#view.step === "pick") this.render();
+  }
+
+  static async #onPickFeat(_event, target) {
+    const actor = this.#actor();
+    const row = this.#candidates?.rows.find((r) => r.uuid === target.dataset.uuid);
+    if (!actor || !row) return;
+    // Version 1 swaps only feats without choices of their own: the writer needs every choice set before it starts.
+    const classification = await inspectFeatChoices(actor, row.uuid);
+    if (classification?.mode !== CHOICE_MODE.NONE) {
+      ui.notifications.warn(t("PF2ECM.Revision.ChoiceOwn"));
+      return;
+    }
+    this.#view = { ...this.#view, step: "review", feat: { uuid: row.uuid, name: row.name } };
+    this.render();
+  }
+
+  static #onRemoveSlot(_event, target) {
+    const actor = this.#actor();
+    const slot = reachedFeatSlots(actor).find((s) => s.itemId === target.dataset.item);
+    this.#view = { ...this.#view, step: "review", itemId: target.dataset.item, level: slot?.level, oldName: slot?.name, feat: null };
+    this.#candidates = null;
+    this.render();
+  }
+
+  static #onBack() {
+    const step = this.#view.step;
+    this.#view = { ...this.#view, step: step === "review" ? (this.#view.feat ? "pick" : "slots") : step === "pick" ? "slots" : "actors" };
+    if (this.#view.step === "actors") this.#view = { step: "actors" };
+    this.render();
+  }
+
+  static async #onApply() {
+    if (this.#busy) return;
+    const actor = this.#actor();
+    if (!actor) return;
+    const confirmed = await DialogV2.confirm({
+      window: { title: t("PF2ECM.Revision.Confirm.Title") },
+      content: html`<p>${t("PF2ECM.Revision.Confirm.Text", { old: this.#view.oldName, actor: actor.name })}</p>`.text,
+      rejectClose: false,
+    });
+    if (!confirmed) return;
+    this.#busy = true;
+    this.render();
+    let result;
+    try {
+      result = await applyRevision(actor, this.#change());
+    } catch (err) {
+      console.error(`${MODULE_ID} | revision`, err);
+      result = { ok: false, reasons: [err.message] };
+    }
+    this.#busy = false;
+    this.#view = { ...this.#view, step: "result", result };
+    this.render();
+  }
+
+  static #onClose() {
+    this.close();
+  }
+
+  async close(options) {
+    if (this.#busy) return this;
+    if (RevisionApp.instance === this) RevisionApp.instance = null;
+    return super.close?.(options);
+  }
+}

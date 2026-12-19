@@ -40,6 +40,7 @@ import {
 import { overviewRows, recordLevels } from "../foundry/gm.js";
 import { TXN_STATE, canAbort, PENDING_TIMEOUT_MS } from "../core/transaction.js";
 import { operationState, abortOperation, now } from "../foundry/commit.js";
+import { reachedEditsEnabled } from "../foundry/revision.js";
 
 const { ApplicationV2 } = foundry.applications.api;
 const t = (key, data) => (data ? game.i18n.format(key, data) : game.i18n.localize(key));
@@ -85,6 +86,7 @@ export class MobileShell extends ApplicationV2 {
       openSetup: MobileShell.#onOpenSetup,
       openTargets: MobileShell.#onOpenTargets,
       openSync: MobileShell.#onOpenSync,
+      openRevision: MobileShell.#onOpenRevision,
       acknowledge: MobileShell.#onAcknowledge,
       abortTxn: MobileShell.#onAbortTxn,
       pickChoice: MobileShell.#onPickChoice,
@@ -1011,6 +1013,7 @@ export class MobileShell extends ApplicationV2 {
     return html`<div class="pf2e-cm-actions">
         <button type="button" data-action="openTargets">${t("PF2ECM.Settings.TargetMenu.Label")}</button>
         <button type="button" data-action="openSync">${t("PF2ECM.Sync.Open")}</button>
+        ${reachedEditsEnabled() ? html`<button type="button" data-action="openRevision">${t("PF2ECM.Revision.Open")}</button>` : ""}
       </div>
       <ul class="pf2e-cm-list pf2e-cm-gm">
       ${rows.map((r) => html`<li class="pf2e-cm-gm-row status-${r.status}">
@@ -1114,6 +1117,11 @@ export class MobileShell extends ApplicationV2 {
   static async #onOpenSetup() {
     const { SetupApp } = await import("./setup-app.js");
     new SetupApp().render({ force: true });
+  }
+
+  static async #onOpenRevision() {
+    const { RevisionApp } = await import("./revision-app.js");
+    RevisionApp.open();
   }
 
   static async #onOpenSync() {
