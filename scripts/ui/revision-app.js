@@ -5,7 +5,7 @@ import { CHOICE_MODE } from "../core/feat-choices.js";
 import { actorLevel } from "../foundry/actors.js";
 import { groupActors, isActiveGM } from "../foundry/sync.js";
 import { inspectFeatChoices } from "../foundry/feat-choices.js";
-import { previewRevision, applyRevision, reachedEditsEnabled } from "../foundry/revision.js";
+import { previewRevision, applyRevision, reachedEditsEnabled, revisionMarkers, recoverRevision } from "../foundry/revision.js";
 import { reachedFeatSlots, revisionCandidates } from "../foundry/revision-options.js";
 import { openDrafts, checkDraft, dropDraft } from "../foundry/revision-drafts.js";
 import { DRAFT_KIND } from "../core/revision-draft.js";
@@ -40,6 +40,7 @@ export class RevisionApp extends ApplicationV2 {
       removeSlot: RevisionApp.#onRemoveSlot,
       back: RevisionApp.#onBack,
       applyRevision: RevisionApp.#onApply,
+      recoverRevision: RevisionApp.#onRecover,
       checkDraft: RevisionApp.#onCheckDraft,
       rejectDraft: RevisionApp.#onRejectDraft,
       closeRevision: RevisionApp.#onClose,
@@ -66,7 +67,8 @@ export class RevisionApp extends ApplicationV2 {
 
   async _prepareContext() {
     RevisionApp.instance = this;
-    return { ok: isActiveGM() && reachedEditsEnabled(), denied: !isActiveGM() };
+    // A stuck marker must be recoverable even after the switch was turned off again.
+    return { ok: isActiveGM() && reachedEditsEnabled(), denied: !isActiveGM(), recover: isActiveGM() && revisionMarkers().length > 0 };
   }
 
   #actor() {
@@ -75,10 +77,21 @@ export class RevisionApp extends ApplicationV2 {
 
   async _renderHTML(ctx) {
     if (ctx.denied) return html`<div class="pf2e-cm-body"><p>${t("PF2ECM.Sync.ActiveGMOnly")}</p></div>`.text;
-    if (!ctx.ok) return html`<div class="pf2e-cm-body"><p class="pf2e-cm-note">${t("PF2ECM.Revision.Disabled")}</p></div>`.text;
+    if (!ctx.ok) return html`<div class="pf2e-cm-body"><p class="pf2e-cm-note">${t("PF2ECM.Revision.Disabled")}</p>${ctx.recover ? this.#renderMarkers() : ""}</div>`.text;
     const { step } = this.#view;
     const body = step === "slots" ? this.#renderSlots() : step === "pick" ? this.#renderPick() : step === "review" ? await this.#renderReview() : step === "result" ? this.#renderResult() : this.#renderActors();
     return html`<div class="pf2e-cm-body"><p class="pf2e-cm-note">${t("PF2ECM.Revision.Intro")}</p>${body}</div>`.text;
+  }
+
+  /** R6: a revision that did not finish. A running one waits, a stuck one is undone (or finished) from its journal. */
+  #renderMarkers() {
+    const markers = revisionMarkers();
+    if (!markers.length) return "";
+    return html`<h3>${t("PF2ECM.Revision.Recover.Heading")}</h3><p class="pf2e-cm-muted">${t("PF2ECM.Revision.Recover.Hint")}</p>
+      <ul class="pf2e-cm-list pf2e-cm-plan">${markers.map((m) => html`<li class="pf2e-cm-plan-row is-open"><span class="pf2e-cm-grow"><strong>${m.actor.name}</strong> · ${t("PF2ECM.Level", { level: m.level })}<br>
+          ${m.newName ? t("PF2ECM.Revision.Draft.ToNew", { old: m.oldName, new: m.newName }) : t("PF2ECM.Revision.Draft.ToRemoved", { old: m.oldName })}<br>
+          <span class="pf2e-cm-note">${t(m.state === "stuck" ? (m.phase === "RC" ? "PF2ECM.Revision.Recover.StuckFinish" : "PF2ECM.Revision.Recover.StuckUndo") : "PF2ECM.Revision.Recover.Running")}</span></span>
+        ${m.state === "stuck" ? html`<button type="button" class="pf2e-cm-primary" data-action="recoverRevision" data-uuid="${m.actor.uuid}">${t(m.phase === "RC" ? "PF2ECM.Revision.Recover.Finish" : "PF2ECM.Revision.Recover.Undo")}</button>` : ""}</li>`)}</ul>`;
   }
 
   /** R4c: what players wrote into their plans. Each one is checked again on the real sheet before it can be applied. */
@@ -101,7 +114,7 @@ export class RevisionApp extends ApplicationV2 {
   #renderActors() {
     const actors = groupActors().filter((a) => actorLevel(a) >= 2);
     if (!actors.length) return html`<p>${t("PF2ECM.Setup.NoCharacters")}</p>`;
-    return html`${this.#renderDrafts()}<h3>${t("PF2ECM.Revision.Title")}</h3><ul class="pf2e-cm-list">${actors.map((a) => html`<li><button type="button" class="pf2e-cm-row" data-action="pickActor" data-uuid="${a.uuid}">
+    return html`${this.#renderMarkers()}${this.#renderDrafts()}<h3>${t("PF2ECM.Revision.Title")}</h3><ul class="pf2e-cm-list">${actors.map((a) => html`<li><button type="button" class="pf2e-cm-row" data-action="pickActor" data-uuid="${a.uuid}">
       <span class="pf2e-cm-grow"><strong>${a.name}</strong><br><span class="pf2e-cm-muted">${t("PF2ECM.Level", { level: actorLevel(a) })}</span></span></button></li>`)}</ul>`;
   }
 
@@ -229,6 +242,14 @@ export class RevisionApp extends ApplicationV2 {
     const slot = reachedFeatSlots(actor).find((s) => s.itemId === target.dataset.item);
     this.#view = { ...this.#view, step: "review", itemId: target.dataset.item, level: slot?.level, oldName: slot?.name, feat: null };
     this.#candidates = null;
+    this.render();
+  }
+
+  static async #onRecover(_event, target) {
+    const actor = fromUuidSync(target.dataset.uuid);
+    if (!actor) return;
+    const ok = await recoverRevision(actor.uuid);
+    ui.notifications[ok ? "info" : "error"](t(ok ? "PF2ECM.Revision.Recover.Done" : "PF2ECM.Revision.Recover.Failed", { actor: actor.name }));
     this.render();
   }
 

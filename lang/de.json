@@ -422,6 +422,17 @@
           }
         },
         "ConfirmRemove": "Wunsch eintragen: {old} entfernen? Die Spielleitung wendet das später an, wenn alles passt."
+      },
+      "Recover": {
+        "Heading": "Nicht abgeschlossene Änderungen",
+        "Hint": "Ein Vorgang an einem Bogen ist hängen geblieben. Der Rückweg stellt den Bogen aus dem Journal wieder her (oder schließt eine schon geschriebene Änderung ab). Danach den Bogen prüfen.",
+        "Running": "Läuft noch, bitte warten.",
+        "StuckUndo": "Hängt, der Bogen wird zurückgesetzt.",
+        "StuckFinish": "Der Bogen ist geändert, es fehlt nur der Abschluss.",
+        "Undo": "Zurücksetzen",
+        "Finish": "Abschließen",
+        "Done": "{actor}: erledigt.",
+        "Failed": "{actor}: nicht vollständig. Der Marker bleibt, bitte den Bogen prüfen."
       }
     }
   },

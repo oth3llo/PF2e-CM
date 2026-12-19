@@ -281,6 +281,30 @@ test("REV-31 GM revision window lists player drafts with escaped text; the shell
   }
 });
 
+test("REV-32 a stuck revision marker shows the way back in the GM window, also with the switch off; a running one only waits", async () => {
+  const a2 = actors.find((a) => a.id === "a2");
+  const marker = { kind: "revision", startedAt: 0, phase: "RB4", level: 4, change: { kind: "featSwap", oldItemId: "f1", newFeat: { name: "Neu <b>" } }, journal: { deleted: [{ _id: "f1", name: "Alt" }] } };
+  a2.flags["pf2e-cm"] = { pendingRevision: marker };
+  const { RevisionApp } = await import("../scripts/ui/revision-app.js");
+  try {
+    game.user = gm;
+    settings.set("commitInModule", true);
+    settings.set("reachedEdits", false);
+    const off = await new RevisionApp()._renderHTML(await new RevisionApp()._prepareContext());
+    assert.ok(!off.includes("MISSING:"), off.match(/MISSING:[^<"]*/)?.[0]);
+    assert.ok(off.includes('data-action="recoverRevision"'), "recovery stays available when the switch is off");
+    assert.ok(off.includes("Neu &lt;b&gt;"));
+    a2.flags["pf2e-cm"].pendingRevision = { ...marker, startedAt: Date.now() };
+    const running = await new RevisionApp()._renderHTML(await new RevisionApp()._prepareContext());
+    assert.ok(!running.includes('data-action="recoverRevision"'), "running: wait");
+    assert.ok(running.includes("Läuft noch"));
+  } finally {
+    a2.flags = {};
+    settings.set("commitInModule", false);
+    game.user = player;
+  }
+});
+
 test("POC-TXN (M3-S2): a stuck operation shows the player a note without button; the GM sees it in the overview", async () => {
   const a2 = actors.find((a) => a.id === "a2");
   a2.flags["pf2e-cm"] = { pendingOperation: { operationId: "op", fromLevel: 5, toLevel: 6, startedAt: 0 } };

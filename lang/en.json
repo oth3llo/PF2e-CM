@@ -422,6 +422,17 @@
           }
         },
         "ConfirmRemove": "Request to remove {old}? The GM applies it later if everything fits."
+      },
+      "Recover": {
+        "Heading": "Unfinished changes",
+        "Hint": "An operation on a sheet got stuck. The way back restores the sheet from the journal (or finishes a change that is already written). Check the sheet afterwards.",
+        "Running": "Still running, please wait.",
+        "StuckUndo": "Stuck, the sheet will be reset.",
+        "StuckFinish": "The sheet is changed, only the final step is missing.",
+        "Undo": "Reset",
+        "Finish": "Finish",
+        "Done": "{actor}: done.",
+        "Failed": "{actor}: not complete. The marker stays, please check the sheet."
       }
     }
   },

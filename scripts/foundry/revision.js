@@ -14,7 +14,7 @@ import {
   revisedEntry,
 } from "../core/revision-txn.js";
 import { SETTING, getSetting, setSetting } from "./settings.js";
-import { actorLevel } from "./actors.js";
+import { actorLevel, characterActors } from "./actors.js";
 import { withPromptGuard } from "./commit-guard.js";
 import { markFeatDesktop } from "./feat-choices.js";
 import { commitEnabled, operationState, readActorSnapshot, featsToSkip, buildSources, createdView, sourceIdOf, storedHp, inFlight, now } from "./commit.js";
@@ -180,6 +180,27 @@ async function finishRevision(actor, marker) {
   }
   await actor.update({ [`flags.${MODULE_ID}.${FLAG}`]: null });
   return true;
+}
+
+/**
+ * R6: characters that hold a revision marker: [{ actor, state: "in-progress" | "stuck", phase, level, oldName, newName }].
+ * The GM window offers the way back for the stuck ones.
+ */
+export function revisionMarkers() {
+  const out = [];
+  for (const actor of characterActors()) {
+    const marker = pendingOf(actor);
+    if (!marker) continue;
+    out.push({
+      actor,
+      state: revisionState(marker, now()),
+      phase: marker.phase,
+      level: marker.level,
+      oldName: actor.items?.get?.(marker.change?.oldItemId)?.name ?? marker.journal?.deleted?.find?.((s) => s._id === marker.change?.oldItemId)?.name ?? "",
+      newName: marker.change?.newFeat?.name ?? "",
+    });
+  }
+  return out;
 }
 
 /** GM clears a stuck marker: restore from the journal. */
