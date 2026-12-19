@@ -1,6 +1,6 @@
 # Entwicklungsstand
 
-**Stand:** 19. Dezember 2026, Modulversion 0.3.9
+**Stand:** 19. Dezember 2026, Modulversion 0.3.10
 
 ## Gates
 
