@@ -40,6 +40,8 @@ Hooks.once("init", () => {
     /** Macro "Stufenaufstieg" (M3 S2). */
     levelUp: () => levelUpDialog(),
     sync: () => SyncApp.open(),
+    /** R4b: change a reached level (GM, needs the world setting reachedEdits). */
+    revise: async () => (await import("./ui/revision-app.js")).RevisionApp.open(),
     core: { entry, plan, approval },
   };
   // English prerequisite texts for the checks (the German ones stay for display). Does not block:

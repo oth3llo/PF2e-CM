@@ -38,6 +38,9 @@ import { TXN_STATE } from "../core/transaction.js";
 const FLAG = "pendingRevision";
 const SLOT = /^([a-z-]+?)-(\d+)$/u;
 
+/** Both world settings on: commitInModule and reachedEdits. */
+export const reachedEditsEnabled = () => commitEnabled() && getSetting(SETTING.REACHED_EDITS) === true;
+
 const pendingOf = (actor) => actor.getFlag(MODULE_ID, FLAG) ?? null;
 
 /** Items as the scan needs them. */

@@ -217,6 +217,31 @@ test("M3-S2 sync window: an unplanned level is not ready (locked, with reason), 
   }
 });
 
+test("REV-30 revision window: off without both world settings, lists the group with escaped names, no write button before a pick", async () => {
+  game.user = gm;
+  const { RevisionApp } = await import("../scripts/ui/revision-app.js");
+  try {
+    settings.set("commitInModule", true);
+    settings.set("reachedEdits", false);
+    const off = await new RevisionApp()._renderHTML(await new RevisionApp()._prepareContext());
+    assert.ok(!off.includes("MISSING:"), off.match(/MISSING:[^<"]*/)?.[0]);
+    assert.ok(off.includes("Aus."), "off message");
+    settings.set("reachedEdits", true);
+    const on = await new RevisionApp()._renderHTML(await new RevisionApp()._prepareContext());
+    assert.ok(!on.includes("MISSING:"), on.match(/MISSING:[^<"]*/)?.[0]);
+    assert.ok(on.includes("Amiri &lt;b&gt;"), "name escaped");
+    assert.ok(on.includes('data-action="pickActor"'));
+    assert.ok(!on.includes('data-action="applyRevision"'));
+    game.user = player;
+    const denied = await new RevisionApp()._renderHTML(await new RevisionApp()._prepareContext());
+    assert.ok(!denied.includes('data-action="pickActor"'), "only the active GM");
+  } finally {
+    settings.set("commitInModule", false);
+    settings.set("reachedEdits", false);
+    game.user = player;
+  }
+});
+
 test("POC-TXN (M3-S2): a stuck operation shows the player a note without button; the GM sees it in the overview", async () => {
   const a2 = actors.find((a) => a.id === "a2");
   a2.flags["pf2e-cm"] = { pendingOperation: { operationId: "op", fromLevel: 5, toLevel: 6, startedAt: 0 } };
