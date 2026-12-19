@@ -328,6 +328,25 @@ test("LUN-20 GM window: the level undo list needs its own switch; the review say
   }
 });
 
+test("RSK-20 GM window: the skill swap entry appears only with the feat edit switches", async () => {
+  const { RevisionApp } = await import("../scripts/ui/revision-app.js");
+  try {
+    game.user = gm;
+    settings.set("commitInModule", true);
+    settings.set("reachedEdits", false);
+    const off = await new RevisionApp()._renderHTML(await new RevisionApp()._prepareContext());
+    assert.ok(!off.includes('data-action="pickSkillActor"'));
+    settings.set("reachedEdits", true);
+    const on = await new RevisionApp()._renderHTML(await new RevisionApp()._prepareContext());
+    assert.ok(!on.includes("MISSING:"), on.match(/MISSING:[^<"]*/)?.[0]);
+    assert.ok(on.includes('data-action="pickSkillActor"'));
+  } finally {
+    settings.set("commitInModule", false);
+    settings.set("reachedEdits", false);
+    game.user = player;
+  }
+});
+
 test("POC-TXN (M3-S2): a stuck operation shows the player a note without button; the GM sees it in the overview", async () => {
   const a2 = actors.find((a) => a.id === "a2");
   a2.flags["pf2e-cm"] = { pendingOperation: { operationId: "op", fromLevel: 5, toLevel: 6, startedAt: 0 } };

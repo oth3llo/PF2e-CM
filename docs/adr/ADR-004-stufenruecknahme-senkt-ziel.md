@@ -1,6 +1,6 @@
 # ADR-004: Stufenrücknahme und das Abgleichsziel
 
-**Status:** Entwurf, 19. Dezember 2026, wartet auf Jules' Zustimmung (Thread „Erreichte Stufen nachträglich ändern planen“)
+**Status:** angenommen (Option A), 19. Dezember 2026, Jules (Thread „Erreichte Stufen nachträglich ändern planen“)
 **Betrifft:** Paket R, Schritt R7 (Plan `plans/Erreichte-Stufen-aendern-plan.md`); ADR-003 Punkt 1 („es wird nie abgesenkt“)
 **Entscheidung nötig vor:** Bau von R7. R4 bis R6 (Talente tauschen und entfernen) sind davon unabhängig und fertig.
 
