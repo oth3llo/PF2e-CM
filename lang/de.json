@@ -301,6 +301,10 @@
       },
       "Log": {
         "Feat": "Talent: {name}",
+        "Slots": "Zauberplätze Rang {rank}: {from} auf {to}",
+        "SlotsCatchup": "Zauberplätze Rang {rank}: von {from} auf {to} nachgezogen (Bogen lag unter der Klassentabelle)",
+        "SlotsAbove": "Rang {rank}: Bogen hat {max} Zauberplätze, Tabelle {table}; nicht abgesenkt, bitte prüfen",
+        "SlotsSkipped": "Zauberplätze nicht geschrieben ({reason})",
         "ClassFeature": "Klassenmerkmal: {name} ({choice})",
         "Skill": "Fertigkeit: {skill}, {rank}",
         "Boosts": "Attributsteigerungen: {list}",

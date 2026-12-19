@@ -5,11 +5,19 @@
  * them with the level. The class tables come from the ported Leveler data (classDef.spellcasting.slots),
  * already resolved for the actor's edition (resolveClassEdition) by the caller.
  *
- * Rule (Opus advisor, 19.12.2026): per rank the module writes the difference between the table of
- * level N and level N-1, and only when the sheet still holds the table value of level N-1 for that
- * rank. Anything else (hand-set values, feat bonuses) is never overwritten: the slot part of the
- * level is left out and reported, the level itself still goes through. Cantrip slots (slot0) are
- * never written. Prepared lists (`prepared`) are not touched; PF2e derives them from `max`.
+ * Rule (Jules 19.12.2026 "sauber nachziehen"; Opus advisor, twice): per rank 1 to 10, with T the table
+ * value of the target level N and `max` the sheet's:
+ *   max == T  nothing.
+ *   max < T   raise to T ("step" when the rank changes at N and the sheet held the old table value,
+ *             otherwise "catchup" for a missed level-up). `value` grows by the same amount.
+ *   max > T   never lowered (feat, item, curriculum slot); reported as "slot-above". The only
+ *             exception is a table that itself shrinks (bounded casting) and a sheet still on the old value.
+ * Bonuses from feats cannot be told from hand-set values (PF2e has no rule element for them), so a
+ * bonus below the table step is lost on a raise; the report names every raise with old and new value.
+ * Left out entirely (reported, level goes on): classes whose table is not trusted (SLOT_TRUSTED_CLASSES),
+ * actors with a feat that reshapes the slots (SLOT_BLOCKING_FEATS), flexible entries, and a sheet that is
+ * below the table in more than two ranks (then the table is more likely wrong than the sheet).
+ * Cantrip slots (slot0) are never written. Prepared lists (`prepared`) are not touched; PF2e derives them from `max`.
  *
  * No Foundry globals. The adapter reads the actor into plain entry snapshots
  * { id, preparedType, tradition, slots: { slotN: { max, value } } } and applies the result.
@@ -20,7 +28,16 @@ export const SLOT_REASON = Object.freeze({
   ENTRY_MISSING: "spell-entry-missing",
   ENTRY_AMBIGUOUS: "spell-entry-ambiguous",
   DEVIATES: "slots-deviate",
+  UNTRUSTED: "slots-class-untrusted",
+  BLOCKED: "slots-feat-blocked",
+  FLEXIBLE: "slots-flexible",
 });
+
+/** Classes whose Leveler table matches Player Core for the plain class entry (Opus review 19.12.2026). */
+export const SLOT_TRUSTED_CLASSES = Object.freeze(["wizard", "cleric", "druid", "witch", "bard", "sorcerer", "oracle"]);
+
+/** Feats (slugs) that change the number of slots in a way the class table does not show. */
+export const SLOT_BLOCKING_FEATS = Object.freeze(["wellspring-magic", "spell-blending", "flexible-spellcaster"]);
 
 const TRADITIONS = ["arcane", "divine", "occult", "primal"];
 
@@ -60,46 +77,49 @@ export function findSlotEntry(entries, classDef) {
 
 /**
  * What the level-up to `level` writes into the class entry.
- * Returns { entryId, writes: [{ rank, key, before: {max, value}, after: {max, value} }], warnings: [{ rank, code }] }
- * or { skip: reason, ranks? } when the slot part is left out (no spellcasting, no entry, hand-set slots).
- * A level without change in the table returns writes: [].
+ * featSlugs: slugs of the actor's feats (for SLOT_BLOCKING_FEATS).
+ * Returns { entryId, writes: [{ rank, key, kind, before: {max, value}, after: {max, value} }], warnings: [{ rank, code, max, table }] }
+ * or { skip: reason, ranks? } when the slot part is left out. A level without change in the table and a
+ * sheet on the table returns writes: [].
  */
-export function planSlotChange({ classDef, level, entries }) {
+export function planSlotChange({ classDef, level, entries, featSlugs = [] }) {
   const table = classDef?.spellcasting?.slots;
   if (!table) return { skip: SLOT_REASON.NO_CLASS };
-  const now = rankCounts(table[level]);
-  const before = rankCounts(table[level - 1]);
   if (!table[level - 1]) return { entryId: null, writes: [], warnings: [] };
-  const ranks = [...new Set([...Object.keys(now), ...Object.keys(before)].map(Number))].sort((a, b) => a - b);
-  const changing = ranks.filter((rank) => (now[rank] ?? 0) !== (before[rank] ?? 0));
-  if (changing.length === 0) return { entryId: null, writes: [], warnings: [] };
+  if (!SLOT_TRUSTED_CLASSES.includes(classDef.slug)) return { skip: SLOT_REASON.UNTRUSTED };
+  if (featSlugs.some((slug) => SLOT_BLOCKING_FEATS.includes(slug))) return { skip: SLOT_REASON.BLOCKED };
 
   const found = findSlotEntry(entries, classDef);
   if (!found.entry) return { skip: found.reason };
   const entry = found.entry;
+  if (entry.flexible === true) return { skip: SLOT_REASON.FLEXIBLE };
+
+  const now = rankCounts(table[level]);
+  const before = rankCounts(table[level - 1]);
+  const ranks = [...new Set([...Object.keys(now), ...Object.keys(before)].map(Number))].sort((a, b) => a - b);
 
   const writes = [];
   const warnings = [];
-  const deviating = [];
   for (const rank of ranks) {
     const slot = entry.slots?.[slotKey(rank)] ?? { max: 0, value: 0 };
     const max = Number(slot.max ?? 0);
     const value = Number(slot.value ?? 0);
     const from = before[rank] ?? 0;
     const to = now[rank] ?? 0;
-    if (from === to) {
-      if (max !== to) warnings.push({ rank, code: "slot-deviates" });
+    if (max === to) continue;
+    if (max > to) {
+      // Above the table: leave it (feat, item, curriculum slot), except a shrinking table the sheet has not followed yet.
+      if (to < from && max === from) writes.push({ rank, key: slotKey(rank), kind: "step", before: { max, value }, after: { max: to, value: Math.min(to, value) } });
+      else warnings.push({ rank, code: "slot-above", max, table: to });
       continue;
     }
-    if (max !== from) {
-      deviating.push(rank);
-      continue;
-    }
-    const nextValue = Math.min(to, Math.max(0, value + (to - from)));
-    writes.push({ rank, key: slotKey(rank), before: { max, value }, after: { max: to, value: nextValue } });
+    const kind = from !== to && max === from ? "step" : "catchup";
+    writes.push({ rank, key: slotKey(rank), kind, before: { max, value }, after: { max: to, value: Math.min(to, Math.max(0, value + (to - max))) } });
   }
-  if (deviating.length) return { skip: SLOT_REASON.DEVIATES, ranks: deviating };
-  return { entryId: entry.id, writes, warnings };
+  const behind = writes.filter((w) => w.after.max > w.before.max && w.kind === "catchup");
+  const below = ranks.filter((rank) => Number(entry.slots?.[slotKey(rank)]?.max ?? 0) < (now[rank] ?? 0));
+  if (below.length > 2 && behind.length) return { skip: SLOT_REASON.DEVIATES, ranks: below };
+  return { entryId: writes.length || warnings.length ? entry.id : null, writes, warnings };
 }
 
 /** The item update for the entry: both `max` and `value` of every changed rank (PF2e caps value at the old max otherwise). */
@@ -123,7 +143,7 @@ export function slotUndoPart(entryId, writes) {
     v: 1,
     entryId,
     before: Object.fromEntries(writes.map((w) => [w.key, { max: w.before.max, value: w.before.value }])),
-    after: Object.fromEntries(writes.map((w) => [w.key, { max: w.after.max }])),
+    after: Object.fromEntries(writes.map((w) => [w.key, { max: w.after.max, kind: w.kind }])),
   };
 }
 

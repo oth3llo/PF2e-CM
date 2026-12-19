@@ -1,6 +1,7 @@
 import { getGradualBoostGroupLevels, ANCESTRAL_PARAGON_FEAT_LEVELS } from "./leveler/classes/progression.js";
 import { featChoiceLabel } from "./feat-choices.js";
 import { SKILLS } from "./leveler/constants.js";
+import { slotRestore } from "./spell-slots.js";
 
 /**
  * What the full level commit (L5) writes, as plain data, and how to undo it.
@@ -284,6 +285,8 @@ export function rollbackPlan(marker) {
     loreRestores: structuredClone(marker?.snapshot?.lores ?? []),
     grantedBy: structuredClone(marker?.snapshot?.grantedBy ?? {}),
     hp: marker?.snapshot?.hp ?? null,
+    // Z5a: item update that puts the spell slots of the class entry back (null: none were written)
+    slotRestore: slotRestore(marker?.snapshot?.spellSlots),
     phase: marker?.phase ?? "A",
   };
 }
