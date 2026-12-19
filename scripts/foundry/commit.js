@@ -57,7 +57,7 @@ const FLAG = (key) => `flags.${MODULE_ID}.${key}`;
 export const now = () => game.time?.serverTime ?? Date.now();
 
 /** Guards against a double tap on this client before step A is visible. */
-const inFlight = new Set();
+export const inFlight = new Set();
 
 export function commitEnabled() {
   return getSetting(SETTING.COMMIT_ENABLED) === true;
@@ -109,9 +109,9 @@ export function readActorSnapshot(actor) {
   };
 }
 
-const sourceIdOf = (item) => item?._stats?.compendiumSource ?? item?.flags?.core?.sourceId ?? item?.sourceId ?? null;
+export const sourceIdOf = (item) => item?._stats?.compendiumSource ?? item?.flags?.core?.sourceId ?? item?.sourceId ?? null;
 
-const storedHp = (actor) => actor._source?.system?.attributes?.hp?.value ?? actor.system?.attributes?.hp?.value;
+export const storedHp = (actor) => actor._source?.system?.attributes?.hp?.value ?? actor.system?.attributes?.hp?.value;
 
 /**
  * Way back: give re-pointed old items their grantedBy back, delete the created items (and what PF2e granted
@@ -154,7 +154,7 @@ async function rollBack(actor, pending) {
  * Planned feats that cannot be created as planned: the inner choice is missing, only the desktop can
  * make it, or the compendium item is gone. Reads only. Returns [{ key, uuid, name, reason }].
  */
-async function featsToSkip(actor, feats) {
+export async function featsToSkip(actor, feats) {
   const skip = [];
   for (const feat of feats) {
     const item = await fromUuid(feat.uuid);
@@ -170,7 +170,7 @@ async function featsToSkip(actor, feats) {
 }
 
 /** Item sources for step B1: planned feats and new Lores, with their ids set up front. */
-async function buildSources(commit, level) {
+export async function buildSources(commit, level) {
   const sources = [];
   const createdIds = {};
   for (const feat of commit.feats) {
@@ -191,7 +191,7 @@ async function buildSources(commit, level) {
   return { sources, createdIds };
 }
 
-const createdView = (item) => ({
+export const createdView = (item) => ({
   id: item.id,
   name: item.name,
   sourceId: sourceIdOf(item),
@@ -224,6 +224,8 @@ function planStep(actor, level, decisions, plannedLevels) {
 export async function applyLevelStep(actor, { level, decisions = {}, plannedLevels = {} }) {
   if (!commitEnabled()) return { ok: false, reasons: ["commit-disabled"] };
   if (inFlight.has(actor.uuid)) return { ok: false, reasons: [REASON.OPERATION_PENDING] };
+  // A revision of a reached level (R5) has its own marker and blocks the sync until it is finished or cleared.
+  if (actor.getFlag(MODULE_ID, "pendingRevision")) return { ok: false, reasons: [REASON.OPERATION_PENDING] };
   if (actorLevel(actor) + 1 !== level) return { ok: false, reasons: ["level-mismatch"] };
   if (operationState(actor).state !== TXN_STATE.IDLE) return { ok: false, reasons: [REASON.OPERATION_PENDING] };
   inFlight.add(actor.uuid);

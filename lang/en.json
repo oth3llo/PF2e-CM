@@ -19,6 +19,10 @@
         "Label": "Open setup",
         "Hint": "Record players, characters and starting levels."
       },
+      "ReachedEdits": {
+        "Name": "Allow changes to reached levels (test)",
+        "Hint": "The GM may swap or remove feats of reached levels when the whole result is clean. Only together with \"Allow the sync to write sheets\". Still being tested, try it with duplicated characters only."
+      },
       "CommitEnabled": {
         "Name": "Allow the sync to write sheets (test)",
         "Hint": "The GM's sync writes the planned levels to the PF2e sheets (feats, increases, languages, level). PF2e adds hit points and class features. Still being tested, try it with duplicated characters first. The macro \"Level up\" (raises the target level by 1 and opens the sync) is in the Macro Directory of the sidebar, not on the hotbar."

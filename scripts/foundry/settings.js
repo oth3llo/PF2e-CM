@@ -8,6 +8,7 @@ export const SETTING = Object.freeze({
   SYNC_TARGET: "syncTarget",
   SYNC_LEDGER: "syncLedger",
   MACRO_CREATED: "macroCreated",
+  REACHED_EDITS: "reachedEdits",
 });
 
 /**
@@ -44,6 +45,16 @@ export function registerSettings({ SetupApp, TargetApp, onWorldStateChange }) {
   game.settings.register(MODULE_ID, SETTING.COMMIT_ENABLED, {
     name: "PF2ECM.Settings.CommitEnabled.Name",
     hint: "PF2ECM.Settings.CommitEnabled.Hint",
+    scope: "world",
+    config: true,
+    type: Boolean,
+    default: false,
+    onChange: onWorldStateChange,
+  });
+  // R5: changes to reached levels (swap or remove a feat). Needs commitInModule too. Off by default.
+  game.settings.register(MODULE_ID, SETTING.REACHED_EDITS, {
+    name: "PF2ECM.Settings.ReachedEdits.Name",
+    hint: "PF2ECM.Settings.ReachedEdits.Hint",
     scope: "world",
     config: true,
     type: Boolean,

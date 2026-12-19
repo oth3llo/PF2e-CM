@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { deletionPlan, scanRevision } from "../scripts/core/revision-scan.js";
+import { verifyRevision, verifyRestored, revisedEntry } from "../scripts/core/revision-txn.js";
 import { ledgerCovers, ranksAfterLevel, ledgerDrift, revisionVerdict } from "../scripts/core/revision-verdict.js";
 
 const item = (id, extra = {}) => ({ id, name: id, type: "feat", sourceId: `C.${id}`, grantedBy: null, itemGrants: [], reevaluate: false, selections: [], ...extra });
@@ -108,4 +109,34 @@ test("REV-01 revisionVerdict: clean swap passes; gap, variant, marker, drift, sc
   const drifted = { ...base, ledgerLevels: led([2, 3, 4, 5]) };
   drifted.ledgerLevels[3].feats = [{ itemId: "gone", name: "X" }];
   assert.deepEqual(revisionVerdict(swap, drifted).reasons.map((r) => r.code), ["drift"]);
+});
+
+const marker = (over = {}) => ({ createdItemIds: ["n"], journal: { preIds: ["old", "kid", "x"], preSources: ["C.old", "C.kid", "C.x"], expectedGone: ["old"], deleted: [] }, ...over });
+const now = (...ids) => ids.map((id) => ({ id, name: id, sourceId: `C.${id}` }));
+
+test("REV-12 verifyRevision: after RB1 nothing may be lost or new; after RB4 exactly the expected items are gone", () => {
+  assert.equal(verifyRevision({ marker: marker(), itemsNow: now("old", "kid", "x", "n"), after: "RB1" }).ok, true);
+  assert.deepEqual(verifyRevision({ marker: marker(), itemsNow: now("old", "kid", "n"), after: "RB1" }).reasons.map((r) => r.code), ["item-lost"]);
+  assert.deepEqual(verifyRevision({ marker: marker(), itemsNow: now("old", "kid", "x", "n", "extra"), after: "RB1" }).reasons.map((r) => r.code), ["item-unexpected"]);
+  assert.equal(verifyRevision({ marker: marker(), itemsNow: now("kid", "x", "n"), after: "RB4" }).ok, true);
+  assert.deepEqual(verifyRevision({ marker: marker(), itemsNow: now("old", "kid", "x", "n"), after: "RB4" }).reasons.map((r) => r.code), ["item-not-deleted"]);
+  assert.deepEqual(verifyRevision({ marker: marker(), itemsNow: now("kid", "n"), after: "RB4" }).reasons.map((r) => r.code), ["item-lost"]);
+});
+
+test("REV-12 verifyRestored: by source id and count, missing and surplus both fail; created items are ignored", () => {
+  const m = marker();
+  assert.equal(verifyRestored({ marker: m, itemsNow: [...now("old", "kid", "x"), ...now("n")] }).ok, true);
+  assert.equal(verifyRestored({ marker: m, itemsNow: [{ id: "q", name: "Renamed", sourceId: "C.old" }, ...now("kid", "x")] }).ok, true, "a different id and name is fine");
+  assert.deepEqual(verifyRestored({ marker: m, itemsNow: now("kid", "x") }).missing, ["C.old"]);
+  assert.deepEqual(verifyRestored({ marker: m, itemsNow: [...now("old", "kid", "x"), { id: "copy", sourceId: "C.kid" }] }).surplus, ["C.kid"]);
+});
+
+test("REV-10 revisedEntry: replaces the feat record, logs the change once", () => {
+  const entry = { levelSet: true, feats: [{ itemId: "old", uuid: "C.old" }, { itemId: "z", uuid: "C.z" }] };
+  const out = revisedEntry(entry, { oldItemId: "old", newFeat: { uuid: "C.new", key: "classFeats", name: "New" }, newItemId: "n", at: 1, by: "SL" });
+  assert.deepEqual(out.feats.map((f) => f.itemId), ["z", "n"]);
+  assert.equal(out.revisions.length, 1);
+  assert.equal(revisedEntry(out, { oldItemId: "old", newFeat: { uuid: "C.new" }, newItemId: "n", at: 2, by: "SL" }).revisions.length, 1, "idempotent");
+  assert.deepEqual(entry.feats.map((f) => f.itemId), ["old", "z"], "input not mutated");
+  assert.deepEqual(revisedEntry(entry, { oldItemId: "old", newFeat: null, at: 1, by: "SL" }).feats.map((f) => f.itemId), ["z"]);
 });
