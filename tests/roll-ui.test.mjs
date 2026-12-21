@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {compactAttackLabel,isRollDialog,nativeElement,ownActorRoll,visibleRollTotals} from '../src-v076/roll-ui.mjs';
+import {compactAttackLabel,isRollDialog,nativeElement,ownActorRoll,visibleRollTotals} from '../src-v0761/roll-ui.mjs';
 test('native MAP values remain compact for agile and nonagile strikes',()=>{for(const penalties of [[0,-4,-8],[0,-5,-10]])assert.deepEqual(penalties.map((penalty,i)=>compactAttackLabel({totalModifier:13},{penalty},i,'Attack')),penalties.map(p=>`+${13+p}`));});
 test('explicit variant modifier wins and negative values survive',()=>{assert.equal(compactAttackLabel({totalModifier:13},{modifier:-2,penalty:-4},1,'MAP'),'-2');assert.equal(compactAttackLabel({},{},0,'Angriff − 2'),'-2');});
 test('ambiguous labels remain intact rather than guessing',()=>{assert.equal(compactAttackLabel({},{},1,'MAP -4 (+9)'),'MAP -4 (+9)');});

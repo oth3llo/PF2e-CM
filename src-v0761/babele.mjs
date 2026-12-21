@@ -35,9 +35,12 @@ export async function translatePackIndex(pack,index,game=globalThis.game){
  try{
   if(!germanActive(game)||!index)return index;
   const list=Array.from(index.contents??index.values?.()??index);
-  if(!list.length||list.some(i=>i?.flags?.babele?.originalName||i?.originalName))return index;
+  if(!list.length)return index;
   const entries=await loadTranslation(pack);if(!entries)return index;
   for(const i of list){
+   // Entries Babele (or an earlier call) already translated have originalName and a different name. Foundry reloads
+   // index entries in place and resets the name while originalName stays, so only name !== originalName counts as done.
+   const known=i?.flags?.babele?.originalName??i?.originalName;if(known&&i.name!==known)continue;
    const t=entries[i.name]?.name;if(!t||t===i.name)continue;
    const en=i.name;i.originalName=en;i.flags={...(i.flags??{}),babele:{...(i.flags?.babele??{}),originalName:en,translated:true}};i.name=`${t} / ${en}`;
   }
