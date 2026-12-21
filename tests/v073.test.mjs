@@ -128,3 +128,17 @@ test('V0731-J11 uncommon feat without further prerequisite: blocked without GM g
  assert.equal(accessVerdict(u,{slugs:new Set(),uncommon:true}).granted,true);
  assert.notEqual(reviewPrerequisites(u,prerequisiteContext(actor(5,{athletics:{rank:1}}),6)).eligibility,'blocked');
 });
+
+function withBuild(a){
+ a.items={contents:[{type:'lore',name:'Warfare Lore',slug:'warfare-lore',system:{proficient:{value:2}}},{type:'spellcastingEntry',system:{tradition:{value:'arcane'},prepared:{value:'prepared'}}},{type:'spell',name:'Shield',slug:'shield',system:{traits:{value:['force']}}}]};
+ Object.assign(a.system,{perception:{rank:2,senses:[{type:'darkvision'}]},saves:{fortitude:{rank:3},reflex:{rank:2},will:{rank:1}},proficiencies:{defenses:{heavy:{rank:1}},attacks:{martial:{rank:2},simple:{rank:2}}},resources:{focus:{max:1}}});
+ return a;
+}
+test('V0740-BUILD-1 build state: proficiencies, lore, senses and spellcasting decide a requirement at the current level',()=>{
+ const a=withBuild(actor(5,{athletics:{rank:2}}));
+ const st=(t,lvl=5)=>reviewPrerequisites(feat('x',[t]),prerequisiteContext(a,lvl)).checks[0];
+ const out={};for(const t of ['Expert in Perception','Master in Fortitude saves','Trained in heavy armor','Expert in martial weapons','Expert in Warfare Lore','Master in Warfare Lore','Darkvision','Focus pool'])out[t]=st(t)?.type+':'+st(t)?.status;
+ assert.deepEqual(out,{'Expert in Perception':'proficiency:met','Master in Fortitude saves':'proficiency:met','Trained in heavy armor':'proficiency:met','Expert in martial weapons':'weaponFamilyProficiency:met','Expert in Warfare Lore':'lore:met','Master in Warfare Lore':'lore:unmet',Darkvision:'sense:met','Focus pool':'spellcastingState:met'});
+ assert.equal(reviewPrerequisites(feat('x',['Master in Perception']),prerequisiteContext(a,5)).checks[0].status,'unmet');
+ assert.equal(reviewPrerequisites(feat('x',['Darkvision']),prerequisiteContext(a,6)).checks[0].status,'unknown');
+});

@@ -5,6 +5,7 @@ import {checkPrerequisites} from './leveler-prerequisites-prerequisite-checker.m
 import {parseAllPrerequisiteNodes} from './leveler-prerequisites-parsers.mjs';
 import {slugify} from './leveler-utils-pf2e-api.mjs';
 import {normalizeSkillSlug} from './leveler-utils-skill-slugs.mjs';
+import {currentBuildState} from './build-state.mjs';
 import {currentLevel,readPlan,staleChoice,variantState} from './planner.mjs';
 import {advancement,abilities,boostChoices,boostCount,hasHistoricalDrafts,skillRanks} from './advancement.mjs';
 import {englishPrerequisiteView} from './english-prerequisites.mjs';
@@ -75,7 +76,8 @@ export function prerequisiteContext(actor,level,{excludeSlot=null,excludeFeat=nu
  if(replay.known)for(const k of abilities)attributes[k]=Math.trunc(replay.raw[k]);
  const attributesKnown=replay.known||(baseKnown&&level===live&&Object.keys(attributes).length===abilities.length);
  const languages=new Set();if(baseKnown)for(const v of actor.system?.details?.languages?.value??[])if(typeof v==='string')languages.add(v);
- return {state:{level,classSlug,class:classState,classes:classState?[classState]:[],ancestrySlug,heritageSlug,backgroundSlug,ancestryTraits,ancestryFeatTraits:ancestryTraits,heritageAliases,feats,classFeatures,skills,attributes,languages},actor,baseKnown,skillBounds,attributesKnown,historic,changed,removedFeats,possibleFeats,catalogue,unmodeledGrants,creationChanged:Object.values(creation).some(Boolean)};
+ const buildKnown=baseKnown&&level===live&&!creation.class;let build={};if(buildKnown){try{build=currentBuildState(actor,classFeatures);}catch{build={};}}
+ return {buildKnown:buildKnown&&Object.keys(build).length>0,state:{level,classSlug,class:classState,classes:classState?[classState]:[],ancestrySlug,heritageSlug,backgroundSlug,ancestryTraits,ancestryFeatTraits:ancestryTraits,heritageAliases,feats,classFeatures,skills,attributes,languages,...build},actor,baseKnown,skillBounds,attributesKnown,historic,changed,removedFeats,possibleFeats,catalogue,unmodeledGrants,creationChanged:Object.values(creation).some(Boolean)};
 }
 // Do not use the upstream top-level `met` boolean as a complete certification: upstream
 // explicitly treats some unknown leaves as non-blocking. Unknown or absent state must
@@ -109,6 +111,9 @@ export function reviewPrerequisites(item,context){
    if(skillType)usable=context.baseKnown&&Object.keys(context.state.skills).length>0&&(r.met===true||context.state.level===currentLevel(context.actor));
    // Past level: the lower bound proves, the upper bound refutes, in between stays unknown (see skill-interval.mjs).
    if(skillType&&bounds){const lo=lowRun.get(r.text)===true,hi=highRun.get(r.text)===false;checks.push({text:String(r.text??''),label:view.display(String(r.text??'')),type,status:lo?'met':hi?'unmet':'unknown',...(lo||hi?{}:{cause:'history'})});continue;}
+   if(['proficiency','weaponFamilyProficiency','lore','deityState','sanctificationState','sense','divineFont','subclassSpell'].includes(type))usable=!!context.buildKnown;
+   if(type==='spellcastingState')usable=!!context.buildKnown&&!/innate|ancestry/i.test(String(r.text??''));
+   if(type==='classHp')usable=!!context.buildKnown&&Number.isFinite(context.state.class?.hp);
    if(type==='ability')usable=context.attributesKnown&&Object.keys(context.state.attributes).length===abilities.length;
    // Missing data, historical attributes/skills, subclass/equipment/spellcasting etc.
    // cannot be treated as false just because a default was used by an upstream matcher.
