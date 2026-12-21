@@ -295,3 +295,25 @@ test('V077-COMP-1 familiar and animal companion decide from the actor, absent ca
  const missing=reviewPrerequisites(feat('x',['Counterspell']),prerequisiteContext(b,5,{catalogue:new Set(['other'])})).checks[0];
  assert.equal(missing.status,'unknown');assert.equal(missing.cause,'catalogue');
 });
+
+test('V0771-LANG-1 prerequisite lines follow the module language: English shows the English text, German the translated one',()=>{
+ const f={_id:'x',mpPack:'pf2e.feats-srd',name:'Vertrautenmeister',type:'feat',flags:{babele:{translated:true}},system:{slug:'x',prerequisites:{value:[{value:'Vertrautenmeister-Zugang'}]}},_source:{system:{prerequisites:{value:[{value:'Vertrautenmeister-Zugang'}]}}}};
+ setEnglishPrerequisites({packs:{'pf2e.feats-srd':{x:['Familiar Master Dedication']}}});
+ try{
+  globalThis.game={...(globalThis.game??{}),i18n:{lang:'en'}};
+  assert.equal(englishPrerequisiteView(f).display('Familiar Master Dedication'),'Familiar Master Dedication');
+  globalThis.game={...globalThis.game,i18n:{lang:'de'}};
+  assert.equal(englishPrerequisiteView(f).display('Familiar Master Dedication'),'Vertrautenmeister-Zugang');
+ }finally{clearEnglishPrerequisites();}
+});
+
+test('V0771-LANG-2 German: every leaf of a list entry shows the translated entry, not the English leaf text',()=>{
+ const de='Geübt in Arkane Künste, Naturkunde, Okkultismus oder Religion';
+ const f={_id:'y',mpPack:'pf2e.feats-srd',name:'Y',type:'feat',flags:{babele:{translated:true}},system:{slug:'y',prerequisites:{value:[{value:de}]}},_source:{system:{prerequisites:{value:[{value:de}]}}}};
+ setEnglishPrerequisites({packs:{'pf2e.feats-srd':{y:['trained in Arcana, Nature, Occultism, or Religion']}}});
+ try{
+  globalThis.game={...(globalThis.game??{}),i18n:{lang:'de'}};
+  const v=englishPrerequisiteView(f);
+  for(const leaf of ['trained in Arcana','trained in Nature','trained in Occultism','trained in Religion'])assert.equal(v.display(leaf),de);
+ }finally{clearEnglishPrerequisites();}
+});

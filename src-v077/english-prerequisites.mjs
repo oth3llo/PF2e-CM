@@ -74,12 +74,21 @@ export function englishPrerequisiteView(feat,lang){
  });
  let map=null;
  const build=()=>{map=new Map();try{const originals=parseAllPrerequisiteNodes(feat),english=parseAllPrerequisiteNodes(copy);if(originals.length&&originals.length===english.length)english.forEach((n,i)=>leafMap(n,originals[i],map));}catch{}};
- const display=text=>{if(typeof text!=='string')return text;if(!map)build();const direct=map.get(text);if(direct)return direct;if(direct===null)return text;const via=VIA.exec(text);const base=via?map.get(via[1]):null;if(base)return `${base}${via[2]}`;
+ const display=text=>{if(typeof text!=='string')return text;
+  // Module language English: the English leaf text is the display text, a translated entry would mix languages.
+  if(found&&String(globalThis.game?.i18n?.lang??'').startsWith('en'))return text;
+  if(!map)build();const direct=map.get(text);if(direct)return direct;if(direct===null)return text;const via=VIA.exec(text);const base=via?map.get(via[1]):null;if(base)return `${base}${via[2]}`;
   // Structure differs between the two texts: fall back to the translated entry at the same position
   // (never show the English text to a German player when a translation exists).
   const raw=feat._source?.system?.prerequisites?.value,list=Array.isArray(raw)&&raw.length?raw:feat.system?.prerequisites?.value;
   const german=Array.isArray(list)?list.map(e=>e?.value):[];
-  if(german.length===texts.length){const hits=texts.map((e,i)=>e.includes(text)?i:-1).filter(i=>i>=0);if(hits.length===1&&typeof german[hits[0]]==='string'&&german[hits[0]].trim())return german[hits[0]];}
+  if(german.length===texts.length){
+   // A leaf of a list ("trained in Nature" out of "trained in Arcana, Nature, Occultism or Religion") belongs to the entry that holds its key words.
+   const words=String(text).toLowerCase().replace(/\(via .*$/,'').split(/[^a-z0-9']+/).filter(w=>w.length>3&&!['trained','expert','master','legendary','least','with','that','have','your','skill'].includes(w));
+   let hits=texts.map((e,i)=>String(e).includes(text)?i:-1).filter(i=>i>=0);
+   if(!hits.length&&words.length)hits=texts.map((e,i)=>words.every(w=>String(e).toLowerCase().includes(w))?i:-1).filter(i=>i>=0);
+   if(!hits.length&&texts.length===1)hits=[0];
+if(hits.length===1&&typeof german[hits[0]]==='string'&&german[hits[0]].trim())return german[hits[0]];}
   return text;};
  return {feat:copy,display,english:Boolean(found)};
 }
