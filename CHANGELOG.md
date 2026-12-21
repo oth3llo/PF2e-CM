@@ -1,3 +1,8 @@
+# v0.7.6 Picker names without the browse-files permission
+
+- Folders renamed to `*-v076` (CI requires the version suffix).
+- Picker names for players without the Foundry permission "Browse files": Babele cannot find its translation files then and all pack indexes stay English (measured: 0 of 6486 feat names translated, Player3 in the test world). The module now reads the lang-de-pf2e translation file of the pack directly (plain static file) and shows "Deutsch / English" in the picker. Searching in either language finds the feat. Indexes that Babele already translated stay untouched.
+
 # v0.7.5 Names per module language, uniform buttons, spellcasting prerequisite
 
 - Folders renamed to `*-v075` (CI requires the version suffix).
