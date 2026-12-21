@@ -5,6 +5,7 @@ const keys = {
 "Access by GM required: {rarity}.":"PF2EMP.V073_2",
 "Prerequisites unavailable.":"PF2EMP.V073_3",
 "Earlier skill rank not determinable: {list}.":"PF2EMP.V073_4",
+"Skill requirement not met yet (current rank plus planned increases): {list}.":"PF2EMP.V0731_1",
 "Cannot be checked automatically: {list}.":"PF2EMP.V073_5",
 "Feat access: allowed names":"PF2EMP.V073_6",
 "Feat identifiers (slugs, separated by comma or line break) that players may plan although they are not common. Only the GM can change this.":"PF2EMP.V073_7",

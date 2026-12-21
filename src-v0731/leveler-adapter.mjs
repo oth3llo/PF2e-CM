@@ -12,6 +12,7 @@ import {accessVerdict} from './access.mjs';
 import {boundsFor} from './skill-interval.mjs';
 import {projectAbilities} from './historical-state.mjs';
 import {readablePacks,getChoice} from './compendium.mjs';
+import {whenBabeleReady} from './babele.mjs';
 const slug=o=>typeof o?.slug==='string'?o.slug:typeof o?.system?.slug==='string'?o.system.slug:null;
 function addAliases(set,item){
  // The canonical slug is preferred. Recognize the stored bilingual label as well as
@@ -112,7 +113,7 @@ export function reviewPrerequisites(item,context){
    // Missing data, historical attributes/skills, subclass/equipment/spellcasting etc.
    // cannot be treated as false just because a default was used by an upstream matcher.
    const status=!usable||r.met==null?'unknown':r.met?'met':'unmet';
-   checks.push({text:String(r.text??''),label:view.display(String(r.text??'')),type,status,...(status==='unknown'?{cause:r.met==null||!usable?(['skill','anySkill','recallKnowledgeSkill','assuranceRecallKnowledgeSkill'].includes(type)?'history':type==='unknown'?'parser':'data'):'data'}:{})});
+   checks.push({text:String(r.text??''),label:view.display(String(r.text??'')),type,status,...(status==='unknown'?{cause:r.met==null||!usable?(['skill','anySkill','recallKnowledgeSkill','assuranceRecallKnowledgeSkill'].includes(type)?(Number.isInteger(context.state.level)&&context.state.level>currentLevel(context.actor)?'future':'history'):type==='unknown'?'parser':'data'):'data'}:{})});
   }
   if(!checks.length)return {status:'missing',checks:[],summary:{met:0,unmet:0,unknown:1}};
   const summary={met:0,unmet:0,unknown:0};for(const c of checks)summary[c.status]++;
@@ -126,6 +127,7 @@ export function createLevelerEvaluator(actor,level,options={}){
 const catalogueCache=new WeakMap();
 const selectable=new Set(['class','general','skill','ancestry']);
 export async function knownFeatCatalogue(){
+ await whenBabeleReady();
  const result=new Set();await Promise.all(readablePacks().map(async pack=>{
   try{let pending=catalogueCache.get(pack);if(!pending){pending=(async()=>{const index=await pack.getIndex({fields:['name','type','system.slug','system.category','flags.babele.originalName','originalName','system.identification.status']});const names=new Set();for(const item of Array.from(index.contents??index.values()))if(item.type==='feat'&&selectable.has(item.system?.category)&&item.isIdentified!==false&&(!item.system?.identification?.status||item.system.identification.status==='identified'))addAliases(names,item);return names;})();catalogueCache.set(pack,pending);}
    const names=await pending;if(readablePacks().includes(pack))for(const k of names)result.add(k);

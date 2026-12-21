@@ -1,14 +1,14 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {accessVerdict,parseGrantList,slugOf} from '../src-v073/access.mjs';
-import {skillBounds,boundsFor} from '../src-v073/skill-interval.mjs';
-import {setEnglishPrerequisites,clearEnglishPrerequisites,englishPrerequisiteView,englishPrerequisitesInfo} from '../src-v073/english-prerequisites.mjs';
-import {prerequisiteContext,reviewPrerequisites} from '../src-v073/leveler-adapter.mjs';
-import {replayAbilityChoices} from '../src-v073/historical-state.mjs';
+import {accessVerdict,parseGrantList,slugOf} from '../src-v0731/access.mjs';
+import {skillBounds,boundsFor} from '../src-v0731/skill-interval.mjs';
+import {setEnglishPrerequisites,clearEnglishPrerequisites,englishPrerequisiteView,englishPrerequisitesInfo} from '../src-v0731/english-prerequisites.mjs';
+import {prerequisiteContext,reviewPrerequisites} from '../src-v0731/leveler-adapter.mjs';
+import {replayAbilityChoices} from '../src-v0731/historical-state.mjs';
 const keys=['str','dex','con','int','wis','cha'];
 const empty=()=>({boosts:{},skills:{},creation:{items:{},boosts:{},skills:null},retraining:{}});
-const table=JSON.parse(readFileSync(new URL('../src-v073/prerequisites-en.json',import.meta.url)));
+const table=JSON.parse(readFileSync(new URL('../src-v0731/prerequisites-en.json',import.meta.url)));
 function actor(level,skills,{increase=[3,5,7,9,11],rules=[]}={}){
  const flags=new Map(),user={getFlag:(_,k)=>flags.get(k),setFlag:async(_,k,v)=>flags.set(k,structuredClone(v))};
  const a={id:'a',type:'character',isOwner:true,level,system:{details:{level:{value:level}},build:{attributes:{manual:false,apex:null,boosts:{ancestry:['str','dex'],background:['str','con'],class:'str',1:['str','con','wis','int'],5:['str','dex','con','wis'],10:['str','dex','con','int']},flaws:{ancestry:[]}}},abilities:{}},class:{slug:'fighter',system:{classFeatLevels:{value:[1,2]},skillIncreaseLevels:{value:increase},trainedSkills:{value:['athletics'],additional:3},items:{}}},ancestry:{slug:'human',system:{}},background:{slug:'warrior',system:{trainedSkills:{value:['crafting']}}},skills,items:{contents:rules.map((r,i)=>({id:'i'+i,type:'feat',system:{level:{taken:9},rules:[r]}}))},update(){throw Error('actor write');}};
@@ -86,7 +86,45 @@ test('V073-EN-2 shipped table matches the PF2e version of the manifest and cover
  assert.equal(setEnglishPrerequisites(table),Object.keys(table.packs['pf2e.feats-srd']).length);clearEnglishPrerequisites();
 });
 test('V073-UI-1 slot label keeps the number glued to the first word',()=>{
- const main=readFileSync(new URL('../src-v073/main.mjs',import.meta.url),'utf8');
+ const main=readFileSync(new URL('../src-v0731/main.mjs',import.meta.url),'utf8');
  assert.ok(main.includes("`${i+1}.\\u00a0${t('Ability boost')}`"));
  assert.ok(!main.includes("`${t('Ability boosts')} ${i+1}`"));
+});
+
+test('V073-EN-3 display falls back to the translated entry when the English and translated texts are structured differently',()=>{
+ setEnglishPrerequisites({pf2eVersion:'8.7.2',packs:{'pf2e.feats-srd':{abc:['trained in Athletics','Strength +2']}}});
+ try{
+  game.i18n.lang='de';
+  const german={...feat('abc',['Geübt in Athletik, Alternativtext ohne Struktur','Stärke +2']),mpPack:'pf2e.feats-srd'};
+  const view=englishPrerequisiteView(german);
+  assert.equal(view.display('Strength +2'),'Stärke +2');
+  assert.notEqual(view.display('trained in Athletics'),'trained in Athletics');
+ }finally{clearEnglishPrerequisites();}
+});
+
+import {whenBabeleReady,babelePending} from '../src-v0731/babele.mjs';
+test('V0731-BAB-1 index reads wait for Babele, continue at once without it and never hang',async()=>{
+ const g={modules:{get:id=>id==='babele'?{active:true}:null},babele:{initialized:false}};
+ assert.equal(babelePending(g),true);
+ let fire;const hooks={once:(name,cb)=>{if(name==='babele.ready')fire=cb;}};
+ const p=whenBabeleReady({game:g,hooks,timeoutMs:5000});let resolved=false;p.then(()=>resolved=true);
+ await new Promise(r=>setTimeout(r,20));assert.equal(resolved,false);fire();assert.equal(await p,true);
+ assert.equal(await whenBabeleReady({game:{modules:{get:()=>null}}}),true);
+ assert.equal(await whenBabeleReady({game:{modules:{get:()=>({active:true})},babele:{initialized:true}}}),true);
+ const slow=await whenBabeleReady({game:g,hooks:{once(){}},timeoutMs:30});assert.equal(slow,false);
+});
+
+test('V0731-FUT-1 future level: unmet skill gets the cause "future", not the earlier-level text',()=>{
+ const a=actor(5,{nature:{rank:0},athletics:{rank:1}});
+ const r=reviewPrerequisites(feat('n',['trained in Nature']),prerequisiteContext(a,6));
+ assert.equal(r.checks[0].status,'unknown');assert.equal(r.checks[0].cause,'future');
+ const past=reviewPrerequisites(feat('n',['trained in Nature']),prerequisiteContext(actor(10,{nature:{rank:1}}),3));
+ assert.notEqual(past.checks[0]?.cause,'future');
+});
+test('V0731-J11 uncommon feat without further prerequisite: blocked without GM grant, selectable with grant',()=>{
+ const u=feat('smashing-strike',[],'uncommon');
+ assert.equal(accessVerdict(u,{slugs:new Set(),uncommon:false}).granted,false);
+ assert.equal(accessVerdict(u,{slugs:parseGrantList('smashing-strike'),uncommon:false}).granted,true);
+ assert.equal(accessVerdict(u,{slugs:new Set(),uncommon:true}).granted,true);
+ assert.notEqual(reviewPrerequisites(u,prerequisiteContext(actor(5,{athletics:{rank:1}}),6)).eligibility,'blocked');
 });
