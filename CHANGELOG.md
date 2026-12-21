@@ -1,3 +1,8 @@
+# v0.7.3.1 Translated prerequisite lines
+
+- Prerequisite lines of a feat checked via the English table no longer fall back to English text when the translated and English texts are structured differently: the translated entry at the same position is shown. Names, picker, descriptions and the language mechanism are unchanged from 0.7.3.
+- Folders renamed to `*-v0731` (CI requires the version suffix).
+
 # v0.7.3 False locks, access, compact slot labels (draft)
 
 - English prerequisite originals (src-v073/prerequisites-en.json, 4024 feats, PF2e 8.7.2) are used for rule checks in non-English worlds; translated texts stay for display. Cause of many false red feats on German clients: the vendored parser recognizes far fewer heritage, spellcasting and skill requirements in German texts.

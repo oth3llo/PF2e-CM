@@ -70,13 +70,19 @@ export function englishPrerequisiteView(feat,lang){
  });
  let map=null;
  const build=()=>{map=new Map();try{const originals=parseAllPrerequisiteNodes(feat),english=parseAllPrerequisiteNodes(copy);if(originals.length&&originals.length===english.length)english.forEach((n,i)=>leafMap(n,originals[i],map));}catch{}};
- const display=text=>{if(typeof text!=='string')return text;if(!map)build();const direct=map.get(text);if(direct)return direct;if(direct===null)return text;const via=VIA.exec(text);const base=via?map.get(via[1]):null;return base?`${base}${via[2]}`:text;};
+ const display=text=>{if(typeof text!=='string')return text;if(!map)build();const direct=map.get(text);if(direct)return direct;if(direct===null)return text;const via=VIA.exec(text);const base=via?map.get(via[1]):null;if(base)return `${base}${via[2]}`;
+  // Structure differs between the two texts: fall back to the translated entry at the same position
+  // (never show the English text to a German player when a translation exists).
+  const raw=feat._source?.system?.prerequisites?.value,list=Array.isArray(raw)&&raw.length?raw:feat.system?.prerequisites?.value;
+  const german=Array.isArray(list)?list.map(e=>e?.value):[];
+  if(german.length===texts.length){const hits=texts.map((e,i)=>e.includes(text)?i:-1).filter(i=>i>=0);if(hits.length===1&&typeof german[hits[0]]==='string'&&german[hits[0]].trim())return german[hits[0]];}
+  return text;};
  return {feat:copy,display,english:true};
 }
 export async function loadEnglishPrerequisites({fetchFn=globalThis.fetch,route=p=>globalThis.foundry?.utils?.getRoute?.(p)??p,moduleVersion=globalThis.game?.modules?.get?.('pf2e-mobile-player')?.version,warn=(m,e)=>console.warn(m,e)}={}){
  try{
   const query=moduleVersion?`?v=${encodeURIComponent(moduleVersion)}`:'';
-  const response=await fetchFn(`${route('modules/pf2e-mobile-player/src-v073/prerequisites-en.json')}${query}`);
+  const response=await fetchFn(`${route('modules/pf2e-mobile-player/src-v0731/prerequisites-en.json')}${query}`);
   if(!response.ok)throw Error(`HTTP ${response.status}`);
   const count=setEnglishPrerequisites(await response.json());
   if(!count)throw Error('table is empty or malformed');
