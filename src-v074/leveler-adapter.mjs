@@ -15,18 +15,24 @@ import {projectAbilities} from './historical-state.mjs';
 import {readablePacks,getChoice} from './compendium.mjs';
 import {whenBabeleReady} from './babele.mjs';
 const slug=o=>typeof o?.slug==='string'?o.slug:typeof o?.system?.slug==='string'?o.system.slug:null;
+// Subclass choices are named "Enigma" in the pack but required as "enigma muse" in prerequisite texts.
+const SUBCLASS_SUFFIXES=['muse','order','instinct','racket','cause','hybrid-study','methodology','fatal-method','doctrine','research-field','bloodline','patron','mystery','school','style','way','innovation','conscious-mind','subconscious-mind','thesis'];
 function addAliases(set,item){
  // The canonical slug is preferred. Recognize the stored bilingual label as well as
  // Babele's originalName; do not infer a translated name from a different document.
+ const feature=item?.system?.category==='classfeature';
  for(const val of [slug(item),item?.name,item?.originalName,item?.flags?.babele?.originalName]){
-  if(typeof val!=='string')continue;for(const label of val.split('/')){const k=slugify(label.trim());if(k)set.add(k);}
+  if(typeof val!=='string')continue;for(const label of val.split('/')){const k=slugify(label.trim());if(!k)continue;set.add(k);if(feature)for(const suffix of SUBCLASS_SUFFIXES)set.add(`${k}-${suffix}`);}
  }
 }
 function levelTaken(item){const n=item?.system?.level?.taken;return Number.isInteger(n)&&n>=1&&n<=20?n:null;}
 function leafTypes(node,map,aliases){if(!node)return;if(node.children){for(const c of node.children)leafTypes(c,map,aliases);}else if(node.child)leafTypes(node.child,map,aliases);else if(typeof node.text==='string'){if(!map.has(node.text))map.set(node.text,new Set());map.get(node.text).add(node.type??'unknown');if(typeof node.slug==='string'){if(!aliases.has(node.text))aliases.set(node.text,new Set());aliases.get(node.text).add(node.slug);}}}
-export function prerequisiteContext(actor,level,{excludeSlot=null,excludeFeat=null,plan=null,adv=null,invalidKeys=new Set(),uncertainKeys=new Set(),catalogue=new Set(),unmodeledGrants=false,grantedFeats=new Set(),skillGrantsUnknown=false}={}){
+export function prerequisiteContext(actor,level,{excludeSlot=null,excludeFeat=null,plan=null,adv=null,invalidKeys=new Set(),uncertainKeys=new Set(),catalogue=new Set(),unmodeledGrants=false,grantedFeats=new Set(),skillGrantsUnknown=false,retrainingSkillSafe=false}={}){
  const live=currentLevel(actor);const draft=adv??advancement(actor);const entries=plan??readPlan(actor);
- const historic=level<live,changed=hasHistoricalDrafts(actor,draft),creation=draft.creation?.items??{};
+ // A retraining draft that swaps feats without skill or proficiency rules cannot change skill ranks, so it does not
+ // make the skill state unknown (caller proves it from the feat documents).
+ const retrainingOnly=hasHistoricalDrafts(actor,draft)&&!hasHistoricalDrafts(actor,{...draft,retraining:{}});
+ const historic=level<live,changed=hasHistoricalDrafts(actor,draft)&&!(retrainingOnly&&retrainingSkillSafe),creation=draft.creation?.items??{};
  const baseKnown=!historic&&!changed&&Number.isInteger(live);
  const feats=new Set(),classFeatures=new Set(),removedFeats=new Set(),possibleFeats=new Set();
  const track=(key,item,feature=false)=>{if(invalidKeys.has(key)){addAliases(removedFeats,item);return;}if(uncertainKeys.has(key)){addAliases(possibleFeats,item);return;}addAliases(feats,item);if(feature)addAliases(classFeatures,item);};
@@ -51,6 +57,7 @@ export function prerequisiteContext(actor,level,{excludeSlot=null,excludeFeat=nu
  const ancestrySlug=creation.ancestry?creation.ancestry.slug:slug(actor.ancestry);
  const heritageSlug=creation.heritage?creation.heritage.slug:slug(actor.heritage);
  const backgroundSlug=creation.background?creation.background.slug:slug(actor.background);
+ for(const k of [ancestrySlug,heritageSlug,backgroundSlug])if(k)feats.add(k);
  const classState=classSlug?{slug:classSlug,hp:creation.class?null:actor.class?.system?.hp}:null;
  const ancestryTraits=new Set(),heritageAliases=new Set();
  if(ancestrySlug)ancestryTraits.add(ancestrySlug);if(heritageSlug)heritageAliases.add(heritageSlug);
@@ -135,7 +142,7 @@ const selectable=new Set(['class','general','skill','ancestry','classfeature']);
 export async function knownFeatCatalogue(){
  await whenBabeleReady();
  const result=new Set();await Promise.all(readablePacks().map(async pack=>{
-  try{let pending=catalogueCache.get(pack);if(!pending){pending=(async()=>{const index=await pack.getIndex({fields:['name','type','system.slug','system.category','flags.babele.originalName','originalName','system.identification.status']});const names=new Set();for(const item of Array.from(index.contents??index.values()))if(item.type==='feat'&&selectable.has(item.system?.category)&&item.isIdentified!==false&&(!item.system?.identification?.status||item.system.identification.status==='identified'))addAliases(names,item);return names;})();catalogueCache.set(pack,pending);}
+  try{let pending=catalogueCache.get(pack);if(!pending){pending=(async()=>{const index=await pack.getIndex({fields:['name','type','system.slug','system.category','flags.babele.originalName','originalName','system.identification.status']});const names=new Set();for(const item of Array.from(index.contents??index.values()))if((item.type==='feat'&&selectable.has(item.system?.category)||item.type==='action'||item.type==='heritage')&&item.isIdentified!==false&&(!item.system?.identification?.status||item.system.identification.status==='identified'))addAliases(names,item);return names;})();catalogueCache.set(pack,pending);}
    const names=await pending;if(readablePacks().includes(pack))for(const k of names)result.add(k);
   }catch{catalogueCache.delete(pack);}
  }));return result;
@@ -175,11 +182,12 @@ export async function inspectPlanPrerequisites(actor,knownNames=null){
  const candidates=(await Promise.all(jobs)).sort((a,b)=>(a.level??99)-(b.level??99)||String(a.name).localeCompare(String(b.name)));
  const invalidKeys=new Set(),uncertainKeys=new Set(),result=[];
  for(let level=1;level<=20;level++){
+  const retrainSafe=Object.keys(adv.retraining??{}).every(key=>{const row=candidates.find(r=>r.key===key);const orig=(actor.items?.contents??[]).find(i=>i.id===key);const g=grantInfo(row?.doc),og=grantInfo(orig);return row&&row.doc&&!g.unknown&&!g.skills&&!og.unknown&&!og.skills;});
   const group=candidates.filter(r=>r.level===level);const sameLevel=new Set([...uncertainKeys,...group.filter(r=>r.planned).map(r=>r.key)]);const evaluated=[];
   for(const row of group){
    const priors=candidates.filter(r=>r.planned&&r.key!==row.key&&r.level<=level&&!invalidKeys.has(r.key)).map(r=>({r,g:grantInfo(r.doc)}));
    const unmodeledGrants=priors.some(x=>x.g.unknown),skillGrantsUnknown=priors.some(x=>x.g.skills),grantedFeats=new Set(priors.flatMap(x=>[...x.g.slugs]));
-   const context=prerequisiteContext(actor,level,{plan:entries,adv,excludeSlot:row.excludeSlot,excludeFeat:row.excludeFeat,invalidKeys,uncertainKeys:sameLevel,catalogue,unmodeledGrants,grantedFeats,skillGrantsUnknown});
+   const context=prerequisiteContext(actor,level,{plan:entries,adv,excludeSlot:row.excludeSlot,excludeFeat:row.excludeFeat,invalidKeys,uncertainKeys:sameLevel,catalogue,unmodeledGrants,grantedFeats,skillGrantsUnknown,retrainingSkillSafe:retrainSafe});
    const report=row.doc?reviewPrerequisites(row.doc,context):missing();
    // Missing/rare/unresolved plan entries must not serve as confirmed prior feats.
    const eligibility=row.stale||report.eligibility==='blocked'?'blocked':row.doc&&(report.status==='none'||report.eligibility==='met')&&(!row.planned||accessVerdict(row.doc).granted)?'met':'unknown';
@@ -199,7 +207,8 @@ export async function timelineOptions(actor,level,options={}){
  // A planned feat that may grant unnamed feats (ChoiceSet, non-literal GrantItem) makes absence unprovable; literal grants count as owned.
  const priors=rows.filter(r=>r.planned&&r.key!==options.excludeSlot&&r.key!==options.excludeFeat&&r.level!=null&&r.level<=level&&!invalidKeys.has(r.key));
  const unmodeledGrants=priors.some(r=>r.grantUnknown!==false),skillGrantsUnknown=priors.some(r=>r.grantSkills!==false),grantedFeats=new Set(priors.flatMap(r=>r.grantSlugs??[]));
- return {...options,invalidKeys,uncertainKeys,catalogue,unmodeledGrants,grantedFeats,skillGrantsUnknown};
+ const draft=advancement(actor);const retrainingSkillSafe=Object.keys(draft.retraining??{}).every(key=>{const row=rows.find(r=>r.key===key);const orig=actor.items?.get?.(key)??(actor.items?.contents??[]).find(i=>i.id===key);const og=grantInfo(orig);return row&&row.grantUnknown===false&&row.grantSkills===false&&!og.unknown&&!og.skills;});
+ return {...options,invalidKeys,uncertainKeys,catalogue,unmodeledGrants,grantedFeats,skillGrantsUnknown,retrainingSkillSafe};
 }
 
 export function requirementVerdict(tree,checks){

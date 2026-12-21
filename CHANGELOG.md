@@ -1,3 +1,9 @@
+# Unreleased (next patch after 0.7.4)
+
+- Subclass choices named differently in prerequisite texts ("enigma muse", "... order", "... racket", "... cause", "... hybrid study") are matched against the actor's class features and the known names. Actions and heritages are known names; the actor's own ancestry, heritage and background count as owned names.
+- A retraining draft that swaps feats without skill or proficiency rules no longer makes the character's skill state unknown for requirement checks.
+- Measured on a real test character at level 8 (4024 feats with prerequisites): 401 stay open (was 512 in 0.7.4), of those 238 unreadable text, rest data not modelled for future levels.
+
 # v0.7.4 Build state from item data (draft)
 
 - Fix "Not automatically checkable" for feat prerequisites (e.g. Acclimatization needs Horizon Walker Dedication): a single planned feat no longer makes every absent feat unprovable. Only planned feats whose GrantItem target is not literal count as unknown, literal grants count as owned, and a ChoiceSet alone grants nothing. Class features (Spellstrike, muses, orders...) are part of the known feat names. Future levels decide skill requirements when no planned feat changes skill ranks.

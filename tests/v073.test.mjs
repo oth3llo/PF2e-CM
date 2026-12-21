@@ -166,3 +166,24 @@ test('V0731-ABS-1 a required feat that is not owned is unmet when no planned fea
  assert.equal(run({unmodeledGrants:true}).status,'unknown');
  assert.equal(run({unmodeledGrants:false,grantedFeats:new Set(['horizon-walker-dedication'])}).status,'met');
 });
+
+test('V074-ALIAS-1 subclass choices: "enigma muse" is met by the owned class feature "Enigma", unmet without it, own heritage counts as a name',()=>{
+ const a=actor(5,{athletics:{rank:2}});
+ const f=feat('muse',['enigma muse']);const cat=new Set(['enigma','enigma-muse']);
+ const run=ac=>reviewPrerequisites(f,prerequisiteContext(ac,5,{catalogue:cat})).checks[0].status;
+ assert.equal(run(a),'unmet');
+ const b=actor(5,{athletics:{rank:2}});b.items={contents:[{id:'e',type:'feat',name:'Enigma',slug:'enigma',system:{slug:'enigma',category:'classfeature',level:{taken:1}}}]};
+ assert.equal(run(b),'met');
+ const c=actor(5,{athletics:{rank:2}});c.heritage={slug:'xyloshi'};
+ assert.equal(reviewPrerequisites(feat('x',['Xyloshi']),prerequisiteContext(c,5,{catalogue:new Set(['xyloshi'])})).checks[0].status,'met');
+});
+
+test('V074-RETRAIN-1 a retraining draft without skill rules keeps the skill state known, otherwise it stays unknown',()=>{
+ const a=actor(5,{athletics:{rank:2}});const adv={...empty(),retraining:{abc:{original:'Old',name:'New',id:'n',pack:'pf2e.feats-srd',level:1}}};
+ assert.equal(prerequisiteContext(a,6,{adv}).baseKnown,false);
+ const ok=prerequisiteContext(a,6,{adv,retrainingSkillSafe:true});
+ assert.equal(ok.baseKnown,true);
+ assert.equal(reviewPrerequisites(feat('t',['trained in Athletics']),ok).checks[0].status,'met');
+ const adv2={...empty(),retraining:{abc:{level:1}},skills:{2:['stealth']}};
+ assert.equal(prerequisiteContext(a,6,{adv:adv2,retrainingSkillSafe:true}).baseKnown,false);
+});
