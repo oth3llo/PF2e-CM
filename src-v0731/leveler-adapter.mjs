@@ -113,7 +113,7 @@ export function reviewPrerequisites(item,context){
    // Missing data, historical attributes/skills, subclass/equipment/spellcasting etc.
    // cannot be treated as false just because a default was used by an upstream matcher.
    const status=!usable||r.met==null?'unknown':r.met?'met':'unmet';
-   checks.push({text:String(r.text??''),label:view.display(String(r.text??'')),type,status,...(status==='unknown'?{cause:r.met==null||!usable?(['skill','anySkill','recallKnowledgeSkill','assuranceRecallKnowledgeSkill'].includes(type)?'history':type==='unknown'?'parser':'data'):'data'}:{})});
+   checks.push({text:String(r.text??''),label:view.display(String(r.text??'')),type,status,...(status==='unknown'?{cause:r.met==null||!usable?(['skill','anySkill','recallKnowledgeSkill','assuranceRecallKnowledgeSkill'].includes(type)?(Number.isInteger(context.state.level)&&context.state.level>currentLevel(context.actor)?'future':'history'):type==='unknown'?'parser':'data'):'data'}:{})});
   }
   if(!checks.length)return {status:'missing',checks:[],summary:{met:0,unmet:0,unknown:1}};
   const summary={met:0,unmet:0,unknown:0};for(const c of checks)summary[c.status]++;

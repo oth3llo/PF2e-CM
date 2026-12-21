@@ -186,8 +186,8 @@ async function browse(a,types,allowAdd,context={}){
 function unverifiedReason(report){
  const open=(report?.checks??[]).filter(c=>c.status==='unknown');
  if(!open.length)return t(report?.status==='missing'?'Prerequisites unavailable.':'Prerequisites not confirmed.');
- const history=open.filter(c=>c.cause==='history').map(c=>c.label??c.text),rest=open.filter(c=>c.cause!=='history').map(c=>c.label??c.text);
- return [history.length?t('Earlier skill rank not determinable: {list}.',{list:history.join('; ')}):'',rest.length?t('Cannot be checked automatically: {list}.',{list:rest.join('; ')}):''].filter(Boolean).join(' ');
+ const pick=f=>open.filter(f).map(c=>c.label??c.text),history=pick(c=>c.cause==='history'),future=pick(c=>c.cause==='future'),rest=pick(c=>c.cause!=='history'&&c.cause!=='future');
+ return [future.length?t('Skill requirement not met yet (current rank plus planned increases): {list}.',{list:future.join('; ')}):'',history.length?t('Earlier skill rank not determinable: {list}.',{list:history.join('; ')}):'',rest.length?t('Cannot be checked automatically: {list}.',{list:rest.join('; ')}):''].filter(Boolean).join(' ');
 }
 function appendPrerequisiteReport(parent,report){
  if(!report||report.status==='none')return;

@@ -113,3 +113,18 @@ test('V0731-BAB-1 index reads wait for Babele, continue at once without it and n
  assert.equal(await whenBabeleReady({game:{modules:{get:()=>({active:true})},babele:{initialized:true}}}),true);
  const slow=await whenBabeleReady({game:g,hooks:{once(){}},timeoutMs:30});assert.equal(slow,false);
 });
+
+test('V0731-FUT-1 future level: unmet skill gets the cause "future", not the earlier-level text',()=>{
+ const a=actor(5,{nature:{rank:0},athletics:{rank:1}});
+ const r=reviewPrerequisites(feat('n',['trained in Nature']),prerequisiteContext(a,6));
+ assert.equal(r.checks[0].status,'unknown');assert.equal(r.checks[0].cause,'future');
+ const past=reviewPrerequisites(feat('n',['trained in Nature']),prerequisiteContext(actor(10,{nature:{rank:1}}),3));
+ assert.notEqual(past.checks[0]?.cause,'future');
+});
+test('V0731-J11 uncommon feat without further prerequisite: blocked without GM grant, selectable with grant',()=>{
+ const u=feat('smashing-strike',[],'uncommon');
+ assert.equal(accessVerdict(u,{slugs:new Set(),uncommon:false}).granted,false);
+ assert.equal(accessVerdict(u,{slugs:parseGrantList('smashing-strike'),uncommon:false}).granted,true);
+ assert.equal(accessVerdict(u,{slugs:new Set(),uncommon:true}).granted,true);
+ assert.notEqual(reviewPrerequisites(u,prerequisiteContext(actor(5,{athletics:{rank:1}}),6)).eligibility,'blocked');
+});
