@@ -1,3 +1,8 @@
+# v0.7.6.1 Picker names: re-translate reset index entries
+
+- Folders renamed to `*-v0761` (CI requires the version suffix).
+- Fix for 0.7.6: Foundry reloads index entries in place and resets the name while `originalName` stays. The guard "already translated" looked at `originalName` only and skipped those entries, so the picker stayed English and German search found nothing (measured in the test world, Player3 without browse-files permission). Now an entry counts as translated only when `originalName` exists and the name differs from it; reset entries are translated again.
+
 # v0.7.6 Picker names without the browse-files permission
 
 - Folders renamed to `*-v076` (CI requires the version suffix).
