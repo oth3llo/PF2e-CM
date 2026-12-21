@@ -70,7 +70,7 @@ function defense(p,a){
  const summary=el('summary','mp-health-summary');summary.append(el('small','mp-muted',t('Hit points')));const numbers=el('div','mp-health-numbers');numbers.append(el('strong','',`${hp.value} / ${hp.max}`),el('small','mp-temp',`${t('Temporary HP')}: ${temp}`));summary.append(numbers);const bar=el('div','mp-health-bar');const fill=el('div','');fill.style.width=`${Number.isFinite(hp.value/hp.max)?Math.max(0,Math.min(100,hp.value/hp.max*100)):0}%`;bar.append(fill);summary.append(bar);hpCard.append(summary);vitals.append(ac,hpCard);p.append(vitals);
  const h=el('div','mp-health-edit');
  const controls=el('div','mp-health-stepper');for(const delta of [-1,1]){const b=button(delta<0?'−':'+',()=>act(()=>changeResource(a,'hp',delta)));b.setAttribute('aria-label',t(delta<0?'{label} decrease':'{label} increase',{label:t('Hit points')}));b.disabled=busy||!Number.isFinite(hp.value)||!Number.isFinite(hp.max)||(delta<0?hp.value<=0:hp.value>=hp.max);controls.append(b);}
- const form=el('form','mp-hp-form');const input=el('input');input.type='number';input.inputMode='numeric';input.step='1';input.required=true;input.min='0';input.max=String(hp.max);input.value=String(hp.value);input.setAttribute('aria-label',t('New current hit points'));const submit=el('button','',t('Set HP'));submit.type='submit';submit.disabled=busy;form.append(input,submit);form.addEventListener('submit',e=>{e.preventDefault();if(form.reportValidity())act(()=>setHP(a,input.valueAsNumber));});h.append(controls,form,el('small','mp-muted',t('Direct HP adjustment, not damage calculation.')));hpCard.append(h);hpCard.addEventListener('toggle',()=>{if(!hpCard.isConnected)return;if(hpCard.open)hpExpanded.add(a.id);else hpExpanded.delete(a.id);});
+ const form=el('form','mp-hp-form');const input=el('input');input.type='number';input.inputMode='numeric';input.step='1';input.required=true;input.min='0';input.max=String(hp.max);input.value=String(hp.value);input.setAttribute('aria-label',t('New current hit points'));const submit=el('button','',t('Set HP'));submit.type='submit';submit.disabled=busy;form.append(input,submit);form.addEventListener('submit',e=>{e.preventDefault();if(form.reportValidity())act(()=>setHP(a,input.valueAsNumber));});h.append(controls,form);hpCard.append(h);hpCard.addEventListener('toggle',()=>{if(!hpCard.isConnected)return;if(hpCard.open)hpExpanded.add(a.id);else hpExpanded.delete(a.id);});
  const saves=block(p,t('Saving throws'));saves.classList.add('mp-defense-saves');
  for(const slug of ['fortitude','reflex','will']){const stat=statistics(a,'saves').find(s=>s.slug===slug);if(stat)statRow(saves,a,stat);}
  const other=statistics(a,'saves').filter(s=>!['fortitude','reflex','will'].includes(s.slug));for(const stat of other)statRow(saves,a,stat);
@@ -94,7 +94,7 @@ async function runNative(fn){nativeBusy=true;try{return await fn();}finally{nati
 function nativeRoll(fn){return act(()=>runNative(fn));}
 function offense(p,a){
  const b=block(p,t('Strikes'));const list=strikes(a);browserButton(b,a,['weapon'],true,'Select weapon');
- b.append(el('p','mp-muted',t('Roll dialogs open above the mobile view.')));
+ 
  if(!list.length)b.append(el('p','mp-muted',t('No entries.')));
  for(const strike of list){const card=el('article','mp-strike');const h=el('h3','',loc(strike.item && strike.label===strike.item.name ? itemName(strike.item) : strike.label??(strike.item?itemName(strike.item):t('Weapons'))));card.append(h);
  const ready=strike.ready!==false&&strike.canAttack!==false;
@@ -103,8 +103,8 @@ function offense(p,a){
  const dmg=el('div','mp-damage-grid');for(const [mode,label] of [['damage','Damage'],['critical','Critical damage']]){const btn=button(t(label),e=>nativeRoll(()=>executeStrike(a,strike,mode,0,e)));btn.disabled=busy||!ready||typeof strike[mode]!=='function';dmg.append(btn);}card.append(dmg);b.append(card);}
  const per=a.getStatistic?.('perception');if(per){const panel=block(p,t('Perception'));rollPreference(panel);statRow(panel,a,{slug:'perception',label:per.label,mod:per.mod,rank:per.rank});}
 }
-function actions(p,a){const b=block(p,t('Basic actions'));b.append(el('p','mp-muted',t('Roll dialogs open above the mobile view.')));for(const slug of basicActions){const action=game.pf2e?.actions?.get?.(slug);if(typeof action?.use!=='function')continue;const r=line(b,loc(action.name??action.label??t(slug)),'');r.append(button(t('Use action'),e=>nativeRoll(()=>useBasicAction(a,slug,e))));}
- const panel=block(p,t('Character actions'));panel.append(el('p','mp-muted',t('Posts the original PF2e action card; does not execute its effects.')));const list=(a.items?.contents??[]).filter(i=>i.type==='action'||(i.type==='feat'&&['action','reaction','free'].includes(i.system?.actionType?.value)));if(!list.length)panel.append(el('p','mp-muted',t('No entries.')));for(const i of list){const r=line(panel,itemName(i),typeLabel(i.type));r.classList.add('mp-document-row');const btn=button(t('Post to chat'),()=>act(()=>postAction(a,i.id)));btn.disabled=busy||typeof i.toMessage!=='function';r.append(btn,descriptionButton(i));}}
+function actions(p,a){const b=block(p,t('Basic actions'));for(const slug of basicActions){const action=game.pf2e?.actions?.get?.(slug);if(typeof action?.use!=='function')continue;const r=line(b,loc(action.name??action.label??t(slug)),'');r.append(button(t('Use action'),e=>nativeRoll(()=>useBasicAction(a,slug,e))));}
+ const panel=block(p,t('Character actions'));const list=(a.items?.contents??[]).filter(i=>i.type==='action'||(i.type==='feat'&&['action','reaction','free'].includes(i.system?.actionType?.value)));if(!list.length)panel.append(el('p','mp-muted',t('No entries.')));for(const i of list){const r=line(panel,itemName(i),typeLabel(i.type));r.classList.add('mp-document-row');const btn=button(t('Post to chat'),()=>act(()=>postAction(a,i.id)));btn.disabled=busy||typeof i.toMessage!=='function';r.append(btn,descriptionButton(i));}}
 function inventoryView(p,a){
  const summary=inventorySummary(a), top=block(p,t('Inventory'));const coins=el('div','mp-coins');for(const k of ['pp','gp','sp','cp']){const c=el('div','mp-coin');c.append(el('small','',t(k.toUpperCase())),el('strong','',summary.coins?.[k]??'—'));coins.append(c);}top.append(coins);line(top,t('Bulk'),summary.bulk==null?'—':`${summary.bulk}${summary.max!=null?' / '+summary.max:''}`);
  const search=el('input','mp-search');search.type='search';search.placeholder=t('Search inventory');search.setAttribute('aria-label',t('Search inventory'));search.value=gearQuery;
@@ -134,7 +134,7 @@ async function spellView(p,a){
  };search.addEventListener('input',()=>{spellQuery=search.value;draw();});draw();
 }
 
-function menuView(p){const b=block(p,t('Menu'));line(b,t('Version'),game.modules.get(ID)?.version??'0.7.3.1');const lang=el('select');lang.setAttribute('aria-label',t('Language'));for(const [v,label] of [['de','Deutsch'],['en','English']]){const o=el('option','',label);o.value=v;o.selected=game.i18n.lang===v;lang.append(o);}const l=el('label','mp-language');l.append(el('span','',t('Language')),lang);b.append(l,button(t('Apply language'),async()=>{try{await setPlayerLanguage(lang.value);location.reload();}catch(e){globalThis.ui?.notifications?.error?.(String(e.message??e));}}));b.append(button(t('Log out'),()=>{if(confirm(t('Log out?')))game.logOut();},'mp-primary'));if(!exclusive)b.append(button(t('Return to Foundry'),close));}
+function menuView(p){const b=block(p,t('Menu'));line(b,t('Version'),game.modules.get(ID)?.version??'0.7.4');const lang=el('select');lang.setAttribute('aria-label',t('Language'));for(const [v,label] of [['de','Deutsch'],['en','English']]){const o=el('option','',label);o.value=v;o.selected=game.i18n.lang===v;lang.append(o);}const l=el('label','mp-language');l.append(el('span','',t('Language')),lang);b.append(l,button(t('Apply language'),async()=>{try{await setPlayerLanguage(lang.value);location.reload();}catch(e){globalThis.ui?.notifications?.error?.(String(e.message??e));}}));b.append(button(t('Log out'),()=>{if(confirm(t('Log out?')))game.logOut();},'mp-primary'));if(!exclusive)b.append(button(t('Return to Foundry'),close));}
 function descriptionButton(item){return button(t('Description'),()=>showDescription(item));}
 function dialog(title){const d=el('dialog','mp-picker');d.setAttribute('aria-label',title);const heading=el('div','mp-picker-heading');const x=button('×',()=>d.close(),'mp-dialog-close');x.setAttribute('aria-label',t('Close'));x.title=t('Close');const h=el('h2','',title);h.tabIndex=-1;heading.append(h,x);d.append(heading);root.append(d);d.addEventListener('close',()=>{d.remove();if(!root?.querySelector('dialog[open]'))schedule();},{once:true});d.showModal();h.focus({preventScroll:true});return d;}
 async function showDescription(item){const d=dialog(itemName(item));d.classList.add('mp-description-dialog');const content=el('div','mp-description',t('Loading…'));d.append(content);try{const raw=await enrichedDescription(item);if(!d.isConnected)return;if(!raw){content.textContent=t('No description available.');return;}const fragment=structuredDescription(raw);content.replaceChildren(fragment);if(!content.textContent.trim())content.textContent=t('No description available.');}catch(e){if(d.isConnected)content.textContent=t('No description available.');console.error(ID,e);}}
@@ -198,7 +198,7 @@ async function refreshPlanChecks(a,section,levelSelect){
  catch(e){console.warn(ID,'Automatic rule checks unavailable',e);if(section.isConnected){section.prepend(el('small','mp-plan-blocked',t('Rule checks unavailable. Selection disabled.')));for(const row of section.querySelectorAll('[data-rule-key]'))row.dataset.eligibility='blocked';}}
 }
 function creationView(p,a,plan){
- const b=block(p,t('Level 1 creation draft'));b.append(el('small','mp-muted',t('Change creation choices freely. Progression still uses the active class; the complete rebuild needs review.')));
+ const b=block(p,t('Level 1 creation draft'));
  for(const kind of creationTypes){
   const saved=plan.creation.items[kind];const actual=a[kind];const name=saved?itemName({name:saved.name,sourceId:`Compendium.${saved.pack}.Item.${saved.id}`}):actual?itemName(actual):'—';
   const row=el('div','mp-plan-slot');row.append(el('small','mp-muted',typeLabel(kind)),el('strong','',name));
@@ -210,13 +210,13 @@ function creationView(p,a,plan){
     select.addEventListener('change',()=>act(()=>saveCreationBoost(a,kind,slot.key,select.value||null)));label.append(select);choices.append(label);
    }if(plan.creation.boosts[kind])choices.append(button(t('Reset draft'),()=>act(()=>resetCreationBoosts(a,kind))));b.append(choices);}
  }
- const sk=block(p,t('Initial skill training'));sk.classList.add('mp-initial-training');const selected=plan.creation.skills??[];line(sk,t('Selected'),selected.length);sk.append(el('small','mp-muted',t('Reconstruct starting skill choices manually. Automatic training and the initial skill budget are not yet validated.')));
+ const sk=block(p,t('Initial skill training'));sk.classList.add('mp-initial-training');const selected=plan.creation.skills??[];line(sk,t('Selected'),selected.length);
  const list=el('div','mp-attributes mp-initial-skills');for(const stat of statistics(a,'skills').filter(x=>Object.hasOwn(a.skills??{},x.slug))){const on=selected.includes(stat.slug);const btn=button(statisticLabel(stat.slug,stat.label)+(on?' ✓':''),()=>act(()=>saveInitialSkills(a,on?selected.filter(x=>x!==stat.slug):[...selected,stat.slug])),on?'mp-primary':'');list.append(btn);}sk.append(list);if(Array.isArray(plan.creation.skills))sk.append(button(t('Reset draft'),()=>act(()=>saveInitialSkills(a,null))));
 }
 const planKind={class:'Class feat',skill:'Skill feat',general:'General feat',ancestry:'Ancestry feat',archetype:'Free archetype feat'};
 function plannerView(p,a){
  p.classList.add('mp-planner');const live=currentLevel(a),variants=variantState();
- const heading=block(p,t('Character planner'));heading.classList.add('mp-plan-heading');line(heading,t('Current level'),live??'—');heading.append(el('small','mp-muted',t('Planning only. Your active character is unchanged.')));
+ const heading=block(p,t('Character planner'));heading.classList.add('mp-plan-heading');line(heading,t('Current level'),live??'—');
  if(!Number.isInteger(live)||live<1||live>20||!a.class?.system){heading.append(el('p','mp-muted',t('Class progression unavailable.')));browserButton(heading,a,['ancestry','heritage','background','class','feat']);const b=block(p,t('Current build'));for(const k of ['ancestry','heritage','background','class'])line(b,typeLabel(k),a[k]?itemName(a[k]):'—');items(block(p,t('Acquired feats')),a,['feat']);return;}
  const variantLabels=[];if(variants.fa)variantLabels.push(t('Free archetype'));if(variants.gab)variantLabels.push(t('Gradual ability boosts'));if(variants.abp&&variants.abp!=='noABP')variantLabels.push(t('Automatic bonus progression'));if(variants.mythic&&variants.mythic!=='disabled')variantLabels.push(t('Mythic'));if(variantLabels.length)heading.append(el('small','mp-muted',variantLabels.join(' · ')));
  let entries=[];try{entries=readPlan(a);}catch(e){heading.append(el('p','mp-plan-blocked',t(e.message)));}
@@ -225,7 +225,7 @@ function plannerView(p,a){
  const plan=advancement(a);if(selected===1)creationView(p,a,plan);
  const slots=levelSlots(a,selected,variants);const section=block(p,`${t('Character level')} ${selected}`);section.classList.add('mp-plan-slots');
  if(selected<=live){
-  section.append(el('small','mp-muted',t('Retraining drafts only; active character unchanged.')));
+  
   const actual=(a.items?.contents??[]).filter(i=>i.type==='feat'&&i.system?.level?.taken===selected);
   for(const i of actual){
    const row=el('article','mp-plan-slot mp-historical-feat');row.dataset.ruleKey=i.id;const draft=plan.retraining[i.id];row.dataset.hasDraft=String(!!draft);
@@ -250,15 +250,15 @@ function plannerView(p,a){
  }
  const skill=skillIncreaseCount(a,selected);if(skill>0&&selected>1){
   const b=block(p,t('Skill increases'));b.classList.add('mp-plan-skills');const chosen=plan.skills[selected]??[];const history=selected<=live||hasHistoricalDrafts(a,plan);const projection=history?historicalSkillProjection(a,plan,selected):skillRanks(a,plan,selected);const {ranks,invalid}=projection;line(b,t('Selected'),`${chosen.length}/${skill}`);
-  if(history)b.append(el('small','mp-plan-review',t('Historical skill ranks use recorded draft choices only. Unrecorded training and grants remain open.')));
+  
   if(invalid.length)b.append(el('small','mp-plan-review',t('Some planned skill increases need review.')));
   for(const stat of statistics(a,'skills').filter(x=>Object.hasOwn(a.skills??{},x.slug))){
     const rank=ranks[stat.slug];const picks=chosen.filter(x=>x===stat.slug).length;const row=line(b,statisticLabel(stat.slug,stat.label)+(picks?` (${picks} ✓)`:''),Number.isInteger(rank)?(history?'≈ ':'')+rankName(rank):'—');const cap=selected>=15?4:selected>=7?3:2;
     const add=button('+',()=>act(()=>saveAdvancement(a,'skills',selected,[...chosen,stat.slug])));add.disabled=chosen.length>=skill||(!projection.changedClass&&Number.isInteger(rank)&&rank>=cap);const remove=button('−',()=>act(()=>saveAdvancement(a,'skills',selected,chosen.filter((x,i)=>i!==chosen.lastIndexOf(stat.slug)))));remove.disabled=!chosen.includes(stat.slug);row.append(remove,add);
   }
-  if(!history)b.append(el('small','mp-muted',t('Projected ranks exclude future automatic grants.')));if(Array.isArray(plan.skills[selected]))b.append(button(t('Reset draft'),()=>act(()=>resetAdvancement(a,'skills',selected))));
+  if(Array.isArray(plan.skills[selected]))b.append(button(t('Reset draft'),()=>act(()=>resetAdvancement(a,'skills',selected))));
  }
- void refreshPlanChecks(a,section,sel);const limits=el('details','mp-panel mp-plan-limits');limits.append(el('summary','',t('Validation and variants')),el('p','mp-muted',t('Some historical choices and automatic grants cannot yet be reconstructed.')),el('p','mp-muted',t('Spell progression and application to the active character are not implemented.')));p.append(limits);
+ void refreshPlanChecks(a,section,sel);
  const current=el('details','mp-panel mp-plan-current');current.append(el('summary','',t('Current build')));for(const k of ['ancestry','heritage','background','class'])line(current,typeLabel(k),a[k]?itemName(a[k]):'—');p.append(current);
  const all=el('details','mp-panel mp-plan-current');all.append(el('summary','',t('Acquired feats')));items(all,a,['feat']);p.append(all);
  const allPlans=el('details','mp-panel mp-plan-current');allPlans.append(el('summary','',`${t('Saved plan')} · ${entries.length}`));for(const e of [...entries].sort((a,b)=>a.level-b.level)){const row=line(allPlans,readablePacks().some(x=>x.collection===e.pack)?itemName({name:e.name,sourceId:`Compendium.${e.pack}.Item.${e.id}`}):t('Compendium unavailable.'),`${t('Character level')} ${e.level}`);row.append(button(t('Remove'),()=>act(()=>removeChoice(a,e.slot))));}p.append(allPlans);

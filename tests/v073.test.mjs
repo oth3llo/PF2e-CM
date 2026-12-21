@@ -1,14 +1,14 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {accessVerdict,parseGrantList,slugOf} from '../src-v0731/access.mjs';
-import {skillBounds,boundsFor} from '../src-v0731/skill-interval.mjs';
-import {setEnglishPrerequisites,clearEnglishPrerequisites,englishPrerequisiteView,englishPrerequisitesInfo} from '../src-v0731/english-prerequisites.mjs';
-import {prerequisiteContext,reviewPrerequisites} from '../src-v0731/leveler-adapter.mjs';
-import {replayAbilityChoices} from '../src-v0731/historical-state.mjs';
+import {accessVerdict,parseGrantList,slugOf} from '../src-v074/access.mjs';
+import {skillBounds,boundsFor} from '../src-v074/skill-interval.mjs';
+import {setEnglishPrerequisites,clearEnglishPrerequisites,englishPrerequisiteView,englishPrerequisitesInfo} from '../src-v074/english-prerequisites.mjs';
+import {prerequisiteContext,reviewPrerequisites} from '../src-v074/leveler-adapter.mjs';
+import {replayAbilityChoices} from '../src-v074/historical-state.mjs';
 const keys=['str','dex','con','int','wis','cha'];
 const empty=()=>({boosts:{},skills:{},creation:{items:{},boosts:{},skills:null},retraining:{}});
-const table=JSON.parse(readFileSync(new URL('../src-v0731/prerequisites-en.json',import.meta.url)));
+const table=JSON.parse(readFileSync(new URL('../src-v074/prerequisites-en.json',import.meta.url)));
 function actor(level,skills,{increase=[3,5,7,9,11],rules=[]}={}){
  const flags=new Map(),user={getFlag:(_,k)=>flags.get(k),setFlag:async(_,k,v)=>flags.set(k,structuredClone(v))};
  const a={id:'a',type:'character',isOwner:true,level,system:{details:{level:{value:level}},build:{attributes:{manual:false,apex:null,boosts:{ancestry:['str','dex'],background:['str','con'],class:'str',1:['str','con','wis','int'],5:['str','dex','con','wis'],10:['str','dex','con','int']},flaws:{ancestry:[]}}},abilities:{}},class:{slug:'fighter',system:{classFeatLevels:{value:[1,2]},skillIncreaseLevels:{value:increase},trainedSkills:{value:['athletics'],additional:3},items:{}}},ancestry:{slug:'human',system:{}},background:{slug:'warrior',system:{trainedSkills:{value:['crafting']}}},skills,items:{contents:rules.map((r,i)=>({id:'i'+i,type:'feat',system:{level:{taken:9},rules:[r]}}))},update(){throw Error('actor write');}};
@@ -86,7 +86,7 @@ test('V073-EN-2 shipped table matches the PF2e version of the manifest and cover
  assert.equal(setEnglishPrerequisites(table),Object.keys(table.packs['pf2e.feats-srd']).length);clearEnglishPrerequisites();
 });
 test('V073-UI-1 slot label keeps the number glued to the first word',()=>{
- const main=readFileSync(new URL('../src-v0731/main.mjs',import.meta.url),'utf8');
+ const main=readFileSync(new URL('../src-v074/main.mjs',import.meta.url),'utf8');
  assert.ok(main.includes("`${i+1}.\\u00a0${t('Ability boost')}`"));
  assert.ok(!main.includes("`${t('Ability boosts')} ${i+1}`"));
 });
@@ -102,7 +102,7 @@ test('V073-EN-3 display falls back to the translated entry when the English and 
  }finally{clearEnglishPrerequisites();}
 });
 
-import {whenBabeleReady,babelePending} from '../src-v0731/babele.mjs';
+import {whenBabeleReady,babelePending} from '../src-v074/babele.mjs';
 test('V0731-BAB-1 index reads wait for Babele, continue at once without it and never hang',async()=>{
  const g={modules:{get:id=>id==='babele'?{active:true}:null},babele:{initialized:false}};
  assert.equal(babelePending(g),true);
@@ -114,10 +114,12 @@ test('V0731-BAB-1 index reads wait for Babele, continue at once without it and n
  const slow=await whenBabeleReady({game:g,hooks:{once(){}},timeoutMs:30});assert.equal(slow,false);
 });
 
-test('V0731-FUT-1 future level: unmet skill gets the cause "future", not the earlier-level text',()=>{
+test('V0731-FUT-1 future level: unmet skill is unmet; with unmodelled planned skill grants it is open with the cause "future"',()=>{
  const a=actor(5,{nature:{rank:0},athletics:{rank:1}});
  const r=reviewPrerequisites(feat('n',['trained in Nature']),prerequisiteContext(a,6));
- assert.equal(r.checks[0].status,'unknown');assert.equal(r.checks[0].cause,'future');
+ assert.equal(r.checks[0].status,'unmet');
+ const open=reviewPrerequisites(feat('n',['trained in Nature']),{...prerequisiteContext(a,6),skillGrantsUnknown:true});
+ assert.equal(open.checks[0].status,'unknown');assert.equal(open.checks[0].cause,'future');
  const past=reviewPrerequisites(feat('n',['trained in Nature']),prerequisiteContext(actor(10,{nature:{rank:1}}),3));
  assert.notEqual(past.checks[0]?.cause,'future');
 });
@@ -127,4 +129,40 @@ test('V0731-J11 uncommon feat without further prerequisite: blocked without GM g
  assert.equal(accessVerdict(u,{slugs:parseGrantList('smashing-strike'),uncommon:false}).granted,true);
  assert.equal(accessVerdict(u,{slugs:new Set(),uncommon:true}).granted,true);
  assert.notEqual(reviewPrerequisites(u,prerequisiteContext(actor(5,{athletics:{rank:1}}),6)).eligibility,'blocked');
+});
+
+function withBuild(a){
+ a.items={contents:[{type:'lore',name:'Warfare Lore',slug:'warfare-lore',system:{proficient:{value:2}}},{type:'spellcastingEntry',system:{tradition:{value:'arcane'},prepared:{value:'prepared'}}},{type:'spell',name:'Shield',slug:'shield',system:{traits:{value:['force']}}}]};
+ Object.assign(a.system,{perception:{rank:2,senses:[{type:'darkvision'}]},saves:{fortitude:{rank:3},reflex:{rank:2},will:{rank:1}},proficiencies:{defenses:{heavy:{rank:1}},attacks:{martial:{rank:2},simple:{rank:2}}},resources:{focus:{max:1}}});
+ return a;
+}
+test('V0740-BUILD-1 build state: proficiencies, lore, senses and spellcasting decide a requirement at the current level',()=>{
+ const a=withBuild(actor(5,{athletics:{rank:2}}));
+ const st=(t,lvl=5)=>reviewPrerequisites(feat('x',[t]),prerequisiteContext(a,lvl)).checks[0];
+ const out={};for(const t of ['Expert in Perception','Master in Fortitude saves','Trained in heavy armor','Expert in martial weapons','Expert in Warfare Lore','Master in Warfare Lore','Darkvision','Focus pool'])out[t]=st(t)?.type+':'+st(t)?.status;
+ assert.deepEqual(out,{'Expert in Perception':'proficiency:met','Master in Fortitude saves':'proficiency:met','Trained in heavy armor':'proficiency:met','Expert in martial weapons':'weaponFamilyProficiency:met','Expert in Warfare Lore':'lore:met','Master in Warfare Lore':'lore:unmet',Darkvision:'sense:met','Focus pool':'spellcastingState:met'});
+ assert.equal(reviewPrerequisites(feat('x',['Master in Perception']),prerequisiteContext(a,5)).checks[0].status,'unmet');
+ assert.equal(reviewPrerequisites(feat('x',['Darkvision']),prerequisiteContext(a,6)).checks[0].status,'unknown');
+});
+
+import {grantInfo} from '../src-v074/leveler-adapter.mjs';
+test('V0731-GRANT-1 grantInfo: literal GrantItem names a feat, ChoiceSet alone grants nothing, templated GrantItem is unknown',()=>{
+ globalThis.fromUuidSync=u=>u==='Compendium.pf2e.feats-srd.Item.abc'?{name:'Horizon Walker Dedication',slug:'horizon-walker-dedication'}:null;
+ try{
+  const lit=grantInfo({system:{rules:[{key:'GrantItem',uuid:'Compendium.pf2e.feats-srd.Item.abc'}]}});
+  assert.equal(lit.unknown,false);assert.ok(lit.slugs.has('horizon-walker-dedication'));
+  assert.equal(grantInfo({system:{rules:[{key:'ChoiceSet',choices:[{value:'x'}]}]}}).unknown,false);
+  assert.equal(grantInfo({system:{rules:[{key:'GrantItem',uuid:'{item|flags.pf2e.rulesSelections.x}'}]}}).unknown,true);
+  assert.equal(grantInfo(null).unknown,true);
+  assert.equal(grantInfo({system:{rules:[{key:'ActiveEffectLike',path:'system.skills.stealth.rank',value:1}]}}).skills,true);
+ }finally{delete globalThis.fromUuidSync;}
+});
+
+test('V0731-ABS-1 a required feat that is not owned is unmet when no planned feat may grant unnamed feats, open otherwise, met when granted',()=>{
+ const a=actor(5,{athletics:{rank:2}});const cat=new Set(['horizon-walker-dedication']);
+ const f=feat('acc',['Horizon Walker Dedication']);
+ const run=extra=>reviewPrerequisites(f,prerequisiteContext(a,8,{catalogue:cat,...extra})).checks[0];
+ assert.equal(run({}).status,'unmet');
+ assert.equal(run({unmodeledGrants:true}).status,'unknown');
+ assert.equal(run({unmodeledGrants:false,grantedFeats:new Set(['horizon-walker-dedication'])}).status,'met');
 });

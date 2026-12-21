@@ -41,13 +41,13 @@ with sync_playwright() as p:
         fixture = (base/'tests/demo.html').read_text()
         fixture = fixture.replace("const lang=new URLSearchParams(location.search).get('lang')==='de'?'de':'en';",'const lang='+json.dumps(lang)+';')
         langpath = next(l['path'] for l in manifest['languages'] if l['lang']==lang)
-        fixture = fixture.replace("const dictionary=await fetch('../lang-v0731/'+lang+'.json').then(r=>r.json());",'const dictionary='+ (base/langpath).read_text()+';')
+        fixture = fixture.replace("const dictionary=await fetch('../lang-v074/'+lang+'.json').then(r=>r.json());",'const dictionary='+ (base/langpath).read_text()+';')
         setup = f"game.user.isGM={str(gm).lower()};game.modules.get('pf2e-mobile-player').version={json.dumps(manifest['version'])};"
         if empty: setup += 'game.actors.contents=[];game.user.character=null;'
         if override is not None:
             setup += "const RealParams=window.URLSearchParams;window.URLSearchParams=class extends RealParams{get(k){return k==='mobile-player'?'0':super.get(k)}};"
-        fixture = fixture.replace("await import('../src-v0731/main.mjs');",setup+modules)
-        fixture = fixture.replace('<link rel="stylesheet" href="../styles-v0731/mobile.css">','<style>'+styles+'</style>')
+        fixture = fixture.replace("await import('../src-v074/main.mjs');",setup+modules)
+        fixture = fixture.replace('<link rel="stylesheet" href="../styles-v074/mobile.css">','<style>'+styles+'</style>')
         page = browser.new_page(viewport={'width':width,'height':671 if width<700 else 1024},is_mobile=mobile,has_touch=mobile,user_agent='iPhone' if mobile else 'Desktop Chrome')
         page.set_default_timeout(5000)
         errors=[]
