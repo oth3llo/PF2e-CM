@@ -1,16 +1,17 @@
-// Index names come out untranslated when a pack index is read before Babele has finished
-// (Foundry then keeps that index; found in the archived pf2e-cm in 0.2.0). Every first index read
-// of this module waits for Babele, with a time limit so the module never hangs without it.
-let waiting=null;
+// Babele translates pack indexes asynchronously. Foundry keeps an index that was read before that finished,
+// so index reads wait for Babele. Some Babele builds do not expose game.babele.initialized, hence the hook is remembered.
+let waiting=null;let readySeen=false;
+try{globalThis.Hooks?.once?.('babele.ready',()=>{readySeen=true;});}catch{}
 export function babelePending(game=globalThis.game){
- return Boolean(game?.modules?.get?.('babele')?.active)&&game?.babele?.initialized!==true;
+ return Boolean(game?.modules?.get?.('babele')?.active)&&game?.babele?.initialized!==true&&!readySeen;
 }
 export function whenBabeleReady({game=globalThis.game,hooks=globalThis.Hooks,timeoutMs=30000}={}){
  if(!babelePending(game))return Promise.resolve(true);
  if(waiting)return waiting;
  waiting=new Promise(resolve=>{
-  let done=false;const finish=value=>{if(done)return;done=true;waiting=null;clearTimeout(timer);resolve(value);};
-  const timer=setTimeout(()=>{waiting=null;finish(false);},timeoutMs);
+  let done=false;
+  const finish=value=>{if(done)return;done=true;waiting=null;clearTimeout(timer);resolve(value);};
+  const timer=setTimeout(()=>finish(false),timeoutMs);
   try{hooks?.once?.('babele.ready',()=>finish(true));}catch{finish(false);}
  });
  return waiting;
