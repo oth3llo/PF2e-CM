@@ -1,3 +1,9 @@
+# v0.7.7.1 Prerequisite lines in the module language
+
+- Folders renamed to `*-v0771` (CI requires the version suffix).
+- Index rows of translated packs count as translated, so the English text is used in an English picker.
+- Language mix in prerequisite lines: with the module language English the English leaf text is shown (no translated entry, no German access names). In German every leaf of a list entry ("trained in Arcana, Nature, Occultism or Religion") shows the translated entry, found by its key words, and identical lines are shown once in the reasons and the prerequisite list.
+
 # v0.7.7 Build requirements at other levels, companions, plain feat names, reasons per cause
 
 - Folders renamed to `*-v077` (CI requires the version suffix).

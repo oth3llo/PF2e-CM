@@ -44,7 +44,7 @@ function featUuids(feat){
 // Only translated worlds: in an English world the system texts are the originals and always current,
 // while the table may come from an older PF2e version.
 function isTranslated(feat,lang=globalThis.game?.i18n?.lang){
- return feat?.flags?.babele?.translated===true||(typeof lang==='string'&&!lang.toLowerCase().startsWith('en'));
+ return feat?.flags?.babele?.translated===true||Boolean(feat?.flags?.babele?.originalName??feat?.originalName)||(typeof lang==='string'&&!lang.toLowerCase().startsWith('en'));
 }
 export function englishTextsOf(feat,lang){
  if(total===0||!feat||typeof feat!=='object'||!isTranslated(feat,lang))return null;
@@ -74,19 +74,28 @@ export function englishPrerequisiteView(feat,lang){
  });
  let map=null;
  const build=()=>{map=new Map();try{const originals=parseAllPrerequisiteNodes(feat),english=parseAllPrerequisiteNodes(copy);if(originals.length&&originals.length===english.length)english.forEach((n,i)=>leafMap(n,originals[i],map));}catch{}};
- const display=text=>{if(typeof text!=='string')return text;if(!map)build();const direct=map.get(text);if(direct)return direct;if(direct===null)return text;const via=VIA.exec(text);const base=via?map.get(via[1]):null;if(base)return `${base}${via[2]}`;
+ const display=text=>{if(typeof text!=='string')return text;
+  // Module language English: the English leaf text is the display text, a translated entry would mix languages.
+  if(found&&String(globalThis.game?.i18n?.lang??'').startsWith('en'))return text;
+  if(!map)build();const direct=map.get(text);if(direct)return direct;if(direct===null)return text;const via=VIA.exec(text);const base=via?map.get(via[1]):null;if(base)return `${base}${via[2]}`;
   // Structure differs between the two texts: fall back to the translated entry at the same position
   // (never show the English text to a German player when a translation exists).
   const raw=feat._source?.system?.prerequisites?.value,list=Array.isArray(raw)&&raw.length?raw:feat.system?.prerequisites?.value;
   const german=Array.isArray(list)?list.map(e=>e?.value):[];
-  if(german.length===texts.length){const hits=texts.map((e,i)=>e.includes(text)?i:-1).filter(i=>i>=0);if(hits.length===1&&typeof german[hits[0]]==='string'&&german[hits[0]].trim())return german[hits[0]];}
+  if(german.length===texts.length){
+   // A leaf of a list ("trained in Nature" out of "trained in Arcana, Nature, Occultism or Religion") belongs to the entry that holds its key words.
+   const words=String(text).toLowerCase().replace(/\(via .*$/,'').split(/[^a-z0-9']+/).filter(w=>w.length>3&&!['trained','expert','master','legendary','least','with','that','have','your','skill'].includes(w));
+   let hits=texts.map((e,i)=>String(e).includes(text)?i:-1).filter(i=>i>=0);
+   if(!hits.length&&words.length)hits=texts.map((e,i)=>words.every(w=>String(e).toLowerCase().includes(w))?i:-1).filter(i=>i>=0);
+   if(!hits.length&&texts.length===1)hits=[0];
+if(hits.length===1&&typeof german[hits[0]]==='string'&&german[hits[0]].trim())return german[hits[0]];}
   return text;};
  return {feat:copy,display,english:Boolean(found)};
 }
 export async function loadEnglishPrerequisites({fetchFn=globalThis.fetch,route=p=>globalThis.foundry?.utils?.getRoute?.(p)??p,moduleVersion=globalThis.game?.modules?.get?.('pf2e-mobile-player')?.version,warn=(m,e)=>console.warn(m,e)}={}){
  try{
   const query=moduleVersion?`?v=${encodeURIComponent(moduleVersion)}`:'';
-  const response=await fetchFn(`${route('modules/pf2e-mobile-player/src-v077/prerequisites-en.json')}${query}`);
+  const response=await fetchFn(`${route('modules/pf2e-mobile-player/src-v0771/prerequisites-en.json')}${query}`);
   if(!response.ok)throw Error(`HTTP ${response.status}`);
   const count=setEnglishPrerequisites(await response.json());
   if(!count)throw Error('table is empty or malformed');
