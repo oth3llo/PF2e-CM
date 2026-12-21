@@ -1,5 +1,6 @@
 # v0.7.4 Build state from item data (draft)
 
+- Cleanup: 11 purely explanatory texts removed from the player UI (creation draft note, HP note, action-card note, roll-dialog note, planner and retraining notes, projected-rank notes, the "Validation and variants" block). Reasons for blocked feats, errors and empty states stay. "Loading…" and "Loading spells…" are now translated.
 - New src-v074/build-state.mjs derives proficiencies (Perception, saves, armor, weapons, class DC), lores, deity, senses, spellcasting and divine font from the actor. At the character's current level these prerequisite types are now met or unmet instead of "not confirmed". Past and future levels stay open with a stated reason (PF2e stores no history). Innate ancestry spells are not decided.
 
 # v0.7.3.1 Translated prerequisite lines
