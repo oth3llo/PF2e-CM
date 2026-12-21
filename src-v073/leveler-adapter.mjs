@@ -5,8 +5,11 @@ import {checkPrerequisites} from './leveler-prerequisites-prerequisite-checker.m
 import {parseAllPrerequisiteNodes} from './leveler-prerequisites-parsers.mjs';
 import {slugify} from './leveler-utils-pf2e-api.mjs';
 import {normalizeSkillSlug} from './leveler-utils-skill-slugs.mjs';
-import {currentLevel,readPlan,staleChoice} from './planner.mjs';
-import {advancement,abilities,boostChoices,hasHistoricalDrafts,skillRanks} from './advancement.mjs';
+import {currentLevel,readPlan,staleChoice,variantState} from './planner.mjs';
+import {advancement,abilities,boostChoices,boostCount,hasHistoricalDrafts,skillRanks} from './advancement.mjs';
+import {englishPrerequisiteView} from './english-prerequisites.mjs';
+import {accessVerdict} from './access.mjs';
+import {boundsFor} from './skill-interval.mjs';
 import {projectAbilities} from './historical-state.mjs';
 import {readablePacks,getChoice} from './compendium.mjs';
 const slug=o=>typeof o?.slug==='string'?o.slug:typeof o?.system?.slug==='string'?o.system.slug:null;
@@ -59,10 +62,19 @@ export function prerequisiteContext(actor,level,{excludeSlot=null,excludeFeat=nu
    attributes[k]=Math.trunc(value);
   }
  }
+ // Past level of an unedited character: bound each skill rank instead of treating it as unknown.
+ let skillBounds=null;
+ if(historic&&!changed&&Number.isInteger(live)){
+  const fixed=new Set();for(const doc of [actor.class,actor.ancestry,actor.background])for(const k of doc?.system?.trainedSkills?.value??[])if(typeof k==='string')fixed.add(k);
+  const gab=variantState().gab,boostLevels=[];for(let n=2;n<=20;n++)if(boostCount(n,gab)>0)boostLevels.push(n);
+  const b=boundsFor(actor,level,live,{fixedTrained:fixed,increaseLevels:actor.class?.system?.skillIncreaseLevels?.value??[],boostLevels});
+  const norm=o=>Object.fromEntries(Object.entries(o).map(([k,v])=>[normalizeSkillSlug(k),v]));
+  if(Object.keys(b.lo).length)skillBounds={lo:norm(b.lo),hi:norm(b.hi)};
+ }
  if(replay.known)for(const k of abilities)attributes[k]=Math.trunc(replay.raw[k]);
  const attributesKnown=replay.known||(baseKnown&&level===live&&Object.keys(attributes).length===abilities.length);
  const languages=new Set();if(baseKnown)for(const v of actor.system?.details?.languages?.value??[])if(typeof v==='string')languages.add(v);
- return {state:{level,classSlug,class:classState,classes:classState?[classState]:[],ancestrySlug,heritageSlug,backgroundSlug,ancestryTraits,ancestryFeatTraits:ancestryTraits,heritageAliases,feats,classFeatures,skills,attributes,languages},actor,baseKnown,attributesKnown,historic,changed,removedFeats,possibleFeats,catalogue,unmodeledGrants,creationChanged:Object.values(creation).some(Boolean)};
+ return {state:{level,classSlug,class:classState,classes:classState?[classState]:[],ancestrySlug,heritageSlug,backgroundSlug,ancestryTraits,ancestryFeatTraits:ancestryTraits,heritageAliases,feats,classFeatures,skills,attributes,languages},actor,baseKnown,skillBounds,attributesKnown,historic,changed,removedFeats,possibleFeats,catalogue,unmodeledGrants,creationChanged:Object.values(creation).some(Boolean)};
 }
 // Do not use the upstream top-level `met` boolean as a complete certification: upstream
 // explicitly treats some unknown leaves as non-blocking. Unknown or absent state must
@@ -74,8 +86,14 @@ export function reviewPrerequisites(item,context){
  if(!Array.isArray(entries))return {status:'missing',checks:[],summary:{met:0,unmet:0,unknown:1}};
  if(entries.length===0)return {status:'none',checks:[],summary:{met:0,unmet:0,unknown:0}};
  try{
-  const nodes=parseAllPrerequisiteNodes(item),types=new Map(),aliases=new Map();for(const n of nodes)leafTypes(n,types,aliases);
-  const upstream=checkPrerequisites(item,context.state),checks=[];
+  // German texts parse worse: use the English originals where the table knows the feat. Everything
+  // is evaluated on the English texts; check.label carries the translated text for display.
+  const view=englishPrerequisiteView(item),subject=view.feat;
+  const nodes=parseAllPrerequisiteNodes(subject),types=new Map(),aliases=new Map();for(const n of nodes)leafTypes(n,types,aliases);
+  const upstream=checkPrerequisites(subject,context.state),checks=[];
+  const bounds=context.skillBounds;
+  const lowRun=bounds?new Map(checkPrerequisites(subject,{...context.state,skills:bounds.lo}).results.map(r=>[r.text,r.met])):null;
+  const highRun=bounds?new Map(checkPrerequisites(subject,{...context.state,skills:bounds.hi}).results.map(r=>[r.text,r.met])):null;
   // Retain every leaf the original checker evaluated, including unsupported/unknown leaves.
   for(const r of upstream.results??[]){
    const typeSet=types.get(r.text)??[...types].find(([text])=>String(r.text).startsWith(text+' (via '))?.[1]??new Set(['unknown']);
@@ -86,12 +104,15 @@ export function reviewPrerequisites(item,context){
    if(type==='ancestry')usable=!!context.state.ancestrySlug;
    if(type==='heritage')usable=!!context.state.heritageSlug;
    if(type==='background')usable=!!context.state.backgroundSlug;
-   if(['skill','anySkill','recallKnowledgeSkill','assuranceRecallKnowledgeSkill'].includes(type))usable=context.baseKnown&&Object.keys(context.state.skills).length>0&&(r.met===true||context.state.level===currentLevel(context.actor));
+   const skillType=['skill','anySkill','recallKnowledgeSkill','assuranceRecallKnowledgeSkill'].includes(type);
+   if(skillType)usable=context.baseKnown&&Object.keys(context.state.skills).length>0&&(r.met===true||context.state.level===currentLevel(context.actor));
+   // Past level: the lower bound proves, the upper bound refutes, in between stays unknown (see skill-interval.mjs).
+   if(skillType&&bounds){const lo=lowRun.get(r.text)===true,hi=highRun.get(r.text)===false;checks.push({text:String(r.text??''),label:view.display(String(r.text??'')),type,status:lo?'met':hi?'unmet':'unknown',...(lo||hi?{}:{cause:'history'})});continue;}
    if(type==='ability')usable=context.attributesKnown&&Object.keys(context.state.attributes).length===abilities.length;
    // Missing data, historical attributes/skills, subclass/equipment/spellcasting etc.
    // cannot be treated as false just because a default was used by an upstream matcher.
    const status=!usable||r.met==null?'unknown':r.met?'met':'unmet';
-   checks.push({text:String(r.text??''),type,status});
+   checks.push({text:String(r.text??''),label:view.display(String(r.text??'')),type,status,...(status==='unknown'?{cause:r.met==null||!usable?(['skill','anySkill','recallKnowledgeSkill','assuranceRecallKnowledgeSkill'].includes(type)?'history':type==='unknown'?'parser':'data'):'data'}:{})});
   }
   if(!checks.length)return {status:'missing',checks:[],summary:{met:0,unmet:0,unknown:1}};
   const summary={met:0,unmet:0,unknown:0};for(const c of checks)summary[c.status]++;
@@ -135,8 +156,8 @@ export async function inspectPlanPrerequisites(actor,knownNames=null){
    const context=prerequisiteContext(actor,level,{plan:entries,adv,excludeSlot:row.excludeSlot,excludeFeat:row.excludeFeat,invalidKeys,uncertainKeys:sameLevel,catalogue,unmodeledGrants});
    const report=row.doc?reviewPrerequisites(row.doc,context):missing();
    // Missing/rare/unresolved plan entries must not serve as confirmed prior feats.
-   const eligibility=row.stale||report.eligibility==='blocked'?'blocked':row.doc&&(report.status==='none'||report.eligibility==='met')&&(!row.planned||row.doc.system?.traits?.rarity==='common')?'met':'unknown';
-   evaluated.push({...row,report,eligibility,unavailable:!row.doc});
+   const eligibility=row.stale||report.eligibility==='blocked'?'blocked':row.doc&&(report.status==='none'||report.eligibility==='met')&&(!row.planned||accessVerdict(row.doc).granted)?'met':'unknown';
+   evaluated.push({...row,report,eligibility,access:row.doc?accessVerdict(row.doc):null,unavailable:!row.doc});
   }
   for(const row of evaluated){if(row.eligibility==='blocked')invalidKeys.add(row.key);else if(row.eligibility==='unknown')uncertainKeys.add(row.key);result.push(row);}
  }

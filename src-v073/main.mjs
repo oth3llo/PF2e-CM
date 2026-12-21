@@ -1,5 +1,6 @@
 // Optional rules engine: never make ordinary startup depend on Leveler.
 import {loadLeveler, safeLevelerEvaluator} from './leveler-loader.mjs';
+import {accessVerdict} from './access.mjs';
 import {projectAbilities,historicalSkillProjection} from './historical-state.mjs';
 import {abilities,boostCount,boostChoices,sourceBoostChoices,hasHistoricalDrafts,advancement,skillRanks,saveAdvancement,resetAdvancement,creationTypes,creationCandidateMatches,saveCreationItem,resetCreationItem,creationSlotChoices,saveCreationBoost,resetCreationBoosts,saveInitialSkills,retrainingMatches,retrainingCandidateMatches,saveRetraining,removeRetraining} from './advancement.mjs';
 import {currentLevel,variantState,levelSlots,levelFeatures,skillIncreaseCount,candidateMatches,validateCandidate,readPlan,saveChoice,removeChoice,staleChoice} from './planner.mjs';
@@ -133,7 +134,7 @@ async function spellView(p,a){
  };search.addEventListener('input',()=>{spellQuery=search.value;draw();});draw();
 }
 
-function menuView(p){const b=block(p,t('Menu'));line(b,t('Version'),game.modules.get(ID)?.version??'0.7.2.1');const lang=el('select');lang.setAttribute('aria-label',t('Language'));for(const [v,label] of [['de','Deutsch'],['en','English']]){const o=el('option','',label);o.value=v;o.selected=game.i18n.lang===v;lang.append(o);}const l=el('label','mp-language');l.append(el('span','',t('Language')),lang);b.append(l,button(t('Apply language'),async()=>{try{await setPlayerLanguage(lang.value);location.reload();}catch(e){globalThis.ui?.notifications?.error?.(String(e.message??e));}}));b.append(button(t('Log out'),()=>{if(confirm(t('Log out?')))game.logOut();},'mp-primary'));if(!exclusive)b.append(button(t('Return to Foundry'),close));}
+function menuView(p){const b=block(p,t('Menu'));line(b,t('Version'),game.modules.get(ID)?.version??'0.7.3');const lang=el('select');lang.setAttribute('aria-label',t('Language'));for(const [v,label] of [['de','Deutsch'],['en','English']]){const o=el('option','',label);o.value=v;o.selected=game.i18n.lang===v;lang.append(o);}const l=el('label','mp-language');l.append(el('span','',t('Language')),lang);b.append(l,button(t('Apply language'),async()=>{try{await setPlayerLanguage(lang.value);location.reload();}catch(e){globalThis.ui?.notifications?.error?.(String(e.message??e));}}));b.append(button(t('Log out'),()=>{if(confirm(t('Log out?')))game.logOut();},'mp-primary'));if(!exclusive)b.append(button(t('Return to Foundry'),close));}
 function descriptionButton(item){return button(t('Description'),()=>showDescription(item));}
 function dialog(title){const d=el('dialog','mp-picker');d.setAttribute('aria-label',title);const heading=el('div','mp-picker-heading');const x=button('×',()=>d.close(),'mp-dialog-close');x.setAttribute('aria-label',t('Close'));x.title=t('Close');const h=el('h2','',title);h.tabIndex=-1;heading.append(h,x);d.append(heading);root.append(d);d.addEventListener('close',()=>{d.remove();if(!root?.querySelector('dialog[open]'))schedule();},{once:true});d.showModal();h.focus({preventScroll:true});return d;}
 async function showDescription(item){const d=dialog(itemName(item));d.classList.add('mp-description-dialog');const content=el('div','mp-description',t('Loading…'));d.append(content);try{const raw=await enrichedDescription(item);if(!d.isConnected)return;if(!raw){content.textContent=t('No description available.');return;}const fragment=structuredDescription(raw);content.replaceChildren(fragment);if(!content.textContent.trim())content.textContent=t('No description available.');}catch(e){if(d.isConnected)content.textContent=t('No description available.');console.error(ID,e);}}
@@ -159,8 +160,10 @@ async function browse(a,types,allowAdd,context={}){
   if(Number.isFinite(row.system?.level?.value)&&row.system.level.value>context.maxLevel)return {state:'blocked',reason:t('Requires character level {level}.',{level:row.system.level.value})};
   const base=context.evaluate?.(row);if(base?.state==='blocked')return {state:'blocked',reason:t(base.reason)};
   const report=evalFn?.(row);if(report?.eligibility==='blocked')return {state:'blocked',reason:t('Prerequisites not met.'),report};
-  const common=row.system?.traits?.rarity==='common';const known=report?.status==='none'||report?.eligibility==='met';
-  return {state:known&&common?'met':'blocked',reason:known&&common?'':t('Prerequisites not confirmed.'),report};
+  const access=accessVerdict(row),known=report?.status==='none'||report?.eligibility==='met';
+  if(known&&access.granted)return {state:'met',reason:'',report,access};
+  // One reason per cause: access is a GM decision, a skipped check names what could not be verified.
+  return {state:'blocked',reason:!access.granted?t('Access by GM required: {rarity}.',{rarity:t(access.rarity)}):unverifiedReason(report),report,access};
  }
  function renderFeatRows(found){
   const ranked=found.map(row=>({row,verdict:verdictFor(row)})).sort((a,b)=>({met:0,blocked:1}[a.verdict.state]-{met:0,blocked:1}[b.verdict.state]));
@@ -180,12 +183,18 @@ async function browse(a,types,allowAdd,context={}){
  async function load(){const token=++generation;results.replaceChildren(el('p','mp-muted',t('Loading…')));const selected=sel.value?packs.filter(p=>p.collection===sel.value):packs;const batches=await Promise.allSettled(selected.map(async pack=>(await searchIndex(pack,types,'')).filter(row=>!context.predicate||context.predicate(row)).map(row=>({...row,mpPack:pack.collection}))));if(token!==generation||!d.isConnected)return;allRows=batches.flatMap(b=>b.status==='fulfilled'?b.value:[]);facets(category,allRows.map(i=>i.system?.category),v=>loc(globalThis.CONFIG?.PF2E?.featCategories?.[v]??globalThis.CONFIG?.PF2E?.weaponCategories?.[v]??globalThis.CONFIG?.PF2E?.armorCategories?.[v]??v));facets(trait,allRows.flatMap(i=>i.system?.traits?.value??[]),v=>loc(globalThis.CONFIG?.PF2E?.featTraits?.[v]??globalThis.CONFIG?.PF2E?.equipmentTraits?.[v]??v));facets(tradition,allRows.flatMap(i=>i.system?.traits?.traditions??[]),v=>loc(globalThis.CONFIG?.PF2E?.magicTraditions?.[v]??v));renderRows();if(batches.some(b=>b.status==='rejected'))results.prepend(el('p','mp-muted',t('Some compendiums could not be loaded.')));}
  advanced.append(button(t('Reset filters'),()=>{for(const f of [kind,category,rarity,trait,tradition,max])f.value='';if(types.length===1)kind.value=types[0];if(context.maxLevel!=null&&!context.leveler)max.value=String(context.maxLevel);blocked.checked=!!context.leveler;sort.value='name';q.value='';if(sel.value){sel.value='';load();}else renderRows();}));sel.addEventListener('change',load);q.addEventListener('input',()=>{visibleLimit=100;clearTimeout(timer);timer=setTimeout(renderRows,120);});for(const f of [kind,category,rarity,trait,tradition,max,sort])f.addEventListener('change',()=>{visibleLimit=100;renderRows();});load();}
 
+function unverifiedReason(report){
+ const open=(report?.checks??[]).filter(c=>c.status==='unknown');
+ if(!open.length)return t(report?.status==='missing'?'Prerequisites unavailable.':'Prerequisites not confirmed.');
+ const history=open.filter(c=>c.cause==='history').map(c=>c.label??c.text),rest=open.filter(c=>c.cause!=='history').map(c=>c.label??c.text);
+ return [history.length?t('Earlier skill rank not determinable: {list}.',{list:history.join('; ')}):'',rest.length?t('Cannot be checked automatically: {list}.',{list:rest.join('; ')}):''].filter(Boolean).join(' ');
+}
 function appendPrerequisiteReport(parent,report){
  if(!report||report.status==='none')return;
- for(const c of report.checks??[]){const r=el('div','mp-prereq-line');r.append(el('span','',c.text));parent.append(r);}
+ for(const c of report.checks??[]){const r=el('div','mp-prereq-line');r.append(el('span','',(c.label??c.text)+(c.status==='met'?' ✓':c.status==='unmet'?' ✗':' ?')));parent.append(r);}
 }
 async function refreshPlanChecks(a,section,levelSelect){
- try{const engine=await loadLeveler();const rows=await engine.inspectPlanPrerequisites(a);if(!section.isConnected)return;for(const row of rows){if(!row.key)continue;const state=row.eligibility==='met'?'met':'blocked';for(const el of section.querySelectorAll('[data-rule-key]'))if(el.dataset.ruleKey===row.key){el.dataset.eligibility=state;const note=el.querySelector('.mp-auto-rule');if(note){note.className='mp-auto-rule '+(state==='blocked'?'mp-plan-blocked':'mp-plan-review');const unmet=(row.report?.checks??[]).filter(c=>c.status==='unmet').map(c=>c.text).join('; ');note.textContent=state==='blocked'?t(row.eligibility==='blocked'?'Prerequisites not met.':'Prerequisites not confirmed.')+(unmet?' '+unmet:''):'';}}if(state==='blocked'){const opt=[...levelSelect.options].find(o=>Number(o.value)===row.level);if(opt&&!opt.textContent.endsWith(' ⚠'))opt.textContent+=' ⚠';}}}
+ try{const engine=await loadLeveler();const rows=await engine.inspectPlanPrerequisites(a);if(!section.isConnected)return;for(const row of rows){if(!row.key)continue;const state=row.eligibility==='met'?'met':'blocked';for(const el of section.querySelectorAll('[data-rule-key]'))if(el.dataset.ruleKey===row.key){el.dataset.eligibility=state;const note=el.querySelector('.mp-auto-rule');if(note){note.className='mp-auto-rule '+(state==='blocked'?'mp-plan-blocked':'mp-plan-review');const unmet=(row.report?.checks??[]).filter(c=>c.status==='unmet').map(c=>c.label??c.text).join('; ');note.textContent=state==='blocked'?(row.eligibility==='blocked'?t('Prerequisites not met.')+(unmet?' '+unmet:''):row.access&&!row.access.granted?t('Access by GM required: {rarity}.',{rarity:t(row.access.rarity)}):unverifiedReason(row.report)):'';}}if(state==='blocked'){const opt=[...levelSelect.options].find(o=>Number(o.value)===row.level);if(opt&&!opt.textContent.endsWith(' ⚠'))opt.textContent+=' ⚠';}}}
  catch(e){console.warn(ID,'Automatic rule checks unavailable',e);if(section.isConnected){section.prepend(el('small','mp-plan-blocked',t('Rule checks unavailable. Selection disabled.')));for(const row of section.querySelectorAll('[data-rule-key]'))row.dataset.eligibility='blocked';}}
 }
 function creationView(p,a,plan){
@@ -196,7 +205,7 @@ function creationView(p,a,plan){
   const controls=el('div','mp-plan-controls');controls.append(button(t('Change selection'),()=>browse(a,[kind],false,{title:typeLabel(kind),chooseLabel:'Plan selection',predicate:item=>creationCandidateMatches(a,advancement(a),kind,item),onChoose:(item,pack)=>saveCreationItem(a,kind,item,pack.collection)})));
   if(saved)controls.append(button(t('Reset to character'),()=>act(()=>resetCreationItem(a,kind))));else if(actual)controls.append(descriptionButton(actual));row.append(controls);b.append(row);
   const slots=creationSlotChoices(a,plan,kind);if(slots.length){const choices=el('div','mp-creation-boosts');choices.append(el('small','mp-muted',t('Source ability boosts')));for(const [i,slot] of slots.entries()){
-    const label=el('label','mp-creation-slot');label.append(el('span','',`${t('Ability boosts')} ${i+1}`));const select=el('select');select.setAttribute('aria-label',`${typeLabel(kind)} ${t('Ability boosts')} ${i+1}`);
+    const label=el('label','mp-creation-slot');label.append(el('span','mp-slot-label',`${i+1}.\u00a0${t('Ability boost')}`));const select=el('select');select.setAttribute('aria-label',`${typeLabel(kind)} ${t('Ability boost')} ${i+1}`);
     const empty=el('option','',t('Not selected'));empty.value='';select.append(empty);for(const ability of slot.allowed){const option=el('option','',attributeLabel(ability));option.value=ability;option.selected=slot.selected===ability;option.disabled=slots.some(s=>s.key!==slot.key&&s.selected===ability);select.append(option);}select.value=slot.selected??'';select.disabled=slot.allowed.length===1;
     select.addEventListener('change',()=>act(()=>saveCreationBoost(a,kind,slot.key,select.value||null)));label.append(select);choices.append(label);
    }if(plan.creation.boosts[kind])choices.append(button(t('Reset draft'),()=>act(()=>resetCreationBoosts(a,kind))));b.append(choices);}
@@ -280,7 +289,15 @@ Hooks.on('renderDamageModifierDialog',promoteDialog);
 Hooks.on('renderDialogV2',promoteDialog);
 function schedule(){if(!root||pending)return;pending=true;requestAnimationFrame(()=>{pending=false;if(!busy&&!root?.querySelector('dialog[open]'))render();});}
 function safeResolutionFilter(){try{installResolutionFilter();}catch(e){console.warn(ID,'Resolution filter failed',e);}}
-Hooks.once('init',safeResolutionFilter);
+Hooks.once('init',()=>{
+ safeResolutionFilter();
+ // GM-only feat access (world scope: players cannot write it). Registration must never block startup.
+ try{
+  const onChange=()=>schedule();
+  game.settings.register(ID,'accessSlugs',{name:t('Feat access: allowed names'),hint:t('Feat identifiers (slugs, separated by comma or line break) that players may plan although they are not common. Only the GM can change this.'),scope:'world',config:true,type:String,default:'',restricted:true,onChange});
+  game.settings.register(ID,'accessUncommon',{name:t('Feat access: all uncommon feats'),hint:t('Players may plan every uncommon feat. Rare and unique feats still need an entry in the list above.'),scope:'world',config:true,type:Boolean,default:false,restricted:true,onChange});
+ }catch(e){console.warn(ID,'access settings unavailable',e);}
+});
 Hooks.once('setup',safeResolutionFilter);
 Hooks.once('ready',()=>{if(game.system.id!=='pf2e')return;const launcher=button(t("Mobile player"),open,'mp-launcher');document.body.append(launcher);game.modules.get(ID).api={open,close};safeResolutionFilter();const mode=new URLSearchParams(location.search).get('mobile-player');exclusive=shouldAutoOpen(game.user,mobileDevice(),mode);if(exclusive||mode==='1')open();});
 for(const hook of ['updateActor','createActor','deleteActor','createItem','updateItem','deleteItem','updateUser'])Hooks.on(hook,schedule);

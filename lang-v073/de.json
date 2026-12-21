@@ -354,5 +354,14 @@
   "PF2EMP.V072_more4": "Attributsverlauf unvollständig. Modifikatoren sind noch nicht überprüfbar.",
   "PF2EMP.V072_more5": "Historische Fertigkeitsränge basieren auf erfassten Entscheidungen. Nicht erfasste Steigerungen und automatische Fähigkeiten bleiben offen.",
   "PF2EMP.V0721_1": "Voraussetzungen nicht bestätigt.",
-  "PF2EMP.V0721_2": "Regelprüfung nicht verfügbar. Auswahl gesperrt."
+  "PF2EMP.V0721_2": "Regelprüfung nicht verfügbar. Auswahl gesperrt.",
+  "PF2EMP.V073_1": "Steigerung",
+  "PF2EMP.V073_2": "Zugang durch die Spielleitung erforderlich: {rarity}.",
+  "PF2EMP.V073_3": "Voraussetzungen nicht lesbar.",
+  "PF2EMP.V073_4": "Fertigkeitsrang auf dieser früheren Stufe nicht bestimmbar: {list}.",
+  "PF2EMP.V073_5": "Nicht automatisch prüfbar: {list}.",
+  "PF2EMP.V073_6": "Talentzugang: freigegebene Talente",
+  "PF2EMP.V073_7": "Kennungen (Slugs, getrennt durch Komma oder Zeilenumbruch) von Talenten, die Spieler planen dürfen, obwohl sie nicht häufig sind. Nur die Spielleitung kann das ändern.",
+  "PF2EMP.V073_8": "Talentzugang: alle ungewöhnlichen Talente",
+  "PF2EMP.V073_9": "Spieler dürfen jedes ungewöhnliche Talent planen. Seltene und einzigartige Talente brauchen weiterhin einen Eintrag in der Liste."
 }

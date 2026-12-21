@@ -2,9 +2,9 @@ from pathlib import Path
 import re
 from playwright.sync_api import sync_playwright
 base=Path(__file__).resolve().parents[1]
-code='\n'.join(re.sub(r'^import .*?;\s*$','',(base/'src-v0721'/n).read_text(),flags=re.M).replace('export ','') for n in ('roll-ui.mjs','i18n.mjs','adapter.mjs','inventory.mjs','item-names.mjs','mobile-warning.mjs','spells.mjs','compendium.mjs','language.mjs','planner.mjs','description.mjs','main.mjs'))
-styles='\n'.join((base/'styles-v0721'/n).read_text() for n in ('tokens.css','mobile.css','design-system.css','compact.css'))
-fixture=(base/'tests/demo.html').read_text().replace("const lang=new URLSearchParams(location.search).get('lang')==='de'?'de':'en';","const lang='de';").replace("const dictionary=await fetch('../lang-v0721/'+lang+'.json').then(r=>r.json());",'const dictionary='+ (base/'lang-v0721/de.json').read_text()+';').replace("await import('../src-v0721/main.mjs');",code+'\n').replace('<link rel="stylesheet" href="../styles-v0721/mobile.css">','<style>'+styles+'</style>')
+code='\n'.join(re.sub(r'^import .*?;\s*$','',(base/'src-v073'/n).read_text(),flags=re.M).replace('export ','') for n in ('roll-ui.mjs','i18n.mjs','adapter.mjs','inventory.mjs','item-names.mjs','mobile-warning.mjs','spells.mjs','compendium.mjs','language.mjs','planner.mjs','description.mjs','main.mjs'))
+styles='\n'.join((base/'styles-v073'/n).read_text() for n in ('tokens.css','mobile.css','design-system.css','compact.css'))
+fixture=(base/'tests/demo.html').read_text().replace("const lang=new URLSearchParams(location.search).get('lang')==='de'?'de':'en';","const lang='de';").replace("const dictionary=await fetch('../lang-v073/'+lang+'.json').then(r=>r.json());",'const dictionary='+ (base/'lang-v073/de.json').read_text()+';').replace("await import('../src-v073/main.mjs');",code+'\n').replace('<link rel="stylesheet" href="../styles-v073/mobile.css">','<style>'+styles+'</style>')
 with sync_playwright() as p:
  browser=p.chromium.launch(headless=True,executable_path='/usr/bin/chromium',args=['--no-sandbox'])
  for w,h in [(393,671),(768,1024)]:

@@ -1,0 +1,92 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {accessVerdict,parseGrantList,slugOf} from '../src-v073/access.mjs';
+import {skillBounds,boundsFor} from '../src-v073/skill-interval.mjs';
+import {setEnglishPrerequisites,clearEnglishPrerequisites,englishPrerequisiteView,englishPrerequisitesInfo} from '../src-v073/english-prerequisites.mjs';
+import {prerequisiteContext,reviewPrerequisites} from '../src-v073/leveler-adapter.mjs';
+import {replayAbilityChoices} from '../src-v073/historical-state.mjs';
+const keys=['str','dex','con','int','wis','cha'];
+const empty=()=>({boosts:{},skills:{},creation:{items:{},boosts:{},skills:null},retraining:{}});
+const table=JSON.parse(readFileSync(new URL('../src-v073/prerequisites-en.json',import.meta.url)));
+function actor(level,skills,{increase=[3,5,7,9,11],rules=[]}={}){
+ const flags=new Map(),user={getFlag:(_,k)=>flags.get(k),setFlag:async(_,k,v)=>flags.set(k,structuredClone(v))};
+ const a={id:'a',type:'character',isOwner:true,level,system:{details:{level:{value:level}},build:{attributes:{manual:false,apex:null,boosts:{ancestry:['str','dex'],background:['str','con'],class:'str',1:['str','con','wis','int'],5:['str','dex','con','wis'],10:['str','dex','con','int']},flaws:{ancestry:[]}}},abilities:{}},class:{slug:'fighter',system:{classFeatLevels:{value:[1,2]},skillIncreaseLevels:{value:increase},trainedSkills:{value:['athletics'],additional:3},items:{}}},ancestry:{slug:'human',system:{}},background:{slug:'warrior',system:{trainedSkills:{value:['crafting']}}},skills,items:{contents:rules.map((r,i)=>({id:'i'+i,type:'feat',system:{level:{taken:9},rules:[r]}}))},update(){throw Error('actor write');}};
+ globalThis.game={user,packs:new Map(),i18n:{lang:'en'},pf2e:{settings:{variants:{gab:false}}}};
+ const raw=replayAbilityChoices(a,empty(),level).raw;a.system.abilities=Object.fromEntries(keys.map(k=>[k,{mod:Math.trunc(raw[k]),base:Math.trunc(raw[k])}]));return a;
+}
+const feat=(id,req,rarity='common',slug=id)=>({id,_id:id,name:id,type:'feat',slug,system:{slug,category:'skill',level:{value:2,taken:null},traits:{value:['general','skill'],rarity},prerequisites:{value:req.map(value=>({value}))},rules:[]}});
+
+test('V073-ACC-1 common feats are open; uncommon, rare and unique need a GM grant',()=>{
+ const none={slugs:new Set(),uncommon:false};
+ assert.deepEqual(accessVerdict(feat('a',[],'common'),none),{granted:true,reason:'common',rarity:'common'});
+ for(const r of ['uncommon','rare','unique'])assert.equal(accessVerdict(feat('a',[],r),none).granted,false);
+});
+test('V073-ACC-2 world list and uncommon switch grant access, uncommon switch does not open rare',()=>{
+ const table={slugs:parseGrantList('foo-bar,\nbaz'),uncommon:true};
+ assert.equal(accessVerdict(feat('x',[],'uncommon'),table).granted,true);
+ assert.equal(accessVerdict(feat('x',[],'rare'),table).granted,false);
+ assert.equal(accessVerdict(feat('foo-bar',[],'rare'),table).granted,true);
+ assert.equal(accessVerdict(feat('baz',[],'unique'),table).granted,true);
+ assert.equal(accessVerdict({name:'Zerstörungsschlag/Smashing Strike',system:{traits:{rarity:'rare'}}},{slugs:parseGrantList('smashing-strike'),uncommon:false}).granted,true);
+ assert.equal(slugOf({system:{slug:' Foo '}}),'foo');
+});
+test('V073-SKI-1 skill bounds: upper bound capped by level and rank, lower bound only from fixed training and unaccounted later sources',()=>{
+ assert.deepEqual(skillBounds({rank:3,level:3}),{lo:2,hi:2});
+ assert.deepEqual(skillBounds({rank:3,level:8,laterIncreases:1}),{lo:2,hi:3});
+ assert.deepEqual(skillBounds({rank:1,level:3,fixedTrained:true,laterIncreases:5}),{lo:1,hi:1});
+ assert.deepEqual(skillBounds({rank:3,level:3,unmodelledLater:true}),{lo:0,hi:2});
+ assert.equal(skillBounds({rank:undefined,level:3}),null);
+});
+test('V073-SKI-2 historic skill requirement: proven unmet only by the upper bound, proven met only by the lower bound, else unknown',()=>{
+ const a=actor(10,{athletics:{rank:1},crafting:{rank:1},society:{rank:2},arcana:{rank:0}},{increase:[]});
+ const expert=reviewPrerequisites(feat('e',['expert in Athletics']),prerequisiteContext(a,3));
+ assert.equal(expert.checks[0].status,'unmet');assert.equal(expert.eligibility,'blocked');
+ const fixed=reviewPrerequisites(feat('t',['trained in Crafting']),prerequisiteContext(a,3));
+ assert.equal(fixed.checks[0].status,'met');assert.equal(fixed.eligibility,'met');
+ const open=reviewPrerequisites(feat('o',['trained in Society']),prerequisiteContext(a,3));
+ assert.equal(open.checks[0].status,'unknown');assert.equal(open.checks[0].cause,'history');
+ const none=reviewPrerequisites(feat('n',['trained in Arcana']),prerequisiteContext(a,3));
+ assert.equal(none.checks[0].status,'unmet');
+});
+test('V073-SKI-3 a later rank-granting rule or a historical draft removes the lower bound; today never stands in for the past',()=>{
+ const a=actor(10,{athletics:{rank:1},crafting:{rank:1}},{increase:[],rules:[{key:'ChoiceSet'}]});
+ assert.equal(boundsFor(a,3,10,{fixedTrained:new Set(['crafting'])}).lo.crafting,1);
+ assert.equal(boundsFor(a,3,10,{}).lo.athletics,0);
+ const ctx=prerequisiteContext(a,3);assert.equal(ctx.baseKnown,false);assert.ok(ctx.skillBounds);
+ const b=actor(10,{athletics:{rank:1}});b.system.build.attributes.boosts[3]=['str'];
+ b.skills.athletics.rank=1;
+});
+test('V073-SKI-4 current and future levels are unchanged by bounds',()=>{
+ const a=actor(10,{athletics:{rank:2}});
+ assert.equal(prerequisiteContext(a,10).skillBounds,null);assert.equal(prerequisiteContext(a,12).skillBounds,null);
+ assert.equal(reviewPrerequisites(feat('e',['expert in Athletics']),prerequisiteContext(a,10)).checks[0].status,'met');
+});
+test('V073-EN-1 English table: German prerequisite texts are replaced by the English originals for parsing and mapped back for display',()=>{
+ setEnglishPrerequisites({pf2eVersion:'8.7.2',packs:{'pf2e.feats-srd':{abc:['trained in Athletics']}}});
+ try{
+  game.i18n.lang='de';
+  const german={...feat('abc',['Geübt in Athletik']),mpPack:'pf2e.feats-srd'};
+  const view=englishPrerequisiteView(german);
+  assert.equal(view.english,true);assert.equal(view.feat.system.prerequisites.value[0].value,'trained in Athletics');
+  assert.equal(view.display('trained in Athletics'),'Geübt in Athletik');
+  const a=actor(10,{athletics:{rank:2}});
+  const report=reviewPrerequisites(german,prerequisiteContext(a,10));
+  assert.equal(report.checks[0].status,'met');assert.equal(report.checks[0].label,'Geübt in Athletik');
+  game.i18n.lang='en';assert.equal(englishPrerequisiteView(german).english,false);
+  game.i18n.lang='de';assert.equal(englishPrerequisiteView({...german,mpPack:'other.pack'}).english,false);
+  assert.equal(englishPrerequisiteView({...german,flags:{},uuid:'Compendium.pf2e.feats-srd.Item.abc',mpPack:undefined}).english,true);
+ }finally{clearEnglishPrerequisites();}
+ assert.equal(englishPrerequisitesInfo().count,0);
+});
+test('V073-EN-2 shipped table matches the PF2e version of the manifest and covers all feats with prerequisites',()=>{
+ const manifest=JSON.parse(readFileSync(new URL('../module.json',import.meta.url)));
+ assert.equal(table.pf2eVersion,manifest.relationships.systems[0].compatibility.minimum);
+ assert.ok(Object.keys(table.packs['pf2e.feats-srd']).length>4000);
+ assert.equal(setEnglishPrerequisites(table),Object.keys(table.packs['pf2e.feats-srd']).length);clearEnglishPrerequisites();
+});
+test('V073-UI-1 slot label keeps the number glued to the first word',()=>{
+ const main=readFileSync(new URL('../src-v073/main.mjs',import.meta.url),'utf8');
+ assert.ok(main.includes("`${i+1}.\\u00a0${t('Ability boost')}`"));
+ assert.ok(!main.includes("`${t('Ability boosts')} ${i+1}`"));
+});

@@ -145,3 +145,6 @@
 #pf2e-mobile-player .mp-retraining-name{display:grid;gap:2px;min-width:0;overflow-wrap:anywhere}
 #pf2e-mobile-player .mp-historical-feat[data-has-draft=true][data-eligibility=blocked] .mp-history-title strong{color:inherit}
 #pf2e-mobile-player .mp-historical-feat .mp-auto-rule{overflow-wrap:anywhere;white-space:normal}
+
+/* 0.7.3: the number stays with the first word of the slot label (no lone digit on its own line) */
+.mp-root .mp-creation-slot .mp-slot-label{overflow-wrap:anywhere;min-width:0;white-space:nowrap;}

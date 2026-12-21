@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync,existsSync} from 'node:fs';
 import {dirname,join} from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {loadLeveler,safeLevelerEvaluator} from '../src-v0721/leveler-loader.mjs';
+import {loadLeveler,safeLevelerEvaluator} from '../src-v073/leveler-loader.mjs';
 const base=dirname(dirname(fileURLToPath(import.meta.url)));
 const manifest=JSON.parse(readFileSync(join(base,'module.json'),'utf8'));
 test('startup static graph excludes the optional engine; dynamic import target is packaged',()=>{

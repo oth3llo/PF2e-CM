@@ -354,5 +354,14 @@
   "PF2EMP.V072_more4": "Attribute history is incomplete. Modifiers cannot yet be verified.",
   "PF2EMP.V072_more5": "Historical skill ranks use recorded draft choices only. Unrecorded training and grants remain open.",
   "PF2EMP.V0721_1": "Prerequisites not confirmed.",
-  "PF2EMP.V0721_2": "Rule checks unavailable. Selection disabled."
+  "PF2EMP.V0721_2": "Rule checks unavailable. Selection disabled.",
+  "PF2EMP.V073_1": "Boost",
+  "PF2EMP.V073_2": "Access by the GM required: {rarity}.",
+  "PF2EMP.V073_3": "Prerequisites unavailable.",
+  "PF2EMP.V073_4": "Skill rank at this earlier level cannot be determined: {list}.",
+  "PF2EMP.V073_5": "Cannot be checked automatically: {list}.",
+  "PF2EMP.V073_6": "Feat access: allowed feats",
+  "PF2EMP.V073_7": "Feat identifiers (slugs, separated by comma or line break) that players may plan although they are not common. Only the GM can change this.",
+  "PF2EMP.V073_8": "Feat access: all uncommon feats",
+  "PF2EMP.V073_9": "Players may plan every uncommon feat. Rare and unique feats still need an entry in the list above."
 }

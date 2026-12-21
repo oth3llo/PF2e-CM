@@ -1,3 +1,12 @@
+# v0.7.3 False locks, access, compact slot labels (draft)
+
+- English prerequisite originals (src-v073/prerequisites-en.json, 4024 feats, PF2e 8.7.2) are used for rule checks in non-English worlds; translated texts stay for display. Cause of many false red feats on German clients: the vendored parser recognizes far fewer heritage, spellcasting and skill requirements in German texts.
+- Past levels of an unedited character: skill ranks are bounded (upper bound from today's rank and the rank cap of that level, lower bound from fixed training). A requirement counts as met only if the lower bound meets it and as unmet only if the upper bound misses it. Edited or incomplete histories stay unknown.
+- One shared access decision (src-v073/access.mjs) for picker, document recheck and plan review instead of the common-only rule. GM-only world settings: list of allowed feat slugs and a switch for all uncommon feats. Rare and unique feats need a list entry.
+- Blocked entries name the cause: failed requirement, access by GM, earlier skill rank not determinable, or not machine-checkable. The generic text "Prerequisites not confirmed" appears only if no leaf is known.
+- Stage 1: source boost slots read "1. Steigerung" / "1. Boost" (nowrap); the old "Attributssteigerungen 1" wrapped the digit onto its own line.
+- No actor writes, same user flags. Known limits: lores, proficiencies, spellcasting, deity, senses and equipment requirements are not modelled yet (stay unknown); no per-actor access list yet.
+
 # v0.7.2.1 Binary feat eligibility
 
 - ADR 089 revised: only selectable or blocked in player-facing planner feat choices. Unknown prerequisites and unavailable checks are blocked, not draft-selectable.
