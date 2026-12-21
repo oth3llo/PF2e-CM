@@ -16,3 +16,31 @@ export function whenBabeleReady({game=globalThis.game,hooks=globalThis.Hooks,tim
  });
  return waiting;
 }
+
+// Players without the "browse files" permission make Babele fail to find its translation files, so the
+// pack indexes stay English. The files themselves are plain static files, so they are read directly and
+// applied to the index entries as "Deutsch / English" (what Babele's dual-language names look like).
+const translationFiles=new Map();
+function germanActive(game){return String(game?.i18n?.lang??'').startsWith('de')&&Boolean(game?.modules?.get?.('lang-de-pf2e')?.active);}
+function loadTranslation(pack){
+ const key=pack?.collection;if(!key)return Promise.resolve(null);
+ if(!translationFiles.has(key)){
+  translationFiles.set(key,(async()=>{
+   try{const r=await fetch(`/modules/lang-de-pf2e/translation/de/compendium/${key}.json`);if(!r.ok)return null;const j=await r.json();return j?.entries??null;}catch{return null;}
+  })());
+ }
+ return translationFiles.get(key);
+}
+export async function translatePackIndex(pack,index,game=globalThis.game){
+ try{
+  if(!germanActive(game)||!index)return index;
+  const list=Array.from(index.contents??index.values?.()??index);
+  if(!list.length||list.some(i=>i?.flags?.babele?.originalName||i?.originalName))return index;
+  const entries=await loadTranslation(pack);if(!entries)return index;
+  for(const i of list){
+   const t=entries[i.name]?.name;if(!t||t===i.name)continue;
+   const en=i.name;i.originalName=en;i.flags={...(i.flags??{}),babele:{...(i.flags?.babele??{}),originalName:en,translated:true}};i.name=`${t} / ${en}`;
+  }
+ }catch{}
+ return index;
+}

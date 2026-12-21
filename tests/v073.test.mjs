@@ -226,3 +226,18 @@ test('V074-CAST-1 "spellcasting class feature" is decided by a prepared/spontane
  const ll=actor(5,{athletics:{rank:2}});ll.system.perception={senses:[{type:'low-light-vision'}]};
  assert.equal(run(ll,'darkvision'),'unmet');
 });
+
+import {translatePackIndex} from '../src-v075/babele.mjs';
+test('V0751-IDX-1 untranslated English index gets "Deutsch / English" names from the translation file; translated indexes stay untouched',async()=>{
+ const game={i18n:{lang:'de'},modules:{get:id=>id==='lang-de-pf2e'?{active:true}:null}};
+ const realFetch=globalThis.fetch;
+ globalThis.fetch=async()=>({ok:true,json:async()=>({entries:{'Aggressive Block':{name:'Aggressiver Block'}}})});
+ try{
+  const idx=[{name:'Aggressive Block'},{name:'Unknown Feat'}];
+  await translatePackIndex({collection:'pf2e.test-a'},idx,game);
+  assert.equal(idx[0].name,'Aggressiver Block / Aggressive Block');assert.equal(idx[0].flags.babele.originalName,'Aggressive Block');assert.equal(idx[1].name,'Unknown Feat');
+  const done=[{name:'Aggressiver Block / Aggressive Block',flags:{babele:{originalName:'Aggressive Block'}}}];
+  await translatePackIndex({collection:'pf2e.test-b'},done,game);assert.equal(done[0].name,'Aggressiver Block / Aggressive Block');
+  const en=[{name:'Aggressive Block'}];await translatePackIndex({collection:'pf2e.test-c'},en,{...game,i18n:{lang:'en'}});assert.equal(en[0].name,'Aggressive Block');
+ }finally{globalThis.fetch=realFetch;}
+});
