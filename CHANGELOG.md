@@ -1,5 +1,6 @@
 # v0.7.4 Build state from item data (draft)
 
+- Fix "Not automatically checkable" for feat prerequisites (e.g. Acclimatization needs Horizon Walker Dedication): a single planned feat no longer makes every absent feat unprovable. Only planned feats whose GrantItem target is not literal count as unknown, literal grants count as owned, and a ChoiceSet alone grants nothing. Class features (Spellstrike, muses, orders...) are part of the known feat names. Future levels decide skill requirements when no planned feat changes skill ranks.
 - Cleanup: 11 purely explanatory texts removed from the player UI (creation draft note, HP note, action-card note, roll-dialog note, planner and retraining notes, projected-rank notes, the "Validation and variants" block). Reasons for blocked feats, errors and empty states stay. "Loading…" and "Loading spells…" are now translated.
 - New src-v074/build-state.mjs derives proficiencies (Perception, saves, armor, weapons, class DC), lores, deity, senses, spellcasting and divine font from the actor. At the character's current level these prerequisite types are now met or unmet instead of "not confirmed". Past and future levels stay open with a stated reason (PF2e stores no history). Innate ancestry spells are not decided.
 

@@ -114,10 +114,12 @@ test('V0731-BAB-1 index reads wait for Babele, continue at once without it and n
  const slow=await whenBabeleReady({game:g,hooks:{once(){}},timeoutMs:30});assert.equal(slow,false);
 });
 
-test('V0731-FUT-1 future level: unmet skill gets the cause "future", not the earlier-level text',()=>{
+test('V0731-FUT-1 future level: unmet skill is unmet; with unmodelled planned skill grants it is open with the cause "future"',()=>{
  const a=actor(5,{nature:{rank:0},athletics:{rank:1}});
  const r=reviewPrerequisites(feat('n',['trained in Nature']),prerequisiteContext(a,6));
- assert.equal(r.checks[0].status,'unknown');assert.equal(r.checks[0].cause,'future');
+ assert.equal(r.checks[0].status,'unmet');
+ const open=reviewPrerequisites(feat('n',['trained in Nature']),{...prerequisiteContext(a,6),skillGrantsUnknown:true});
+ assert.equal(open.checks[0].status,'unknown');assert.equal(open.checks[0].cause,'future');
  const past=reviewPrerequisites(feat('n',['trained in Nature']),prerequisiteContext(actor(10,{nature:{rank:1}}),3));
  assert.notEqual(past.checks[0]?.cause,'future');
 });
@@ -141,4 +143,26 @@ test('V0740-BUILD-1 build state: proficiencies, lore, senses and spellcasting de
  assert.deepEqual(out,{'Expert in Perception':'proficiency:met','Master in Fortitude saves':'proficiency:met','Trained in heavy armor':'proficiency:met','Expert in martial weapons':'weaponFamilyProficiency:met','Expert in Warfare Lore':'lore:met','Master in Warfare Lore':'lore:unmet',Darkvision:'sense:met','Focus pool':'spellcastingState:met'});
  assert.equal(reviewPrerequisites(feat('x',['Master in Perception']),prerequisiteContext(a,5)).checks[0].status,'unmet');
  assert.equal(reviewPrerequisites(feat('x',['Darkvision']),prerequisiteContext(a,6)).checks[0].status,'unknown');
+});
+
+import {grantInfo} from '../src-v074/leveler-adapter.mjs';
+test('V0731-GRANT-1 grantInfo: literal GrantItem names a feat, ChoiceSet alone grants nothing, templated GrantItem is unknown',()=>{
+ globalThis.fromUuidSync=u=>u==='Compendium.pf2e.feats-srd.Item.abc'?{name:'Horizon Walker Dedication',slug:'horizon-walker-dedication'}:null;
+ try{
+  const lit=grantInfo({system:{rules:[{key:'GrantItem',uuid:'Compendium.pf2e.feats-srd.Item.abc'}]}});
+  assert.equal(lit.unknown,false);assert.ok(lit.slugs.has('horizon-walker-dedication'));
+  assert.equal(grantInfo({system:{rules:[{key:'ChoiceSet',choices:[{value:'x'}]}]}}).unknown,false);
+  assert.equal(grantInfo({system:{rules:[{key:'GrantItem',uuid:'{item|flags.pf2e.rulesSelections.x}'}]}}).unknown,true);
+  assert.equal(grantInfo(null).unknown,true);
+  assert.equal(grantInfo({system:{rules:[{key:'ActiveEffectLike',path:'system.skills.stealth.rank',value:1}]}}).skills,true);
+ }finally{delete globalThis.fromUuidSync;}
+});
+
+test('V0731-ABS-1 a required feat that is not owned is unmet when no planned feat may grant unnamed feats, open otherwise, met when granted',()=>{
+ const a=actor(5,{athletics:{rank:2}});const cat=new Set(['horizon-walker-dedication']);
+ const f=feat('acc',['Horizon Walker Dedication']);
+ const run=extra=>reviewPrerequisites(f,prerequisiteContext(a,8,{catalogue:cat,...extra})).checks[0];
+ assert.equal(run({}).status,'unmet');
+ assert.equal(run({unmodeledGrants:true}).status,'unknown');
+ assert.equal(run({unmodeledGrants:false,grantedFeats:new Set(['horizon-walker-dedication'])}).status,'met');
 });
