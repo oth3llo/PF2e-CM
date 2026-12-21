@@ -1,5 +1,6 @@
-# Unreleased (next patch after 0.7.4)
+# v0.7.5 Names per module language, uniform buttons, spellcasting prerequisite
 
+- Folders renamed to `*-v075` (CI requires the version suffix).
 - "Trained in all martial/simple weapons" is read like "martial/simple weapons" (the parser did not know the word "all", cause of Formation Training showing as not checkable for a fighter). "Unarmored defense" matches the unarmored proficiency.
 - No language mix: items translated by Babele show their English original name and description when the module language is English, the translated ones when German (read from flags.babele.originalName / originalPayload). Only the picker stays bilingual.
 - Uniform row buttons: Description and Post to chat share one grid (equal width, one line, own row below the label at 340 px and narrower) on the Feats and Actions lists.

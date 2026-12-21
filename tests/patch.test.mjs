@@ -1,5 +1,5 @@
 import {test} from 'node:test';import assert from 'node:assert/strict';
-import {itemNames} from '../src-v074/item-names.mjs';import {resolutionWarning,mobileDevice} from '../src-v074/mobile-warning.mjs';import {canInvest} from '../src-v074/inventory.mjs';
+import {itemNames} from '../src-v075/item-names.mjs';import {resolutionWarning,mobileDevice} from '../src-v075/mobile-warning.mjs';import {canInvest} from '../src-v075/inventory.mjs';
 const item={name:'Heiltrank (Healing Potion)',flags:{babele:{originalName:'Healing Potion'}}};
 test('German names display German, both searchable',()=>{globalThis.game={i18n:{lang:'de'}};assert.deepEqual(itemNames(item),{display:'Heiltrank',search:'Heiltrank Healing Potion'});});
 test('English uses known original',()=>{globalThis.game={i18n:{lang:'en'}};assert.equal(itemNames(item).display,'Healing Potion');});
