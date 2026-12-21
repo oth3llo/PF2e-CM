@@ -46,3 +46,8 @@
 #pf2e-mobile-player .mp-document-row>strong{max-width:none;text-align:left;font-size:12px;color:var(--mp-muted)}
 #pf2e-mobile-player .mp-document-row>button{justify-self:end}
 #pf2e-mobile-player .mp-language{display:grid;gap:4px;margin:12px 0}
+
+#pf2e-mobile-player .mp-row-actions{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(104px,1fr);gap:8px;justify-self:end}
+#pf2e-mobile-player .mp-row-actions>button{min-height:44px;padding-inline:12px;white-space:nowrap;width:100%}
+#pf2e-mobile-player .mp-document-row>strong{min-width:0;overflow-wrap:anywhere}
+@media (max-width:340px){#pf2e-mobile-player .mp-document-row>.mp-row-actions{grid-column:1/-1;justify-self:stretch}}

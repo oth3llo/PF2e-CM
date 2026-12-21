@@ -42,6 +42,13 @@ export function itemNames(item){
  if(sourceOriginal&&source?.name===name&&sourceOriginal!==name&&!splitKnown(name,sourceOriginal)){return {display:lang.startsWith('en')?sourceOriginal:name,search:`${name} ${sourceOriginal}`};}
  const originals=[item?.flags?.babele?.originalName,item?.['flags.babele.originalName'],item?.originalName,source?.flags?.babele?.originalName,source?.originalName,source?.name].map(clean).filter(Boolean);
  for(const original of originals){const pair=splitKnown(name,original);if(pair?.[0])return {display:lang.startsWith('de')?pair[0]:lang.startsWith('en')?pair[1]:name,search:pair.join(' ')};}
+ // Babele stores the translated name on world and actor items and keeps the English name in flags.babele.originalName.
+ // The module language decides: English shows the original, anything else keeps the stored name. A name that already
+ // contains the original (dual label) is handled by the branches above and below.
+ const babeleOriginal=clean(item?.flags?.babele?.originalName??item?.['flags.babele.originalName']??item?.originalName);
+ if(babeleOriginal&&babeleOriginal!==name&&!name.includes(babeleOriginal)&&(item?.flags?.babele?.translated===true||item?.flags?.babele?.hasTranslation===true)){
+  return {display:lang.startsWith('en')?babeleOriginal:name,search:`${name} ${babeleOriginal}`};
+ }
  // Only infer a dual-name delimiter when an identical compendium name corroborates it.
  // Parentheses alone are ambiguous and may be rules-relevant (e.g. potion grade).
  if(source?.name===name && (source?.flags?.babele?.translated===true || source?.translated===true)){const parts=name.split(/\s+(?:\/|\||·|—|–)\s+/);if(parts.length===2&&parts.every(p=>p.trim())){

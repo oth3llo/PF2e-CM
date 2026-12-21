@@ -199,3 +199,12 @@ test('V074-WEAP-1 "all martial weapons" is read like "martial weapons", unarmore
  const r=reviewPrerequisites(feat('x',['trained in all martial weapons']),prerequisiteContext(a,5));
  assert.equal(r.checks[0].label,'trained in all martial weapons');
 });
+
+import {itemNames} from '../src-v074/item-names.mjs';
+test('V074-NAME-1: Babele original name follows the module language',()=>{
+ const item={name:'Sippendolch',flags:{babele:{originalName:'Clan Dagger',translated:true}}};
+ globalThis.game={i18n:{lang:'en'}};
+ assert.equal(itemNames(item).display,'Clan Dagger');
+ globalThis.game={i18n:{lang:'de'}};
+ assert.equal(itemNames(item).display,'Sippendolch');
+});
