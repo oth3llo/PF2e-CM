@@ -1,14 +1,14 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {accessVerdict,parseGrantList,slugOf} from '../src-v0731/access.mjs';
-import {skillBounds,boundsFor} from '../src-v0731/skill-interval.mjs';
-import {setEnglishPrerequisites,clearEnglishPrerequisites,englishPrerequisiteView,englishPrerequisitesInfo} from '../src-v0731/english-prerequisites.mjs';
-import {prerequisiteContext,reviewPrerequisites} from '../src-v0731/leveler-adapter.mjs';
-import {replayAbilityChoices} from '../src-v0731/historical-state.mjs';
+import {accessVerdict,parseGrantList,slugOf} from '../src-v074/access.mjs';
+import {skillBounds,boundsFor} from '../src-v074/skill-interval.mjs';
+import {setEnglishPrerequisites,clearEnglishPrerequisites,englishPrerequisiteView,englishPrerequisitesInfo} from '../src-v074/english-prerequisites.mjs';
+import {prerequisiteContext,reviewPrerequisites} from '../src-v074/leveler-adapter.mjs';
+import {replayAbilityChoices} from '../src-v074/historical-state.mjs';
 const keys=['str','dex','con','int','wis','cha'];
 const empty=()=>({boosts:{},skills:{},creation:{items:{},boosts:{},skills:null},retraining:{}});
-const table=JSON.parse(readFileSync(new URL('../src-v0731/prerequisites-en.json',import.meta.url)));
+const table=JSON.parse(readFileSync(new URL('../src-v074/prerequisites-en.json',import.meta.url)));
 function actor(level,skills,{increase=[3,5,7,9,11],rules=[]}={}){
  const flags=new Map(),user={getFlag:(_,k)=>flags.get(k),setFlag:async(_,k,v)=>flags.set(k,structuredClone(v))};
  const a={id:'a',type:'character',isOwner:true,level,system:{details:{level:{value:level}},build:{attributes:{manual:false,apex:null,boosts:{ancestry:['str','dex'],background:['str','con'],class:'str',1:['str','con','wis','int'],5:['str','dex','con','wis'],10:['str','dex','con','int']},flaws:{ancestry:[]}}},abilities:{}},class:{slug:'fighter',system:{classFeatLevels:{value:[1,2]},skillIncreaseLevels:{value:increase},trainedSkills:{value:['athletics'],additional:3},items:{}}},ancestry:{slug:'human',system:{}},background:{slug:'warrior',system:{trainedSkills:{value:['crafting']}}},skills,items:{contents:rules.map((r,i)=>({id:'i'+i,type:'feat',system:{level:{taken:9},rules:[r]}}))},update(){throw Error('actor write');}};
@@ -86,7 +86,7 @@ test('V073-EN-2 shipped table matches the PF2e version of the manifest and cover
  assert.equal(setEnglishPrerequisites(table),Object.keys(table.packs['pf2e.feats-srd']).length);clearEnglishPrerequisites();
 });
 test('V073-UI-1 slot label keeps the number glued to the first word',()=>{
- const main=readFileSync(new URL('../src-v0731/main.mjs',import.meta.url),'utf8');
+ const main=readFileSync(new URL('../src-v074/main.mjs',import.meta.url),'utf8');
  assert.ok(main.includes("`${i+1}.\\u00a0${t('Ability boost')}`"));
  assert.ok(!main.includes("`${t('Ability boosts')} ${i+1}`"));
 });
@@ -102,7 +102,7 @@ test('V073-EN-3 display falls back to the translated entry when the English and 
  }finally{clearEnglishPrerequisites();}
 });
 
-import {whenBabeleReady,babelePending} from '../src-v0731/babele.mjs';
+import {whenBabeleReady,babelePending} from '../src-v074/babele.mjs';
 test('V0731-BAB-1 index reads wait for Babele, continue at once without it and never hang',async()=>{
  const g={modules:{get:id=>id==='babele'?{active:true}:null},babele:{initialized:false}};
  assert.equal(babelePending(g),true);

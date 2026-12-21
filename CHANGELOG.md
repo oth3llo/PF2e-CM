@@ -1,9 +1,13 @@
+# v0.7.4 Build state from item data (draft)
+
+- New src-v074/build-state.mjs derives proficiencies (Perception, saves, armor, weapons, class DC), lores, deity, senses, spellcasting and divine font from the actor. At the character's current level these prerequisite types are now met or unmet instead of "not confirmed". Past and future levels stay open with a stated reason (PF2e stores no history). Innate ancestry spells are not decided.
+
 # v0.7.3.1 Translated prerequisite lines
 
 - Prerequisite lines of a feat checked via the English table no longer fall back to English text when the translated and English texts are structured differently: the translated entry at the same position is shown. Names, picker, descriptions and the language mechanism are unchanged from 0.7.3.
 - Picker names in German worlds: pack indexes are no longer read before Babele has finished (waits for `babele.ready`, max 30 s, then continues). Foundry keeps an index read too early untranslated, which showed English-only names. Picker rows show German with the English name below; plan and module show only the selected language (unchanged logic).
 - Future levels: an unmet skill requirement now reads "Skill requirement not met yet (current rank plus planned increases)" instead of the earlier-level text.
-- Folders renamed to `*-v0731` (CI requires the version suffix).
+- Folders renamed to `*-v074` (CI requires the version suffix).
 
 # v0.7.3 False locks, access, compact slot labels (draft)
 
