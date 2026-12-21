@@ -1,0 +1,108 @@
+import {ID,owned} from './adapter.mjs';
+import {currentLevel,skillIncreaseCount,variantState} from './planner.mjs';
+export const abilities=['str','dex','con','int','wis','cha'];
+const key=a=>{if(!owned(a)||! /^[\w-]+$/.test(a.id))throw Error('Character is not editable.');return `advancement-${a.id}`;};
+export function boostCount(level,gab=false){if(level===1)return 4;return gab?([2,3,4,5,7,8,9,10,12,13,14,15,17,18,19,20].includes(level)?1:0):([5,10,15,20].includes(level)?4:0);}
+export function advancement(a,user=globalThis.game?.user){const v=user?.getFlag?.(ID,key(a));return {boosts:{...v?.boosts},skills:{...v?.skills},retraining:{...v?.retraining},creation:{items:{...v?.creation?.items},boosts:{...v?.creation?.boosts},skills:Array.isArray(v?.creation?.skills)?[...v.creation.skills]:null}};}
+export function skillRanks(a,plan,level){const ranks=Object.fromEntries(Object.entries(a.skills??{}).filter(([,v])=>Number.isInteger(v.rank)&&v.rank>=0&&v.rank<=4).map(([k,v])=>[k,v.rank]));const invalid=[];for(let n=(currentLevel(a)??20)+1;n<=level;n++){const selections=plan.skills[n]??[];for(const [i,s] of selections.entries()){const cap=n>=15?4:n>=7?3:2;if(i>=(skillIncreaseCount(a,n)??0)||!(s in ranks)||ranks[s]>=cap){invalid.push({level:n,skill:s});continue;}ranks[s]++;}}return {ranks,invalid};}
+// PF2e stores the creation and level-based choices on its build object. Never infer
+// which boosts a player took from today's ability modifiers.
+const attrAliases={strength:'str',dexterity:'dex',constitution:'con',intelligence:'int',wisdom:'wis',charisma:'cha'};
+const attrKey=v=>typeof v==='string'?(attrAliases[v.toLowerCase()]??v.toLowerCase()):null;
+export function normalizeBoostBucket(value){
+ const result=[];const add=v=>{const k=attrKey(v);if(abilities.includes(k)&&!result.includes(k))result.push(k);};
+ if(typeof value==='string')add(value);else if(Array.isArray(value))for(const v of value)add(v);
+ else if(value&&typeof value==='object')for(const [k,v] of Object.entries(value)){
+  if(v===true||v===1||v==='true'||v==='selected')add(k);
+  else if(typeof v==='string')add(v);
+  else if(Array.isArray(v))v.forEach(add);
+  else if(v&&typeof v==='object'){if(Array.isArray(v.selected))v.selected.forEach(add);else add(v.selected);}
+ }
+ return result;
+}
+const boostSource=a=>a?.system?.build?.attributes?.boosts??a?._source?.system?.build?.attributes?.boosts??{};
+export function sourceBoostChoices(a,level,variants=variantState()){
+ if(!Number.isInteger(level)||level<1||level>(currentLevel(a)??0))return {values:[],known:false,inferred:false};
+ const data=boostSource(a),count=boostCount(level,variants.gab);if(!count)return {values:[],known:false,inferred:false};
+ if(variants.gab&&level>1){
+  const end=Math.ceil(level/5)*5,group=normalizeBoostBucket(data[end]);
+  // Match Leveler's ordered group-seeding convention, but label this mapping inferred.
+  const direct=normalizeBoostBucket(data[level]);
+  const individual=[end-3,end-2,end-1].some(n=>normalizeBoostBucket(data[n]).length===1);
+  if(individual&&direct.length===1)return {values:direct,known:true,inferred:false};
+  if(!individual&&group.length){const v=group[level-(end-3)];return {values:v?[v]:[],known:!!v,inferred:true};}
+ }
+ const values=normalizeBoostBucket(data[level]);return {values:values.slice(0,count),known:values.length>0,inferred:values.length>count};
+}
+export function boostChoices(a,plan,level,variants=variantState()){
+ return Array.isArray(plan?.boosts?.[level])?[...plan.boosts[level]]:sourceBoostChoices(a,level,variants).values;
+}
+export function hasHistoricalDrafts(a,plan){
+ const live=currentLevel(a)??0;
+ return Object.entries(plan.boosts??{}).some(([n,v])=>Number(n)<=live&&Array.isArray(v))||Object.entries(plan.skills??{}).some(([n,v])=>Number(n)<=live&&Array.isArray(v))||Object.values(plan.retraining??{}).some(Boolean)||Object.values(plan.creation?.items??{}).some(Boolean)||Object.values(plan.creation?.boosts??{}).some(v=>v&&Object.keys(v).length>0)||Array.isArray(plan.creation?.skills);
+}
+export function validateBoosts(a,plan,level,values,variants=variantState()){
+ const live=currentLevel(a),count=boostCount(level,variants.gab);
+ if(!owned(a)||live===null||!Number.isInteger(level)||level<1||level>20||!count||!Array.isArray(values)||values.length>count||new Set(values).size!==values.length||values.some(v=>!abilities.includes(v)))throw Error('Invalid boost selection.');
+ if(variants.gab&&level>1){const end=Math.ceil(level/5)*5;for(let n=end-3;n<=end;n++)if(n!==level&&boostChoices(a,plan,n,variants).some(v=>values.includes(v)))throw Error('Attribute already boosted in this group.');}
+}
+export async function saveAdvancement(a,kind,level,values,user=globalThis.game?.user){
+ const p=advancement(a,user),live=currentLevel(a);
+ if(kind==='boosts'){validateBoosts(a,p,level,values);p.boosts[level]=[...values];}
+ else if(kind==='skills'){
+  const count=skillIncreaseCount(a,level)??0;
+  if(live===null||!Number.isInteger(level)||level<2||level>20||!count||!Array.isArray(values)||values.length>count||values.some(v=>!Object.hasOwn(a.skills??{},v)))throw Error('Invalid skill selection.');
+  p.skills[level]=[...values];
+  // Historical rank-at-level is not recoverable from a prepared current actor.
+  // Never apply today's rank cap to a past draft. Future projection is provisional
+  // if any historical choices have been edited.
+  if(level>live&&!hasHistoricalDrafts(a,p)&&skillRanks(a,p,level).invalid.some(x=>x.level===level))throw Error('Skill rank limit reached.');
+ }else throw Error('Invalid selection.');
+ await user.setFlag(ID,key(a),p);return p;
+}
+export async function resetAdvancement(a,kind,level,user=globalThis.game?.user){
+ const p=advancement(a,user);if(!['boosts','skills'].includes(kind)||!Number.isInteger(level)||level<1||level>20)throw Error('Invalid selection.');p[kind][level]=null;await user.setFlag(ID,key(a),p);return p;
+}
+export const creationTypes=['ancestry','heritage','background','class'];
+const itemSlug=item=>item?.slug??item?.system?.slug??null;
+export function creationBoostSlots(item,kind){
+ const normalize=(key,value)=>{const allowed=normalizeBoostBucket(value?.value??value);if(!allowed.length)return null;const picked=attrKey(value?.selected);return {key:String(key),allowed,selected:allowed.includes(picked)?picked:allowed.length===1?allowed[0]:null};};
+ if(!item||!['ancestry','background','class'].includes(kind))return [];
+ const raw=kind==='class'?{key:item.system?.keyAbility}:item.system?.boosts;
+ return Object.entries(raw??{}).map(([k,v])=>normalize(k,v)).filter(Boolean);
+}
+export function creationCandidateMatches(a,plan,kind,item){
+ if(!creationTypes.includes(kind)||item?.type!==kind)return false;
+ if(kind!=='heritage')return true;
+ const ancestry=plan?.creation?.items?.ancestry?plan.creation.items.ancestry.slug:itemSlug(a.ancestry);
+ const restriction=item.system?.ancestry?.slug;
+ return !restriction||!ancestry||restriction===ancestry;
+}
+export async function saveCreationItem(a,kind,item,pack,user=globalThis.game?.user){
+ const p=advancement(a,user);if(!creationCandidateMatches(a,p,kind,item)||typeof pack!=='string'||!pack||typeof item.id!=='string'||!item.id)throw Error('Invalid creation selection.');
+ p.creation.items[kind]={name:String(item.name??''),slug:itemSlug(item),id:item.id,pack,ancestrySlug:item.system?.ancestry?.slug??null,slots:creationBoostSlots(item,kind),trainedSkills:Array.isArray(item.system?.trainedSkills?.value)?item.system.trainedSkills.value.filter(v=>typeof v==='string'):null,flaws:kind==='ancestry'&&item.system?.flaws&&typeof item.system.flaws==='object'?Object.values(item.system.flaws).flatMap(f=>{const values=normalizeBoostBucket(f?.value??f);return values.length===1?values:[];}):null};p.creation.boosts[kind]=null;
+ await user.setFlag(ID,key(a),p);return p;
+}
+export async function resetCreationItem(a,kind,user=globalThis.game?.user){
+ const p=advancement(a,user);if(!creationTypes.includes(kind))throw Error('Invalid creation selection.');p.creation.items[kind]=null;p.creation.boosts[kind]=null;await user.setFlag(ID,key(a),p);return p;
+}
+export function creationSlotChoices(a,p,kind){
+ const slots=p.creation?.items?.[kind]?.slots??creationBoostSlots(a[kind],kind);
+ const selected=p.creation?.boosts?.[kind]??{};
+ return slots.map(slot=>({...slot,selected:Object.hasOwn(selected,slot.key)?selected[slot.key]:slot.selected}));
+}
+export async function saveCreationBoost(a,kind,slotId,value,user=globalThis.game?.user){
+ const p=advancement(a,user),slots=creationSlotChoices(a,p,kind),slot=slots.find(s=>s.key===slotId);
+ if(!slot||slot.allowed.length===1||value!==null&&!slot.allowed.includes(value)||value!==null&&slots.some(s=>s.key!==slotId&&s.selected===value))throw Error('Invalid boost selection.');
+ p.creation.boosts[kind]={...p.creation.boosts[kind],[slotId]:value};await user.setFlag(ID,key(a),p);return p;
+}
+export async function resetCreationBoosts(a,kind,user=globalThis.game?.user){const p=advancement(a,user);if(!['ancestry','background','class'].includes(kind))throw Error('Invalid creation selection.');p.creation.boosts[kind]=null;await user.setFlag(ID,key(a),p);return p;}
+export async function saveInitialSkills(a,values,user=globalThis.game?.user){
+ const p=advancement(a,user);
+ if(values!==null&&(!Array.isArray(values)||new Set(values).size!==values.length||values.some(v=>!Object.hasOwn(a.skills??{},v))))throw Error('Invalid skill selection.');
+ p.creation.skills=values===null?null:[...values];await user.setFlag(ID,key(a),p);return p;
+}
+export function retrainingMatches(original,item,{ignoreLevel=false}={}){const level=original?.system?.level?.taken;return original?.type==='feat'&&item?.type==='feat'&&Number.isInteger(level)&&level>=1&&['class','skill','general','ancestry'].includes(original.system?.category)&&item.system?.category===original.system?.category&&(!String(original.system?.location??'').startsWith('archetype')||(item.system?.traits?.value??[]).includes('archetype'))&&Number.isInteger(item.system?.level?.value)&&(ignoreLevel||item.system.level.value<=level)&&!original.system?.category?.includes('feature');}
+export function retrainingCandidateMatches(a,plan,original,item,options={}){if(!retrainingMatches(original,item,options))return false;if(original.system.category==='class'){const cls=plan.creation?.items?.class?plan.creation.items.class.slug:(a.class?.slug??a.class?.system?.slug);const traits=item.system?.traits?.value;if(cls&&Array.isArray(traits)&&traits.length&&!traits.includes(cls)&&!traits.includes('archetype'))return false;}return true;}
+export async function saveRetraining(a,original,item,pack,user=globalThis.game?.user){const actual=(a.items?.contents??[]).find(i=>i.id===original.id);const p=advancement(a,user);if(!actual||!retrainingCandidateMatches(a,p,actual,item)||actual.system.level.taken>(currentLevel(a)??0)||typeof pack!=='string'||!pack||typeof item.id!=='string')throw Error('Invalid retraining selection.');p.retraining[actual.id]={original:actual.name,name:item.name,slug:item.slug??item.system?.slug??null,id:item.id,pack,level:actual.system.level.taken};await user.setFlag(ID,key(a),p);return p;}
+export async function removeRetraining(a,id,user=globalThis.game?.user){const p=advancement(a,user);delete p.retraining[id];await user.setFlag(ID,key(a),p);}

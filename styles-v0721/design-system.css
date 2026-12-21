@@ -1,0 +1,48 @@
+/* Shared component rules, scoped to the mobile root. */
+#pf2e-mobile-player{font-family:var(--mp-body);font-size:16px;line-height:1.45}
+#pf2e-mobile-player h2{font-family:var(--mp-display);font-size:20px;letter-spacing:.015em}
+#pf2e-mobile-player .mp-panel{border-radius:var(--mp-radius);padding:var(--mp-space-3);margin-bottom:var(--mp-space-3);border-top-color:var(--mp-edge)}
+#pf2e-mobile-player button,#pf2e-mobile-player select,#pf2e-mobile-player input:not([type=checkbox]){min-height:var(--mp-touch);border-radius:var(--mp-radius);touch-action:manipulation}
+#pf2e-mobile-player button{transition:background-color 120ms,border-color 120ms,color 120ms;line-height:1.25}
+#pf2e-mobile-player button:active:not(:disabled){background:var(--mp-edge);color:var(--mp-text)}
+#pf2e-mobile-player button:focus-visible,#pf2e-mobile-player input:focus-visible,#pf2e-mobile-player select:focus-visible{outline:2px solid var(--mp-gold-bright);outline-offset:2px}
+#pf2e-mobile-player .mp-primary:not(:disabled){background:var(--mp-gold);color:var(--mp-bg);border-color:var(--mp-gold);font-weight:650}
+#pf2e-mobile-player .mp-nav-icon{width:var(--mp-icon);height:var(--mp-icon);flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+#pf2e-mobile-player .mp-tabs button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:58px;padding:6px 12px;font-size:12px;border-radius:0}
+#pf2e-mobile-player .mp-tabs button.active{background:var(--mp-panel);color:var(--mp-gold-bright)}
+#pf2e-mobile-player .mp-main{overflow-anchor:none;scroll-behavior:auto}
+#pf2e-mobile-player .mp-spell-card{padding:12px 8px;border-left:2px solid var(--mp-magic);background:var(--mp-inset);border-radius:var(--mp-radius)}
+#pf2e-mobile-player .mp-spell-card.mp-expended{border-left-color:var(--mp-border)}
+#pf2e-mobile-player .mp-spell-identity img{border-color:var(--mp-magic);background:var(--mp-magic-bg);border-radius:var(--mp-radius)}
+#pf2e-mobile-player .mp-gear-card,#pf2e-mobile-player .mp-counter{border-radius:var(--mp-radius)}
+#pf2e-mobile-player .mp-roll-result strong{color:var(--mp-gold-bright)}
+#pf2e-mobile-player .mp-line button{white-space:normal;overflow-wrap:anywhere}
+@media (max-width:360px){#pf2e-mobile-player .mp-panel{padding:8px}#pf2e-mobile-player .mp-tabs button{padding-inline:9px}}
+@media (min-width:768px){#pf2e-mobile-player .mp-main,#pf2e-mobile-player .mp-head,#pf2e-mobile-player .mp-hero,#pf2e-mobile-player .mp-vitals,#pf2e-mobile-player .mp-tabs,#pf2e-mobile-player .mp-footer{max-width:960px}#pf2e-mobile-player .mp-main{padding:20px}#pf2e-mobile-player .mp-tabs button{flex:1 0 auto}}
+@media (prefers-reduced-motion:reduce){#pf2e-mobile-player *,#pf2e-mobile-player *::before,#pf2e-mobile-player *::after{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
+#pf2e-mobile-player .mp-main>.mp-hero,#pf2e-mobile-player .mp-main>.mp-vitals{width:100%;margin-bottom:10px;padding:8px;max-width:none}
+#pf2e-mobile-player .mp-footer[hidden]{display:none}
+#pf2e-mobile-player .mp-picker{position:fixed;inset:auto;margin:auto;top:50%;left:50%;transform:translate(-50%,-50%);width:min(640px,calc(100vw - 24px));max-height:85dvh;overflow:auto;background:var(--mp-panel);color:var(--mp-text);border:1px solid var(--mp-gold);padding:12px;border-radius:var(--mp-radius)}
+#pf2e-mobile-player .mp-picker::backdrop{background:#000a}
+#pf2e-mobile-player .mp-picker-heading{display:flex;justify-content:space-between;align-items:center;gap:8px}
+#pf2e-mobile-player .mp-picker :is(input,select){width:100%;margin:6px 0}
+#pf2e-mobile-player .mp-picker-results article{display:grid;gap:6px;overflow-wrap:anywhere}
+#pf2e-mobile-player .mp-description{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.55}
+#pf2e-mobile-player .mp-picker-filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 8px}
+#pf2e-mobile-player .mp-filter{display:block;min-width:0;font-size:.8rem;color:var(--mp-muted)}
+#pf2e-mobile-player .mp-filter select{min-width:0;max-width:100%;margin:2px 0;min-height:44px}
+#pf2e-mobile-player .mp-choice-heading{display:flex;align-items:center;gap:8px;min-width:0}
+#pf2e-mobile-player .mp-choice-heading img{width:44px;height:44px;object-fit:contain;flex:0 0 44px}
+#pf2e-mobile-player .mp-choice-heading div{min-width:0;overflow-wrap:anywhere;display:grid;gap:2px}
+#pf2e-mobile-player .mp-picker-advanced{margin:4px 0 12px;border:1px solid var(--mp-border);border-radius:var(--mp-radius);padding:4px 8px}
+#pf2e-mobile-player .mp-picker-advanced summary{cursor:pointer;min-height:44px;line-height:44px;color:var(--mp-gold-bright)}
+#pf2e-mobile-player .mp-picker-advanced summary:focus-visible{outline:2px solid var(--mp-gold-bright);outline-offset:2px}
+/* Keep dialog dismiss control visible during content scroll. */
+#pf2e-mobile-player .mp-picker-heading{position:sticky;top:-12px;z-index:3;background:var(--mp-panel);padding:8px 0;border-bottom:1px solid var(--mp-border);align-items:flex-start}
+#pf2e-mobile-player .mp-picker-heading h2{flex:1;min-width:0;overflow-wrap:anywhere;margin:0}
+#pf2e-mobile-player .mp-dialog-close{flex:0 0 44px;width:44px;font-size:26px;line-height:1;padding:0}
+#pf2e-mobile-player .mp-document-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 8px;align-items:center}
+#pf2e-mobile-player .mp-document-row>span{grid-column:1/-1;min-width:0;overflow-wrap:anywhere}
+#pf2e-mobile-player .mp-document-row>strong{max-width:none;text-align:left;font-size:12px;color:var(--mp-muted)}
+#pf2e-mobile-player .mp-document-row>button{justify-self:end}
+#pf2e-mobile-player .mp-language{display:grid;gap:4px;margin:12px 0}

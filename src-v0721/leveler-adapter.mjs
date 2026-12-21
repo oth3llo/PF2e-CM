@@ -1,0 +1,159 @@
+// Read-only Mobile Player adapter for the vendored PF2e Leveler 3.13.9 parser/checker.
+// This is not a complete historical character simulator. In particular, never feed today's
+// skill ranks or attributes to checks for an earlier level and call that a verified result.
+import {checkPrerequisites} from './leveler-prerequisites-prerequisite-checker.mjs';
+import {parseAllPrerequisiteNodes} from './leveler-prerequisites-parsers.mjs';
+import {slugify} from './leveler-utils-pf2e-api.mjs';
+import {normalizeSkillSlug} from './leveler-utils-skill-slugs.mjs';
+import {currentLevel,readPlan,staleChoice} from './planner.mjs';
+import {advancement,abilities,boostChoices,hasHistoricalDrafts,skillRanks} from './advancement.mjs';
+import {projectAbilities} from './historical-state.mjs';
+import {readablePacks,getChoice} from './compendium.mjs';
+const slug=o=>typeof o?.slug==='string'?o.slug:typeof o?.system?.slug==='string'?o.system.slug:null;
+function addAliases(set,item){
+ // The canonical slug is preferred. Recognize the stored bilingual label as well as
+ // Babele's originalName; do not infer a translated name from a different document.
+ for(const val of [slug(item),item?.name,item?.originalName,item?.flags?.babele?.originalName]){
+  if(typeof val!=='string')continue;for(const label of val.split('/')){const k=slugify(label.trim());if(k)set.add(k);}
+ }
+}
+function levelTaken(item){const n=item?.system?.level?.taken;return Number.isInteger(n)&&n>=1&&n<=20?n:null;}
+function leafTypes(node,map,aliases){if(!node)return;if(node.children){for(const c of node.children)leafTypes(c,map,aliases);}else if(node.child)leafTypes(node.child,map,aliases);else if(typeof node.text==='string'){if(!map.has(node.text))map.set(node.text,new Set());map.get(node.text).add(node.type??'unknown');if(typeof node.slug==='string'){if(!aliases.has(node.text))aliases.set(node.text,new Set());aliases.get(node.text).add(node.slug);}}}
+export function prerequisiteContext(actor,level,{excludeSlot=null,excludeFeat=null,plan=null,adv=null,invalidKeys=new Set(),uncertainKeys=new Set(),catalogue=new Set(),unmodeledGrants=false}={}){
+ const live=currentLevel(actor);const draft=adv??advancement(actor);const entries=plan??readPlan(actor);
+ const historic=level<live,changed=hasHistoricalDrafts(actor,draft),creation=draft.creation?.items??{};
+ const baseKnown=!historic&&!changed&&Number.isInteger(live);
+ const feats=new Set(),classFeatures=new Set(),removedFeats=new Set(),possibleFeats=new Set();
+ const track=(key,item,feature=false)=>{if(invalidKeys.has(key)){addAliases(removedFeats,item);return;}if(uncertainKeys.has(key)){addAliases(possibleFeats,item);return;}addAliases(feats,item);if(feature)addAliases(classFeatures,item);};
+ const actual=(actor.items?.contents??[]);
+ for(const feat of actual){
+  if(feat.type!=='feat'&&feat.type!=='action')continue;
+  if(feat.id===excludeFeat)continue;
+  const taken=levelTaken(feat);
+  if(taken===null&&historic){addAliases(possibleFeats,feat);continue;}if(taken!==null&&taken>level){addAliases(removedFeats,feat);continue;}
+  const replacement=draft.retraining?.[feat.id];
+  if(replacement&&replacement.level<=level){addAliases(removedFeats,feat);track(feat.id,replacement);continue;}
+  track(feat.id,feat,String(feat.system?.category??'').includes('feature'));
+ }
+ for(const e of entries){if(e.slot===excludeSlot||e.level>level||staleChoice(actor,e))continue;track(e.slot,{name:e.name,slug:e.identity?.includes(':')?null:e.identity});}
+ // Native future class grants may supply a prerequisite, but are not yet simulated.
+ if(!creation.class)for(const grant of Object.values(actor.class?.system?.items??{}))if(Number.isInteger(grant?.level)&&grant.level<=level)addAliases(possibleFeats,grant);
+ for(const k of [...feats,...possibleFeats])removedFeats.delete(k);
+ // A drafted class/ancestry may change the validity of all grants. No historical ranks are
+ // invented; the state below intentionally contains only information that we can derive.
+ const classSlug=creation.class?creation.class.slug:slug(actor.class);
+ const ancestrySlug=creation.ancestry?creation.ancestry.slug:slug(actor.ancestry);
+ const heritageSlug=creation.heritage?creation.heritage.slug:slug(actor.heritage);
+ const backgroundSlug=creation.background?creation.background.slug:slug(actor.background);
+ const classState=classSlug?{slug:classSlug,hp:creation.class?null:actor.class?.system?.hp}:null;
+ const ancestryTraits=new Set(),heritageAliases=new Set();
+ if(ancestrySlug)ancestryTraits.add(ancestrySlug);if(heritageSlug)heritageAliases.add(heritageSlug);
+ if(!creation.ancestry)for(const tr of actor.ancestry?.system?.traits?.value??[])ancestryTraits.add(tr);
+ const attributes={},skills={};const replay=projectAbilities(actor,draft,level);
+ if(baseKnown){
+  const projected=skillRanks(actor,draft,level);for(const [k,v] of Object.entries(projected.ranks))skills[normalizeSkillSlug(k)]=v;
+  for(const k of abilities){
+   const source=actor.abilities?.[k]??actor.system?.abilities?.[k];
+   const mod=source?.mod;if(!Number.isFinite(mod))continue;
+   let value=mod;for(let n=live+1;n<=level;n++)if(boostChoices(actor,draft,n).includes(k))value+=value>=4?0.5:1;
+   attributes[k]=Math.trunc(value);
+  }
+ }
+ if(replay.known)for(const k of abilities)attributes[k]=Math.trunc(replay.raw[k]);
+ const attributesKnown=replay.known||(baseKnown&&level===live&&Object.keys(attributes).length===abilities.length);
+ const languages=new Set();if(baseKnown)for(const v of actor.system?.details?.languages?.value??[])if(typeof v==='string')languages.add(v);
+ return {state:{level,classSlug,class:classState,classes:classState?[classState]:[],ancestrySlug,heritageSlug,backgroundSlug,ancestryTraits,ancestryFeatTraits:ancestryTraits,heritageAliases,feats,classFeatures,skills,attributes,languages},actor,baseKnown,attributesKnown,historic,changed,removedFeats,possibleFeats,catalogue,unmodeledGrants,creationChanged:Object.values(creation).some(Boolean)};
+}
+// Do not use the upstream top-level `met` boolean as a complete certification: upstream
+// explicitly treats some unknown leaves as non-blocking. Unknown or absent state must
+// remain unknown here, and incomplete drafts must remain editable.
+export function reviewPrerequisites(item,context){
+ if(item?.isIdentified===false||(item?.system?.identification?.status&&item.system.identification.status!=='identified'))return {status:'missing',checks:[],summary:{met:0,unmet:0,unknown:1}};
+ const raw=item?._source?.system?.prerequisites?.value;
+ const entries=Array.isArray(raw)&&raw.length?raw:item?.system?.prerequisites?.value??raw;
+ if(!Array.isArray(entries))return {status:'missing',checks:[],summary:{met:0,unmet:0,unknown:1}};
+ if(entries.length===0)return {status:'none',checks:[],summary:{met:0,unmet:0,unknown:0}};
+ try{
+  const nodes=parseAllPrerequisiteNodes(item),types=new Map(),aliases=new Map();for(const n of nodes)leafTypes(n,types,aliases);
+  const upstream=checkPrerequisites(item,context.state),checks=[];
+  // Retain every leaf the original checker evaluated, including unsupported/unknown leaves.
+  for(const r of upstream.results??[]){
+   const typeSet=types.get(r.text)??[...types].find(([text])=>String(r.text).startsWith(text+' (via '))?.[1]??new Set(['unknown']);
+   const type=typeSet.size===1?[...typeSet][0]:'unknown';
+   let usable=type==='level'&&Number.isInteger(context.state.level);
+   if(type==='feat'||type==='classFeature'){const ids=aliases.get(r.text)??new Set([slugify(String(r.text??''))]);const exact=[...ids].length===1&&[...ids].every(k=>!context.possibleFeats?.has(k)&&(context.removedFeats?.has(k)||type==='feat'&&context.catalogue?.has(k)&&!context.unmodeledGrants));usable=!context.creationChanged&&(r.met===true||exact);} // Only an explicitly removed known source proves absence
+   if(type==='classIdentity')usable=!!context.state.classSlug;
+   if(type==='ancestry')usable=!!context.state.ancestrySlug;
+   if(type==='heritage')usable=!!context.state.heritageSlug;
+   if(type==='background')usable=!!context.state.backgroundSlug;
+   if(['skill','anySkill','recallKnowledgeSkill','assuranceRecallKnowledgeSkill'].includes(type))usable=context.baseKnown&&Object.keys(context.state.skills).length>0&&(r.met===true||context.state.level===currentLevel(context.actor));
+   if(type==='ability')usable=context.attributesKnown&&Object.keys(context.state.attributes).length===abilities.length;
+   // Missing data, historical attributes/skills, subclass/equipment/spellcasting etc.
+   // cannot be treated as false just because a default was used by an upstream matcher.
+   const status=!usable||r.met==null?'unknown':r.met?'met':'unmet';
+   checks.push({text:String(r.text??''),type,status});
+  }
+  if(!checks.length)return {status:'missing',checks:[],summary:{met:0,unmet:0,unknown:1}};
+  const summary={met:0,unmet:0,unknown:0};for(const c of checks)summary[c.status]++;
+  return {status:'review',checks,summary,upstreamTree:upstream.tree,eligibility:requirementVerdict(upstream.tree,checks)};
+ }catch(error){console.warn('PF2e Mobile Player: Leveler preview unavailable',error);return {status:'missing',checks:[],summary:{met:0,unmet:0,unknown:1}};}
+}
+export function createLevelerEvaluator(actor,level,options={}){
+ const context=prerequisiteContext(actor,level,options);const cache=new WeakMap();
+ return item=>{if(!item||typeof item!=='object')return reviewPrerequisites(item,context);if(!cache.has(item))cache.set(item,reviewPrerequisites(item,context));return cache.get(item);};
+}
+const catalogueCache=new WeakMap();
+const selectable=new Set(['class','general','skill','ancestry']);
+export async function knownFeatCatalogue(){
+ const result=new Set();await Promise.all(readablePacks().map(async pack=>{
+  try{let pending=catalogueCache.get(pack);if(!pending){pending=(async()=>{const index=await pack.getIndex({fields:['name','type','system.slug','system.category','flags.babele.originalName','originalName','system.identification.status']});const names=new Set();for(const item of Array.from(index.contents??index.values()))if(item.type==='feat'&&selectable.has(item.system?.category)&&item.isIdentified!==false&&(!item.system?.identification?.status||item.system.identification.status==='identified'))addAliases(names,item);return names;})();catalogueCache.set(pack,pending);}
+   const names=await pending;if(readablePacks().includes(pack))for(const k of names)result.add(k);
+  }catch{catalogueCache.delete(pack);}
+ }));return result;
+}
+function mayGrantUnknown(doc){return !doc||!Array.isArray(doc.system?.rules)||doc.system.rules.some(r=>r?.key==='GrantItem'||r?.key==='ChoiceSet');}
+// Resolve the stored documents once; replay checks in level order so that
+// an invalid prerequisite cannot incorrectly validate a dependent later feat.
+// Same-level planned dependencies are not assigned an invented acquisition order.
+export async function inspectPlanPrerequisites(actor,knownNames=null){
+ const entries=readPlan(actor),adv=advancement(actor),packs=new Map(readablePacks().map(p=>[p.collection,p])),jobs=[];
+ const resolve=async e=>{try{return await getChoice(packs.get(e.pack),e.id,['feat']);}catch{return null;}};
+ const missing=()=>({status:'missing',checks:[],summary:{met:0,unmet:0,unknown:1}});
+ for(const feat of actor.items?.contents??[]){
+  if(feat.type!=='feat')continue;const level=levelTaken(feat);
+  if(level===null||level>currentLevel(actor)){jobs.push(Promise.resolve({key:feat.id,level:null,name:feat.name,doc:null,report:missing()}));continue;}
+  const replacement=adv.retraining?.[feat.id];jobs.push((async()=>({key:feat.id,level,name:replacement?.name??feat.name,doc:replacement?await resolve(replacement):feat,planned:!!replacement,excludeFeat:feat.id}))());
+ }
+ for(const e of entries)jobs.push((async()=>({key:e.slot,level:e.level,name:e.name,doc:staleChoice(actor,e)?null:await resolve(e),stale:staleChoice(actor,e),planned:true,excludeSlot:e.slot}))());
+ const catalogue=knownNames??await knownFeatCatalogue();
+ const candidates=(await Promise.all(jobs)).sort((a,b)=>(a.level??99)-(b.level??99)||String(a.name).localeCompare(String(b.name)));
+ const invalidKeys=new Set(),uncertainKeys=new Set(),result=[];
+ for(let level=1;level<=20;level++){
+  const group=candidates.filter(r=>r.level===level);const sameLevel=new Set([...uncertainKeys,...group.filter(r=>r.planned).map(r=>r.key)]);const evaluated=[];
+  for(const row of group){
+   const unmodeledGrants=candidates.some(r=>r.planned&&r.key!==row.key&&r.level<=level&&!invalidKeys.has(r.key)&&mayGrantUnknown(r.doc));
+   const context=prerequisiteContext(actor,level,{plan:entries,adv,excludeSlot:row.excludeSlot,excludeFeat:row.excludeFeat,invalidKeys,uncertainKeys:sameLevel,catalogue,unmodeledGrants});
+   const report=row.doc?reviewPrerequisites(row.doc,context):missing();
+   // Missing/rare/unresolved plan entries must not serve as confirmed prior feats.
+   const eligibility=row.stale||report.eligibility==='blocked'?'blocked':row.doc&&(report.status==='none'||report.eligibility==='met')&&(!row.planned||row.doc.system?.traits?.rarity==='common')?'met':'unknown';
+   evaluated.push({...row,report,eligibility,unavailable:!row.doc});
+  }
+  for(const row of evaluated){if(row.eligibility==='blocked')invalidKeys.add(row.key);else if(row.eligibility==='unknown')uncertainKeys.add(row.key);result.push(row);}
+ }
+ for(const row of candidates.filter(r=>r.level==null||r.level<1||r.level>20))result.push({...row,eligibility:'unknown',report:row.report??missing(),unavailable:!row.doc});
+ return result.map(({doc,excludeFeat,excludeSlot,...row})=>row);
+}
+// Candidate checks use only the results of preceding levels (or definite
+// same-level choices), not a manually triggered review dialog.
+export async function timelineOptions(actor,level,options={}){
+ const catalogue=await knownFeatCatalogue(),rows=await inspectPlanPrerequisites(actor,catalogue);const invalidKeys=new Set(),uncertainKeys=new Set();
+ for(const row of rows){if(row.key===options.excludeSlot||row.key===options.excludeFeat||row.level==null||row.level>level)continue;if(row.eligibility==='blocked'&&row.level<level)invalidKeys.add(row.key);else if(row.eligibility!=='met'||row.level===level&&row.planned)uncertainKeys.add(row.key);}
+ // If preceding draft grants are not modeled, a catalogue match alone is insufficient proof of absence.
+ const draft=advancement(actor);const unmodeledGrants=readPlan(actor).some(e=>e.slot!==options.excludeSlot&&e.level<=level&&!invalidKeys.has(e.slot))||Object.entries(draft.retraining).some(([key,e])=>key!==options.excludeFeat&&e?.level<=level&&!invalidKeys.has(key));
+ return {...options,invalidKeys,uncertainKeys,catalogue,unmodeledGrants};
+}
+
+export function requirementVerdict(tree,checks){
+ const visit=n=>{if(!n)return null;if(n.kind==='leaf'){const matching=checks.filter(c=>c.text===(n.result?.text??n.text));return matching.length&&matching.every(c=>c.status==='met')?true:matching.length&&matching.every(c=>c.status==='unmet')?false:null;}if(n.kind==='not'){const x=visit(n.child);return x===null?null:!x;}const vals=(n.children??[]).map(visit);if(!vals.length)return null;if(n.kind==='all')return vals.includes(false)?false:vals.every(x=>x===true)?true:null;if(n.kind==='any')return vals.includes(true)?true:vals.every(x=>x===false)?false:null;return null;};
+ const result=visit(tree);return result===false?'blocked':result===true?'met':'unknown';
+}

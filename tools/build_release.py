@@ -19,8 +19,8 @@ REPO = "https://github.com/oth3llo/PF2e-CM"
 
 # Single source of truth for what ships in module.zip.
 # tools/Publish-PF2eCM.ps1 keeps a copy in $managedFolders; change both together.
-PACKAGE_DIRS = ("scripts", "styles", "templates", "lang", "assets", "packs", "data")
-PACKAGE_FILES = ("README.md", "LICENSE")
+PACKAGE_DIRS = ("src-v0721", "styles-v0721", "lang-v0721", "assets", "packs")
+PACKAGE_FILES = ("README.md", "CHANGELOG.md", "LICENSE-LEVELER.txt")
 
 
 def fail(message: str) -> None:
@@ -34,8 +34,8 @@ def referenced_files(manifest: dict) -> list[str]:
     return paths
 
 
-# Relative imports in static and dynamic form: from "./x.js", import "./x.js", import("./x.js").
-IMPORT_SPECIFIER = re.compile(r"""((?:\bfrom|\bimport)\s*\(?\s*)(["'])(\.{1,2}/[^"'?]+\.js)\2""")
+# Relative imports in static and dynamic form: from "./x.mjs", import "./x.mjs", import("./x.mjs").
+IMPORT_SPECIFIER = re.compile(r"""((?:\bfrom|\bimport)\s*\(?\s*)(["'])(\.{1,2}/[^"'?]+\.m?js)\2""")
 
 
 def version_imports(source: str, version: str) -> str:
@@ -67,8 +67,8 @@ def main(argv: list[str]) -> None:
     if len(argv) != 2:
         fail("expected exactly one argument, a tag like v0.1.0")
     tag = argv[1]
-    if not re.fullmatch(r"v\d+\.\d+\.\d+", tag):
-        fail(f"tag {tag!r} is not of the form vX.Y.Z")
+    if not re.fullmatch(r"v\d+\.\d+\.\d+(\.\d+)?", tag):
+        fail(f"tag {tag!r} is not of the form vX.Y.Z or vX.Y.Z.W")
     version = tag[1:]
 
     manifest = json.loads((ROOT / "module.json").read_text(encoding="utf-8"))
@@ -104,7 +104,7 @@ def main(argv: list[str]) -> None:
     with zipfile.ZipFile(DIST / "module.zip", "w", zipfile.ZIP_DEFLATED) as archive:
         archive.writestr("module.json", manifest_bytes)
         for arcname, path in members.items():
-            if arcname.startswith("scripts/") and arcname.endswith(".js"):
+            if arcname.startswith("src-") and arcname.endswith((".js", ".mjs")):
                 archive.writestr(arcname, version_imports(path.read_text(encoding="utf-8"), version))
             else:
                 archive.write(path, arcname)

@@ -1,43 +1,50 @@
 {
-  "id": "pf2e-cm",
-  "title": "PF2e Character Manager",
-  "description": "Mobile Charakterverwaltung für Pathfinder 2e. Entwicklungsstand: Login-Routing, GM-Einrichtung, Planung der Stufen am Handy (Talente, Fertigkeit, Attribute) und der Abgleich der Spielleitung, der die Planung bis zur Zielstufe in die Bögen schreibt (Welteinstellung, Standard aus), mit Protokoll-Journal. Noch keine Charaktererstellung.",
-  "version": "0.3.11",
+  "id": "pf2e-mobile-player",
+  "title": "PF2e Mobile Player",
+  "description": "Mobile character companion for PF2e (experimental).",
+  "version": "0.7.2.1",
   "authors": [
     {
       "name": "oth3llo"
     }
   ],
-  "url": "https://github.com/oth3llo/PF2e-CM",
-  "manifest": "https://github.com/oth3llo/PF2e-CM/releases/latest/download/module.json",
-  "download": "https://github.com/oth3llo/PF2e-CM/releases/download/v0.3.11/module.zip",
   "compatibility": {
-    "minimum": "14"
+    "minimum": "14",
+    "maximum": "14"
   },
   "relationships": {
     "systems": [
       {
         "id": "pf2e",
-        "type": "system"
+        "type": "system",
+        "compatibility": {
+          "minimum": "8.7.2"
+        }
       }
     ]
   },
   "esmodules": [
-    "scripts/main.js"
+    "src-v0721/main.mjs"
   ],
   "styles": [
-    "styles/pf2e-cm.css"
+    "styles-v0721/tokens.css",
+    "styles-v0721/mobile.css",
+    "styles-v0721/design-system.css",
+    "styles-v0721/compact.css"
   ],
   "languages": [
     {
-      "lang": "de",
-      "name": "Deutsch",
-      "path": "lang/de.json"
-    },
-    {
       "lang": "en",
       "name": "English",
-      "path": "lang/en.json"
+      "path": "lang-v0721/en.json"
+    },
+    {
+      "lang": "de",
+      "name": "Deutsch",
+      "path": "lang-v0721/de.json"
     }
-  ]
+  ],
+  "url": "https://github.com/oth3llo/PF2e-CM",
+  "manifest": "https://github.com/oth3llo/PF2e-CM/releases/latest/download/module.json",
+  "download": "https://github.com/oth3llo/PF2e-CM/releases/download/v0.7.2.1/module.zip"
 }

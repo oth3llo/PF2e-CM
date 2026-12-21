@@ -1,0 +1,30 @@
+v0.7.2.1: actual test run
+  ...
+1..140
+# tests 140
+# suites 0
+# pass 140
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 542.969236
+PASS de 393px gm=False mobile=True override=None empty=False: ES-module graph, startup, menu and navigation
+PASS en 768px gm=False mobile=True override=None empty=False: ES-module graph, startup, menu and navigation
+PASS en 1200px gm=False mobile=False override=None empty=False: ES-module graph, startup, menu and navigation
+PASS de 393px gm=True mobile=True override=None empty=False: ES-module graph, startup, menu and navigation
+PASS de 393px gm=False mobile=True override=0 empty=False: ES-module graph, startup, menu and navigation
+PASS en 393px gm=False mobile=True override=None empty=True: ES-module graph, startup, menu and navigation
+PASS deferred engine healthy 393px: launcher, navigation, review/fallback, draft only, core UI survives
+PASS deferred engine healthy 1200px: launcher, navigation, review/fallback, draft only, core UI survives
+PASS deferred engine missing 393px: launcher, navigation, review/fallback, draft only, core UI survives
+PASS deferred engine syntax 1200px: launcher, navigation, review/fallback, draft only, core UI survives
+PASS deferred engine runtime 393px: launcher, navigation, review/fallback, draft only, core UI survives
+PASS deferred engine warning-filter 393px: launcher, navigation, review/fallback, draft only, core UI survives
+PASS de 393x671: ordered eligibility states, red titles, inline readable blocked choices, document recheck, unknown blocked, no engine labels or actor writes
+PASS de 393x671: automatic level 1 -> 4 -> 8 conflict, reset clears dependency errors, active actor unchanged
+PASS en 393x671: ordered eligibility states, red titles, inline readable blocked choices, document recheck, unknown blocked, no engine labels or actor writes
+PASS en 393x671: automatic level 1 -> 4 -> 8 conflict, reset clears dependency errors, active actor unchanged
+PASS de 393x671: historical level 5 and level 1 boosts, skill draft, ancestry/initial skill draft, Leveler preview, historical retraining, persistence, no actor writes
+PASS en 393x671: historical level 5 and level 1 boosts, skill draft, ancestry/initial skill draft, Leveler preview, historical retraining, persistence, no actor writes
+Other older browser regression suites not rerun. Native Foundry/iPhone acceptance outstanding.

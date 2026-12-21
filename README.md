@@ -1,51 +1,28 @@
-# PF2e Character Manager
+# PF2e Mobile Player v0.7.1
 
-Mobile Charakterverwaltung für Pathfinder 2e in Foundry VTT v14 mit PF2e 8.7.2 oder neuer.
-
-**Entwicklungsstand 0.1.0:** Login-Routing für Spieler, GM-Einrichtung, GM-Übersicht mit Stufenfreigaben und Erkennung von Stufenänderungen ohne Freigabe. Charaktererstellung, Planungseditor und Übernahme von Level-ups fehlen noch. Details und offene Prüfungen: [`docs/ENTWICKLUNGSSTAND.md`](docs/ENTWICKLUNGSSTAND.md).
-
-Die GM-Freigabe ist eine Bedienführung, keine Sperre: Spieler mit Besitzrecht können ihren Actor weiterhin am Modul vorbei ändern. Das Modul zeigt solche Änderungen dem GM an. Begründung: [`docs/adr/ADR-001-autoritaetsmodell.md`](docs/adr/ADR-001-autoritaetsmodell.md).
+Experimenteller Foundry-Release für Foundry 14.371, PF2e 8.7.2 und German PF2e 8.5.1.1. Basis v0.7.0 (21/22 live bestanden); korrigiert die ausgeblendeten historischen Attributssteigerungen und integriert erstmals originale PF2e-Leveler-Regelkomponenten. Native Foundry-Abnahme steht aus.
 
 ## Installation
 
-Nach dem ersten öffentlichen Release in Foundry unter **Setup > Add-on Modules > Install Module > Manifest URL**:
+1. Foundry beenden; Welt und bisherigen Modulordner außerhalb von Data/modules sichern.
+2. Den Ordner pf2e-mobile-player vollständig durch den gleichnamigen Ordner aus der Installations-ZIP ersetzen. Nicht über die alten Dateien kopieren.
+3. Foundry starten, Version 0.7.1 und Modulaktivierung prüfen, Client neu laden. Automatischer Mobilstart für Spieler; Notfallzugang /game?mobile-player=0.
 
-```
-https://github.com/oth3llo/PF2e-CM/releases/latest/download/module.json
-```
+Keine zusätzliche Leveler-Installation, keine neue Backend-Abhängigkeit, kein Build-Schritt. Alle Runtime-Dateien sind versionsgebunden (src-v071, styles-v071, lang-v071). Keine Actor-Migration. Originaler Leveler-MIT-Lizenzhinweis in LICENSE-LEVELER.txt.
 
-Erst in einer separaten Testwelt installieren.
+## Umfang
 
-## Entwicklung
+- Build: freie Attributssteigerungen auf Stufe 1, regulär 5/10/15/20 oder Gradual Ability Boosts auf 2–5, 7–10, 12–15, 17–20. Auch aktuelle und frühere Stufen sind bearbeitbar. Gespeicherte originale native Boost-Wahlen werden soweit verfügbar vorausgefüllt. Bei unbekanntem Ursprung kein rekonstruierter Wert behauptet. GAB-Sammelgruppen können in gespeicherter Reihenfolge aufgeteilt werden; das ist eine ausdrücklich zu prüfende Zuordnung.
+- Stufe 1 für vorhandene klassifizierte Charaktere: Auswahlentwürfe für Abstammung, Herkunft, Hintergrund, Klasse; Attributsentscheidungen aus verfügbaren Quellslots; freie Startboosts; manuelle Startfertigkeitswahl. Klasse/Abstammung können als Entwurf ersetzt werden; die eigentliche Progression bleibt die aktive Klasse. Bekannte Herkunftsbeschränkung wird berücksichtigt. Automatische Startfertigkeiten, Auswahlbudget, Klassen-/Abstammungsvarianten, optionale Flaws, Klassenunteroptionen und vollständiger Rebuild fehlen. Kein vollständiger Creator.
+- Frühere Fertigkeitssteigerungen können an vorhandenen Klassensteigerungsstufen entworfen werden. Heutige Ränge werden nicht als historische Ränge ausgegeben. Frühere Änderungen machen die zukünftige Rangvorschau vorläufig; keine vollständige historische Rekonstruktion.
+- Historische erworbene Talente mit bekanntem level.taken können als Ersatzentwurf bearbeitet werden. Kategorie, ursprüngliche Stufe und bekannte Klassenmerkmale begrenzen die Auswahl. Fehlende Erwerbsstufen bleiben im Leveler-Bericht explizit unklar. Keine automatische Anwendung.
+- Leveler: sieben Originaldateien aus dem hochgeladenen v3.13.9-Paket, nur Importpfade und Dateiendung angepasst. Original checkPrerequisites und Parser laufen in der Talentauswahl und im separaten, erneut aufrufbaren Planprüfungsdialog. Der Mobile-Adapter liefert einen begrenzten, lesenden Zustand. Einzelne Befunde sind vorläufig; unbekannte Daten werden nicht als vollständiger Erfolg gewertet. Keine vollständige Integration von computeBuildState oder validatePlan; keine Auto-Apply-Funktion. Siehe LEVELER-INTEGRATION.md.
+- Bestehende kompakte Defense-, Inventar-, Zauber-, Beschreibungs-, Sprach- und Kompendiumfunktionen bleiben erhalten.
 
-Voraussetzungen: Node.js 20 oder neuer, Python 3.10 oder neuer. Keine npm-Abhängigkeiten.
+## Speicherung und Grenzen
 
-```sh
-npm test                                   # Unit- und Rauchtests
-python3 tools/build_release.py v0.1.0      # Paket bauen, Tag muss zur Version in module.json passen
-```
+Die Benutzerflags plan-<actorId> und advancement-<actorId> im Modulnamespace bleiben kompatibel; neue Daten liegen unter creation. Der Plan ist eine separate Benutzerplanung. Keine Datenänderung an Actor oder eingebetteten Items durch Planung, keine automatische Übernahme beim Levelaufstieg. Fehlende Flag-Schreibrechte verhindern Speicherung. Gleichzeitig geöffnete Bearbeitungen sind nicht koordiniert; zuletzt gespeicherter Stand gewinnt. Berechtigungen bleiben Foundry-nativ; keine Garantie für Geheimhaltung gegenüber anderen Foundry-Clients oder dem GM. Die mobile Oberfläche ist keine Sicherheitsgrenze.
 
-Aufbau:
+## Tests
 
-| Pfad | Inhalt |
-|---|---|
-| `scripts/core/` | Reine Logik ohne Foundry-Abhängigkeit (Routing, Planung, Freigaben) |
-| `scripts/foundry/` | Adapter zu Foundry und PF2e, GM-Operationen |
-| `scripts/ui/` | ApplicationV2-Fenster |
-| `tests/` | `node:test`, Testnamen verweisen auf IDs aus dem Testplan |
-| `docs/` | PRD, Testplan, Schnittstellenmatrix, Briefing, ADRs |
-| `tools/` | Release-Build, Publish-Skript für Windows |
-
-## Release
-
-1. `version` in `module.json` erhöhen (zum Beispiel 0.1.0 auf 0.1.1) und auf `main` bringen.
-2. Auf GitHub unter **Actions > Publish Foundry module > Run workflow** den Branch `main` wählen und starten.
-3. Der Workflow testet, baut `module.zip`, legt Tag `vX.Y.Z` und Release an. Foundry zeigt das Update danach über die Manifest-URL an.
-
-Ist die Version schon veröffentlicht, bricht der Workflow ab. Alternativ startet ein gepushter Tag `vX.Y.Z` denselben Ablauf; er muss zur Version in `module.json` passen.
-
-Aus einem ZIP unter Windows: `tools/Publish-PF2eCM.ps1 -ZipPath <datei.zip> -Preview`.
-
-## Drittcode
-
-`scripts/core/leveler/` enthält Logik aus [PF2e Leveler](https://github.com/roileaf/pf2e-leveler) 3.13.5 von Roi Horowitz, MIT-Lizenz. Lizenztext und Änderungen: `scripts/core/leveler/LICENSE` und `README.md`.
+`node --test tests/*.test.mjs`; `python tests/startup_browser_test.py`; `python tests/v070_browser_test.py`; `python tests/v071_browser_test.py`; `python tests/v060_browser_test.py`. Die dokumentierten Browserprüfungen laufen mit echten Moduldateien und simulierten Foundry-Dokumenten in Chromium. Sie ersetzen weder native PF2e-8.7.2-Abnahme noch iOS-WebKit-Tests. Siehe tests/results.txt für exakt ausgeführte Prüfungen. Ältere Inline-Browsertests sind historische Testskripte und wurden in diesem Release nicht alle erneut ausgeführt.

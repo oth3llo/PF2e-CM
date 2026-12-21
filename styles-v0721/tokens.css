@@ -1,0 +1,12 @@
+/* Local RPG palette: no remote fonts or assets. */
+#pf2e-mobile-player {
+ --mp-bg:#141719; --mp-panel:#23282c; --mp-raised:#292e31;
+ --mp-inset:#191d20; --mp-header:#1c2023; --mp-text:#e9e1d2;
+ --mp-muted:#b1b5b4; --mp-gold:#b99a61; --mp-gold-bright:#e0c58d;
+ --mp-heading:#ded0ae; --mp-border:#414640; --mp-edge:#66583e;
+ --mp-danger:#a44949; --mp-danger-bg:#302326; --mp-magic:#9ab9e6;
+ --mp-magic-bg:#1a2433; --mp-success:#8cbea9;
+ --mp-space-1:4px; --mp-space-2:8px; --mp-space-3:12px; --mp-space-4:16px;
+ --mp-radius:6px; --mp-touch:44px; --mp-icon:20px;
+ --mp-body:system-ui,sans-serif; --mp-display:Georgia,serif;
+}

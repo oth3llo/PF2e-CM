@@ -1,0 +1,65 @@
+import {ID,owned} from './adapter.mjs';
+const fields={class:'classFeatLevels',skill:'skillFeatLevels',general:'generalFeatLevels',ancestry:'ancestryFeatLevels'};
+export const currentLevel=a=>Number.isInteger(a?.level)?a.level:Number.isInteger(a?.system?.details?.level?.value)?a.system.details.level.value:null;
+export function variantState(game=globalThis.game){
+ const variants=game?.pf2e?.settings?.variants??{};
+ const read=(key)=>{try{return game?.settings?.get?.('pf2e',key)}catch{return undefined}};
+ return {fa:(variants.fa??read('freeArchetypeVariant'))===true,gab:(variants.gab??read('gradualBoostsVariant'))===true,abp:variants.abp??read('automaticBonusVariant')??null,mythic:game?.pf2e?.settings?.campaign?.mythic??read('mythic')??null};
+}
+export function levelSlots(a,level,variants=variantState()){
+ if(!Number.isInteger(level)||level<1||level>20||!a?.class?.system)return [];
+ const result=[];
+ for(const [kind,field] of Object.entries(fields)){
+  const levels=a.class.system[field]?.value;
+  if(Array.isArray(levels))levels.filter(n=>n===level).forEach((_,i)=>result.push({key:`${level}:${kind}:${i}`,kind,level}));
+ }
+ if(variants.fa&&level>=2&&level%2===0)result.push({key:`${level}:archetype:0`,kind:'archetype',level});
+ return result;
+}
+export function levelFeatures(a,level){return Object.values(a?.class?.system?.items??{}).filter(i=>i?.level===level&&typeof i.name==='string');}
+export function skillIncreaseCount(a,level){const levels=a?.class?.system?.skillIncreaseLevels?.value;return Array.isArray(levels)?levels.filter(x=>x===level).length:null;}
+export function candidateMatches(a,slot,item,{ignoreLevel=false}={}){
+ if(item?.type!=='feat')return false;
+ const s=item.system??{}, traits=s.traits?.value??[];
+ if(!Number.isFinite(s.level?.value)||(!ignoreLevel&&s.level.value>slot.level))return false;
+ if(slot.kind==='archetype')return s.category==='class'&&traits.includes('archetype');
+ if(slot.kind==='class'){
+  if(s.category!=='class')return false;
+  const slug=a?.class?.slug??a?.class?.system?.slug;
+  // Archetypes and explicitly matching class traits; unknown slug is review-only.
+  return !slug||traits.includes(slug)||traits.includes('archetype');
+ }
+ if(slot.kind==='general')return s.category==='general'||(s.category==='skill'&&traits.includes('general'));
+ if(slot.kind==='ancestry')return s.category==='ancestry'; // heritage and adopted ancestry require review
+ return s.category===slot.kind;
+}
+const safeId=s=>typeof s==='string'&&/^[a-zA-Z0-9_-]+$/.test(s);
+function flagKey(a){if(!owned(a)||!safeId(a.id))throw Error('Character is not editable.');return `plan-${a.id}`;}
+export function readPlan(a,user=globalThis.game?.user){
+ const key=flagKey(a);const stored=user?.getFlag?.(ID,key);
+ return Array.isArray(stored)?stored.filter(e=>e&&typeof e.slot==='string'&&typeof e.pack==='string'&&safeId(e.id)&&typeof e.name==='string').map(e=>({...e})):[];
+}
+function sourceKey(item,pack){const slug=item?.system?.slug??item?.slug;if(typeof slug==='string'&&slug.trim())return slug.trim();const uuid=item?.sourceId??item?._stats?.compendiumSource??item?.flags?.core?.sourceId;const m=typeof uuid==='string'&&uuid.match(/^Compendium\.([^\.]+\.[^\.]+)\.(?:Item\.)?([^\.]+)$/);return m?`${m[1]}:${m[2]}`:`${pack}:${item?.id??item?._id}`;}
+export const classIdentity=a=>a?.class?.slug??a?.class?.system?.slug??a?.class?.id??null;
+export function staleChoice(a,entry){return !levelSlots(a,entry.level).some(s=>s.key===entry.slot)||entry.level<=(currentLevel(a)??20)||(entry.classKey!=null&&entry.classKey!==classIdentity(a));}
+export function validateCandidate(a,slot,item,entries=[],pack=''){
+ const live=currentLevel(a);
+ if(!owned(a)||live===null||slot.level<=live||!levelSlots(a,slot.level).some(s=>s.key===slot.key&&s.kind===slot.kind))return {state:'blocked',reason:'Slot unavailable.'};
+ if(!candidateMatches(a,slot,item))return {state:'blocked',reason:'Feat does not fit this slot.'};
+ const key=sourceKey(item,pack),limit=item.system?.maxTakable;
+ const count=entries.filter(e=>e.slot!==slot.key&&e.identity===key).length+(a.items?.contents??[]).filter(i=>i.type==='feat'&&sourceKey(i,'')===key).length;
+ if(Number.isFinite(limit)&&limit>0&&count>=limit)return {state:'blocked',reason:'Feat limit reached.'};
+ // Future actor state, choice sets, rarity, archetype chains, ancestry access and GM rules are not simulated.
+ return {state:'review',reason:'Prerequisites need review.'};
+}
+export async function saveChoice(a,slot,item,pack,user=globalThis.game?.user){
+ const entries=readPlan(a,user),id=item?.id??item?._id;
+ if(!safeId(id)||typeof pack!=='string'||!pack||typeof user?.setFlag!=='function')throw Error('Plan storage unavailable.');
+ const verdict=validateCandidate(a,slot,item,entries,pack);if(verdict.state==='blocked')throw Error(verdict.reason);
+ const value=entries.filter(e=>e.slot!==slot.key);value.push({slot:slot.key,level:slot.level,kind:slot.kind,pack,id,identity:sourceKey(item,pack),classKey:classIdentity(a),name:String(item.name??''),state:verdict.state});
+ await user.setFlag(ID,flagKey(a),value);return value;
+}
+export async function removeChoice(a,slot,user=globalThis.game?.user){
+ if(typeof user?.setFlag!=='function')throw Error('Plan storage unavailable.');
+ const entries=readPlan(a,user).filter(e=>e.slot!==slot);await user.setFlag(ID,flagKey(a),entries);return entries;
+}

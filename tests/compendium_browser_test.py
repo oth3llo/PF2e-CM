@@ -1,0 +1,13 @@
+from pathlib import Path
+import re
+from playwright.sync_api import sync_playwright
+base=Path(__file__).resolve().parents[1]
+code='\n'.join(re.sub(r'^import .*?;\s*$','',(base/'src-v0721'/n).read_text(),flags=re.M).replace('export ','') for n in ('roll-ui.mjs','i18n.mjs','adapter.mjs','inventory.mjs','item-names.mjs','mobile-warning.mjs','spells.mjs','compendium.mjs','language.mjs','planner.mjs','description.mjs','main.mjs'))
+styles='\n'.join((base/'styles-v0721'/n).read_text() for n in ('tokens.css','mobile.css','design-system.css','compact.css'))
+fixture=(base/'tests/demo.html').read_text().replace("const lang=new URLSearchParams(location.search).get('lang')==='de'?'de':'en';","const lang='de';").replace("const dictionary=await fetch('../lang-v0721/'+lang+'.json').then(r=>r.json());",'const dictionary='+ (base/'lang-v0721/de.json').read_text()+';').replace("await import('../src-v0721/main.mjs');",code+'\n').replace('<link rel="stylesheet" href="../styles-v0721/mobile.css">','<style>'+styles+'</style>')
+with sync_playwright() as p:
+ browser=p.chromium.launch(headless=True,executable_path='/usr/bin/chromium',args=['--no-sandbox'])
+ for w,h in [(393,671),(768,1024)]:
+  page=browser.new_page(viewport={'width':w,'height':h},is_mobile=True,has_touch=True,user_agent='iPhone');page.set_default_timeout(3000);errors=[];page.on('pageerror',lambda e: errors.append(str(e)));page.on('dialog',lambda d:d.accept());page.set_content(fixture,wait_until='domcontentloaded');page.locator('.mp-root').wait_for();assert page.locator('.mp-portrait').count()==1;assert page.locator('.mp-head').count()==0
+  page.locator('.mp-tabs button').nth(4).click();assert page.locator('.mp-portrait,.mp-vitals').count()==0;page.get_by_role('button',name='Kompendium durchsuchen').click();page.locator('dialog input').fill('Wooden Shield');page.locator('dialog article').wait_for();page.locator('dialog article').get_by_role('button',name='Beschreibung').click();page.locator('dialog .mp-description').wait_for();assert page.locator('dialog .mp-description').inner_text()=='Shield text';page.locator('dialog').last.get_by_role('button',name='Schließen').click();page.locator('dialog article').get_by_role('button',name='Zum Inventar hinzufügen').click();page.wait_for_function('window.added?.length===1');page.locator('.mp-tabs button').last.click();assert page.get_by_role('button',name='Zu Foundry zurück').count()==0;page.get_by_role('button',name='Abmelden',exact=True).click();assert page.evaluate('window.loggedOut');assert not errors,errors;print(f'PASS {w}x{h}: auto open, compact tabs, bilingual search, description, equipment import, logout',flush=True);page.close()
+ browser.close()
