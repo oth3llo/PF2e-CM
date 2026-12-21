@@ -356,7 +356,7 @@ export function matchSanctificationState(parsed, buildState) {
 export function matchSpellcastingState(parsed, buildState) {
   if (parsed.anySpellcasting === true) {
     return {
-      met: !!buildState.spellcasting?.hasSpellcastingEntry,
+      met: parsed.classSpellcasting === true ? !!buildState.spellcasting?.hasClassSpellcasting : !!buildState.spellcasting?.hasSpellcastingEntry,
       text: parsed.text,
     };
   }

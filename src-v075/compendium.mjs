@@ -11,14 +11,20 @@ export function matchesSearch(item,query){return searchText(bilingualIndexNames(
 export async function searchIndex(pack,types,query){if(!readablePacks().includes(pack))throw Error('Compendium unavailable.');await whenBabeleReady();if(!readablePacks().includes(pack))throw Error('Compendium unavailable.');const index=await pack.getIndex({fields:['name','type','img','flags.babele.originalName','originalName','system.level.value','system.slug','system.maxTakable','system.prerequisites.value','system.ancestry.slug','system.category','system.traits.rarity','system.traits.value','system.traits.traditions','system.identification.status']});const q=query.trim().toLocaleLowerCase();return Array.from(index.contents??index.values()).filter(i=>types.includes(i.type)&&matchesSearch(i,q));}
 export async function getChoice(pack,id,types){if(!readablePacks().includes(pack))throw Error('Compendium unavailable.');const doc=await pack.getDocument(id);if(!doc||!types.includes(doc.type)||!readablePacks().includes(pack))throw Error('Compendium unavailable.');return doc;}
 export async function addEquipment(actor,pack,id,types=equipmentTypes){if(!owned(actor))throw Error('Character is not editable.');const doc=await getChoice(pack,id,types.filter(t=>equipmentTypes.includes(t)));if(!owned(actor))throw Error('Character is not editable.');const data=doc.toObject();delete data._id;return actor.createEmbeddedDocuments('Item',[data]);}
+// Actor items translated by Babele keep the English description in flags.babele.originalPayload; in an English module language show it.
+export function originalDescription(item){
+ if(!String(globalThis.game?.i18n?.lang??'').startsWith('en'))return '';
+ const b=item?.flags?.babele;const raw=b?.originalPayload?.description;
+ return (b?.translated===true||b?.hasTranslation===true)&&typeof raw==='string'&&raw.trim()?raw:'';
+}
 export function descriptionText(item){if(item?.isIdentified===false||(item?.system?.identification?.status&&item.system.identification.status!=='identified'))return '';return typeof item?.system?.description?.value==='string'?item.system.description.value:'';}
 
 // Native PF2e description enrichment, with no writes or secret blocks.
 export async function enrichedDescription(item){
- const raw=descriptionText(item);
+ const original=originalDescription(item);const raw=original||descriptionText(item);
  if(item?.isIdentified===false||(item?.system?.identification?.status&&item.system.identification.status!=='identified'))return '';
  const options={secrets:false,relativeTo:item,custom:true,documents:true,embeds:false,rolls:false};
- try{if(typeof item?.getDescription==='function'){const result=await item.getDescription(options);if(typeof result?.value==='string')return result.value;}}catch(e){console.warn('PF2e Mobile Player: native description unavailable',e);}
+ try{if(!original&&typeof item?.getDescription==='function'){const result=await item.getDescription(options);if(typeof result?.value==='string')return result.value;}}catch(e){console.warn('PF2e Mobile Player: native description unavailable',e);}
  try{const editor=globalThis.foundry?.applications?.ux?.TextEditor??globalThis.TextEditor;if(typeof editor?.enrichHTML==='function')return await editor.enrichHTML(raw,{...options,rollData:item?.getRollData?.()??{}});}catch(e){console.warn('PF2e Mobile Player: description enrichment unavailable',e);}
  return raw;
 }

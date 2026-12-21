@@ -50,7 +50,6 @@ const keys = {
 "Free starting ability boosts":"PF2EMP.V071_18",
 "Historical boost draft":"PF2EMP.V071_19",
 "Grouped historical boosts mapped by order; verify.":"PF2EMP.V071_20",
-"Original choices read from character.":"PF2EMP.V071_21",
 "Original boost choices not recorded; enter a draft.":"PF2EMP.V071_22",
 "Historical skill ranks are not reconstructed. Shown ranks are current; draft choices need review.":"PF2EMP.V071_23",
 "Leveler checks are preliminary: a complete historical state, grant choices and all variants are not yet reconstructed.":"PF2EMP.V071_24",

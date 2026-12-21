@@ -1,3 +1,15 @@
+# v0.7.5 Names per module language, uniform buttons, spellcasting prerequisite
+
+- Folders renamed to `*-v075` (CI requires the version suffix).
+- "Trained in all martial/simple weapons" is read like "martial/simple weapons" (the parser did not know the word "all", cause of Formation Training showing as not checkable for a fighter). "Unarmored defense" matches the unarmored proficiency.
+- No language mix: items translated by Babele show their English original name and description when the module language is English, the translated ones when German (read from flags.babele.originalName / originalPayload). Only the picker stays bilingual.
+- Uniform row buttons: Description and Post to chat share one grid (equal width, one line, own row below the label at 340 px and narrower) on the Feats and Actions lists.
+- "Spellcasting class feature" (e.g. Adapted Cantrip) is decided from the actor: met with a prepared, spontaneous or flexible spellcasting entry, unmet with none or only innate/focus entries. Darkvision satisfies a low-light vision requirement, low-light vision does not satisfy darkvision (covered by a test).
+- Removed the explanatory note "Original choices read from character." under Ability boosts.
+- Subclass choices named differently in prerequisite texts ("enigma muse", "... order", "... racket", "... cause", "... hybrid study") are matched against the actor's class features and the known names. Actions and heritages are known names; the actor's own ancestry, heritage and background count as owned names.
+- A retraining draft that swaps feats without skill or proficiency rules no longer makes the character's skill state unknown for requirement checks.
+- Measured on a real test character at level 8 (4024 feats with prerequisites): 401 stay open (was 512 in 0.7.4), of those 238 unreadable text, rest data not modelled for future levels.
+
 # v0.7.4 Build state from item data (draft)
 
 - Fix "Not automatically checkable" for feat prerequisites (e.g. Acclimatization needs Horizon Walker Dedication): a single planned feat no longer makes every absent feat unprovable. Only planned feats whose GrantItem target is not literal count as unknown, literal grants count as owned, and a ChoiceSet alone grants nothing. Class features (Spellstrike, muses, orders...) are part of the known feat names. Future levels decide skill requirements when no planned feat changes skill ranks.

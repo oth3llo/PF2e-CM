@@ -9,6 +9,7 @@ export function proficiencyState(actor){
  out.perception=rank(s.perception??s.attributes?.perception);
  for(const k of ['fortitude','reflex','will'])out[k]=rank(s.saves?.[k]);
  const defenses=s.proficiencies?.defenses??{};for(const [k,v] of Object.entries(defenses)){out[k]=rank(v);out[k+'-armor']=rank(v);}
+ if('unarmored' in out)out['unarmored-defense']=out.unarmored;
  const dcs=s.proficiencies?.classDCs??{};const best=Math.max(0,...Object.values(dcs).map(rank),rank(s.attributes?.classDC));out.classdc=best;
  const weapons={};for(const [k,v] of Object.entries(s.proficiencies?.attacks??{}))weapons[k]=rank(v);
  return {proficiencies:out,weaponProficiencies:weapons};
@@ -38,7 +39,7 @@ export function spellcastingState(actor){
  const traditions=new Set(),spellNames=new Set(),spellTraits=new Set();
  for(const e of entries){const t=e.system?.tradition?.value;if(t)traditions.add(t);}
  for(const sp of spells){const slug=sp.slug??slugify(sp.name);if(slug)spellNames.add(slug);for(const t of sp.system?.traits?.value??[])spellTraits.add(t);for(const t of sp.system?.traits?.traditions??[])void t;}
- return {hasSpellcastingEntry:entries.length>0,hasSpellSlots:entries.some(e=>['prepared','spontaneous','flexible'].includes(e.system?.prepared?.value)),focusPool:Number(actor?.system?.resources?.focus?.max)>0,traditions,spellNames,spellTraits,innateAncestrySpellSourceTraits:new Set()};
+ return {hasSpellcastingEntry:entries.length>0,hasClassSpellcasting:entries.some(e=>['prepared','spontaneous','flexible'].includes(e.system?.prepared?.value)),hasSpellSlots:entries.some(e=>['prepared','spontaneous','flexible'].includes(e.system?.prepared?.value)),focusPool:Number(actor?.system?.resources?.focus?.max)>0,traditions,spellNames,spellTraits,innateAncestrySpellSourceTraits:new Set()};
 }
 export function divineFontState(actor,classFeatures){
  const items=actor?.items?.contents??actor?.items??[];const slugs=new Set([...(classFeatures??[]),...items.map(i=>i?.slug).filter(Boolean)]);

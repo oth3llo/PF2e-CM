@@ -1,9 +1,9 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {advancement,saveRetraining,sourceBoostChoices} from '../src-v074/advancement.mjs';
-import {projectAbilities,replayAbilityChoices,historicalSkillProjection} from '../src-v074/historical-state.mjs';
-import {prerequisiteContext,reviewPrerequisites,requirementVerdict,inspectPlanPrerequisites,knownFeatCatalogue,timelineOptions} from '../src-v074/leveler-adapter.mjs';
-import {candidateMatches,levelSlots} from '../src-v074/planner.mjs';
+import {advancement,saveRetraining,sourceBoostChoices} from '../src-v075/advancement.mjs';
+import {projectAbilities,replayAbilityChoices,historicalSkillProjection} from '../src-v075/historical-state.mjs';
+import {prerequisiteContext,reviewPrerequisites,requirementVerdict,inspectPlanPrerequisites,knownFeatCatalogue,timelineOptions} from '../src-v075/leveler-adapter.mjs';
+import {candidateMatches,levelSlots} from '../src-v075/planner.mjs';
 const keys=['str','dex','con','int','wis','cha'];
 const empty=()=>({boosts:{},skills:{},creation:{items:{},boosts:{},skills:null},retraining:{}});
 function fixture(level=10,gab=false){

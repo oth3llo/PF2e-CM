@@ -1,14 +1,14 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {accessVerdict,parseGrantList,slugOf} from '../src-v074/access.mjs';
-import {skillBounds,boundsFor} from '../src-v074/skill-interval.mjs';
-import {setEnglishPrerequisites,clearEnglishPrerequisites,englishPrerequisiteView,englishPrerequisitesInfo} from '../src-v074/english-prerequisites.mjs';
-import {prerequisiteContext,reviewPrerequisites} from '../src-v074/leveler-adapter.mjs';
-import {replayAbilityChoices} from '../src-v074/historical-state.mjs';
+import {accessVerdict,parseGrantList,slugOf} from '../src-v075/access.mjs';
+import {skillBounds,boundsFor} from '../src-v075/skill-interval.mjs';
+import {setEnglishPrerequisites,clearEnglishPrerequisites,englishPrerequisiteView,englishPrerequisitesInfo} from '../src-v075/english-prerequisites.mjs';
+import {prerequisiteContext,reviewPrerequisites} from '../src-v075/leveler-adapter.mjs';
+import {replayAbilityChoices} from '../src-v075/historical-state.mjs';
 const keys=['str','dex','con','int','wis','cha'];
 const empty=()=>({boosts:{},skills:{},creation:{items:{},boosts:{},skills:null},retraining:{}});
-const table=JSON.parse(readFileSync(new URL('../src-v074/prerequisites-en.json',import.meta.url)));
+const table=JSON.parse(readFileSync(new URL('../src-v075/prerequisites-en.json',import.meta.url)));
 function actor(level,skills,{increase=[3,5,7,9,11],rules=[]}={}){
  const flags=new Map(),user={getFlag:(_,k)=>flags.get(k),setFlag:async(_,k,v)=>flags.set(k,structuredClone(v))};
  const a={id:'a',type:'character',isOwner:true,level,system:{details:{level:{value:level}},build:{attributes:{manual:false,apex:null,boosts:{ancestry:['str','dex'],background:['str','con'],class:'str',1:['str','con','wis','int'],5:['str','dex','con','wis'],10:['str','dex','con','int']},flaws:{ancestry:[]}}},abilities:{}},class:{slug:'fighter',system:{classFeatLevels:{value:[1,2]},skillIncreaseLevels:{value:increase},trainedSkills:{value:['athletics'],additional:3},items:{}}},ancestry:{slug:'human',system:{}},background:{slug:'warrior',system:{trainedSkills:{value:['crafting']}}},skills,items:{contents:rules.map((r,i)=>({id:'i'+i,type:'feat',system:{level:{taken:9},rules:[r]}}))},update(){throw Error('actor write');}};
@@ -86,7 +86,7 @@ test('V073-EN-2 shipped table matches the PF2e version of the manifest and cover
  assert.equal(setEnglishPrerequisites(table),Object.keys(table.packs['pf2e.feats-srd']).length);clearEnglishPrerequisites();
 });
 test('V073-UI-1 slot label keeps the number glued to the first word',()=>{
- const main=readFileSync(new URL('../src-v074/main.mjs',import.meta.url),'utf8');
+ const main=readFileSync(new URL('../src-v075/main.mjs',import.meta.url),'utf8');
  assert.ok(main.includes("`${i+1}.\\u00a0${t('Ability boost')}`"));
  assert.ok(!main.includes("`${t('Ability boosts')} ${i+1}`"));
 });
@@ -102,7 +102,7 @@ test('V073-EN-3 display falls back to the translated entry when the English and 
  }finally{clearEnglishPrerequisites();}
 });
 
-import {whenBabeleReady,babelePending} from '../src-v074/babele.mjs';
+import {whenBabeleReady,babelePending} from '../src-v075/babele.mjs';
 test('V0731-BAB-1 index reads wait for Babele, continue at once without it and never hang',async()=>{
  const g={modules:{get:id=>id==='babele'?{active:true}:null},babele:{initialized:false}};
  assert.equal(babelePending(g),true);
@@ -145,7 +145,7 @@ test('V0740-BUILD-1 build state: proficiencies, lore, senses and spellcasting de
  assert.equal(reviewPrerequisites(feat('x',['Darkvision']),prerequisiteContext(a,6)).checks[0].status,'unknown');
 });
 
-import {grantInfo} from '../src-v074/leveler-adapter.mjs';
+import {grantInfo} from '../src-v075/leveler-adapter.mjs';
 test('V0731-GRANT-1 grantInfo: literal GrantItem names a feat, ChoiceSet alone grants nothing, templated GrantItem is unknown',()=>{
  globalThis.fromUuidSync=u=>u==='Compendium.pf2e.feats-srd.Item.abc'?{name:'Horizon Walker Dedication',slug:'horizon-walker-dedication'}:null;
  try{
@@ -165,4 +165,64 @@ test('V0731-ABS-1 a required feat that is not owned is unmet when no planned fea
  assert.equal(run({}).status,'unmet');
  assert.equal(run({unmodeledGrants:true}).status,'unknown');
  assert.equal(run({unmodeledGrants:false,grantedFeats:new Set(['horizon-walker-dedication'])}).status,'met');
+});
+
+test('V074-ALIAS-1 subclass choices: "enigma muse" is met by the owned class feature "Enigma", unmet without it, own heritage counts as a name',()=>{
+ const a=actor(5,{athletics:{rank:2}});
+ const f=feat('muse',['enigma muse']);const cat=new Set(['enigma','enigma-muse']);
+ const run=ac=>reviewPrerequisites(f,prerequisiteContext(ac,5,{catalogue:cat})).checks[0].status;
+ assert.equal(run(a),'unmet');
+ const b=actor(5,{athletics:{rank:2}});b.items={contents:[{id:'e',type:'feat',name:'Enigma',slug:'enigma',system:{slug:'enigma',category:'classfeature',level:{taken:1}}}]};
+ assert.equal(run(b),'met');
+ const c=actor(5,{athletics:{rank:2}});c.heritage={slug:'xyloshi'};
+ assert.equal(reviewPrerequisites(feat('x',['Xyloshi']),prerequisiteContext(c,5,{catalogue:new Set(['xyloshi'])})).checks[0].status,'met');
+});
+
+test('V074-RETRAIN-1 a retraining draft without skill rules keeps the skill state known, otherwise it stays unknown',()=>{
+ const a=actor(5,{athletics:{rank:2}});const adv={...empty(),retraining:{abc:{original:'Old',name:'New',id:'n',pack:'pf2e.feats-srd',level:1}}};
+ assert.equal(prerequisiteContext(a,6,{adv}).baseKnown,false);
+ const ok=prerequisiteContext(a,6,{adv,retrainingSkillSafe:true});
+ assert.equal(ok.baseKnown,true);
+ assert.equal(reviewPrerequisites(feat('t',['trained in Athletics']),ok).checks[0].status,'met');
+ const adv2={...empty(),retraining:{abc:{level:1}},skills:{2:['stealth']}};
+ assert.equal(prerequisiteContext(a,6,{adv:adv2,retrainingSkillSafe:true}).baseKnown,false);
+});
+
+test('V074-WEAP-1 "all martial weapons" is read like "martial weapons", unarmored defense matches unarmored',()=>{
+ const a=withBuild(actor(5,{athletics:{rank:2}}));a.system.proficiencies.defenses.unarmored={rank:1};
+ const st=t=>reviewPrerequisites(feat('x',[t]),prerequisiteContext(a,5)).checks.map(c=>c.status).join(',');
+ assert.equal(st('trained in all martial weapons'),'met');
+ assert.equal(st('trained in all simple weapons'),'met');
+ assert.equal(st('expert in all martial weapons'),'met');
+ assert.equal(st('master in all martial weapons'),'unmet');
+ assert.equal(st('trained in unarmored defense'),'met');
+ const r=reviewPrerequisites(feat('x',['trained in all martial weapons']),prerequisiteContext(a,5));
+ assert.equal(r.checks[0].label,'trained in all martial weapons');
+});
+
+import {itemNames} from '../src-v075/item-names.mjs';
+test('V074-NAME-1: Babele original name follows the module language',()=>{
+ const item={name:'Sippendolch',flags:{babele:{originalName:'Clan Dagger',translated:true}}};
+ globalThis.game={i18n:{lang:'en'}};
+ assert.equal(itemNames(item).display,'Clan Dagger');
+ globalThis.game={i18n:{lang:'de'}};
+ assert.equal(itemNames(item).display,'Sippendolch');
+});
+
+test('V074-CAST-1 "spellcasting class feature" is decided by a prepared/spontaneous entry; darkvision satisfies low-light vision',()=>{
+ const withEntry=actor(5,{athletics:{rank:2}});
+ withEntry.items={contents:[{id:'s',type:'spellcastingEntry',name:'Arcane',system:{prepared:{value:'prepared'},tradition:{value:'arcane'}}}]};
+ const none=actor(5,{athletics:{rank:2}});
+ const run=(ac,text)=>reviewPrerequisites(feat('x',[text]),prerequisiteContext(ac,5,{catalogue:new Set()})).checks[0].status;
+ assert.equal(run(withEntry,'spellcasting class feature'),'met');
+ assert.equal(run(none,'spellcasting class feature'),'unmet');
+ assert.equal(run(withEntry,'You have a spellcasting class feature.'),'met');
+ const innate=actor(5,{athletics:{rank:2}});
+ innate.items={contents:[{id:'i',type:'spellcastingEntry',name:'Innate',system:{prepared:{value:'innate'}}}]};
+ assert.equal(run(innate,'spellcasting class feature'),'unmet');
+ const dv=actor(5,{athletics:{rank:2}});dv.system.perception={senses:[{type:'darkvision'}]};
+ assert.equal(run(dv,'low-light vision'),'met');
+ assert.equal(run(dv,'darkvision'),'met');
+ const ll=actor(5,{athletics:{rank:2}});ll.system.perception={senses:[{type:'low-light-vision'}]};
+ assert.equal(run(ll,'darkvision'),'unmet');
 });
