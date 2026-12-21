@@ -60,9 +60,13 @@ const leafMap=(en,original,map)=>{
 const VIA=/^(.*?)( \(via .*\))$/su;
 /** {feat, display}: feat has English prerequisites when the table knows it. display(text) maps an English
  *  leaf text back to the translated text (only when both parse to the same structure), else returns it unchanged. */
+// Phrasing the vendored parser does not read although the rule is the same: "all martial weapons" means martial weapons.
+export function normalizePrerequisiteText(text){return String(text).replace(/\ball (simple|martial|advanced) weapons\b/gi,'$1 weapons');}
 export function englishPrerequisiteView(feat,lang){
- const texts=englishTextsOf(feat,lang);
- if(!texts)return {feat,display:t=>t,english:false};
+ const found=englishTextsOf(feat,lang);
+ const own=(()=>{const raw=feat?._source?.system?.prerequisites?.value,list=Array.isArray(raw)&&raw.length?raw:feat?.system?.prerequisites?.value;return Array.isArray(list)?list.map(e=>e?.value):[];})();
+ const texts=(found??own).map(v=>typeof v==='string'?normalizePrerequisiteText(v):v);
+ if(!found&&texts.every((v,i)=>v===own[i]))return {feat,display:t=>t,english:false};
  const entries=texts.map(value=>({value}));
  const copy=Object.create(feat,{
   system:{value:{...feat.system,prerequisites:{...feat.system?.prerequisites,value:entries}},enumerable:true,configurable:true,writable:true},
@@ -77,7 +81,7 @@ export function englishPrerequisiteView(feat,lang){
   const german=Array.isArray(list)?list.map(e=>e?.value):[];
   if(german.length===texts.length){const hits=texts.map((e,i)=>e.includes(text)?i:-1).filter(i=>i>=0);if(hits.length===1&&typeof german[hits[0]]==='string'&&german[hits[0]].trim())return german[hits[0]];}
   return text;};
- return {feat:copy,display,english:true};
+ return {feat:copy,display,english:Boolean(found)};
 }
 export async function loadEnglishPrerequisites({fetchFn=globalThis.fetch,route=p=>globalThis.foundry?.utils?.getRoute?.(p)??p,moduleVersion=globalThis.game?.modules?.get?.('pf2e-mobile-player')?.version,warn=(m,e)=>console.warn(m,e)}={}){
  try{

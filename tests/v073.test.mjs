@@ -187,3 +187,15 @@ test('V074-RETRAIN-1 a retraining draft without skill rules keeps the skill stat
  const adv2={...empty(),retraining:{abc:{level:1}},skills:{2:['stealth']}};
  assert.equal(prerequisiteContext(a,6,{adv:adv2,retrainingSkillSafe:true}).baseKnown,false);
 });
+
+test('V074-WEAP-1 "all martial weapons" is read like "martial weapons", unarmored defense matches unarmored',()=>{
+ const a=withBuild(actor(5,{athletics:{rank:2}}));a.system.proficiencies.defenses.unarmored={rank:1};
+ const st=t=>reviewPrerequisites(feat('x',[t]),prerequisiteContext(a,5)).checks.map(c=>c.status).join(',');
+ assert.equal(st('trained in all martial weapons'),'met');
+ assert.equal(st('trained in all simple weapons'),'met');
+ assert.equal(st('expert in all martial weapons'),'met');
+ assert.equal(st('master in all martial weapons'),'unmet');
+ assert.equal(st('trained in unarmored defense'),'met');
+ const r=reviewPrerequisites(feat('x',['trained in all martial weapons']),prerequisiteContext(a,5));
+ assert.equal(r.checks[0].label,'trained in all martial weapons');
+});

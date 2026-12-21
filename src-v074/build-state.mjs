@@ -9,6 +9,7 @@ export function proficiencyState(actor){
  out.perception=rank(s.perception??s.attributes?.perception);
  for(const k of ['fortitude','reflex','will'])out[k]=rank(s.saves?.[k]);
  const defenses=s.proficiencies?.defenses??{};for(const [k,v] of Object.entries(defenses)){out[k]=rank(v);out[k+'-armor']=rank(v);}
+ if('unarmored' in out)out['unarmored-defense']=out.unarmored;
  const dcs=s.proficiencies?.classDCs??{};const best=Math.max(0,...Object.values(dcs).map(rank),rank(s.attributes?.classDC));out.classdc=best;
  const weapons={};for(const [k,v] of Object.entries(s.proficiencies?.attacks??{}))weapons[k]=rank(v);
  return {proficiencies:out,weaponProficiencies:weapons};
