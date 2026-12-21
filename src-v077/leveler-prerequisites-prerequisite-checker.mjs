@@ -28,6 +28,7 @@ import {
   matchSubclassSpell,
   matchDivineFont,
   matchSense,
+  matchCompanionState,
   matchEquipmentState,
   matchUnknown,
 } from './leveler-prerequisites-matchers.mjs';
@@ -271,6 +272,8 @@ function evaluateLeaf(parsed, buildState) {
       return wrapLeafResult(matchSubclassSpell(parsed, buildState));
     case 'divineFont':
       return wrapLeafResult(matchDivineFont(parsed, buildState));
+    case 'companionState':
+      return wrapLeafResult(matchCompanionState(parsed, buildState));
     case 'sense':
       return wrapLeafResult(matchSense(parsed, buildState));
     case 'equipmentState':

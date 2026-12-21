@@ -1,6 +1,10 @@
 // UI copy belongs to this module. PF2e rule labels are resolved via Foundry's
 // merged localization dictionary, which includes active translation modules.
 const keys = {
+"Prerequisites not met: {list}.":"PF2EMP.V077_1",
+"Not met yet (current character, planned choices not counted): {list}.":"PF2EMP.V077_2",
+"Earlier state not determinable: {list}.":"PF2EMP.V077_3",
+"Feat not found in the catalogue: {list}.":"PF2EMP.V077_4",
 "Loading…":"PF2EMP.V074_1",
 "Loading spells…":"PF2EMP.V074_2",
 "Ability boost":"PF2EMP.V073_1",

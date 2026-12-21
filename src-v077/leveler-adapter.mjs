@@ -5,7 +5,7 @@ import {checkPrerequisites} from './leveler-prerequisites-prerequisite-checker.m
 import {parseAllPrerequisiteNodes} from './leveler-prerequisites-parsers.mjs';
 import {slugify} from './leveler-utils-pf2e-api.mjs';
 import {normalizeSkillSlug} from './leveler-utils-skill-slugs.mjs';
-import {currentBuildState} from './build-state.mjs';
+import {currentBuildState,buildBounds} from './build-state.mjs';
 import {currentLevel,readPlan,staleChoice,variantState} from './planner.mjs';
 import {advancement,abilities,boostChoices,boostCount,hasHistoricalDrafts,skillRanks} from './advancement.mjs';
 import {englishPrerequisiteView} from './english-prerequisites.mjs';
@@ -85,7 +85,8 @@ export function prerequisiteContext(actor,level,{excludeSlot=null,excludeFeat=nu
  const attributesKnown=replay.known||(baseKnown&&level===live&&Object.keys(attributes).length===abilities.length);
  const languages=new Set();if(baseKnown)for(const v of actor.system?.details?.languages?.value??[])if(typeof v==='string')languages.add(v);
  const buildKnown=baseKnown&&level===live&&!creation.class;let build={};if(buildKnown){try{build=currentBuildState(actor,classFeatures);}catch{build={};}}
- return {skillGrantsUnknown,buildKnown:buildKnown&&Object.keys(build).length>0,state:{level,classSlug,class:classState,classes:classState?[classState]:[],ancestrySlug,heritageSlug,backgroundSlug,ancestryTraits,ancestryFeatTraits:ancestryTraits,heritageAliases,feats,classFeatures,skills,attributes,languages,...build},actor,baseKnown,skillBounds,attributesKnown,historic,changed,removedFeats,possibleFeats,catalogue,unmodeledGrants,creationChanged:Object.values(creation).some(Boolean)};
+ let buildBoundsState=null;if(!buildKnown&&!changed&&Number.isInteger(live)&&!creation.class){try{buildBoundsState=buildBounds(actor,level,live,classFeatures);}catch{buildBoundsState=null;}}
+ return {skillGrantsUnknown,buildBounds:buildBoundsState,buildKnown:buildKnown&&Object.keys(build).length>0,state:{level,classSlug,class:classState,classes:classState?[classState]:[],ancestrySlug,heritageSlug,backgroundSlug,ancestryTraits,ancestryFeatTraits:ancestryTraits,heritageAliases,feats,classFeatures,skills,attributes,languages,...build},actor,baseKnown,skillBounds,attributesKnown,historic,changed,removedFeats,possibleFeats,catalogue,unmodeledGrants,creationChanged:Object.values(creation).some(Boolean)};
 }
 // Do not use the upstream top-level `met` boolean as a complete certification: upstream
 // explicitly treats some unknown leaves as non-blocking. Unknown or absent state must
@@ -102,7 +103,7 @@ export function reviewPrerequisites(item,context){
   const view=englishPrerequisiteView(item),subject=view.feat;
   const nodes=parseAllPrerequisiteNodes(subject),types=new Map(),aliases=new Map();for(const n of nodes)leafTypes(n,types,aliases);
   const upstream=checkPrerequisites(subject,context.state),checks=[];
-  const bounds=context.skillBounds;
+  const bounds=context.skillBounds;const buildRuns=new Map();
   const lowRun=bounds?new Map(checkPrerequisites(subject,{...context.state,skills:bounds.lo}).results.map(r=>[r.text,r.met])):null;
   const highRun=bounds?new Map(checkPrerequisites(subject,{...context.state,skills:bounds.hi}).results.map(r=>[r.text,r.met])):null;
   // Retain every leaf the original checker evaluated, including unsupported/unknown leaves.
@@ -119,14 +120,22 @@ export function reviewPrerequisites(item,context){
    if(skillType)usable=context.baseKnown&&Object.keys(context.state.skills).length>0&&(r.met===true||context.state.level===currentLevel(context.actor)||(context.state.level>currentLevel(context.actor)&&!context.skillGrantsUnknown&&!context.unmodeledGrants));
    // Past level: the lower bound proves, the upper bound refutes, in between stays unknown (see skill-interval.mjs).
    if(skillType&&bounds){const lo=lowRun.get(r.text)===true,hi=highRun.get(r.text)===false;checks.push({text:String(r.text??''),label:view.display(String(r.text??'')),type,status:lo?'met':hi?'unmet':'unknown',...(lo||hi?{}:{cause:'history'})});continue;}
-   if(['proficiency','weaponFamilyProficiency','lore','deityState','sanctificationState','sense','divineFont','subclassSpell'].includes(type))usable=!!context.buildKnown;
+   // Build state at another level: the lower bound proves (ranks and spellcasting only grow, see build-state.mjs), the upper bound refutes.
+   const boundType=['proficiency','weaponFamilyProficiency','lore','sense','spellcastingState','divineFont','deityState','sanctificationState','subclassSpell','companionState'].includes(type)&&!(type==='spellcastingState'&&/innate|ancestry/i.test(String(r.text??'')));
+   if(boundType&&!context.buildKnown&&context.buildBounds){
+    const bb=context.buildBounds,proof=['proficiency','weaponFamilyProficiency'].includes(type)||bb.kind==='future';
+    const run=side=>{if(!side)return null;if(!buildRuns.has(side))buildRuns.set(side,new Map(checkPrerequisites(subject,{...context.state,...side}).results.map(x=>[x.text,x.met])));return buildRuns.get(side);};
+    const lo=proof&&run(bb.lo)?.get(r.text)===true,hi=run(bb.hi)?.get(r.text)===false;
+    checks.push({text:String(r.text??''),label:view.display(String(r.text??'')),type,status:lo?'met':hi?'unmet':'unknown',...(lo||hi?{}:{cause:bb.kind==='future'?'future':'history'})});continue;
+   }
+   if(['proficiency','weaponFamilyProficiency','lore','deityState','sanctificationState','sense','divineFont','subclassSpell','companionState'].includes(type))usable=!!context.buildKnown;
    if(type==='spellcastingState')usable=!!context.buildKnown&&!/innate|ancestry/i.test(String(r.text??''));
    if(type==='classHp')usable=!!context.buildKnown&&Number.isFinite(context.state.class?.hp);
    if(type==='ability')usable=context.attributesKnown&&Object.keys(context.state.attributes).length===abilities.length;
    // Missing data, historical attributes/skills, subclass/equipment/spellcasting etc.
    // cannot be treated as false just because a default was used by an upstream matcher.
    const status=!usable||r.met==null?'unknown':r.met?'met':'unmet';
-   checks.push({text:String(r.text??''),label:view.display(String(r.text??'')),type,status,...(status==='unknown'?{cause:r.met==null||!usable?(['skill','anySkill','recallKnowledgeSkill','assuranceRecallKnowledgeSkill'].includes(type)?(Number.isInteger(context.state.level)&&context.state.level>currentLevel(context.actor)?'future':'history'):type==='unknown'?'parser':'data'):'data'}:{})});
+   checks.push({text:String(r.text??''),label:view.display(String(r.text??'')),type,status,...(status==='unknown'?{cause:r.met==null||!usable?(['skill','anySkill','recallKnowledgeSkill','assuranceRecallKnowledgeSkill'].includes(type)?(Number.isInteger(context.state.level)&&context.state.level>currentLevel(context.actor)?'future':'history'):type==='unknown'?'parser':(type==='feat'||type==='classFeature')&&![...(aliases.get(r.text)??[])].some(k=>context.catalogue?.has(k))?'catalogue':'data'):'data'}:{})});
   }
   if(!checks.length)return {status:'missing',checks:[],summary:{met:0,unmet:0,unknown:1}};
   const summary={met:0,unmet:0,unknown:0};for(const c of checks)summary[c.status]++;

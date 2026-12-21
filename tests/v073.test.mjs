@@ -1,14 +1,14 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {accessVerdict,parseGrantList,slugOf} from '../src-v0761/access.mjs';
-import {skillBounds,boundsFor} from '../src-v0761/skill-interval.mjs';
-import {setEnglishPrerequisites,clearEnglishPrerequisites,englishPrerequisiteView,englishPrerequisitesInfo} from '../src-v0761/english-prerequisites.mjs';
-import {prerequisiteContext,reviewPrerequisites} from '../src-v0761/leveler-adapter.mjs';
-import {replayAbilityChoices} from '../src-v0761/historical-state.mjs';
+import {accessVerdict,parseGrantList,slugOf} from '../src-v077/access.mjs';
+import {skillBounds,boundsFor} from '../src-v077/skill-interval.mjs';
+import {setEnglishPrerequisites,clearEnglishPrerequisites,englishPrerequisiteView,englishPrerequisitesInfo} from '../src-v077/english-prerequisites.mjs';
+import {prerequisiteContext,reviewPrerequisites} from '../src-v077/leveler-adapter.mjs';
+import {replayAbilityChoices} from '../src-v077/historical-state.mjs';
 const keys=['str','dex','con','int','wis','cha'];
 const empty=()=>({boosts:{},skills:{},creation:{items:{},boosts:{},skills:null},retraining:{}});
-const table=JSON.parse(readFileSync(new URL('../src-v0761/prerequisites-en.json',import.meta.url)));
+const table=JSON.parse(readFileSync(new URL('../src-v077/prerequisites-en.json',import.meta.url)));
 function actor(level,skills,{increase=[3,5,7,9,11],rules=[]}={}){
  const flags=new Map(),user={getFlag:(_,k)=>flags.get(k),setFlag:async(_,k,v)=>flags.set(k,structuredClone(v))};
  const a={id:'a',type:'character',isOwner:true,level,system:{details:{level:{value:level}},build:{attributes:{manual:false,apex:null,boosts:{ancestry:['str','dex'],background:['str','con'],class:'str',1:['str','con','wis','int'],5:['str','dex','con','wis'],10:['str','dex','con','int']},flaws:{ancestry:[]}}},abilities:{}},class:{slug:'fighter',system:{classFeatLevels:{value:[1,2]},skillIncreaseLevels:{value:increase},trainedSkills:{value:['athletics'],additional:3},items:{}}},ancestry:{slug:'human',system:{}},background:{slug:'warrior',system:{trainedSkills:{value:['crafting']}}},skills,items:{contents:rules.map((r,i)=>({id:'i'+i,type:'feat',system:{level:{taken:9},rules:[r]}}))},update(){throw Error('actor write');}};
@@ -86,7 +86,7 @@ test('V073-EN-2 shipped table matches the PF2e version of the manifest and cover
  assert.equal(setEnglishPrerequisites(table),Object.keys(table.packs['pf2e.feats-srd']).length);clearEnglishPrerequisites();
 });
 test('V073-UI-1 slot label keeps the number glued to the first word',()=>{
- const main=readFileSync(new URL('../src-v0761/main.mjs',import.meta.url),'utf8');
+ const main=readFileSync(new URL('../src-v077/main.mjs',import.meta.url),'utf8');
  assert.ok(main.includes("`${i+1}.\\u00a0${t('Ability boost')}`"));
  assert.ok(!main.includes("`${t('Ability boosts')} ${i+1}`"));
 });
@@ -102,7 +102,7 @@ test('V073-EN-3 display falls back to the translated entry when the English and 
  }finally{clearEnglishPrerequisites();}
 });
 
-import {whenBabeleReady,babelePending} from '../src-v0761/babele.mjs';
+import {whenBabeleReady,babelePending} from '../src-v077/babele.mjs';
 test('V0731-BAB-1 index reads wait for Babele, continue at once without it and never hang',async()=>{
  const g={modules:{get:id=>id==='babele'?{active:true}:null},babele:{initialized:false}};
  assert.equal(babelePending(g),true);
@@ -142,10 +142,11 @@ test('V0740-BUILD-1 build state: proficiencies, lore, senses and spellcasting de
  const out={};for(const t of ['Expert in Perception','Master in Fortitude saves','Trained in heavy armor','Expert in martial weapons','Expert in Warfare Lore','Master in Warfare Lore','Darkvision','Focus pool'])out[t]=st(t)?.type+':'+st(t)?.status;
  assert.deepEqual(out,{'Expert in Perception':'proficiency:met','Master in Fortitude saves':'proficiency:met','Trained in heavy armor':'proficiency:met','Expert in martial weapons':'weaponFamilyProficiency:met','Expert in Warfare Lore':'lore:met','Master in Warfare Lore':'lore:unmet',Darkvision:'sense:met','Focus pool':'spellcastingState:met'});
  assert.equal(reviewPrerequisites(feat('x',['Master in Perception']),prerequisiteContext(a,5)).checks[0].status,'unmet');
- assert.equal(reviewPrerequisites(feat('x',['Darkvision']),prerequisiteContext(a,6)).checks[0].status,'unknown');
+ assert.equal(reviewPrerequisites(feat('x',['Darkvision']),prerequisiteContext(a,6)).checks[0].status,'met');
+ assert.equal(reviewPrerequisites(feat('x',['Master in Perception']),prerequisiteContext(a,6)).checks[0].status,'unknown');
 });
 
-import {grantInfo} from '../src-v0761/leveler-adapter.mjs';
+import {grantInfo} from '../src-v077/leveler-adapter.mjs';
 test('V0731-GRANT-1 grantInfo: literal GrantItem names a feat, ChoiceSet alone grants nothing, templated GrantItem is unknown',()=>{
  globalThis.fromUuidSync=u=>u==='Compendium.pf2e.feats-srd.Item.abc'?{name:'Horizon Walker Dedication',slug:'horizon-walker-dedication'}:null;
  try{
@@ -200,7 +201,7 @@ test('V074-WEAP-1 "all martial weapons" is read like "martial weapons", unarmore
  assert.equal(r.checks[0].label,'trained in all martial weapons');
 });
 
-import {itemNames} from '../src-v0761/item-names.mjs';
+import {itemNames} from '../src-v077/item-names.mjs';
 test('V074-NAME-1: Babele original name follows the module language',()=>{
  const item={name:'Sippendolch',flags:{babele:{originalName:'Clan Dagger',translated:true}}};
  globalThis.game={i18n:{lang:'en'}};
@@ -227,7 +228,7 @@ test('V074-CAST-1 "spellcasting class feature" is decided by a prepared/spontane
  assert.equal(run(ll,'darkvision'),'unmet');
 });
 
-import {translatePackIndex} from '../src-v0761/babele.mjs';
+import {translatePackIndex} from '../src-v077/babele.mjs';
 test('V0751-IDX-1 untranslated English index gets "Deutsch / English" names from the translation file; translated indexes stay untouched',async()=>{
  const game={i18n:{lang:'de'},modules:{get:id=>id==='lang-de-pf2e'?{active:true}:null}};
  const realFetch=globalThis.fetch;
@@ -243,4 +244,54 @@ test('V0751-IDX-1 untranslated English index gets "Deutsch / English" names from
   await translatePackIndex({collection:'pf2e.test-d'},reset,game);assert.equal(reset[0].name,'Aggressiver Block / Aggressive Block');
   const en=[{name:'Aggressive Block'}];await translatePackIndex({collection:'pf2e.test-c'},en,{...game,i18n:{lang:'en'}});assert.equal(en[0].name,'Aggressive Block');
  }finally{globalThis.fetch=realFetch;}
+});
+
+function fighter(level){
+ const a=actor(level,{athletics:{rank:2}});
+ const cls={type:'class',name:'Fighter',slug:'fighter',system:{perception:2,savingThrows:{fortitude:2,reflex:2,will:1},defenses:{unarmored:1,light:1,medium:1,heavy:1},attacks:{simple:2,martial:2,advanced:1,unarmed:2}}};
+ const rule=(path,value,taken,extra={})=>({type:'feat',name:'F'+path+taken,slug:'f-'+path+taken,system:{category:'classfeature',level:{taken},rules:[{key:'ActiveEffectLike',mode:'upgrade',path,value,...extra}]}});
+ a.class=cls;
+ a.items={contents:[cls,rule('system.saves.will.rank',2,3),rule('system.proficiencies.attacks.martial.rank',3,7),rule('system.perception.rank',3,13,{predicate:['x']})]};
+ return a;
+}
+test('V077-HIST-1 past proficiencies: model from class item and rules with level.taken, exact when it reproduces today',()=>{
+ const a=fighter(8);
+ Object.assign(a.system,{perception:{rank:2,senses:[]},saves:{fortitude:{rank:2},reflex:{rank:2},will:{rank:2}},proficiencies:{classDCs:{fighter:{rank:1}},defenses:{unarmored:{rank:1},light:{rank:1},medium:{rank:1},heavy:{rank:1}},attacks:{simple:{rank:2},martial:{rank:3},advanced:{rank:1},unarmed:{rank:2}}}});
+ const run=(text,lvl)=>reviewPrerequisites(feat('x',[text]),prerequisiteContext(a,lvl)).checks[0];
+ assert.equal(run('Expert in Will saves',3).status,'met');
+ assert.equal(run('Expert in Will saves',2).status,'unmet');
+ assert.equal(run('Master in martial weapons',7).status,'met');
+ assert.equal(run('Master in martial weapons',6).status,'unmet');
+ // a rule with a predicate is not trusted: model differs from today, so today is the upper bound and the lower bound proves nothing above the class item
+ const b=fighter(8);Object.assign(b.system,{perception:{rank:3,senses:[]},saves:{fortitude:{rank:2},reflex:{rank:2},will:{rank:2}},proficiencies:{classDCs:{fighter:{rank:1}},defenses:{unarmored:{rank:1},light:{rank:1},medium:{rank:1},heavy:{rank:1}},attacks:{simple:{rank:2},martial:{rank:3},advanced:{rank:1},unarmed:{rank:2}}}});
+ const c=reviewPrerequisites(feat('x',['Master in Perception']),prerequisiteContext(b,4)).checks[0];
+ assert.equal(c.status,'unknown');assert.equal(c.cause,'history');
+ assert.equal(reviewPrerequisites(feat('x',['Legendary in Perception']),prerequisiteContext(b,4)).checks[0].status,'unmet');
+});
+test('V077-HIST-2 future levels: what the character has today is met, the rest stays open as future',()=>{
+ const a=withBuild(actor(5,{athletics:{rank:2}}));
+ const r=(t)=>reviewPrerequisites(feat('x',[t]),prerequisiteContext(a,9)).checks[0];
+ assert.equal(r('Expert in Perception').status,'met');
+ const m=r('Master in Perception');assert.equal(m.status,'unknown');assert.equal(m.cause,'future');
+});
+
+import {parsePrerequisite} from '../src-v077/leveler-prerequisites-parsers.mjs';
+test('V077-PARSE-1 plain feat names, archetype dedications and companion states parse; narrative lines stay unknown',()=>{
+ assert.equal(parsePrerequisite('Werecreature Dedication').type,'feat');
+ assert.equal(parsePrerequisite('Ka Stone Ritual').slug,'ka-stone-ritual');
+ assert.deepEqual([parsePrerequisite('a familiar').type,parsePrerequisite('a familiar').kind],['companionState','familiar']);
+ assert.equal(parsePrerequisite('an animal companion').kind,'animal');
+ assert.equal(parsePrerequisite('Nidalese ethnicity').type,'unknown');
+ assert.equal(parsePrerequisite('evil alignment').type,'unknown');
+});
+test('V077-COMP-1 familiar and animal companion decide from the actor, absent causes are named',()=>{
+ const a=withBuild(actor(5,{athletics:{rank:2}}));a.familiar={name:'Pip'};
+ const run=(ac,t,lvl=5)=>reviewPrerequisites(feat('x',[t]),prerequisiteContext(ac,lvl)).checks[0];
+ assert.equal(run(a,'a familiar').status,'met');
+ assert.equal(run(a,'an animal companion').status,'unmet');
+ const b=withBuild(actor(5,{athletics:{rank:2}}));
+ assert.equal(run(b,'a familiar').status,'unmet');
+ assert.equal(run(b,'a familiar',9).status,'unknown');
+ const missing=reviewPrerequisites(feat('x',['Counterspell']),prerequisiteContext(b,5,{catalogue:new Set(['other'])})).checks[0];
+ assert.equal(missing.status,'unknown');assert.equal(missing.cause,'catalogue');
 });

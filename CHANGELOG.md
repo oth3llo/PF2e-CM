@@ -1,3 +1,10 @@
+# v0.7.7 Build requirements at other levels, companions, plain feat names, reasons per cause
+
+- Folders renamed to `*-v077` (CI requires the version suffix).
+- Build requirements at other levels: proficiency ranks, lores, senses, spellcasting, divine font, deity and companions are no longer open at every level except today. What the character has today counts as met at later levels (ranks and spellcasting only grow). What the character lacks today is unmet at earlier levels. Past proficiency ranks are modelled from the class item plus unconditional rank rules of owned items by `level.taken` (build-state.mjs `modelProficiencies`); the model is only trusted exactly when it reproduces today's ranks, otherwise today's rank stays the upper bound. Real data: class features such as Bravery carry no rank rule in the actor, so for a fighter the model is not exact and past ranks stay open (measured on the test fighter: Will 2 today, model 1).
+- Parser: archetype dedications with names that look like keywords ("Werecreature Dedication") and Title Case names ("Ka Stone Ritual") are feat names. "A familiar", "an animal companion" and "construct companion" are checked against the actor (`actor.familiar`, class features or feats named animal companion).
+- Reasons per cause in the picker: unmet lists what is missing ("Prerequisites not met: ..."), future and earlier build states and feats missing in the catalogue each get their own text instead of the skill wording.
+
 # v0.7.6.1 Picker names: re-translate reset index entries
 
 - Folders renamed to `*-v0761` (CI requires the version suffix).

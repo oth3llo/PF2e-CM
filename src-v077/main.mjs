@@ -134,7 +134,7 @@ async function spellView(p,a){
  };search.addEventListener('input',()=>{spellQuery=search.value;draw();});draw();
 }
 
-function menuView(p){const b=block(p,t('Menu'));line(b,t('Version'),game.modules.get(ID)?.version??'0.7.6');const lang=el('select');lang.setAttribute('aria-label',t('Language'));for(const [v,label] of [['de','Deutsch'],['en','English']]){const o=el('option','',label);o.value=v;o.selected=game.i18n.lang===v;lang.append(o);}const l=el('label','mp-language');l.append(el('span','',t('Language')),lang);b.append(l,button(t('Apply language'),async()=>{try{await setPlayerLanguage(lang.value);location.reload();}catch(e){globalThis.ui?.notifications?.error?.(String(e.message??e));}}));b.append(button(t('Log out'),()=>{if(confirm(t('Log out?')))game.logOut();},'mp-primary'));if(!exclusive)b.append(button(t('Return to Foundry'),close));}
+function menuView(p){const b=block(p,t('Menu'));line(b,t('Version'),game.modules.get(ID)?.version??'0.7.7');const lang=el('select');lang.setAttribute('aria-label',t('Language'));for(const [v,label] of [['de','Deutsch'],['en','English']]){const o=el('option','',label);o.value=v;o.selected=game.i18n.lang===v;lang.append(o);}const l=el('label','mp-language');l.append(el('span','',t('Language')),lang);b.append(l,button(t('Apply language'),async()=>{try{await setPlayerLanguage(lang.value);location.reload();}catch(e){globalThis.ui?.notifications?.error?.(String(e.message??e));}}));b.append(button(t('Log out'),()=>{if(confirm(t('Log out?')))game.logOut();},'mp-primary'));if(!exclusive)b.append(button(t('Return to Foundry'),close));}
 // One button group per list row so that one or two buttons always sit on one line with the same size.
 function rowActions(row,...buttons){const group=el('div','mp-row-actions');group.append(...buttons);row.append(group);return group;}
 function descriptionButton(item){return button(t('Description'),()=>showDescription(item));}
@@ -161,7 +161,7 @@ async function browse(a,types,allowAdd,context={}){
  function verdictFor(row,evalFn=levelerEval){
   if(Number.isFinite(row.system?.level?.value)&&row.system.level.value>context.maxLevel)return {state:'blocked',reason:t('Requires character level {level}.',{level:row.system.level.value})};
   const base=context.evaluate?.(row);if(base?.state==='blocked')return {state:'blocked',reason:t(base.reason)};
-  const report=evalFn?.(row);if(report?.eligibility==='blocked')return {state:'blocked',reason:t('Prerequisites not met.'),report};
+  const report=evalFn?.(row);if(report?.eligibility==='blocked'){const unmet=(report.checks??[]).filter(c=>c.status==='unmet').map(c=>c.label??c.text);return {state:'blocked',reason:unmet.length?t('Prerequisites not met: {list}.',{list:unmet.join('; ')}):t('Prerequisites not met.'),report};}
   const access=accessVerdict(row),known=report?.status==='none'||report?.eligibility==='met';
   if(known&&access.granted)return {state:'met',reason:'',report,access};
   // One reason per cause: access is a GM decision, a skipped check names what could not be verified.
@@ -188,8 +188,9 @@ async function browse(a,types,allowAdd,context={}){
 function unverifiedReason(report){
  const open=(report?.checks??[]).filter(c=>c.status==='unknown');
  if(!open.length)return t(report?.status==='missing'?'Prerequisites unavailable.':'Prerequisites not confirmed.');
- const pick=f=>open.filter(f).map(c=>c.label??c.text),history=pick(c=>c.cause==='history'),future=pick(c=>c.cause==='future'),rest=pick(c=>c.cause!=='history'&&c.cause!=='future');
- return [future.length?t('Skill requirement not met yet (current rank plus planned increases): {list}.',{list:future.join('; ')}):'',history.length?t('Earlier skill rank not determinable: {list}.',{list:history.join('; ')}):'',rest.length?t('Cannot be checked automatically: {list}.',{list:rest.join('; ')}):''].filter(Boolean).join(' ');
+ const skillTypes=['skill','anySkill','recallKnowledgeSkill','assuranceRecallKnowledgeSkill'],isSkill=c=>skillTypes.includes(c.type);
+ const pick=f=>open.filter(f).map(c=>c.label??c.text),history=pick(c=>c.cause==='history'&&isSkill(c)),historyBuild=pick(c=>c.cause==='history'&&!isSkill(c)),future=pick(c=>c.cause==='future'&&isSkill(c)),futureBuild=pick(c=>c.cause==='future'&&!isSkill(c)),catalogue=pick(c=>c.cause==='catalogue'),rest=pick(c=>!['history','future','catalogue'].includes(c.cause));
+ return [future.length?t('Skill requirement not met yet (current rank plus planned increases): {list}.',{list:future.join('; ')}):'',futureBuild.length?t('Not met yet (current character, planned choices not counted): {list}.',{list:futureBuild.join('; ')}):'',history.length?t('Earlier skill rank not determinable: {list}.',{list:history.join('; ')}):'',historyBuild.length?t('Earlier state not determinable: {list}.',{list:historyBuild.join('; ')}):'',catalogue.length?t('Feat not found in the catalogue: {list}.',{list:catalogue.join('; ')}):'',rest.length?t('Cannot be checked automatically: {list}.',{list:rest.join('; ')}):''].filter(Boolean).join(' ');
 }
 function appendPrerequisiteReport(parent,report){
  if(!report||report.status==='none')return;

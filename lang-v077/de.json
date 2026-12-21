@@ -353,5 +353,9 @@
   "PF2EMP.V073_9": "Spieler dürfen jedes ungewöhnliche Talent planen. Seltene und einzigartige Talente brauchen weiterhin einen Eintrag in der Liste.",
   "PF2EMP.V0731_1": "Fertigkeitsvoraussetzung noch nicht erfüllt (heutiger Rang plus geplante Steigerungen): {list}.",
   "PF2EMP.V074_1": "Lädt …",
-  "PF2EMP.V074_2": "Zauber werden geladen …"
+  "PF2EMP.V074_2": "Zauber werden geladen …",
+  "PF2EMP.V077_1": "Voraussetzungen nicht erfüllt: {list}.",
+  "PF2EMP.V077_2": "Noch nicht erfüllt (heutiger Charakter, geplante Wahlen nicht eingerechnet): {list}.",
+  "PF2EMP.V077_3": "Früherer Stand nicht bestimmbar: {list}.",
+  "PF2EMP.V077_4": "Talent nicht im Katalog gefunden: {list}."
 }
