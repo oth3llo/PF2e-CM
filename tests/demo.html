@@ -1,6 +1,6 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Mobile Player mock</title><link rel="stylesheet" href="../styles-v075/mobile.css"><body><script type="module">
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Mobile Player mock</title><link rel="stylesheet" href="../styles-v076/mobile.css"><body><script type="module">
 const lang=new URLSearchParams(location.search).get('lang')==='de'?'de':'en';
-const dictionary=await fetch('../lang-v075/'+lang+'.json').then(r=>r.json());
+const dictionary=await fetch('../lang-v076/'+lang+'.json').then(r=>r.json());
 const native=lang==='de'?{'PF2E.Skill.Athletics':'Athletik','PF2E.SavesFortitude':'Zähigkeit','PF2E.PerceptionLabel':'Wahrnehmung','PF2E.ConditionTypeFrightened':'Verängstigt','PF2E.ProficiencyLevel1':'Geübt','TYPES.Item.feat':'Talent','TYPES.Item.weapon':'Waffe','PF2E.AbilityStr':'Stärke'}:{};
 window.CONFIG={PF2E:{skills:{athletics:{label:'PF2E.Skill.Athletics'}},saves:{fortitude:'PF2E.SavesFortitude'},conditionTypes:{frightened:'PF2E.ConditionTypeFrightened'},proficiencyLevels:['PF2E.ProficiencyLevel0','PF2E.ProficiencyLevel1'],abilities:{str:'PF2E.AbilityStr'}},Item:{typeLabels:{feat:'TYPES.Item.feat',weapon:'TYPES.Item.weapon'}}};
 const callbacks={};
@@ -11,5 +11,5 @@ window.Hooks={once:(k,f)=>callbacks[k]=f,on:(k,f)=>callbacks[k]=f};const skill={
 const mockItem={id:'x',type:'shield',name:'Holzschild/Wooden Shield',system:{description:{value:'<p>Shield text</p><section class="secret">GM secret</section>'}},toObject(){return {type:this.type,name:this.name,system:this.system}}};
 const mockPack={visible:true,documentName:'Item',collection:'pf2e.equipment',title:'Equipment',getIndex:async()=>new Map([['x',{_id:'x',type:'shield',name:mockItem.name}]]),getDocument:async()=>mockItem};
 game.packs=new Map([[mockPack.collection,mockPack]]);game.modules.set('lang-de-pf2e',{active:true});game.logOut=()=>{window.loggedOut=true};a.createEmbeddedDocuments=async(_,items)=>{window.added=items};
-await import('../src-v075/main.mjs');callbacks.ready();
+await import('../src-v076/main.mjs');callbacks.ready();
 </script></body></html>
