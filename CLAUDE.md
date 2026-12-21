@@ -1,19 +1,11 @@
 # Hinweise für Arbeit an diesem Repository
 
-- Fachliche Grundlage: `docs/PF2e_Character_Manager_PRD_v0.2.md`, Testplan `docs/PF2e_Character_Manager_MVP_und_Testplan_v0.1.md`. Stand und nächste Schritte: `docs/ENTWICKLUNGSSTAND.md`. Nach jeder Änderung am Umfang dort nachtragen.
-- `scripts/core/` darf keine Foundry-Globals (`game`, `foundry`, `ui`, `Hooks`, `CONST`) verwenden. Neue Regeln dort umsetzen und mit `node:test` testen; Testnamen beginnen mit der ID aus Testplan oder PRD.
-- Kein Code schreibt auf Actors, bevor POC-TXN abgeschlossen ist. Freigaben nur in Welteinstellungen, nie in Actor-Flags (ADR-001).
-- HTML nur über `html`-Template aus `scripts/core/html.js` erzeugen, damit Namen escaped werden.
-- Neue Textschlüssel in `lang/de.json` und `lang/en.json` anlegen; `tests/i18n.test.js` prüft das.
-- Neue Paketordner in `PACKAGE_DIRS` (`tools/build_release.py`) und `$managedFolders` (`tools/Publish-PF2eCM.ps1`) eintragen.
-- Zielplattform: Foundry v14 (ab 14.371) mit PF2e 8.7.2. Keine Rücksicht auf v13-APIs nehmen.
-- `npm test` vor jedem Commit.
+Stand 21.12.2026: Das Repository liefert jetzt das Modul `pf2e-mobile-player` (Variante aus ChatGPT-Entwicklung, v0.7.2.1). Das bisherige Modul `pf2e-cm` (0.3.11) liegt unverändert in `archive/pf2e-cm-v0.3.11/` (inklusive `docs/`, PRD, Testplan, ältere CLAUDE.md-Regeln unten) und wird nicht gebaut.
 
-## Arbeitsteilung zwischen Modellen
+- Aktueller Code: `src-v0721/`, `styles-v0721/`, `lang-v0721/`, Tests in `tests/` (`npm test`, `node:test`, `*.test.mjs`). Übergabedokumente: `README.md`, `CHANGELOG.md`, `TESTPLAN.md`, `PLANNER-ARCHITECTURE.md`, `ADVANCEMENT.md`.
+- Release: `tools/build_release.py vX.Y.Z[.W]` (Workflow release.yml). Neue Paketordner in `PACKAGE_DIRS` und in `$managedFolders` (`tools/Publish-PF2eCM.ps1`) eintragen. Manifest-URL bleibt `.../PF2e-CM/releases/latest/download/module.json`.
+- Zielplattform: Foundry v14 (ab 14.371) mit PF2e 8.7.2.
+- Die Browser-Tests (`tests/*_browser_test.py`) laufen nicht in CI; `npm test` vor jedem Commit.
+- Modell-Agenten in `.claude/agents/` (`sucher`, `umsetzer`, `reviewer`) gelten weiter, sofern die Projektanweisungen sie erlauben.
 
-Agenten in `.claude/agents/`: `sucher` (Haiku, nur lesen), `umsetzer` (Sonnet, schreibt Code), `reviewer` (Opus, prüft, ändert nichts). Diese Datei erlaubt ausdrücklich, sie mit ihrem festgelegten Modell zu starten, auch wenn es teurer ist als das der Hauptsitzung.
-
-- Planungsphase (Entscheidungen, ADRs, Konzepte): Hauptsitzung auf Opus. Großes Lesen in fremdem Code an `sucher` geben.
-- Umsetzungsphase: neue Sitzung auf Sonnet. Abgeschlossene Pakete selbst umsetzen oder an `umsetzer` geben; vor Merge oder Release `reviewer` auf den Diff ansetzen; echte Architekturfragen an `reviewer`.
-- Nicht delegieren, was in wenigen Schritten selbst erledigt ist: Ein Subagent startet ohne Gesprächsverlauf und muss sich erst einlesen.
-- Ein neues Thema bekommt eine neue Sitzung. Der Stand steht in `docs/ENTWICKLUNGSSTAND.md`, nicht im Verlauf.
+Die Regeln für das archivierte Modul (ADR-001, `scripts/core/` ohne Foundry-Globals usw.) gelten für den neuen Code nicht automatisch.

@@ -1,0 +1,149 @@
+# v0.7.2.1 Binary feat eligibility
+
+- ADR 089 revised: only selectable or blocked in player-facing planner feat choices. Unknown prerequisites and unavailable checks are blocked, not draft-selectable.
+- Preserve three-valued internal logic, inline readable descriptions, document recheck and existing plans. No actor writes or flag migration.
+- Versioned asset directories v0721. Other picker types unchanged.
+
+# v0.7.2 Historical build state & automatic validation
+
+- v0.7.1.1 passed all 11 live acceptance checks. Preserve isolated startup and version-specific assets.
+- Planner feat picker: eligible first, uncertain amber, ineligible red; inline sanitized descriptions, readable blocked entries, selection rechecked against full document. No manual validation action or engine branding in player UI.
+- Automatically review all planned and acquired feat choices after changes; keep conflicting choices visible, propagate known missing prerequisites across levels and clear conflicts after reset.
+- Replay recorded creation and advancement boosts, including partial boosts from +4 and gradual schedules; reconcile baseline against native actor values before trusting projections. Historical skill drafts remain incomplete, and unknown grants are not invented.
+- Read-only actor access; same user flags. No full class rebuild, complete historical skill/grant reconstruction or apply workflow.
+
+# v0.7.1.1 Startup isolation hotfix
+
+- Defer embedded Leveler imports until rule checks are requested; report unavailable checks without disabling drafts.
+- Register launcher before resolution filter; catch filter and initial render errors.
+- Version-specific asset paths v0711. No actor migration, no external Leveler installation.
+- Root cause on real server not confirmed; simulated startup and injected failure tests passed.
+
+# v0.7.1 Historical advancement & Leveler integration I
+
+- v0.7.0 live: 21/22 checks passed. Fixed the `selected > live` display/write gate that hid boosts at level 5 for existing characters.
+- Free initial boosts and ordinary/gradual boost groups editable on past, current and future levels. Native original selections shown when recorded; reset restores source. Historical scheduled skill increases are editable drafts, not inferred past ranks.
+- Level-one source item and source boost drafts for ancestry, heritage, background and class; manual initial skill draft. No full class rebuild or initial budget validation yet.
+- Actual Leveler 3.13.9 parser, matchers and prerequisite checker vendored with MIT licence; preliminary per-candidate results and on-demand plan-wide review, with unavailable/unknown states. Full build-state and validator not integrated; no auto-apply.
+- Release-specific v071 asset paths. No actor migration, no new mandatory module dependency. See test log and acceptance plan.
+
+# v0.7.0 Ability boosts, skills & retraining
+
+- Future boost and skill drafts; acquired feat retraining drafts; separate user flags. Live v0.7.0 superseded by v0.7.1 historical boost correction.
+
+# v0.6.0 Character Planner & Compact Defense
+
+- Basis: v0.5.5 Startfix, 6/6 live Startup-Checks und 17/19 v0.5.4-Akzeptanzchecks; zwei offene Darstellungsfälle anhand iPhone-Screenshots konkretisiert.
+- Native Klassenstufenlisten, vorläufige zukünftige Talentplanung Stufen 1–20, getrennte User-Flags und kontextgebundene Auswahl. Nur strukturelle Prüfung; keine Auto-Anwendung oder vollständige Prerequisites-Engine. Free Archetype-Slots; andere Varianten teilweise angezeigt. Kein Leveler-Quellcode übernommen.
+- Defense nach Pathbuilder-Informationsstruktur: RK/TP, aufklappbare Bearbeitung, Rettungswürfe, Rüstungsränge, Zustände, getrennte Rüstungs-/Schildkarten. Heldenpunkte nur About. Waffenauswahl aus Offense.
+- Bereinigte, strukturierte HTML-Regeltexte mit Tabellen und unabhängigem Scrollbereich; fixierter Dialogkopf, kompakte Typografie und Abstände.
+- Versionsgebundene Pfade v060, keine Migration, bisherige PF2e-Spielaktionen erhalten. Tests siehe tests/results.txt.
+
+# v0.5.2
+
+- Auto-open mobile non-GM clients with recovery query.
+- Remove global header, add Menu and native logout, relocate character identity to About.
+- Plain-text descriptions and reusable bilingual pack browser; equipment import, read-only other choices.
+- 84 unit tests, 2 simulated browser workflows and 88 layout checks passed. Live Foundry verification pending.
+
+# v0.5.1 Designsystem & UI Audit I
+- v0.5.0: 26/26 live functional tests passed; reported scroll jump when casting.
+- Restore scroll after asynchronous spell groups render, per actor/tab with stable spell anchors. Keep existing native PF2e resource and roll logic.
+- Central CSS tokens and shared component rules, ten original SVG tab icons, gold cast action and blue spell accent, disabled and focus states, reduced motion, wider tablet foundation.
+- Added long spell-list and all-tab bilingual browser tests. See test log for exact completed runs. Full Foundry validation pending.
+- Full tablet layout, bilingual compendium browser, exclusive mobile mode/logout and final accessibility polish remain scheduled.
+
+# v0.4.1
+- Fix: bounded multiline inventory cards.
+- Bilingual display when originalName matches a known suffix; both names searchable. No document mutation.
+- Investment status and prioritized control for identified invested-trait items.
+- Targeted resolution notification filter on mobile player clients after ready.
+- Deferred: bilingual compendium browser and spellcasting.
+
+# Changelog
+
+## 0.4.0
+- Vorversion 0.3.1: 18/18 Live-Abnahmetests bestanden.
+- Inventar mit Bildern, Mengen, Suche, Kategorie, Münz- und Lastanzeige.
+- Native Trageart, Ausrüsten, Verstauen/Entnehmen, Investieren, Verbrauch und Chatkarten.
+- Validierte Mengenbearbeitung (keine Münzen/Schätze), Ownership-Prüfung.
+- Deutsche und englische UI-Texte; bestehender persistenter Mobilmodus bleibt erhalten.
+- Neue Adaptertests und erweiterte simulierte Browserregression.
+- Live-Test der neuen Funktionen ausstehend.
+
+# Changelog
+
+## 0.3.1
+- v0.3.0: 19/21 Praxistests bestanden, normaler Schaden und Grundaktionsanzeige offen. Zwei UX-Mängel gemeldet.
+- Feste dreispaltige Angriffsleiste mit kompakten nativen Modifikatoren; vollständige Originalbeschriftung bleibt erhalten.
+- Native Würfeldialoge oberhalb der mobilen Ansicht statt automatischem Schließen. Legacy- und V2-Render-Hooks.
+- Letzter sichtbarer eigener Actor-Wurf in der Statuszeile, unter Beachtung der Foundry-Chat-Sichtbarkeit.
+- 40 Unit-Tests bestanden; Mock-Browserprüfung bei 320/375/390/768 CSS-Pixeln bestanden. Reale Foundry-Abnahme offen.
+- Inventarverwaltung bleibt nächstes Feature-Release 0.4.0 nach Abnahme.
+
+## 0.2.2
+- Kopfzeile: RK/AC statt ausgeschriebenem Begriff; vollständige barrierefreie Beschriftung.
+- Gleich hohe Ressourcenfelder, schmalere Mitte und flexible Grid-Spalten.
+- Drei zusätzliche Lokalisierungstests; insgesamt 27 bestanden. Browser- und Live-Abnahme offen.
+- v0.2.1: 15/16 Praxistests bestanden, ein Layoutfehler gemeldet.
+
+## 0.2.1
+- Eigene UI auf Deutsch und Englisch, automatisch anhand Foundrys Sprachwahl.
+- Native PF2e-Bezeichnungen aus der zusammengeführten Lokalisierung, inklusive aktiver Übersetzungsmodule.
+- Übersetzte Fertigkeitssuche, barrierefreie Beschriftungen, Fehlermeldungen des eigenen Adapters und Kompetenzgrade.
+- CSS-Anpassungen für längere Labels. Keine Änderung der Regel-/Ressourcenadapterlogik.
+- 10 neue Lokalisierungstests. Browser-Abnahme und Live-Test offen.
+
+## 0.2.0
+Defense & Skills: Ressourcen, Zustände, Modifikatoranzeige, Suche und native Würfeldialoge.
+
+## 0.1.0
+Mobile Foundation: grundlegende Actor-Verbindung und mobile Oberfläche.
+
+## 0.3.0 - Offense & Actions
+- Preserves accepted 0.2.2 compact header and German localization.
+- Native prepared strikes, alternate usages, attack variants and damage/critical rolls; unavailable strikes disabled.
+- Basic actions via PF2e action registry where exposed; character action/feat cards posted via item.toMessage (not automatic effect execution).
+- Native rolls temporarily close the mobile overlay; reopen via launcher.
+- Planned before 1.0: responsive tablet layout, automatic mobile detection for players, logout, exclusive mobile UI with GM recovery. UI hiding is not authorization.
+
+## 0.4.2
+- Extend presentation-only name resolver to prefix and suffix forms, additional delimiters, and accessible compendium index metadata. Ambiguous names remain unchanged; no document migration.
+- Install targeted minimum-resolution notification filter at init/setup/ready; remove matching native notifications via public API and hide matching rendered notifications as fallback. Mobile player only; other warnings unchanged. Pre-module login page not covered.
+- Add regression tests. Exact German PF2e converter and live Foundry warning not reproduced; acceptance pending.
+
+## 0.4.3
+- Handle compact German/English slash labels, including Holzschild/Wooden Shield, without document updates.
+- Recognize the reported Foundry usable window dimension warning (1024px by 768px).
+- Compact slash fallback is heuristic for active German PF2e; custom slash labels may be displayed shortened.
+- 68 unit tests and three simulated browser widths passed; real Foundry validation pending.
+
+## 0.5.0
+- Spellcasting groups use native PF2e sheet data; cast via native entry with rank and slot index.
+- Show focus points, slot availability, signature spells, expended state, empty prepared slots and bilingual spell search.
+- Keep spellcasting within mobile view; chat cards remain native. Spell preparation, recovery, chat-card attack/damage controls and compendium imports are not yet implemented.
+- Based on v0.4.3 accepted on Foundry 14.371/PF2e 8.7.2/German PF2e 8.5.1.1. New code tested with mocks only.
+
+## 0.5.3 — Compendium & Rules Text Refinement
+- Use native PF2e item.getDescription with secret content excluded; fall back to core enrichment and readable labeled rules. Descriptions remain inert plain text, and unresolved macros are preserved.
+- German Gear navigation and source-index-assisted item name presentation without rewriting actor items.
+- Search across visible packs, optional pack filter, type, maximum level/rank, category, rarity, trait, tradition, sorting, reset and result count. More filters collapse to preserve phone space. Results capped at 100; narrow the search to see others.
+- Compendium names display separately where translations are available; unidentified metadata is not exposed.
+- Documented PF2e Leveler reuse review in PLANNER-ARCHITECTURE.md. Planner runtime deferred pending patch acceptance.
+
+## 0.5.4
+- Native personal language setting in menu (reload), sticky dialog close, document rows with full-width titles.
+- Normalize bilingual search delimiters and flattened Babele original name metadata.
+- Context-scoped shield and armor browser entry points, validated again on import.
+- No automatic rewriting of translated descriptions; planner and full cross-language translation remain pending.
+
+## 0.5.5
+- Hotfix for reported 0.5.4 startup failure. A mixed 0.5.3/0.5.4 ES-module graph fails at import because the older compendium module lacks `matchesSearch`. This is a reproduced possible cause, not a confirmed diagnosis of the user's browser.
+- Version-specific directories for all JavaScript, CSS, and localization assets prevent stale cross-release dependency URLs. No change to world or actor data, language behavior, or rules logic.
+- Added manifest/entry import tests and a browser startup test that preserves separate ES modules. Continue versioning all asset directories for each future release.
+
+## 0.7.0
+- Plan future attribute boost choices and skill increases with rank caps and separate storage.
+- Draft retraining for acquired feats with known acquisition level, category and level restrictions.
+- Versioned module paths; previous actor data and plan flags untouched.
+- Full prerequisite validation, partial boosts and application remain outstanding.

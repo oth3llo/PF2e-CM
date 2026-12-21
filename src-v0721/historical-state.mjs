@@ -1,0 +1,85 @@
+// Read-only chronological replay. A draft can be incomplete: do not certify
+// a historical modifier just because the current actor has that modifier.
+import {currentLevel,skillIncreaseCount,variantState} from './planner.mjs';
+import {abilities,boostCount,boostChoices,sourceBoostChoices,creationSlotChoices,normalizeBoostBucket} from './advancement.mjs';
+const emptyDraft=()=>({boosts:{},skills:{},creation:{items:{},boosts:{},skills:null},retraining:{}});
+const base=()=>Object.fromEntries(abilities.map(k=>[k,0]));
+const bump=(n)=>n>=4?n+.5:n+1;
+const attrData=a=>a?.system?.build?.attributes??a?._source?.system?.build?.attributes??{};
+const stageChanged=(p,k)=>!!p.creation?.items?.[k]||!!p.creation?.boosts?.[k];
+const exactList=(list,count)=>Array.isArray(list)&&list.length===count&&list.every(k=>abilities.includes(k))&&new Set(list).size===list.length;
+function sourceStage(a,p,kind){
+ const native=attrData(a).boosts??{};
+ if(!stageChanged(p,kind)&&Object.hasOwn(native,kind)){
+  const selected=normalizeBoostBucket(native[kind]);
+  if(kind==='ancestry'&&selected.length>=2&&selected.length<=3||kind==='background'&&selected.length===2||kind==='class'&&selected.length===1)return selected;
+ }
+ const slots=creationSlotChoices(a,p,kind);
+ if(!slots.length||slots.some(s=>!abilities.includes(s.selected))||new Set(slots.map(s=>s.selected)).size!==slots.length)return null;
+ if(kind==='ancestry'&&![2,3].includes(slots.length)||kind==='background'&&slots.length!==2||kind==='class'&&slots.length!==1)return null;
+ return slots.map(s=>s.selected);
+}
+function flaws(a,p){
+ const saved=p.creation?.items?.ancestry;
+ if(saved)return Array.isArray(saved.flaws)&&saved.flaws.every(k=>abilities.includes(k))?saved.flaws:null;
+ const source=attrData(a).flaws?.ancestry;
+ if(Array.isArray(source)&&source.every(k=>abilities.includes(k)))return source;
+ // A document's fixed flaws alone omit voluntary/alternate ancestry selections.
+ return null;
+}
+export function replayAbilityChoices(a,p,level,variants=variantState()){
+ if(!Number.isInteger(level)||level<1||level>20||attrData(a).manual===true)return {raw:null,complete:false,reason:'manual-or-invalid'};
+ const raw=base(),missing=[];
+ for(const kind of ['ancestry','background','class']){
+  const selected=sourceStage(a,p,kind);if(!selected)missing.push(kind);else for(const k of selected)raw[k]=bump(raw[k]);
+  if(kind==='ancestry'){const f=flaws(a,p);if(!f)missing.push('ancestry-flaws');else for(const k of f)raw[k]-=1;}
+ }
+ const used=new Map();let inferred=false;
+ for(let n=1;n<=level;n++){
+  const count=boostCount(n,variants.gab);if(!count)continue;
+  const source=sourceBoostChoices(a,n,variants),drafted=Array.isArray(p.boosts?.[n]),picked=boostChoices(a,p,n,variants);
+  if(!exactList(picked,count))missing.push(`boost-${n}`);
+  const group=n===1?1:Math.ceil(n/5)*5;const previous=used.get(group)??new Set();
+  if(picked.some(k=>previous.has(k)))missing.push(`duplicate-${n}`);
+  // Native gradual boosts are stored as grouped arrays. Their order is only
+  // a proposed historical ordering until all four selections are in the group.
+  if(!drafted&&source.inferred&&variants.gab&&level<group&&level<currentLevel(a))inferred=true;
+  for(const k of picked){if(!abilities.includes(k)||previous.has(k))continue;raw[k]=bump(raw[k]);previous.add(k);}used.set(group,previous);
+ }
+ return {raw,complete:!missing.length&&!inferred,missing,inferred};
+}
+export function projectAbilities(a,p,level,variants=variantState()){
+ const live=currentLevel(a),data=attrData(a);if(!Number.isInteger(live))return {raw:null,known:false,reason:'missing-level'};
+ const projected=replayAbilityChoices(a,p,level,variants),original=replayAbilityChoices(a,emptyDraft(),live,variants);
+ // Reconcile the original replay with PF2e's native base modifiers. Apex and
+ // manual build modes are deliberately not reconstructed in this release.
+ const verified=original.complete&&data.apex==null&&abilities.every(k=>{
+  const stat=a?.system?.abilities?.[k]??a?.abilities?.[k];const actual=Number.isFinite(stat?.base)?stat.base:stat?.mod;
+  return Number.isFinite(actual)&&Math.trunc(original.raw[k])===Math.trunc(actual)&&(!Number.isFinite(stat?.mod)||Math.trunc(stat.mod)===Math.trunc(original.raw[k]));
+ });
+ return {...projected,known:verified&&projected.complete,verified,reason:verified?(projected.complete?'known':'incomplete'):'unverified-source'};
+}
+function initialFixed(a,p,kind){
+ const draft=p.creation?.items?.[kind],native=a?.[kind]?.system?.trainedSkills?.value;
+ return draft?(Array.isArray(draft.trainedSkills)?draft.trainedSkills:[]):Array.isArray(native)?native:[];
+}
+// Explicit training and increases give a lower bound, not a reconstruction
+// of every historical grant. Never substitute today's rank for a missing one.
+export function historicalSkillProjection(a,p,level){
+ const ranks={},invalid=[],missing=[];const changedClass=!!p.creation?.items?.class;
+ const eligible=new Set(Object.keys(a.skills??{}));
+ const train=k=>{if(eligible.has(k))ranks[k]=Math.max(1,ranks[k]??0);};
+ for(const kind of ['ancestry','heritage','background','class'])for(const k of initialFixed(a,p,kind))train(k);
+ const starting=p.creation?.skills;if(Array.isArray(starting))starting.forEach(train);else missing.push('initial-skills');
+ for(let n=2;n<=level;n++){
+  const count=skillIncreaseCount(a,n);if(count==null){missing.push(`skill-count-${n}`);continue;}if(!count)continue;
+  const picks=p.skills?.[n];if(!Array.isArray(picks)||picks.length!==count)missing.push(`skills-${n}`);
+  for(const [i,k] of (Array.isArray(picks)?picks:[]).entries()){
+   const cap=n>=15?4:n>=7?3:2;
+   if(!eligible.has(k)||i>=count||(ranks[k]??0)>=cap){invalid.push({level:n,skill:k});continue;}ranks[k]=(ranks[k]??0)+1;
+  }
+ }
+ // Grant rules and the initial INT-dependent training budget are not yet
+ // simulated; these bounds are displayed as a draft, not used to certify a feat.
+ return {ranks,invalid,missing,changedClass,known:false};
+}

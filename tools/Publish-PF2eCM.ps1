@@ -28,7 +28,7 @@ param(
 $ErrorActionPreference = 'Stop'
 $failed = $false
 $RepoUrl = 'https://github.com/oth3llo/PF2e-CM.git'
-$ModuleId = 'pf2e-cm'
+$ModuleId = 'pf2e-mobile-player'
 $ReleaseManifest = 'https://github.com/oth3llo/PF2e-CM/releases/latest/download/module.json'
 $workspace = Join-Path ([System.IO.Path]::GetTempPath()) ('pf2e-cm-publish-' + [guid]::NewGuid().ToString('N'))
 $extractPath = Join-Path $workspace 'extract'
@@ -157,7 +157,7 @@ try {
 
     if ($PruneMissing) {
         # Keep in sync with PACKAGE_DIRS in tools/build_release.py.
-        $managedFolders = @('scripts','styles','templates','assets','lang','packs','data')
+        $managedFolders = @('src-v0721','styles-v0721','lang-v0721','assets','packs')
         $tracked = Get-GitText -GitArgs @('-C',$checkoutPath,'ls-files')
         foreach ($relative in ($tracked -split "`n")) {
             $relative = $relative.Trim()
