@@ -441,6 +441,12 @@ export function matchClassIdentity(parsed, buildState) {
   };
 }
 
+export function matchCompanionState(parsed, buildState) {
+  const c = buildState.companions;
+  if (!c) return { met: null, text: parsed.text };
+  return { met: Boolean(c[parsed.kind]), text: parsed.text };
+}
+
 export function matchSense(parsed, buildState) {
   const senses = buildState.senses ?? new Set();
   const required = parsed.sense;

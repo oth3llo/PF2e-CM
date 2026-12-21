@@ -217,6 +217,7 @@ const SUBCLASS_TRADITION_LIST_PATTERN =
   /^(bloodline|mystery|patron|order|conscious mind)\s+(?:that|the)\s+grants?\s+(.+?)\s+spells?$/i;
 const ABILITY_TO_CAST_LIST_PATTERN = new RegExp(`^((?:ability|able) to cast)\\s+(.+\\s${OR_WORD_PATTERN}\\s.+)$`, 'i');
 const SHARED_ANCESTRY_HERITAGE_PATTERN = /^(.+?)\s+([a-z-]+)\s+heritage$/i;
+const COMPANION_STATE_PATTERN = /^(?:you\s+have\s+)?(?:an?|your)\s+(familiar|animal companion|construct companion)\.?$/i;
 const ARCHETYPE_PATTERN = /^(.+?)\s+archetype$/i;
 const DEPENDING_ON_BLOODLINE_PATTERN = /,?\s+depending on (?:your\s+)?bloodline$/i;
 // "champion's reaction that grants an ally resistance ... (including the grandeur, justice, liberation, and
@@ -335,6 +336,9 @@ export function parsePrerequisite(text) {
 
   const trimmed = text.trim();
   const baseText = stripTrailingParenthetical(trimmed);
+
+  const companionMatch = baseText.match(COMPANION_STATE_PATTERN);
+  if (companionMatch) return { type: 'companionState', kind: companionMatch[1].toLowerCase().split(' ')[0], text: trimmed };
 
   if (ASSURANCE_SAME_SKILL_PATTERN.test(baseText)) {
     return { type: 'assuranceRecallKnowledgeSkill', text: trimmed };
@@ -1428,11 +1432,20 @@ function normalizeFeatAlternativeSubjects(subjects) {
   ));
 }
 
+// "Werecreature Dedication", "Ka Stone Ritual": every word capitalised, no sentence: a feat name, whatever keyword it holds.
+function isTitleCaseName(text) {
+  const words = text.split(/\s+/);
+  if (words.length < 2 || words.length > 6) return false;
+  const small = new Set(['of', 'the', 'and', 'in', 'to', 'a', 'for', 'from', 'on']);
+  return words.every((w) => small.has(w.toLowerCase()) || /^\p{Lu}[\p{L}'’-]*$/u.test(w)) && /^\p{Lu}/u.test(words[0]);
+}
+
 function looksLikeDescriptiveRequirement(text) {
   const normalized = String(text ?? '').trim();
   if (!normalized) return true;
 
   if (/[.!?]/.test(normalized)) return true;
+  if (isTitleCaseName(normalized)) return false;
   if (NARRATIVE_MEMBERSHIP_PATTERN.test(normalized)) return true;
   if (NARRATIVE_TRAINED_BY_PATTERN.test(normalized)) return true;
   if (NARRATIVE_ATTENDANCE_PATTERN.test(normalized)) return true;
@@ -1575,7 +1588,7 @@ function tryParseSharedSuffixSubclassNode(text) {
     const leaves = splitCommaOrList(match[1]).map((name) => {
       const tradition = name.toLowerCase();
       const leafText = `${name} ${subclassType}`;
-      if (looksLikeDescriptiveRequirement(name)) return { kind: 'leaf', type: 'unknown', text: name };
+      if (!/dedication/i.test(subclassType) && looksLikeDescriptiveRequirement(name)) return { kind: 'leaf', type: 'unknown', text: name };
       if (NAMED_FEAT_KIND_PATTERN.test(name)) return { kind: 'leaf', ...tryParseFeatRequirement(name) };
       if (TRADITION_SUBCLASS_TYPES.has(subclassType) && SPELL_TRADITIONS.includes(tradition)) {
         return { kind: 'leaf', type: 'classIdentity', subclassType, tradition, text: leafText };

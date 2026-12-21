@@ -45,7 +45,67 @@ export function divineFontState(actor,classFeatures){
  const items=actor?.items?.contents??actor?.items??[];const slugs=new Set([...(classFeatures??[]),...items.map(i=>i?.slug).filter(Boolean)]);
  if(slugs.has('healing-font'))return 'healing';if(slugs.has('harmful-font'))return 'harmful';return null;
 }
+export function companionState(actor){
+ const slugs=new Set((actor?.items?.contents??actor?.items??[]).map(i=>i?.slug??slugify(i?.name)));
+ let familiar=false;try{familiar=Boolean(actor?.familiar);}catch{}
+ return {familiar:familiar||['familiar','witchs-familiar','wizard-familiar'].some(k=>slugs.has(k)),animal:[...slugs].some(k=>/(^|-)animal-companion$/.test(k)),construct:[...slugs].some(k=>/(^|-)construct-companion$/.test(k))};
+}
 export function currentBuildState(actor,classFeatures){
  const p=proficiencyState(actor);
- return {...p,lores:loreState(actor),deity:deityState(actor),senses:senseState(actor),spellcasting:spellcastingState(actor),divineFont:divineFontState(actor,classFeatures)};
+ return {...p,lores:loreState(actor),deity:deityState(actor),senses:senseState(actor),spellcasting:spellcastingState(actor),divineFont:divineFontState(actor,classFeatures),companions:companionState(actor)};
+}
+
+// Chronological model of proficiency ranks (Opus advice 21.12.2026). Lower bound = class item ranks plus
+// unconditional ActiveEffectLike/MartialProficiency upgrades of owned items taken at or before the level.
+// Upper bound for a past level = today's rank (ranks only grow, retraining aside). When the model reproduces
+// today's ranks exactly, the lower bound is also exact. Rules with predicates or non-numeric values are not trusted.
+const RANK_PATH=/^system\.(?:(perception)|saves\.([a-z]+)|proficiencies\.defenses\.([a-z-]+)|proficiencies\.attacks\.([a-z-]+)|proficiencies\.classDCs\.([a-z-]+)|attributes\.classDC)\.rank$/;
+function rankTarget(path){
+ const m=RANK_PATH.exec(String(path??''));if(!m)return null;
+ if(m[1])return {group:'p',key:'perception'};if(m[2])return {group:'p',key:m[2]};if(m[3])return {group:'p',key:m[3]};
+ if(m[4])return {group:'w',key:m[4]};return {group:'p',key:'classdc'};
+}
+function takenLevel(item){const t=item?.system?.level?.taken;if(Number.isFinite(Number(t)))return Number(t);return ['feat'].includes(item?.type)?null:1;}
+export function modelProficiencies(actor,level){
+ const cls=actor?.class??(actor?.items?.contents??actor?.items??[]).find(i=>i?.type==='class');
+ const p={},w={};if(!cls)return null;
+ const cs=cls.system??{};
+ p.perception=rank(cs.perception);for(const k of ['fortitude','reflex','will'])p[k]=rank(cs.savingThrows?.[k]);
+ for(const [k,v] of Object.entries(cs.defenses??{})){p[k]=rank(v);p[k+'-armor']=rank(v);}
+ if('unarmored' in p)p['unarmored-defense']=p.unarmored;
+ p.classdc=1;
+ for(const [k,v] of Object.entries(cs.attacks??{}))if(typeof v!=='object')w[k]=rank(v);
+ const raise=(t,v)=>{const bag=t.group==='w'?w:p;bag[t.key]=Math.max(bag[t.key]??0,v);if(t.group==='p'&&bag===p&&t.key in defenseKeys)bag[t.key+'-armor']=bag[t.key];};
+ const defenseKeys={unarmored:1,light:1,medium:1,heavy:1};
+ const items=actor?.items?.contents??actor?.items??[];
+ const rules=[];
+ for(const item of items){
+  if(!item||!['feat','heritage','background','ancestry'].includes(item.type))continue;
+  const taken=takenLevel(item);if(taken==null||taken>level)continue;
+  for(const r of item.system?.rules??[])rules.push(r);
+ }
+ for(const r of rules){
+  if(r?.predicate&&(Array.isArray(r.predicate)?r.predicate.length:true))continue;
+  if(r?.key==='ActiveEffectLike'&&['upgrade','override'].includes(r.mode)&&typeof r.value==='number'){const t=rankTarget(r.path);if(t)raise(t,r.value);}
+ }
+ for(const r of rules){
+  if(r?.key!=='MartialProficiency'||(r.predicate&&r.predicate.length)||!r.slug)continue;
+  const v=typeof r.value==='number'?r.value:r.sameAs?w[r.sameAs]??p[r.sameAs]:null;if(Number.isFinite(v))w[r.slug]=Math.max(w[r.slug]??0,v);
+ }
+ if('unarmored' in p)p['unarmored-defense']=p.unarmored;
+ return {proficiencies:p,weaponProficiencies:w};
+}
+const EMPTY_BUILD={lores:{},deity:null,senses:new Set(),companions:{familiar:false,animal:false,construct:false},spellcasting:{hasSpellcastingEntry:false,hasClassSpellcasting:false,hasSpellSlots:false,focusPool:false,traditions:new Set(),spellNames:new Set(),spellTraits:new Set(),innateAncestrySpellSourceTraits:new Set()},divineFont:null};
+export function buildBounds(actor,level,live,classFeatures){
+ if(!Number.isInteger(level)||!Number.isInteger(live)||level===live)return null;
+ const today=currentBuildState(actor,classFeatures);
+ if(level>live)return {kind:'future',lo:today,hi:null};
+ const model=modelProficiencies(actor,level),atLive=modelProficiencies(actor,live);
+ const tp=today.proficiencies,tw=today.weaponProficiencies;
+ let exact=Boolean(model&&atLive);
+ if(exact){for(const [k,v] of Object.entries(tp))if((atLive.proficiencies[k]??0)!==v){exact=false;break;}}
+ if(exact){for(const [k,v] of Object.entries(tw))if((atLive.weaponProficiencies[k]??0)!==v){exact=false;break;}}
+ const lo={...EMPTY_BUILD,proficiencies:model?.proficiencies??{},weaponProficiencies:model?.weaponProficiencies??{}};
+ const hi=exact?{...today,proficiencies:model.proficiencies,weaponProficiencies:model.weaponProficiencies}:today;
+ return {kind:'past',exact,lo,hi};
 }
