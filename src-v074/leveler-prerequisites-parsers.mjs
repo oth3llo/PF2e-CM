@@ -139,6 +139,7 @@ const INNATE_SPELL_FROM_ANCESTRY_FEAT_PATTERN =
 const SPECIFIC_SPELL_WITH_SLOT_PATTERN = /^able to cast\s+(.+?)\s+with a spell slot$/i;
 const SPELL_SLOTS_PATTERN = /^(?:ability|able) to cast spells (?:from|using) spell slots$/i;
 const ANY_SPELLCASTING_PATTERN = /^(?:you(?:['’]re|\s+are)\s+)?(?:ability|able) to cast spells$/i;
+const CLASS_SPELLCASTING_PATTERN = /^(?:you\s+have\s+)?(?:an?\s+)?spellcasting class feature\.?$/i;
 const SPELL_TRAIT_PATTERN = /^able to cast at least one\s+(.+?)\s+spell$/i;
 const SPECIFIC_CANTRIP_PATTERN =
   /^(?:you\s+(?:can|must\s+be\s+able\s+to)\s+cast|able\s+to\s+cast|ability\s+to\s+cast|have)\s+(?:the\s+)?(.+?)\s+cantrip$/i;
@@ -904,6 +905,10 @@ function tryParseSpellcastingRequirement(text, fullText = text) {
       spellSlots: true,
       text: fullText,
     };
+  }
+
+  if (CLASS_SPELLCASTING_PATTERN.test(text.trim())) {
+    return { type: 'spellcastingState', anySpellcasting: true, classSpellcasting: true, text: fullText };
   }
 
   if (ANY_SPELLCASTING_PATTERN.test(text)) {

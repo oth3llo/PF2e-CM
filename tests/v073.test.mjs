@@ -208,3 +208,21 @@ test('V074-NAME-1: Babele original name follows the module language',()=>{
  globalThis.game={i18n:{lang:'de'}};
  assert.equal(itemNames(item).display,'Sippendolch');
 });
+
+test('V074-CAST-1 "spellcasting class feature" is decided by a prepared/spontaneous entry; darkvision satisfies low-light vision',()=>{
+ const withEntry=actor(5,{athletics:{rank:2}});
+ withEntry.items={contents:[{id:'s',type:'spellcastingEntry',name:'Arcane',system:{prepared:{value:'prepared'},tradition:{value:'arcane'}}}]};
+ const none=actor(5,{athletics:{rank:2}});
+ const run=(ac,text)=>reviewPrerequisites(feat('x',[text]),prerequisiteContext(ac,5,{catalogue:new Set()})).checks[0].status;
+ assert.equal(run(withEntry,'spellcasting class feature'),'met');
+ assert.equal(run(none,'spellcasting class feature'),'unmet');
+ assert.equal(run(withEntry,'You have a spellcasting class feature.'),'met');
+ const innate=actor(5,{athletics:{rank:2}});
+ innate.items={contents:[{id:'i',type:'spellcastingEntry',name:'Innate',system:{prepared:{value:'innate'}}}]};
+ assert.equal(run(innate,'spellcasting class feature'),'unmet');
+ const dv=actor(5,{athletics:{rank:2}});dv.system.perception={senses:[{type:'darkvision'}]};
+ assert.equal(run(dv,'low-light vision'),'met');
+ assert.equal(run(dv,'darkvision'),'met');
+ const ll=actor(5,{athletics:{rank:2}});ll.system.perception={senses:[{type:'low-light-vision'}]};
+ assert.equal(run(ll,'darkvision'),'unmet');
+});
