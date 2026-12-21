@@ -1,6 +1,15 @@
 // UI copy belongs to this module. PF2e rule labels are resolved via Foundry's
 // merged localization dictionary, which includes active translation modules.
 const keys = {
+"Ability boost":"PF2EMP.V073_1",
+"Access by GM required: {rarity}.":"PF2EMP.V073_2",
+"Prerequisites unavailable.":"PF2EMP.V073_3",
+"Earlier skill rank not determinable: {list}.":"PF2EMP.V073_4",
+"Cannot be checked automatically: {list}.":"PF2EMP.V073_5",
+"Feat access: allowed names":"PF2EMP.V073_6",
+"Feat identifiers (slugs, separated by comma or line break) that players may plan although they are not common. Only the GM can change this.":"PF2EMP.V073_7",
+"Feat access: all uncommon feats":"PF2EMP.V073_8",
+"Players may plan every uncommon feat. Rare and unique feats still need an entry in the list above.":"PF2EMP.V073_9",
 "Prerequisites not confirmed.":"PF2EMP.V0721_1",
 "Rule checks unavailable. Selection disabled.":"PF2EMP.V0721_2",
 "Show more":"PF2EMP.V072_more0",
