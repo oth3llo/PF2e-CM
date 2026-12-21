@@ -101,3 +101,15 @@ test('V073-EN-3 display falls back to the translated entry when the English and 
   assert.notEqual(view.display('trained in Athletics'),'trained in Athletics');
  }finally{clearEnglishPrerequisites();}
 });
+
+import {whenBabeleReady,babelePending} from '../src-v0731/babele.mjs';
+test('V0731-BAB-1 index reads wait for Babele, continue at once without it and never hang',async()=>{
+ const g={modules:{get:id=>id==='babele'?{active:true}:null},babele:{initialized:false}};
+ assert.equal(babelePending(g),true);
+ let fire;const hooks={once:(name,cb)=>{if(name==='babele.ready')fire=cb;}};
+ const p=whenBabeleReady({game:g,hooks,timeoutMs:5000});let resolved=false;p.then(()=>resolved=true);
+ await new Promise(r=>setTimeout(r,20));assert.equal(resolved,false);fire();assert.equal(await p,true);
+ assert.equal(await whenBabeleReady({game:{modules:{get:()=>null}}}),true);
+ assert.equal(await whenBabeleReady({game:{modules:{get:()=>({active:true})},babele:{initialized:true}}}),true);
+ const slow=await whenBabeleReady({game:g,hooks:{once(){}},timeoutMs:30});assert.equal(slow,false);
+});

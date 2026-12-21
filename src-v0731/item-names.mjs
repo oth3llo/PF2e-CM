@@ -1,3 +1,4 @@
+import {whenBabeleReady} from './babele.mjs';
 // Presentation only. Never change document names or reveal unidentified items.
 const clean=s=>typeof s==='string'?s.trim():'';
 function splitKnown(name, original){
@@ -26,6 +27,7 @@ function sourceReference(item){
 function sourceIndex(item){const ref=sourceReference(item);return ref?.pack.index?.get?.(ref.id)??null;}
 const nameIndexRequests=new WeakMap();
 export async function primeItemNameIndexes(items){
+ await whenBabeleReady();
  const packs=new Set(items.map(sourceReference).filter(Boolean).map(r=>r.pack));const jobs=[];
  for(const pack of packs){if(nameIndexRequests.has(pack)||typeof pack.getIndex!=='function')continue;const job=Promise.resolve().then(()=>pack.getIndex({fields:['name','flags.babele.originalName','originalName','flags.babele.translated']})).catch(()=>null);nameIndexRequests.set(pack,job);jobs.push(job);}
  if(!jobs.length)return false;await Promise.all(jobs);return true;
