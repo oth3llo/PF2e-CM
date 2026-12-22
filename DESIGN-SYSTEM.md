@@ -77,7 +77,7 @@ Schrift: Eczar, Gelasio und Roboto Condensed liefert PF2e mit. Sind sie im Brows
 - Auswahl öffnet ein Sheet, Bestätigung schließt es, die Scrollposition der Liste bleibt.
 - Unerfüllte Voraussetzungen: Eintrag sichtbar, Grund im Detail, Auswahlbutton fehlt.
 - Neue Zustände: erst Token wählen, dann Symbol und Wort, dann Farbe.
-- Jede neue Komponente: Fokusrahmen (`:focus-visible` ist global), 44px Ziel, Sprachschlüssel in `lang-v0771/de.json` und `en.json`.
+- Jede neue Komponente: Fokusrahmen (`:focus-visible` ist global), 44px Ziel, Sprachschlüssel in `lang-v0710/de.json` und `en.json`.
 
 ## Richtiges und falsches Beispiel
 
