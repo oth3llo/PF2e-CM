@@ -27,7 +27,7 @@
  --codex-bg-hero:linear-gradient(90deg,#141719b0,#141719d9),var(--codex-leather) center/220px auto;
  --codex-bg-tabs:linear-gradient(#101415c9,#101415ec),var(--codex-steel) center/220px auto;
  --codex-bg-picker:linear-gradient(#141719ed,#141719fa),var(--codex-steel) center/240px auto;
- --codex-nav-size:35px; --codex-cap:26px; --codex-veil:linear-gradient(#0000007a,#0000007a); --codex-veil-light:linear-gradient(#00000033,#00000033);
+ --codex-nav-size:35px; --codex-cap:26px;
  /* Spacing (4px base) */
  --mp-scrim:#000a; --mp-scrim-soft:rgb(8 7 6/.72); --mp-badge-bg:#34312b;
  --codex-ink:#000; --codex-page-wash:#0c101130; --codex-shadow-deep:#0009; --codex-shadow-soft:#0008; --codex-dim:#0004; --codex-sheen:#ffffff15; --codex-panel-wash:#252c2e66; --codex-gold-wash-strong:#b79a6426; --codex-gold-wash-soft:#b79a6408;

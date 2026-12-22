@@ -15,14 +15,11 @@
 #pf2e-mobile-player .mp-panel{background:linear-gradient(180deg,var(--codex-panel-wash),transparent 100px);border:0;border-top:1px solid var(--mp-edge);padding:10px 8px;margin-bottom:12px}
 #pf2e-mobile-player .mp-panel>h2{color:var(--mp-heading);padding-bottom:8px;position:relative}
 #pf2e-mobile-player .mp-panel>h2::after{content:'';display:block;width:100%;height:7px;margin-top:5px;background:var(--codex-divider) center/100% 100% no-repeat;opacity:.72;pointer-events:none}
-/* Illustrated primary buttons: 9-slice border-image (caps keep their shape at any width, centre stretches) under a dark veil,
-   because the bare texture gave 2.4:1 contrast for text. Small roll buttons and danger controls stay flat. */
-#pf2e-mobile-player :is(button.mp-primary,.mp-plan-slot[data-state=empty] .mp-primary){position:relative;isolation:isolate;border:solid transparent;border-width:0 var(--codex-cap);padding-inline:var(--mp-space-1);min-height:var(--mp-touch);background:var(--mp-inset);font-weight:700;text-shadow:0 1px 2px var(--codex-ink)}
-#pf2e-mobile-player :is(button.mp-primary,.mp-plan-slot[data-state=empty] .mp-primary)::before{content:'';position:absolute;inset:0;z-index:-1;background:var(--codex-veil);pointer-events:none}
+/* Illustrated primary buttons: 9-slice border-image (caps keep their shape at any width, centre stretches). The textures themselves are pre-darkened (assets/codex, 0.7.12) so label contrast holds without an overlay; an overlay darkened only the centre and left lighter caps. Small roll buttons and danger controls stay flat. */
+#pf2e-mobile-player :is(button.mp-primary,.mp-plan-slot[data-state=empty] .mp-primary){border:solid transparent;border-width:0 var(--codex-cap);padding-inline:var(--mp-space-1);min-height:var(--mp-touch);background:transparent;font-weight:700;text-shadow:0 1px 2px var(--codex-ink)}
 #pf2e-mobile-player :is(button.mp-primary,.mp-plan-slot[data-state=empty] .mp-primary):not(:disabled){border-image:var(--codex-selected) 0 34 0 34 fill/0 var(--codex-cap) 0 var(--codex-cap) stretch;color:var(--mp-heading)}
-#pf2e-mobile-player :is(button.mp-primary,.mp-plan-slot[data-state=empty] .mp-primary):active:not(:disabled){border-image-source:var(--codex-pressed);background:var(--mp-inset);color:var(--mp-text)}
+#pf2e-mobile-player :is(button.mp-primary,.mp-plan-slot[data-state=empty] .mp-primary):active:not(:disabled){border-image-source:var(--codex-pressed);background:transparent;color:var(--mp-text)}
 #pf2e-mobile-player .mp-plan-slot[data-state=empty] .mp-primary:not(:disabled){border-image-source:var(--codex-button);color:var(--mp-gold-bright)}
-#pf2e-mobile-player .mp-plan-slot[data-state=empty] .mp-primary::before{background:var(--codex-veil-light)}
 #pf2e-mobile-player button.mp-primary:disabled{border-image:var(--codex-disabled) 0 34 0 34 fill/0 var(--codex-cap) 0 var(--codex-cap) stretch;color:var(--mp-muted)}
 /* Navigation: etched steel bar, relief symbols. Keys come from data-codex-section on the tab buttons. */
 #pf2e-mobile-player .mp-tabs{background:var(--codex-bg-tabs);border-bottom:1px solid var(--mp-edge)}
@@ -51,7 +48,7 @@
 #pf2e-mobile-player .mp-spell-card.mp-expended{border-left-color:var(--mp-line)}
 #pf2e-mobile-player .mp-plan-slot[data-state=filled]{border-left:3px solid var(--mp-gold)}
 #pf2e-mobile-player .mp-level-node::before{border-radius:2px;transform:rotate(45deg) scale(.8);box-shadow:var(--codex-shadow)}
-#pf2e-mobile-player .mp-level-node[data-state=selected]::before{background:var(--codex-veil-light),var(--codex-selected) center/cover}
+#pf2e-mobile-player .mp-level-node[data-state=selected]::before{background:var(--codex-selected) center/cover}
 #pf2e-mobile-player .mp-level-node[data-state=selected]{color:var(--mp-text);font-weight:800;text-shadow:0 1px 2px var(--codex-ink)}
 #pf2e-mobile-player dialog.mp-picker{background:var(--codex-bg-picker);border:3px double var(--mp-gold);box-shadow:var(--mp-shadow-sheet)}
 #pf2e-mobile-player .mp-picker-heading{background:var(--mp-surface-1)}

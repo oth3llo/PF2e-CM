@@ -1,3 +1,8 @@
+# v0.7.12 Uniform illustrated buttons
+
+- Primary buttons no longer show a darker box behind the label with lighter caps. The overlay is gone; the button textures themselves are darkened (label contrast about 9:1 on the lighter texture areas).
+- Transparent chamfer corners no longer show a dark background.
+
 # v0.7.11 Touch polish after design review
 
 - Folders renamed to `*-v0711` (CI requires the version suffix).
