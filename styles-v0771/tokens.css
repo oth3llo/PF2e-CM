@@ -1,12 +1,37 @@
-/* Local RPG palette: no remote fonts or assets. */
-#pf2e-mobile-player {
- --mp-bg:#141719; --mp-panel:#23282c; --mp-raised:#292e31;
- --mp-inset:#191d20; --mp-header:#1c2023; --mp-text:#e9e1d2;
- --mp-muted:#b1b5b4; --mp-gold:#b99a61; --mp-gold-bright:#e0c58d;
- --mp-heading:#ded0ae; --mp-border:#414640; --mp-edge:#66583e;
- --mp-danger:#a44949; --mp-danger-bg:#302326; --mp-magic:#9ab9e6;
- --mp-magic-bg:#1a2433; --mp-success:#8cbea9;
- --mp-space-1:4px; --mp-space-2:8px; --mp-space-3:12px; --mp-space-4:16px;
- --mp-radius:6px; --mp-touch:44px; --mp-icon:20px;
- --mp-body:system-ui,sans-serif; --mp-display:Georgia,serif;
+/* Design tokens. Single source of truth, see DESIGN-SYSTEM.md. No remote fonts or assets.
+   Layer 1 = raw palette, layer 2 = semantic names used by components.
+   Legacy names (--mp-panel, --mp-raised, ...) stay as aliases so old rules keep working. */
+#pf2e-mobile-player,.mp-launcher{
+ /* Surfaces: Tinte, Leder. Elevation by tone, not by shadow. */
+ --mp-bg:#121110; --mp-surface-1:#1a1816; --mp-surface-2:#231f1b; --mp-surface-3:#2d2822; --mp-inset:#151311;
+ /* Text */
+ --mp-text:#ece3d0; --mp-text-2:#c9bfaa; --mp-muted:#a39a88; --mp-disabled:#6b6455;
+ /* Accents: bronze marks selection, primary action and rank. Karmin marks traits and danger. Blue marks magic only. */
+ --mp-gold:#c0a064; --mp-gold-bright:#e2c88b; --mp-heading:#e8d8b0; --mp-on-gold:#17130c;
+ --mp-crimson:#8f2d2d; --mp-crimson-bg:#2a1816; --mp-magic:#8fb0e0; --mp-magic-bg:#18202e;
+ /* Status: always paired with an icon or word, never colour alone. */
+ --mp-ok:#86b79a; --mp-warn:#d4a23c; --mp-err:#e08a7e;
+ /* Lines */
+ --mp-line:#3a342c; --mp-edge:#5c4f38;
+ /* Legacy aliases */
+ --mp-panel:var(--mp-surface-1); --mp-raised:var(--mp-surface-2); --mp-header:var(--mp-surface-1);
+ --mp-border:var(--mp-line); --mp-danger:var(--mp-crimson); --mp-danger-bg:var(--mp-crimson-bg); --mp-success:var(--mp-ok);
+ /* Spacing (4px base) */
+ --mp-space-1:4px; --mp-space-2:8px; --mp-space-3:12px; --mp-space-4:16px; --mp-space-5:24px; --mp-space-6:32px;
+ /* Shape: nearly square, like a printed page. Large radius only for sheets. */
+ --mp-radius:2px; --mp-radius-sheet:14px; --mp-hairline:1px; --mp-rule:2px;
+ /* Touch and icons */
+ --mp-touch:44px; --mp-touch-main:48px; --mp-icon:20px;
+ /* Type: PF2e ships Eczar, Gelasio and Roboto Condensed. Local fallbacks only, nothing is downloaded. */
+ --mp-font-display:Eczar,"Palatino Linotype",Georgia,serif;
+ --mp-font-label:"Roboto Condensed","Arial Narrow",system-ui,sans-serif;
+ --mp-font-text:Gelasio,Georgia,serif;
+ --mp-body:var(--mp-font-label); --mp-display:var(--mp-font-display);
+ --mp-fs-label:12px; --mp-fs-meta:14px; --mp-fs-text:16px; --mp-fs-entry:18px; --mp-fs-section:22px; --mp-fs-name:28px;
+ /* Elevation: one shadow, sheets only */
+ --mp-shadow-sheet:0 -8px 28px rgb(0 0 0/.55);
+ /* Motion: functional only, under 200ms */
+ --mp-dur:140ms; --mp-ease:cubic-bezier(.2,.7,.2,1);
 }
+@media (prefers-reduced-motion:reduce){#pf2e-mobile-player{--mp-dur:0ms}}
+/* Breakpoints (documented, CSS custom properties cannot be used in @media): 430 / 768 / 1024. */

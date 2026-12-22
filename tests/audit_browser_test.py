@@ -3,7 +3,7 @@ import re
 from playwright.sync_api import sync_playwright
 base=Path(__file__).resolve().parents[1]
 code='\n'.join(re.sub(r'^import .*?;\s*$','',(base/'src-v0771'/n).read_text(),flags=re.M).replace('export ','') for n in ('roll-ui.mjs','i18n.mjs','adapter.mjs','inventory.mjs','item-names.mjs','mobile-warning.mjs','spells.mjs','compendium.mjs','language.mjs','planner.mjs','description.mjs','main.mjs'))
-styles='\n'.join((base/'styles-v0771'/n).read_text() for n in ('tokens.css','mobile.css','design-system.css','compact.css'))
+styles='\n'.join((base/'styles-v0771'/n).read_text() for n in ('tokens.css','mobile.css','design-system.css','compact.css','rpg.css'))
 with sync_playwright() as p:
  browser=p.chromium.launch(headless=True,executable_path='/usr/bin/chromium',args=['--no-sandbox'])
  for lang in ('de','en'):

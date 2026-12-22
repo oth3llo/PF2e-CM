@@ -1,3 +1,9 @@
+# Unreleased Design system "Kodex bei Kerzenlicht"
+
+- New token architecture in `styles-v0771/tokens.css` (warm palette, type roles, spacing, shape, motion); all Hex literals removed from `mobile.css`, `compact.css`; new layer `rpg.css`.
+- Planner prototype: level rail instead of dropdown and arrows (dropdown stays for keyboard and screen readers), empty/filled feat slots, status lines with icon and word, bottom sheets for pickers on phones.
+- Documentation: `DESIGN-SYSTEM.md`.
+
 # v0.7.7.1 Prerequisite lines in the module language
 
 - Folders renamed to `*-v0771` (CI requires the version suffix).

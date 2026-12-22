@@ -30,7 +30,8 @@
     "styles-v0771/tokens.css",
     "styles-v0771/mobile.css",
     "styles-v0771/design-system.css",
-    "styles-v0771/compact.css"
+    "styles-v0771/compact.css",
+    "styles-v0771/rpg.css"
   ],
   "languages": [
     {
