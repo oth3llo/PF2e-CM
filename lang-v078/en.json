@@ -357,5 +357,14 @@
   "PF2EMP.V077_1": "Prerequisites not met: {list}.",
   "PF2EMP.V077_2": "Not met yet (current character, planned choices not counted): {list}.",
   "PF2EMP.V077_3": "Earlier state not determinable: {list}.",
-  "PF2EMP.V077_4": "Feat not found in the catalogue: {list}."
+  "PF2EMP.V077_4": "Feat not found in the catalogue: {list}.",
+  "PF2EMP.V078_1": "No companion assigned.",
+  "PF2EMP.V078_2": "Unassigned companions",
+  "PF2EMP.V078_3": "Several characters fit. Choose the master.",
+  "PF2EMP.V078_4": "Assign",
+  "PF2EMP.V078_5": "Manually assigned.",
+  "PF2EMP.V078_6": "Remove assignment",
+  "PF2EMP.V078_7": "Eidolon",
+  "PF2EMP.V078_8": "Animal companion",
+  "PF2EMP.V078_9": "Companion"
 }

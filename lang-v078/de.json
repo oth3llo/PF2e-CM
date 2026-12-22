@@ -357,5 +357,14 @@
   "PF2EMP.V077_1": "Voraussetzungen nicht erfüllt: {list}.",
   "PF2EMP.V077_2": "Noch nicht erfüllt (heutiger Charakter, geplante Wahlen nicht eingerechnet): {list}.",
   "PF2EMP.V077_3": "Früherer Stand nicht bestimmbar: {list}.",
-  "PF2EMP.V077_4": "Talent nicht im Katalog gefunden: {list}."
+  "PF2EMP.V077_4": "Talent nicht im Katalog gefunden: {list}.",
+  "PF2EMP.V078_1": "Kein Begleiter zugeordnet.",
+  "PF2EMP.V078_2": "Nicht zugeordnete Begleiter",
+  "PF2EMP.V078_3": "Mehrere Charaktere kommen infrage. Meister wählen.",
+  "PF2EMP.V078_4": "Zuordnen",
+  "PF2EMP.V078_5": "Manuell zugeordnet.",
+  "PF2EMP.V078_6": "Zuordnung aufheben",
+  "PF2EMP.V078_7": "Eidolon",
+  "PF2EMP.V078_8": "Tiergefährte",
+  "PF2EMP.V078_9": "Begleiter"
 }

@@ -1,3 +1,11 @@
+# v0.7.8 Companions and eidolons (read only, draft)
+
+- Folders renamed to `*-v078` (CI requires the version suffix).
+- Eidolons and animal companions made with PF2e Companion Compendia are ordinary character actors without a link to their master. New `companions.mjs` detects them (class slug `eidolon` / `animal-companion`, else traits `eidolon` / `minion`) and pairs them with a master: only masters that share a non-GM owner count; then by class (summoner for an eidolon, druid or ranger or an animal companion feat for an animal companion); a single remaining master takes any companion; otherwise the companion is unassigned and the player picks the master (stored in the user's own flag `companionLinks`, never on an actor).
+- Paired companions no longer appear as separate characters in the character list. Unpaired ones stay there.
+- The Pets tab shows each paired companion: level, armor class, hit points (+/-), attributes, perception and saves (with rolls), strikes (attack and damage rolls through the native PF2e pipeline), feats and actions. Reading and rolling only, nothing is added to or changed on the companion actor except hit points.
+- Not yet: planning companion development, familiar details, writing companion feats.
+
 # v0.7.7.1 Prerequisite lines in the module language
 
 - Folders renamed to `*-v0771` (CI requires the version suffix).
