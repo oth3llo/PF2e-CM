@@ -157,7 +157,7 @@ try {
 
     if ($PruneMissing) {
         # Keep in sync with PACKAGE_DIRS in tools/build_release.py.
-        $managedFolders = @('src-v0771','styles-v0771','lang-v0771','assets','packs')
+        $managedFolders = @('src-v078','styles-v078','lang-v078','assets','packs')
         $tracked = Get-GitText -GitArgs @('-C',$checkoutPath,'ls-files')
         foreach ($relative in ($tracked -split "`n")) {
             $relative = $relative.Trim()

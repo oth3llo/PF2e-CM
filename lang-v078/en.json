@@ -357,5 +357,13 @@
   "PF2EMP.V077_1": "Prerequisites not met: {list}.",
   "PF2EMP.V077_2": "Not met yet (current character, planned choices not counted): {list}.",
   "PF2EMP.V077_3": "Earlier state not determinable: {list}.",
-  "PF2EMP.V077_4": "Feat not found in the catalogue: {list}."
+  "PF2EMP.V077_4": "Feat not found in the catalogue: {list}.",
+  "PF2EMP.V078_1": "No companion assigned.",
+  "PF2EMP.V078_2": "Choose companions",
+  "PF2EMP.V078_3": "Tick the companions that belong to this character.",
+  "PF2EMP.V078_4": "Several of your characters fit this companion. Open the Pets tab of the character it belongs to and tick it there.",
+  "PF2EMP.V078_5": "No character of yours fits this companion.",
+  "PF2EMP.V078_6": "Eidolon",
+  "PF2EMP.V078_7": "Animal companion",
+  "PF2EMP.V078_8": "Companion"
 }
