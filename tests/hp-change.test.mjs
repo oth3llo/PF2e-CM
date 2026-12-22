@@ -21,3 +21,6 @@ test('HP-4 invalid input is rejected',()=>{
   assert.throws(()=>hpDelta({value:5,max:10,temp:0},3,'drain'));
   assert.throws(()=>hpDelta({value:NaN,max:10,temp:0},3,'heal'));
 });
+test('HP-5 max 0 is rejected',()=>{
+  assert.throws(()=>hpDelta({value:0,max:0,temp:0},3,'heal'));
+});

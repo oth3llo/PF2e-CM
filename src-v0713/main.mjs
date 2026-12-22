@@ -15,7 +15,7 @@ import {inventoryItems,carryOptions,carryItem,containers,stowItem,unstowItem,con
 import {compactAttackLabel,isRollDialog,nativeElement,ownActorRoll,visibleRollTotals} from './roll-ui.mjs';
 import {t,loc,conditionLabel,typeLabel,attributeLabel,rankLabel,rankName,statisticLabel,iwrLabel,armorClassShort} from './i18n.mjs';
 import {pairCompanions,companionKind} from './companions.mjs';
-import {ID,characters,resource,changeResource,changeTempHP,setTempHP,tempHP,applyHpChange,statistics,roll,conditionChoices,adjustCondition,modifiers,setHP,strikes,executeStrike,postAction,useBasicAction,basicActions} from './adapter.mjs';
+import {ID,characters,resource,changeResource,changeTempHP,setTempHP,tempHP,applyHpChange,staminaOn,statistics,roll,conditionChoices,adjustCondition,modifiers,setHP,strikes,executeStrike,postAction,useBasicAction,basicActions} from './adapter.mjs';
 const translateTab=key=>game.i18n?.lang?.startsWith('de')&&key==='Gear'?'Ausrüstung':t(key);
 const tabs=['Build','About','Defense','Offense','Gear','Skills','Spells','Pets','Feats','Actions','Menu'];
 let root, actorId, tab='About', busy=false, notice='', pending=false;
@@ -68,11 +68,11 @@ function statRow(p,a,s){const r=line(p,statisticLabel(s.slug,s.label),signed(s.m
 function statRows(p,a,kind){for(const s of statistics(a,kind)){if(kind==='skills'&&!statisticLabel(s.slug,s.label).toLocaleLowerCase().includes(skillQuery.toLocaleLowerCase()))continue;statRow(p,a,s);}}
 function rollPreference(p){const label=el('label','mp-option');const c=el('input');c.type='checkbox';c.checked=quickRoll;c.addEventListener('change',()=>{quickRoll=c.checked;});label.append(c,document.createTextNode(t("Quick roll (skip modifier dialog)")));p.append(label);}
 function amountRow(a,hp){
- const row=el('div','mp-hp-row mp-hp-amount');row.append(el('small','mp-muted',t('Amount')));
+ const stamina=staminaOn();const row=el('div','mp-hp-row mp-hp-amount');row.append(el('small','mp-muted',t('Amount')));
  const form=el('form','mp-hp-form');const input=el('input');input.type='number';input.inputMode='numeric';input.step='1';input.min='1';input.max='9999';input.required=true;input.setAttribute('aria-label',t('Amount'));
- const mk=(mode,text,cls)=>{const b=el('button',cls,text);b.type='button';b.disabled=busy||!Number.isFinite(hp.value)||!Number.isFinite(hp.max);b.addEventListener('click',()=>{if(!form.reportValidity())return;act(()=>applyHpChange(a,input.valueAsNumber,mode));});return b;};
+ const mk=(mode,text,cls)=>{const b=el('button',cls,text);b.type='button';b.disabled=busy||stamina||!Number.isFinite(hp.value)||!Number.isFinite(hp.max)||hp.max<=0;b.addEventListener('click',()=>{if(!form.reportValidity())return;act(()=>applyHpChange(a,input.valueAsNumber,mode));});return b;};
  form.append(input,mk('damage',t('Damage'),'mp-damage'),mk('heal',t('Heal'),'mp-heal'));form.addEventListener('submit',e=>e.preventDefault());
- row.append(form);return row;
+ row.append(form);if(stamina)row.append(el('small','mp-muted',t('Stamina variant: change HP on the PF2e sheet.')));else if(hp.value===0)row.append(el('small','mp-muted',t('At 0 HP check Dying and Wounded on the PF2e sheet.')));return row;
 }
 function hpRow(a,o){
  const row=el('div','mp-hp-row'+(o.temp?' mp-hp-row-temp':''));row.append(el('small','mp-muted',o.label));
