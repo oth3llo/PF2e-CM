@@ -368,5 +368,10 @@
   "PF2EMP.V078_8": "Companion",
   "PF2EMP.V0712_1": "New temporary hit points",
   "PF2EMP.V0712_2": "Set",
-  "PF2EMP.V0712_3": "Temp. HP"
+  "PF2EMP.V0712_3": "Temp. HP",
+  "PF2EMP.V0713_1": "Amount",
+  "PF2EMP.V0713_2": "Damage",
+  "PF2EMP.V0713_3": "Heal",
+  "PF2EMP.V0713_4": "Set temporary HP",
+  "PF2EMP.V0713_5": "Stamina variant: change HP on the PF2e sheet."
 }

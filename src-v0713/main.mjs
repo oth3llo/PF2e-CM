@@ -15,7 +15,7 @@ import {inventoryItems,carryOptions,carryItem,containers,stowItem,unstowItem,con
 import {compactAttackLabel,isRollDialog,nativeElement,ownActorRoll,visibleRollTotals} from './roll-ui.mjs';
 import {t,loc,conditionLabel,typeLabel,attributeLabel,rankLabel,rankName,statisticLabel,iwrLabel,armorClassShort} from './i18n.mjs';
 import {pairCompanions,companionKind} from './companions.mjs';
-import {ID,characters,resource,changeResource,changeTempHP,setTempHP,tempHP,statistics,roll,conditionChoices,adjustCondition,modifiers,setHP,strikes,executeStrike,postAction,useBasicAction,basicActions} from './adapter.mjs';
+import {ID,characters,resource,changeResource,changeTempHP,setTempHP,tempHP,applyHpChange,statistics,roll,conditionChoices,adjustCondition,modifiers,setHP,strikes,executeStrike,postAction,useBasicAction,basicActions} from './adapter.mjs';
 const translateTab=key=>game.i18n?.lang?.startsWith('de')&&key==='Gear'?'Ausrüstung':t(key);
 const tabs=['Build','About','Defense','Offense','Gear','Skills','Spells','Pets','Feats','Actions','Menu'];
 let root, actorId, tab='About', busy=false, notice='', pending=false;
@@ -67,11 +67,18 @@ function counter(parent,a,key,label){const r=resource(a,key);const box=el('div',
 function statRow(p,a,s){const r=line(p,statisticLabel(s.slug,s.label),signed(s.mod));if(p.classList.contains('mp-defense-saves')){const native=a.getStatistic?.(s.slug);const mods=Array.from(native?.check?.modifiers??native?.modifiers??[]).filter(m=>m.enabled!==false&&!m.ignored&&['ability','proficiency'].includes(m.type));const parts=mods.map(m=>`${loc(m.label??m.type)} ${signed(m.modifier??m.value)}`);if(parts.length)r.firstChild.append(el('small','mp-save-meta',parts.join(' · ')));}const rank=el('small','mp-rank',rankLabel(s.rank));rank.title=rankName(s.rank);rank.setAttribute('aria-label',rankName(s.rank));r.append(rank);const details=button(t("Info"),()=>{expanded=expanded===s.slug?'':s.slug;render();});details.setAttribute('aria-expanded',String(expanded===s.slug));r.append(details);const b=button(t("Roll"),()=>act(async()=>{return runNative(()=>roll(a,s.slug,quickRoll));}),'mp-roll');b.disabled=busy;r.append(b);if(expanded===s.slug){const d=el('div','mp-breakdown');const mods=modifiers(a,s.slug);if(!mods.length)d.append(el('p','mp-muted',t("No modifier details exposed.")));for(const m of mods)line(d,t(loc(m.label)),`${signed(m.value)}${m.enabled?'':t(" (inactive)")}`);p.append(d);}}
 function statRows(p,a,kind){for(const s of statistics(a,kind)){if(kind==='skills'&&!statisticLabel(s.slug,s.label).toLocaleLowerCase().includes(skillQuery.toLocaleLowerCase()))continue;statRow(p,a,s);}}
 function rollPreference(p){const label=el('label','mp-option');const c=el('input');c.type='checkbox';c.checked=quickRoll;c.addEventListener('change',()=>{quickRoll=c.checked;});label.append(c,document.createTextNode(t("Quick roll (skip modifier dialog)")));p.append(label);}
+function amountRow(a,hp){
+ const row=el('div','mp-hp-row mp-hp-amount');row.append(el('small','mp-muted',t('Amount')));
+ const form=el('form','mp-hp-form');const input=el('input');input.type='number';input.inputMode='numeric';input.step='1';input.min='1';input.max='9999';input.required=true;input.setAttribute('aria-label',t('Amount'));
+ const mk=(mode,text,cls)=>{const b=el('button',cls,text);b.type='button';b.disabled=busy||!Number.isFinite(hp.value)||!Number.isFinite(hp.max);b.addEventListener('click',()=>{if(!form.reportValidity())return;act(()=>applyHpChange(a,input.valueAsNumber,mode));});return b;};
+ form.append(input,mk('damage',t('Damage'),'mp-damage'),mk('heal',t('Heal'),'mp-heal'));form.addEventListener('submit',e=>e.preventDefault());
+ row.append(form);return row;
+}
 function hpRow(a,o){
  const row=el('div','mp-hp-row'+(o.temp?' mp-hp-row-temp':''));row.append(el('small','mp-muted',o.label));
  const form=el('form','mp-hp-form');const input=el('input');input.type='number';input.inputMode='numeric';input.step='1';input.required=true;input.min=String(o.min);input.max=String(o.max);input.value=String(o.value);input.setAttribute('aria-label',o.aria);
  const steps=[-1,1].map(d=>{const b=button(d<0?'−':'+',()=>act(()=>o.delta(d)),'mp-step');b.type='button';b.setAttribute('aria-label',t(d<0?'{label} decrease':'{label} increase',{label:o.label}));b.disabled=busy||!o.valid||(d<0?o.value<=o.min:o.value>=o.max);return b;});
- const submit=el('button','',o.setText);submit.type='submit';submit.disabled=busy;
+ const submit=el('button','mp-set',t('Set'));submit.type='submit';submit.setAttribute('aria-label',o.setLabel);submit.disabled=busy;
  form.append(steps[0],input,steps[1],submit);form.addEventListener('submit',e=>{e.preventDefault();if(form.reportValidity())act(()=>o.set(input.valueAsNumber));});
  row.append(form);return row;
 }
@@ -81,9 +88,13 @@ function defense(p,a){
  const ac=el('div','mp-defense-ac');ac.append(el('small','mp-muted',armorClassShort()),el('strong','',a.system.attributes.ac?.value??'—'));ac.title=t('Armor class');ac.setAttribute('aria-label',`${t('Armor class')}: ${a.system.attributes.ac?.value??'—'}`);
  const hp=resource(a,'hp'),temp=tempHP(a);
  const hpCard=el('details','mp-health');hpCard.open=hpExpanded.has(a.id);
- const summary=el('summary','mp-health-summary');summary.append(el('small','mp-muted',t('Hit points')));const numbers=el('div','mp-health-numbers');numbers.append(el('strong','',`${hp.value} / ${hp.max}`),el('small','mp-temp',`${t('Temporary HP')}: ${temp}`));summary.append(numbers);const bar=el('div','mp-health-bar');const fill=el('div','');fill.style.width=`${Number.isFinite(hp.value/hp.max)?Math.max(0,Math.min(100,hp.value/hp.max*100)):0}%`;bar.append(fill);summary.append(bar);hpCard.append(summary);vitals.append(ac,hpCard);p.append(vitals);
+ const summary=el('summary','mp-health-summary');const label=el('small','mp-muted mp-health-label',t('Hit points'));const numbers=el('div','mp-health-numbers');
+ const tempBox=el('div','mp-temp');tempBox.setAttribute('aria-label',`${t('Temporary HP')}: ${temp}`);const tempFull=el('small','mp-temp-full',t('Temporary HP')),tempShort=el('small','mp-temp-short',t('Temp. HP'));tempFull.setAttribute('aria-hidden','true');tempShort.setAttribute('aria-hidden','true');tempBox.append(tempFull,tempShort,el('strong','',String(temp)));
+ numbers.append(el('strong','',`${hp.value} / ${hp.max}`),tempBox);
+ const bar=el('div','mp-health-bar');const fill=el('div','');fill.style.width=`${Number.isFinite(hp.value/hp.max)?Math.max(0,Math.min(100,hp.value/hp.max*100)):0}%`;bar.append(fill);
+ summary.append(ac,label,numbers,bar);hpCard.append(summary);vitals.append(hpCard);p.append(vitals);
  const h=el('div','mp-health-edit');
- h.append(hpRow(a,{label:t('Hit points'),value:hp.value,min:0,max:hp.max,valid:Number.isFinite(hp.value)&&Number.isFinite(hp.max),aria:t('New current hit points'),setText:t('Set HP'),delta:d=>changeResource(a,'hp',d),set:v=>setHP(a,v)}),hpRow(a,{label:t('Temporary HP'),value:temp,min:0,max:999,valid:Number.isFinite(temp),aria:t('New temporary hit points'),setText:t('Set'),delta:d=>changeTempHP(a,d),set:v=>setTempHP(a,v),temp:true}));hpCard.append(h);hpCard.addEventListener('toggle',()=>{if(!hpCard.isConnected)return;if(hpCard.open)hpExpanded.add(a.id);else hpExpanded.delete(a.id);});
+ h.append(amountRow(a,hp),hpRow(a,{label:t('Hit points'),value:hp.value,min:0,max:hp.max,valid:Number.isFinite(hp.value)&&Number.isFinite(hp.max),aria:t('New current hit points'),setLabel:t('Set HP'),delta:d=>changeResource(a,'hp',d),set:v=>setHP(a,v)}),hpRow(a,{label:t('Temp. HP'),value:temp,min:0,max:999,valid:Number.isFinite(temp),aria:t('New temporary hit points'),setLabel:t('Set temporary HP'),delta:d=>changeTempHP(a,d),set:v=>setTempHP(a,v),temp:true}));hpCard.append(h);hpCard.addEventListener('toggle',()=>{if(!hpCard.isConnected)return;if(hpCard.open)hpExpanded.add(a.id);else hpExpanded.delete(a.id);});
  const saves=block(p,t('Saving throws'));saves.classList.add('mp-defense-saves');
  for(const slug of ['fortitude','reflex','will']){const stat=statistics(a,'saves').find(s=>s.slug===slug);if(stat)statRow(saves,a,stat);}
  const other=statistics(a,'saves').filter(s=>!['fortitude','reflex','will'].includes(s.slug));for(const stat of other)statRow(saves,a,stat);

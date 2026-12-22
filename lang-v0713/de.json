@@ -368,5 +368,10 @@
   "PF2EMP.V078_8": "Begleiter",
   "PF2EMP.V0712_1": "Neue temporäre Trefferpunkte",
   "PF2EMP.V0712_2": "Setzen",
-  "PF2EMP.V0712_3": "Temp. TP"
+  "PF2EMP.V0712_3": "Temp. TP",
+  "PF2EMP.V0713_1": "Betrag",
+  "PF2EMP.V0713_2": "Schaden",
+  "PF2EMP.V0713_3": "Heilen",
+  "PF2EMP.V0713_4": "Temporäre TP setzen",
+  "PF2EMP.V0713_5": "Stamina-Variante: TP am PF2e-Bogen ändern."
 }

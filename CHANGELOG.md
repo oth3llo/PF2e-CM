@@ -1,7 +1,9 @@
 # v0.7.13 Hit point box in Defense
 
-- Current and temporary HP each get a row with small -/+ buttons (32 px visible, 44 px touch area), an input field and a set button. Temporary HP can now be changed, also at 0.
-- Overview shows temporary HP under the HP counter when it is above 0.
+- One header: armor class, current HP and temporary HP side by side (armor class sits in the header on phones). The bar shows real HP only, temporary HP is its own number.
+- The edit area folds away. Amount field with "Damage" (drains temporary HP first, never below 0) and "Heal" (never above max, leaves temporary HP alone), plus direct setting of HP and temporary HP with small -/+ buttons (32 px visible, 44 px touch area).
+- Overview shows temporary HP below the HP counter when it is above 0.
+- Stamina variant: damage and healing buttons refuse and point to the PF2e sheet.
 
 # v0.7.12 Uniform illustrated buttons
 

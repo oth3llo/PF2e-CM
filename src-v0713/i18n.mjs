@@ -381,7 +381,12 @@ const keys = {
   "Will": "PF2EMP.Will",
 "New temporary hit points":"PF2EMP.V0712_1",
 "Set":"PF2EMP.V0712_2",
-"Temp. HP":"PF2EMP.V0712_3"
+"Temp. HP":"PF2EMP.V0712_3",
+"Amount":"PF2EMP.V0713_1",
+"Damage":"PF2EMP.V0713_2",
+"Heal":"PF2EMP.V0713_3",
+"Set temporary HP":"PF2EMP.V0713_4",
+"Stamina variant: change HP on the PF2e sheet.":"PF2EMP.V0713_5"
 };
 
 export function loc(key) {
