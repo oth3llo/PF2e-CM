@@ -31,3 +31,12 @@ test('feat picker order: selectable first, level descending, then name',()=>{
  const out=rankFeats(rows,r=>r.blocked?'blocked':'met').map(x=>x.row.name);
  assert.deepEqual(out,['Adler','Zebra','Ameise','Bär','Ohne Stufe','Xerus','Ahorn']);
 });
+
+import {packMayHold} from '../src-v0719/compendium.mjs';
+test('picker packs: packs without the wanted item types are skipped, unknown indexes are kept',()=>{
+ const pack=types=>({index:new Map(types.map((t,i)=>[String(i),{type:t}]))});
+ assert.equal(packMayHold(pack(['feat','action']),['feat']),true);
+ assert.equal(packMayHold(pack(['equipment','weapon']),['feat']),false);
+ assert.equal(packMayHold({},['feat']),true);
+ assert.equal(packMayHold({index:new Map()},['feat']),true);
+});
