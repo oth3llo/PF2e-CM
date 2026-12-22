@@ -170,8 +170,6 @@
 #pf2e-mobile-player .mp-relief[data-relief=boot]{background-image:url("../assets/codex/relief-boot.webp")}
 #pf2e-mobile-player .mp-relief[data-relief=bow]{background-image:url("../assets/codex/relief-bow.webp")}
 #pf2e-mobile-player .mp-relief[data-relief=flask]{background-image:url("../assets/codex/relief-flask.webp")}
-#pf2e-mobile-player .mp-relief[data-relief=medicine]{background-image:url("../assets/codex/relief-medicine.webp")}
-#pf2e-mobile-player .mp-relief[data-relief=more]{background-image:url("../assets/codex/relief-more.webp")}
 #pf2e-mobile-player .mp-relief[data-relief=actions]{background-image:url("../assets/codex/relief-actions.webp")}
 #pf2e-mobile-player .mp-relief[data-relief=spark]{background-image:url("../assets/codex/relief-spark.webp")}
 #pf2e-mobile-player .mp-strike-caption{display:inline-flex;align-items:center;gap:4px}
@@ -199,3 +197,4 @@
 #pf2e-mobile-player button.mp-carry-btn.mp-relief-btn.is-active{background:transparent;border:0;box-shadow:0 0 0 2px var(--mp-gold-bright);color:var(--mp-gold-bright)}
 #pf2e-mobile-player button.mp-relief-btn .mp-icon-badge{color:var(--mp-gold-bright);right:6px;bottom:4px;text-shadow:0 0 3px var(--mp-bg)}
 #pf2e-mobile-player button.mp-roll.mp-relief-btn:not(:disabled),#pf2e-mobile-player button.mp-roll.mp-relief-btn:active:not(:disabled){background:transparent;border:0;box-shadow:none}
+#pf2e-mobile-player .mp-relief[data-relief=menu]{background-image:url("../assets/codex/relief-menu.webp")}

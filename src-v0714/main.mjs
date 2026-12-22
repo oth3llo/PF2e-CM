@@ -99,7 +99,7 @@ function rollPreference(p){const label=el('label','mp-option');const c=el('input
 function amountRow(a,hp){
  const stamina=staminaOn();const row=el('div','mp-hp-row mp-hp-amount');row.append(el('small','mp-muted',t('Amount')));
  const form=el('form','mp-hp-form');const input=el('input');input.type='number';input.inputMode='numeric';input.step='1';input.min='1';input.max='9999';input.required=true;input.setAttribute('aria-label',t('Amount'));
- const mk=(mode,text,cls)=>{const b=el('button',cls+(mode==='heal'?' mp-with-relief':''),text);if(mode==='heal')b.prepend(relief('medicine'));b.type='button';b.disabled=busy||stamina||!Number.isFinite(hp.value)||!Number.isFinite(hp.max)||hp.max<=0;b.addEventListener('click',()=>{if(!form.reportValidity())return;act(()=>applyHpChange(a,input.valueAsNumber,mode));});return b;};
+ const mk=(mode,text,cls)=>{const b=el('button',cls,text);b.type='button';b.disabled=busy||stamina||!Number.isFinite(hp.value)||!Number.isFinite(hp.max)||hp.max<=0;b.addEventListener('click',()=>{if(!form.reportValidity())return;act(()=>applyHpChange(a,input.valueAsNumber,mode));});return b;};
  form.append(input,mk('damage',t('Damage'),'mp-damage'),mk('heal',t('Heal'),'mp-heal'));form.addEventListener('submit',e=>e.preventDefault());
  row.append(form);if(stamina)row.append(el('small','mp-muted',t('Stamina variant: change HP on the PF2e sheet.')));else if(hp.value===0)row.append(el('small','mp-muted',t('At 0 HP check Dying and Wounded on the PF2e sheet.')));return row;
 }
@@ -190,7 +190,7 @@ async function spellView(p,a){
  };search.addEventListener('input',()=>{spellQuery=search.value;draw();});draw();
 }
 
-function menuView(p){const b=block(p,t('Menu'));b.firstChild.classList.add('mp-with-relief');b.firstChild.prepend(relief('more'));line(b,t('Version'),game.modules.get(ID)?.version??'0.7.7.1');const lang=el('select');lang.setAttribute('aria-label',t('Language'));for(const [v,label] of [['de','Deutsch'],['en','English']]){const o=el('option','',label);o.value=v;o.selected=game.i18n.lang===v;lang.append(o);}const l=el('label','mp-language');l.append(el('span','',t('Language')),lang);b.append(l,button(t('Apply language'),async()=>{try{await setPlayerLanguage(lang.value);location.reload();}catch(e){globalThis.ui?.notifications?.error?.(String(e.message??e));}}));b.append(button(t('Log out'),()=>{if(confirm(t('Log out?')))game.logOut();},'mp-primary'));if(!exclusive)b.append(button(t('Return to Foundry'),close));}
+function menuView(p){const b=block(p,t('Menu'));b.firstChild.classList.add('mp-with-relief');b.firstChild.prepend(relief('menu'));line(b,t('Version'),game.modules.get(ID)?.version??'0.7.7.1');const lang=el('select');lang.setAttribute('aria-label',t('Language'));for(const [v,label] of [['de','Deutsch'],['en','English']]){const o=el('option','',label);o.value=v;o.selected=game.i18n.lang===v;lang.append(o);}const l=el('label','mp-language');l.append(el('span','',t('Language')),lang);b.append(l,button(t('Apply language'),async()=>{try{await setPlayerLanguage(lang.value);location.reload();}catch(e){globalThis.ui?.notifications?.error?.(String(e.message??e));}}));b.append(button(t('Log out'),()=>{if(confirm(t('Log out?')))game.logOut();},'mp-primary'));if(!exclusive)b.append(button(t('Return to Foundry'),close));}
 // One button group per list row so that one or two buttons always sit on one line with the same size.
 const companionOpen=new Set();
 const companionKindLabel={eidolon:'Eidolon',animal:'Animal companion',minion:'Companion'};
