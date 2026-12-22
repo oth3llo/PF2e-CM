@@ -2,7 +2,7 @@
   "id": "pf2e-mobile-player",
   "title": "PF2e Mobile Player",
   "description": "Mobile character companion for PF2e (experimental).",
-  "version": "0.7.13",
+  "version": "0.7.14",
   "authors": [
     {
       "name": "oth3llo"
@@ -24,29 +24,29 @@
     ]
   },
   "esmodules": [
-    "src-v0713/main.mjs"
+    "src-v0714/main.mjs"
   ],
   "styles": [
-    "styles-v0713/tokens.css",
-    "styles-v0713/mobile.css",
-    "styles-v0713/design-system.css",
-    "styles-v0713/compact.css",
-    "styles-v0713/rpg.css",
-    "styles-v0713/codex.css"
+    "styles-v0714/tokens.css",
+    "styles-v0714/mobile.css",
+    "styles-v0714/design-system.css",
+    "styles-v0714/compact.css",
+    "styles-v0714/rpg.css",
+    "styles-v0714/codex.css"
   ],
   "languages": [
     {
       "lang": "en",
       "name": "English",
-      "path": "lang-v0713/en.json"
+      "path": "lang-v0714/en.json"
     },
     {
       "lang": "de",
       "name": "Deutsch",
-      "path": "lang-v0713/de.json"
+      "path": "lang-v0714/de.json"
     }
   ],
   "url": "https://github.com/oth3llo/PF2e-CM",
   "manifest": "https://github.com/oth3llo/PF2e-CM/releases/latest/download/module.json",
-  "download": "https://github.com/oth3llo/PF2e-CM/releases/download/v0.7.13/module.zip"
+  "download": "https://github.com/oth3llo/PF2e-CM/releases/download/v0.7.14/module.zip"
 }

@@ -1,3 +1,10 @@
+# v0.7.14 Icons and shorter texts
+
+- Icon buttons with full text in aria-label and title (44 px): Roll (d20), Info and Description (i), Post to chat, Remove, Reset draft, Reset filters, Set quantity, Stow, Unstow.
+- Item menu: carry state as icon buttons (worn, one hand, two hands, equip) with the current state highlighted, like the PF2e sheet.
+- Spell row: "Cast" instead of "Cast spell", chat and description as icons.
+- About 50 texts shortened (German and English).
+
 # v0.7.13 Hit point box in Defense
 
 - One header: armor class, current HP and temporary HP side by side (armor class sits in the header on phones). The bar shows real HP only, temporary HP is its own number.
