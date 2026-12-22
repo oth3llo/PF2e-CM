@@ -29,17 +29,16 @@
 #pf2e-mobile-player .mp-tabs button[data-codex-section=Build]{--codex-nav:url("../assets/codex/relief-development.webp")}
 #pf2e-mobile-player .mp-tabs button[data-codex-section=About]{--codex-nav:url("../assets/codex/relief-character.webp")}
 #pf2e-mobile-player .mp-tabs button[data-codex-section=Defense]{--codex-nav:url("../assets/codex/relief-shield.webp")}
-#pf2e-mobile-player .mp-tabs button[data-codex-section=Offense]{--codex-nav:url("../assets/codex/relief-bow.webp")}
+#pf2e-mobile-player .mp-tabs button[data-codex-section=Offense]{--codex-nav:url("../assets/codex/relief-actions.webp")}
 #pf2e-mobile-player .mp-tabs button[data-codex-section=Gear]{--codex-nav:url("../assets/codex/relief-inventory.webp")}
-#pf2e-mobile-player .mp-tabs button[data-codex-section=Skills]{--codex-nav:url("../assets/codex/relief-boot.webp")}
+#pf2e-mobile-player .mp-tabs button[data-codex-section=Skills]{--codex-nav:url("../assets/codex/relief-skills.webp")}
 #pf2e-mobile-player .mp-tabs button[data-codex-section=Spells]{--codex-nav:url("../assets/codex/relief-spark.webp")}
-#pf2e-mobile-player .mp-tabs button[data-codex-section=Feats]{--codex-nav:url("../assets/codex/relief-book.webp")}
-#pf2e-mobile-player .mp-tabs button[data-codex-section=Actions]{--codex-nav:url("../assets/codex/relief-actions.webp")}
-#pf2e-mobile-player .mp-tabs button[data-codex-section=Menu]{--codex-nav:url("../assets/codex/relief-more.webp")}
-/* Pets keeps the native line symbol (no relief art for it) */
-#pf2e-mobile-player .mp-tabs button[data-codex-section]:not([data-codex-section=Pets]){background-image:var(--codex-nav);background-size:var(--codex-nav-size) var(--codex-nav-size);background-position:center 5px;background-repeat:no-repeat}
-#pf2e-mobile-player .mp-tabs button[data-codex-section]:not([data-codex-section=Pets]) .mp-nav-icon{opacity:0;width:var(--codex-nav-size);height:var(--codex-nav-size)}
-#pf2e-mobile-player .mp-tabs button[data-codex-section=Pets] .mp-nav-icon{width:var(--codex-nav-size);height:var(--codex-nav-size);padding:5px;border:1px solid var(--mp-edge);color:var(--mp-gold)}
+#pf2e-mobile-player .mp-tabs button[data-codex-section=Feats]{--codex-nav:url("../assets/codex/relief-feats.webp")}
+#pf2e-mobile-player .mp-tabs button[data-codex-section=Actions]{--codex-nav:url("../assets/codex/relief-lightning.webp")}
+#pf2e-mobile-player .mp-tabs button[data-codex-section=Menu]{--codex-nav:url("../assets/codex/relief-menu.webp")}
+#pf2e-mobile-player .mp-tabs button[data-codex-section=Pets]{--codex-nav:url("../assets/codex/relief-pets.webp")}
+#pf2e-mobile-player .mp-tabs button[data-codex-section]{background-image:var(--codex-nav);background-size:var(--codex-nav-size) var(--codex-nav-size);background-position:center 5px;background-repeat:no-repeat}
+#pf2e-mobile-player .mp-tabs button[data-codex-section] .mp-nav-icon{opacity:0;width:var(--codex-nav-size);height:var(--codex-nav-size)}
 #pf2e-mobile-player .mp-tabs button.active::after{content:'';position:absolute;inset:2px 4px 3px;border:1px solid var(--mp-gold);pointer-events:none}
 /* Document images: frame only, the image itself is never filtered */
 #pf2e-mobile-player :is(.mp-item-icon,.mp-spell-identity img,.mp-choice-heading img){border:2px solid var(--mp-edge);border-radius:var(--mp-radius);box-shadow:0 1px 3px var(--codex-shadow-soft);background:var(--mp-inset);object-fit:contain}

@@ -42,20 +42,20 @@ function restoreView(p){
 const sectionIcons={Menu:'M4 6h16M4 12h16M4 18h16',Build:'M4 20h16M6 16l5-5 3 3 5-7M15 7h4v4',About:'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8M4 21v-2a8 8 0 0 1 16 0v2',Defense:'M12 3l8 3v6c0 5-5 8-8 9-3-1-8-4-8-9V6z',Offense:'M4 4l16 16M20 4L4 20M4 4v5M4 4h5M20 4v5M20 4h-5M4 16l4 4M16 20l4-4',Gear:'M7 8V6a5 5 0 0 1 10 0v2M5 8h14l2 13H3zM8 13h8v4H8z',Skills:'M4 5h16M4 12h16M4 19h16M8 3v4M15 10v4M10 17v4',Spells:'M12 2l2.5 7.5L22 12l-7.5 2.5L12 22l-2.5-7.5L2 12l7.5-2.5z',Pets:'M5 10a2 2 0 1 0 0-4 2 2 0 0 0 0 4M12 7a2 2 0 1 0 0-4 2 2 0 0 0 0 4M19 10a2 2 0 1 0 0-4 2 2 0 0 0 0 4M5 18c0-3 4-7 7-7s7 4 7 7-4 3-7 2-7 1-7-2z',Feats:'M12 3l3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z',Actions:'M13 2L4 14h7l-1 8 10-12h-8z'};
 function sectionIcon(key){const ns='http://www.w3.org/2000/svg';const svg=document.createElementNS(ns,'svg');svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');svg.setAttribute('class','mp-nav-icon');const path=document.createElementNS(ns,'path');path.setAttribute('d',sectionIcons[key]);svg.append(path);return svg;}
 const uiIcons={
- d20:'M12 2l8.66 5v10L12 22l-8.66-5V7z M12 7l4.6 8H7.4z M12 7V2 M16.6 15l4.06 2 M7.4 15l-4.06 2',
- info:'M12 3a9 9 0 100 18 9 9 0 000-18z M12 11v5 M12 7.8h.01',
- chat:'M4 5h16v11H9l-5 4z',
- trash:'M5 7h14 M9 7V4h6v3 M7 7l1 13h8l1-13 M10 11v6 M14 11v6',
- undo:'M9 14L4 9l5-5 M4 9h10a6 6 0 010 12h-4',
- filter:'M3 5h18l-7 8v6l-4-2v-4z',
- check:'M5 12.5l4.5 4.5L19 7.5',
- hand:'M8 21v-6.5L5.5 12a1.5 1.5 0 012.2-2L9 11V5.5a1.5 1.5 0 013 0V10 M12 10V4.5a1.5 1.5 0 013 0V10 M15 10V6a1.5 1.5 0 013 0v8c0 4-2.5 7-6 7z',
- worn:'M8 4L3 7l2 4 3-1v10h8V10l3 1 2-4-5-3a4 4 0 01-8 0z',
- equip:'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z',
- stow:'M3 8h18v12H3z M3 8l2-4h14l2 4 M12 11v5 M9.5 13.5L12 16l2.5-2.5',
- unstow:'M3 8h18v12H3z M3 8l2-4h14l2 4 M12 16v-5 M9.5 13.5L12 11l2.5 2.5'
+ d20:'M12 2 22 8v8l-10 6-10-6V8z M12 2 6 16h12z M2 8l4 8 6 6 6-6 4-8',
+ info:'M12 10v7 M12 6.5v.1 M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0',
+ chat:'M3 4h18v13H9l-6 4z',
+ trash:'M3 6h18 M9 6V3h6v3 M6 6l1 15h10l1-15 M10 10v7 M14 10v7',
+ undo:'M9 4 3 10l6 6 M3 10h11a6 6 0 0 1 0 12',
+ filter:'M3 4h18l-7 8v7l-4 2v-9z',
+ check:'M4 12l5 5L20 6',
+ hand:'M8 12V5a1.5 1.5 0 0 1 3 0v6-8a1.5 1.5 0 0 1 3 0v8-6a1.5 1.5 0 0 1 3 0v8-4a1.5 1.5 0 0 1 3 0v6c0 5-3 7-7 7-3 0-5-2-7-5l-3-4a2 2 0 0 1 3-2z',
+ worn:'M8 3 3 6l3 5 3-2v12h6V9l3 2 3-5-5-3a4 4 0 0 1-8 0z',
+ equip:'M12 2 21 6v6c0 5-5 8-9 10-4-2-9-5-9-10V6z M8 12l3 3 5-6',
+ stow:'M3 8l3-5h12l3 5v13H3z M3 8h18 M12 11v7 M9 15l3 3 3-3',
+ unstow:'M3 8l3-5h12l3 5v13H3z M3 8h18 M12 18v-7 M9 14l3-3 3 3'
 };
-function uiIcon(name){const ns='http://www.w3.org/2000/svg';const svg=document.createElementNS(ns,'svg');svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');svg.setAttribute('class','mp-ui-icon');for(const d of uiIcons[name].split(' M ').map((x,i)=>i?'M '+x:x)){const path=document.createElementNS(ns,'path');path.setAttribute('d',d.trim());svg.append(path);}return svg;}
+function uiIcon(name){const ns='http://www.w3.org/2000/svg';const svg=document.createElementNS(ns,'svg');svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');svg.setAttribute('class','mp-ui-icon');const path=document.createElementNS(ns,'path');path.setAttribute('d',uiIcons[name]);svg.append(path);return svg;}
 function uiSubmit(icon,key){const label=t(key);const b=el('button','mp-icon-btn');b.type='submit';b.append(uiIcon(icon));b.setAttribute('aria-label',label);b.title=label;return b;}
 function iconBtn(icon,key,fn,cls='',badge=''){const label=t(key);const b=button('',fn,('mp-icon-btn '+cls).trim());b.append(uiIcon(icon));if(badge)b.append(el('span','mp-icon-badge',badge));b.setAttribute('aria-label',label);b.title=label;return b;}
 
