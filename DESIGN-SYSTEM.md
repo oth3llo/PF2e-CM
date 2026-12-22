@@ -5,7 +5,7 @@ Stand 22.12.2026. Palette seit 0.7.10 wieder die kühle Codex-Palette (Jules, 22
 ## Material (Codex-Schicht)
 
 - Material nur an Hüllenteilen (Kopf, Navigation, Kennwerte, Karten für Wählbares, Hauptbuttons), nie hinter Fließtext und nie hinter ganzen Listen.
-- Rasterbuttons nur als `border-image` mit Kappen (`--codex-cap`) und dunklem Schleier (`--codex-veil`), sonst sinkt der Textkontrast auf 2,4:1. Nicht dehnen, ohne den Kontrast zu prüfen.
+- Rasterbuttons nur als `border-image` mit Kappen (`--codex-cap`) ohne Schleier; die Texturen in `assets/codex/button-*.webp` sind selbst abgedunkelt (Faktor 0,52, Slot-Button 0,8), sonst sinkt der Textkontrast auf 2,4:1. Ein Schleier dunkelt nur die Mitte ab und lässt hellere Kappen stehen. Nicht dehnen, ohne den Kontrast zu prüfen.
 - Tab-Symbole kommen über `data-codex-section` an den Tab-Buttons (Schlüssel = interne Tab-Namen). Der Begleiter-Tab behält sein Linien-Symbol. Neue Tabs ohne Relief behalten das Linien-Symbol.
 - Bilder von Dokumenten (`actor.img`, `item.img`) werden nicht gefiltert; nur die Fassung ist gestaltet.
 
@@ -23,7 +23,7 @@ Stand 22.12.2026. Palette seit 0.7.10 wieder die kühle Codex-Palette (Jules, 22
 
 | Datei | Aufgabe |
 |---|---|
-| `styles-v0711/tokens.css` | Einzige Quelle für Farben, Schrift, Abstände, Form, Bewegung. Alte Namen (`--mp-panel`, `--mp-raised`, `--mp-border`) bleiben als Aliase. |
+| `styles-v0712/tokens.css` | Einzige Quelle für Farben, Schrift, Abstände, Form, Bewegung. Alte Namen (`--mp-panel`, `--mp-raised`, `--mp-border`) bleiben als Aliase. |
 | `mobile.css`, `design-system.css`, `compact.css` | Bestandskomponenten. Enthalten keine Hex-Werte mehr, nur Tokens. |
 | `codex.css` | Zuletzt geladen. Materialschicht: Leder (Kopf), geätzter Stahl (Navigation, Kennwerte, Karten), Reliefsymbole, 9-Slice-Hauptbuttons, Trennlinien unter Abschnittstiteln. Texturen und Verläufe sind Tokens (`--codex-*` in `tokens.css`), Grafiken in `assets/codex/` (18 Dateien, 144 KB). |
 | `rpg.css` | Wird zuletzt geladen. Typografie-Rollen, linierte Abschnitte, Buttons, Stufenleiste, Slots, Statuszeilen, Bottom Sheets. Neue Gestaltung gehört hierher, nicht in die älteren Dateien. |
@@ -77,7 +77,7 @@ Schrift: Eczar, Gelasio und Roboto Condensed liefert PF2e mit. Sind sie im Brows
 - Auswahl öffnet ein Sheet, Bestätigung schließt es, die Scrollposition der Liste bleibt.
 - Unerfüllte Voraussetzungen: Eintrag sichtbar, Grund im Detail, Auswahlbutton fehlt.
 - Neue Zustände: erst Token wählen, dann Symbol und Wort, dann Farbe.
-- Jede neue Komponente: Fokusrahmen (`:focus-visible` ist global), 44px Ziel, Sprachschlüssel in `lang-v0711/de.json` und `en.json`.
+- Jede neue Komponente: Fokusrahmen (`:focus-visible` ist global), 44px Ziel, Sprachschlüssel in `lang-v0712/de.json` und `en.json`.
 
 ## Richtiges und falsches Beispiel
 
