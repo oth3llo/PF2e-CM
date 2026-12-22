@@ -51,7 +51,7 @@
 #pf2e-mobile-player .mp-spell-card.mp-expended{border-left-color:var(--mp-line)}
 #pf2e-mobile-player .mp-plan-slot[data-state=filled]{border-left:3px solid var(--mp-gold)}
 #pf2e-mobile-player .mp-level-node::before{border-radius:2px;transform:rotate(45deg) scale(.8);box-shadow:var(--codex-shadow)}
-#pf2e-mobile-player .mp-level-node[data-state=selected]::before{background:var(--codex-veil),var(--codex-selected) center/cover}
+#pf2e-mobile-player .mp-level-node[data-state=selected]::before{background:var(--codex-veil-light),var(--codex-selected) center/cover}
 #pf2e-mobile-player .mp-level-node[data-state=selected]{color:var(--mp-text);font-weight:800;text-shadow:0 1px 2px #000}
 #pf2e-mobile-player dialog.mp-picker{background:var(--codex-bg-picker);border:3px double var(--mp-gold);box-shadow:var(--mp-shadow-sheet)}
 #pf2e-mobile-player .mp-picker-heading{background:var(--mp-surface-1)}
