@@ -1,3 +1,7 @@
+# v0.7.17 Rettungswuerfe aufgeraeumt
+
+- Rettungswuerfe: die kleine Zeile unter dem Namen (Attribut, Kompetenzgrad) entfaellt. Dieselben Angaben stehen im Info-Fenster. Wahrnehmung und Fertigkeiten hatten die Zeile nie.
+
 # v0.7.16 Entwicklung kompakt
 
 - Entwicklung (Stufe 1): Abstammung, Herkunft, Hintergrund und Klasse als kompakte Zeilen mit Abzeichen fuer offene Quellen-Attributswahlen. Antippen oeffnet ein Sheet mit Aendern, Info, Zuruecksetzen und dem Ankreuzraster der Quellen-Attributssteigerungen.
