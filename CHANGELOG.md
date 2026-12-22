@@ -2,6 +2,7 @@
 
 - Neues Asset-Paket (PF2e-Codex-Assets-Transparent): Tab-Reliefs fuer alle 11 Tabs (neu: Menue, Fertigkeiten, Begleiter, Talente, Aktionen; Begleiter nutzt jetzt auch ein Relief statt der Linien-Grafik), Trennlinie, Button-Texturen (transparent, auf unsere Helligkeit abgedunkelt). Die 12 Icons der Bedienelemente stammen aus den ui-*.svg des Pakets (currentColor). Nicht uebernommen: masters, preview, demo, ungenutzte Reliefs (boot, bow, book, more) und SVGs.
 - Kleine SVG-Bedienelemente: Plus, Minus, Schliessen, Chevron links/rechts statt Textzeichen; Klapp-Dreiecke (Trefferpunkte, Optionen) als Chevron-Maske.
+- Reliefs statt Linien-Icons: 44-px-Bedienknoepfe (Wuerfeln, Info, Chat, Loeschen, Zurueck, Filter, Haken, Hand, Getragen, Ausgeruestet, Verstauen, Entnehmen) nutzen die relief-*.webp des Pakets (ui-d20.svg ist eine andere, vereinfachte Zeichnung). Reliefs vor Texten: Kompendium (Buch), Bewegungsrate (Stiefel), Waffen (Schwerter/Bogen), Verbrauchen (Flasche), Heilen (Herz), Wirken (Flamme), Menue (Zahnrad). Wuerfel-Symbol auch auf Angriffsknoepfen.
 
 - Icon buttons with full text in aria-label and title (44 px): Roll (d20), Info and Description (i), Post to chat, Remove, Reset draft, Reset filters, Set quantity, Stow, Unstow.
 - Item menu: carry state as icon buttons (worn, one hand, two hands, equip) with the current state highlighted, like the PF2e sheet.
