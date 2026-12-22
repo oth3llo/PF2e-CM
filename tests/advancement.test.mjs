@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {boostCount,advancement,skillRanks,saveAdvancement,retrainingMatches,saveRetraining,removeRetraining} from '../src-v078/advancement.mjs';
+import {boostCount,advancement,skillRanks,saveAdvancement,retrainingMatches,saveRetraining,removeRetraining} from '../src-v079/advancement.mjs';
 function fixture(level=1,gab=false){const flags=new Map();const user={getFlag:(s,k)=>flags.get(k),setFlag:async(s,k,v)=>flags.set(k,structuredClone(v))};const a={id:'a',type:'character',isOwner:true,level,class:{system:{skillIncreaseLevels:{value:[3,5,7,9,15]}}},skills:{athletics:{rank:1},crafting:{rank:0}},items:{contents:[]},update(){throw Error('actor write')}};globalThis.game={user,pf2e:{settings:{variants:{gab}}}};return {a,user};}
 const feat=(id,level,taken)=>({id,name:id,type:'feat',system:{category:'class',level:{value:level,taken}}});
 test('standard and gradual boosts',()=>{assert.equal(boostCount(5),4);assert.equal(boostCount(4),0);assert.equal(boostCount(2,true),1);assert.equal(boostCount(6,true),0);assert.equal(boostCount(20,true),1);});

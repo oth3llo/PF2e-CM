@@ -2,13 +2,13 @@ from pathlib import Path
 import re
 from playwright.sync_api import sync_playwright
 base=Path(__file__).resolve().parents[1]
-code='\n'.join(re.sub(r'^import .*?;\s*$','',(base/'src-v078'/n).read_text(),flags=re.M).replace('export ','') for n in ('roll-ui.mjs','i18n.mjs','adapter.mjs','inventory.mjs','item-names.mjs','mobile-warning.mjs','spells.mjs','compendium.mjs','language.mjs','planner.mjs','description.mjs','main.mjs'))
-styles='\n'.join((base/'styles-v078'/n).read_text() for n in ('tokens.css','mobile.css','design-system.css','compact.css','rpg.css'))
-fixture=(base/'tests/demo.html').read_text().replace("const lang=new URLSearchParams(location.search).get('lang')==='de'?'de':'en';","const lang='de';").replace("const dictionary=await fetch('../lang-v078/'+lang+'.json').then(r=>r.json());",'const dictionary='+ (base/'lang-v078/de.json').read_text()+';').replace("await import('../src-v078/main.mjs');",'''mockItem.getDescription=async opts=>({value:'<p>Shield text @UUID[Compendium.a.b]{Schildblock} @Check[type:fortitude|dc:20]</p><section class="secret">GM secret</section>',gm:'GM only'});
+code='\n'.join(re.sub(r'^import .*?;\s*$','',(base/'src-v079'/n).read_text(),flags=re.M).replace('export ','') for n in ('roll-ui.mjs','i18n.mjs','adapter.mjs','inventory.mjs','item-names.mjs','mobile-warning.mjs','spells.mjs','compendium.mjs','language.mjs','planner.mjs','description.mjs','main.mjs'))
+styles='\n'.join((base/'styles-v079'/n).read_text() for n in ('tokens.css','mobile.css','design-system.css','compact.css','rpg.css'))
+fixture=(base/'tests/demo.html').read_text().replace("const lang=new URLSearchParams(location.search).get('lang')==='de'?'de':'en';","const lang='de';").replace("const dictionary=await fetch('../lang-v079/'+lang+'.json').then(r=>r.json());",'const dictionary='+ (base/'lang-v079/de.json').read_text()+';').replace("await import('../src-v079/main.mjs');",'''mockItem.getDescription=async opts=>({value:'<p>Shield text @UUID[Compendium.a.b]{Schildblock} @Check[type:fortitude|dc:20]</p><section class="secret">GM secret</section>',gm:'GM only'});
 const shieldRow={_id:'x',type:'shield',name:mockItem.name,system:{level:{value:0},category:'shield',traits:{rarity:'common',value:['wood']}}};
 mockPack.getIndex=async()=>new Map([['x',shieldRow]]);
 const second={...mockPack,collection:'pf2e.other',title:'Other',getIndex:async()=>new Map([['y',{_id:'y',type:'weapon',name:'Langschwert/Longsword',system:{level:{value:3},category:'martial',traits:{rarity:'rare',value:['versatile']}}}]])};game.packs.set(second.collection,second);
-'''+code+'\n').replace('<link rel="stylesheet" href="../styles-v078/mobile.css">','<style>'+styles+'</style>')
+'''+code+'\n').replace('<link rel="stylesheet" href="../styles-v079/mobile.css">','<style>'+styles+'</style>')
 with sync_playwright() as p:
  browser=p.chromium.launch(headless=True,executable_path='/usr/bin/chromium',args=['--no-sandbox'])
  for w,h in [(393,671),(768,1024)]:
