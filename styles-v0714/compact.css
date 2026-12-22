@@ -33,8 +33,8 @@
 #pf2e-mobile-player .mp-defense-ac strong{font-size:26px;line-height:1.1;color:var(--mp-gold-bright);font-variant-numeric:tabular-nums}
 #pf2e-mobile-player .mp-health-summary{padding:7px 9px;min-height:76px;cursor:pointer;list-style:none;position:relative;display:grid;gap:3px}
 #pf2e-mobile-player .mp-health-summary::-webkit-details-marker{display:none}
-#pf2e-mobile-player .mp-health-summary::after{content:'\25BE';position:absolute;right:9px;top:7px;color:var(--mp-gold-bright)}
-#pf2e-mobile-player .mp-health[open] .mp-health-summary::after{content:'\25B4'}
+#pf2e-mobile-player .mp-health-summary::after{content:'';position:absolute;right:9px;top:7px;width:18px;height:18px;background:var(--mp-gold-bright);-webkit-mask:var(--mp-chev-down) center/contain no-repeat;mask:var(--mp-chev-down) center/contain no-repeat}
+#pf2e-mobile-player .mp-health[open] .mp-health-summary::after{-webkit-mask-image:var(--mp-chev-up);mask-image:var(--mp-chev-up)}
 #pf2e-mobile-player .mp-health-summary>small{font-size:12px;padding-right:14px}
 #pf2e-mobile-player .mp-health-numbers{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap;justify-content:space-between}
 #pf2e-mobile-player .mp-health-numbers strong{font-size:21px;font-variant-numeric:tabular-nums;line-height:1.2}
@@ -57,8 +57,8 @@
 #pf2e-mobile-player .mp-armor-rank small{font-size:12px;overflow-wrap:anywhere;line-height:1.2}
 #pf2e-mobile-player .mp-armor-rank strong{font-size:14px;min-width:22px;padding:1px 5px;border-radius:3px;background:var(--mp-inset)}
 #pf2e-mobile-player .mp-defense-options summary,#pf2e-mobile-player .mp-plan-limits summary,#pf2e-mobile-player .mp-plan-current summary{cursor:pointer;min-height:44px;display:flex;align-items:center;gap:6px;font-size:14px;color:var(--mp-heading);list-style:none}
-#pf2e-mobile-player .mp-defense-options summary::before,#pf2e-mobile-player .mp-plan-limits summary::before,#pf2e-mobile-player .mp-plan-current summary::before{content:'\25B8';color:var(--mp-gold-bright)}
-#pf2e-mobile-player .mp-defense-options[open] summary::before,#pf2e-mobile-player .mp-plan-limits[open] summary::before,#pf2e-mobile-player .mp-plan-current[open] summary::before{content:'\25BE'}
+#pf2e-mobile-player .mp-defense-options summary::before,#pf2e-mobile-player .mp-plan-limits summary::before,#pf2e-mobile-player .mp-plan-current summary::before{content:'';display:inline-block;width:14px;height:14px;margin-right:6px;vertical-align:-2px;background:var(--mp-gold-bright);-webkit-mask:var(--mp-chev-right) center/contain no-repeat;mask:var(--mp-chev-right) center/contain no-repeat}
+#pf2e-mobile-player .mp-defense-options[open] summary::before,#pf2e-mobile-player .mp-plan-limits[open] summary::before,#pf2e-mobile-player .mp-plan-current[open] summary::before{-webkit-mask-image:var(--mp-chev-down);mask-image:var(--mp-chev-down)}
 #pf2e-mobile-player .mp-defense-options summary:focus-visible,#pf2e-mobile-player summary:focus-visible{outline:2px solid var(--mp-gold-bright);outline-offset:2px}
 #pf2e-mobile-player .mp-defense-equipment>button{width:100%;margin-top:5px}
 #pf2e-mobile-player .mp-defense-item{display:grid;gap:5px;padding:5px 0;border-bottom:1px solid var(--mp-border);min-width:0}

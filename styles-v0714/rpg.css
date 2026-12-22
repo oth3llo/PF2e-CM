@@ -156,3 +156,8 @@
 #pf2e-mobile-player button.mp-carry-btn.is-active .mp-icon-badge{color:var(--mp-on-gold)}
 #pf2e-mobile-player .mp-spell-controls{grid-template-columns:minmax(0,1fr) 44px 44px}
 #pf2e-mobile-player .mp-spell-controls>button.mp-icon-btn{width:44px;padding:0}
+
+/* Kleine SVG-Bedienelemente aus dem Codex-Asset-Paket (ui-*.svg), als Maske in currentColor-aehnlichen Farben */
+#pf2e-mobile-player{--mp-chev-down:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 9l7 7 7-7'/%3E%3C/svg%3E");--mp-chev-up:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 15l7-7 7 7'/%3E%3C/svg%3E");--mp-chev-right:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 5l7 7-7 7'/%3E%3C/svg%3E")}
+#pf2e-mobile-player button.mp-glyph-btn{display:inline-flex;align-items:center;justify-content:center;padding:0}
+#pf2e-mobile-player button.mp-glyph-btn .mp-ui-icon{width:20px;height:20px;stroke-width:2.2}
