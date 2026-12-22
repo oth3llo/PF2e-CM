@@ -30,7 +30,7 @@ def check(page,lang):
     tabs=['Entwicklung','Übersicht','Verteidigung','Angriff','Ausrüstung','Fertigkeiten','Zauber','Begleiter','Talente','Aktionen'] if de else ['Build','About','Defense','Offense','Gear','Skills','Spells','Pets','Feats','Actions']
     for t in tabs:
         page.get_by_role('button',name=t,exact=True).click()
-        assert page.get_by_role('button',name=t,exact=True).get_attribute('aria-pressed')=='true'
+        assert page.get_by_role('button',name=t,exact=True).get_attribute('aria-current')=='page'
         assert page.locator('.mp-root').evaluate('(e)=>e.scrollWidth<=e.clientWidth')
     page.get_by_role('button',name=tabs[2],exact=True).click()
     page.get_by_role('combobox',name='Zustand hinzufügen' if de else 'Condition to add').locator('option[value="frightened"]').get_by_text('Verängstigt' if de else 'Frightened',exact=True).count()

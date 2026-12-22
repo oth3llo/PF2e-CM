@@ -1,3 +1,14 @@
+# v0.7.11 Touch polish after design review
+
+- Folders renamed to `*-v0711` (CI requires the version suffix).
+- Text: all 11 px captions raised to 12 px (temporary HP, save meta, strike captions, tab labels).
+- Rolls: the "Roll" button of saves and skills is a filled gold button (`.mp-roll`) with 8 px gap to "Info", which stays an outline button.
+- Disabled buttons: no longer faded to 45 % opacity. Muted text (5.4:1), dashed border, no fill. Strike variants that cannot attack stay readable.
+- Touch: `touch-action: manipulation` on buttons, selects, inputs, summaries and labels; `color-scheme: dark` for native select lists and scrollbars.
+- Screen readers: the active tab sets `aria-current="page"` (replaces `aria-pressed`, which announced a toggle). Three browser tests adjusted.
+- Tokens: 14 colour literals outside `tokens.css` moved into tokens (`--codex-shadow-deep`, `--codex-dim`, `--codex-sheen`, `--codex-gold-wash-*`, `--codex-page-wash`, `--codex-panel-wash`, `--codex-ink`, `--mp-scrim`, `--mp-scrim-soft`, `--mp-badge-bg`).
+- Not in this release (design first): tablet layout, navigation with fewer targets, rank legend, feat row labels, uniform primary buttons.
+
 # v0.7.10 Adventurer's Codex material layer (draft)
 
 - Folders renamed to `*-v0710` (CI requires the version suffix).
