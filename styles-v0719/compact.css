@@ -47,10 +47,6 @@
 #pf2e-mobile-player .mp-health-edit .mp-hp-form,#pf2e-mobile-player .mp-conditions .mp-hp-form{margin:2px 0;gap:5px}
 #pf2e-mobile-player .mp-health-edit .mp-hp-form button{white-space:nowrap;padding:4px 7px;font-size:13px}
 #pf2e-mobile-player .mp-health-edit small{font-size:12px}
-#pf2e-mobile-player .mp-defense-saves .mp-line{min-height:44px;gap:4px}
-#pf2e-mobile-player .mp-defense-saves .mp-line>strong{font-size:17px;color:var(--mp-gold-bright)}
-#pf2e-mobile-player .mp-defense-saves .mp-line>button{min-width:44px;padding:4px;font-size:12px}
-#pf2e-mobile-player .mp-defense-saves .mp-line>span{font-size:14px}
 #pf2e-mobile-player .mp-armor-ranks{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin-top:5px;padding-top:5px;border-top:1px solid var(--mp-border)}
 #pf2e-mobile-player .mp-armor-rank{min-width:0;display:grid;place-items:center;gap:1px;text-align:center}
 #pf2e-mobile-player .mp-armor-rank small{font-size:12px;overflow-wrap:anywhere;line-height:1.2}

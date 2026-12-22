@@ -1,9 +1,9 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {t,conditionLabel,statisticLabel,attributeLabel,typeLabel,rankLabel,rankName,iwrLabel,armorClassShort} from '../src-v0718/i18n.mjs';
-const de=JSON.parse(readFileSync(new URL('../lang-v0718/de.json',import.meta.url)));
-const en=JSON.parse(readFileSync(new URL('../lang-v0718/en.json',import.meta.url)));
+import {t,conditionLabel,statisticLabel,attributeLabel,typeLabel,rankLabel,rankName,iwrLabel,armorClassShort} from '../src-v0719/i18n.mjs';
+const de=JSON.parse(readFileSync(new URL('../lang-v0719/de.json',import.meta.url)));
+const en=JSON.parse(readFileSync(new URL('../lang-v0719/en.json',import.meta.url)));
 function setup(lang='de',native={}){
  const dictionary={...(lang==='de'?de:en),...native};
  globalThis.game={i18n:{lang,localize:key=>dictionary[key]??key}};
