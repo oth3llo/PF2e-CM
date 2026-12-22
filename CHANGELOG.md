@@ -1,3 +1,9 @@
+# v0.7.15 Menue, Grundaktionen, Zeilenausrichtung
+
+- Menue: Uebernehmen, Abmelden und Zurueck zu Foundry sind gleich grosse Knoepfe im selben Stil (zwei Spalten, gleiche Hoehe).
+- Grundaktionen: Knopf ist das Wuerfel-Relief (alle sieben Aktionen loesen im PF2e-System einen Wurf aus; geprueft gegen die Action-Macros von 8.7.2).
+- Dokumentzeilen (Talente, Effekte u. a.): Info-Knopf rechtsbuendig, Name und Typ untereinander. Aktionsreihe im Item-Menue: Info rechts.
+
 # v0.7.14 Icons and shorter texts
 
 - Neues Asset-Paket (PF2e-Codex-Assets-Transparent): Tab-Reliefs fuer alle 11 Tabs (neu: Menue, Fertigkeiten, Begleiter, Talente, Aktionen; Begleiter nutzt jetzt auch ein Relief statt der Linien-Grafik), Trennlinie, Button-Texturen (transparent, auf unsere Helligkeit abgedunkelt). Die 12 Icons der Bedienelemente stammen aus den ui-*.svg des Pakets (currentColor). Nicht uebernommen: masters, preview, demo, ungenutzte Reliefs (boot, bow, book, more) und SVGs.
