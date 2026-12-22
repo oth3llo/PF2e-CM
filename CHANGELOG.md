@@ -4,6 +4,7 @@
 - Item menu: carry state as icon buttons (worn, one hand, two hands, equip) with the current state highlighted, like the PF2e sheet.
 - Spell row: "Cast" instead of "Cast spell", chat and description as icons.
 - About 50 texts shortened (German and English).
+- All shaped graphics (buttons, divider, tab plates) are transparent outside their frame, checked by alpha value; surface textures stay opaque.
 - Illustrated button textures are transparent outside the frame (they were opaque dark rectangles, visible as a black box around primary buttons).
 - The proficiency rank letter is gone from the rows; the Info view starts with the proficiency rank in words.
 
