@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import {shouldAutoOpen,readablePacks,searchIndex,getChoice,addEquipment,descriptionText} from '../src-v0715/compendium.mjs';
+import {shouldAutoOpen,readablePacks,searchIndex,getChoice,addEquipment,descriptionText,rankFeats} from '../src-v0715/compendium.mjs';
 const doc={type:'shield',name:'Holzschild/Wooden Shield',toObject:()=>({_id:'x',type:'shield',name:'Holzschild/Wooden Shield'})};
 const pack={visible:true,documentName:'Item',collection:'pf2e.equipment',getIndex:async()=>new Map([['x',{_id:'x',type:'shield',name:doc.name}],['f',{_id:'f',type:'feat',name:'Talent'}]]),getDocument:async()=>doc};
 globalThis.game={packs:new Map([[pack.collection,pack]]),i18n:{lang:'de'},modules:new Map([['lang-de-pf2e',{active:true}]])};
@@ -24,3 +24,10 @@ test('search normalizes delimiters and flattened original metadata',async()=>{co
 test('context prevents importing wrong equipment type',async()=>{let writes=0;await assert.rejects(addEquipment({type:'character',isOwner:true,createEmbeddedDocuments:async()=>writes++},pack,'x',['armor']));assert.equal(writes,0);});
 test('personal language writes native setting only',async()=>{const {setPlayerLanguage}=await import('../src-v0715/language.mjs');let args;const g={settings:{settings:new Map([['core.language',{scope:'user'}]]),set:async(...a)=>args=a}};await setPlayerLanguage('en',g);assert.deepEqual(args,['core','language','en']);g.settings.settings.set('core.language',{scope:'world'});await assert.rejects(setPlayerLanguage('de',g));await assert.rejects(setPlayerLanguage('fr',g));});
 test('feat bilingual compact names respect language even with original metadata',async()=>{const {itemNames}=await import('../src-v0715/item-names.mjs');const item={name:'Kämpferwaffenmeisterschaft/Fighter Weapon Mastery',type:'feat',flags:{babele:{originalName:'Fighter Weapon Mastery'}}};assert.equal(itemNames(item).display,'Kämpferwaffenmeisterschaft');game.i18n.lang='en';try{assert.equal(itemNames(item).display,'Fighter Weapon Mastery');}finally{game.i18n.lang='de';}});
+
+test('feat picker order: selectable first, level descending, then name',()=>{
+ const f=(name,level,blocked=false)=>({name,system:{level:{value:level}},blocked});
+ const rows=[f('Bär',1),f('Adler',3),f('Zebra',3),f('Ahorn',5,true),f('Xerus',7,true),f('Ameise',1),f('Ohne Stufe',undefined)];
+ const out=rankFeats(rows,r=>r.blocked?'blocked':'met').map(x=>x.row.name);
+ assert.deepEqual(out,['Adler','Zebra','Ameise','Bär','Ohne Stufe','Xerus','Ahorn']);
+});

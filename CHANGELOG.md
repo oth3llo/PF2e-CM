@@ -3,6 +3,7 @@
 - Menue: Uebernehmen, Abmelden und Zurueck zu Foundry sind gleich grosse Knoepfe im selben Stil (zwei Spalten, gleiche Hoehe).
 - Grundaktionen: Knopf ist das Wuerfel-Relief (alle sieben Aktionen loesen im PF2e-System einen Wurf aus; geprueft gegen die Action-Macros von 8.7.2).
 - Dokumentzeilen (Talente, Effekte u. a.): Info-Knopf rechtsbuendig, Name und Typ untereinander. Aktionsreihe im Item-Menue: Info rechts.
+- Talentpicker: wählbare Talente zuerst, danach nicht wählbare; je Gruppe Stufe absteigend, dann Name alphabetisch (in der angezeigten Sprache). Die Sortierung greift vor dem seitenweisen Laden. Das Sortierfeld entfällt bei Talenten.
 
 # v0.7.14 Icons and shorter texts
 

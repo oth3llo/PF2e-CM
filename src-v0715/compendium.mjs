@@ -42,3 +42,10 @@ export function filterChoices(rows,{type='',category='',maxLevel='',rarity='',tr
  return rows.filter(i=>(!type||i.type===type)&&(!category||i.system?.category===category)&&(!rarity||i.system?.traits?.rarity===rarity)&&(!trait||i.system?.traits?.value?.includes(trait))&&(!tradition||i.system?.traits?.traditions?.includes(tradition))&&(maxLevel===''||(Number.isFinite(level(i))&&level(i)<=Number(maxLevel)))).sort((a,b)=>(sort==='level'?((level(a)??Infinity)-(level(b)??Infinity)||0):0)||itemNames(a).display.localeCompare(itemNames(b).display,lang));
 }
 export function indexDisplayNames(item){const primary=itemNames(item).display;if(hiddenIdentity(item))return {primary,secondary:''};const original=item.flags?.babele?.originalName??item['flags.babele.originalName']??item.originalName;const pair=String(item.name??'').split('/').map(s=>s.trim());if(pair.length===2&&pair.includes(primary))return {primary,secondary:pair.find(s=>s!==primary)??''};if(typeof original==='string'&&original!==primary&&original.trim()){return globalThis.game?.i18n?.lang?.startsWith('en')?{primary:original,secondary:primary}:{primary,secondary:original};}return {primary,secondary:''};}
+
+// Feat pickers: selectable entries first, then blocked ones; inside each group level descending, then display name ascending.
+export function rankFeats(rows,stateOf=()=>'met'){
+ const lang=globalThis.game?.i18n?.lang??'en';
+ const level=i=>Number.isFinite(i.system?.level?.value)?i.system.level.value:-1;
+ return rows.map(row=>({row,state:stateOf(row)})).sort((a,b)=>(a.state==='blocked')-(b.state==='blocked')||level(b.row)-level(a.row)||itemNames(a.row).display.localeCompare(itemNames(b.row).display,lang));
+}
