@@ -1,3 +1,11 @@
+# v0.7.10 Adventurer's Codex material layer (draft)
+
+- Folders renamed to `*-v0710` (CI requires the version suffix).
+- Palette back to the cool Codex palette (obsidian, dark steel, aged brass), chosen by Jules on 22.12.2026; tokens stay in `tokens.css`.
+- New `styles-v0710/codex.css` and `assets/codex/` (18 WebP files, 144 KB, generated art, rights confirmed by Jules): etched steel navigation with relief symbols, leather hero, steel stat plates and cards, red HP bar texture, ornate section dividers, 9-slice primary buttons under a dark veil, diamond level nodes.
+- Tab buttons carry `data-codex-section` (the internal tab name); no handler or layout change. The Pets tab keeps its line symbol.
+- Short landscape screens use smaller navigation symbols.
+
 # v0.7.9 Design system "Kodex bei Kerzenlicht"
 
 - Folders renamed to `*-v079` (CI requires the version suffix).
