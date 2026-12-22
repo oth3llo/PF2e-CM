@@ -3,7 +3,7 @@
 #pf2e-mobile-player .mp-main{padding:8px 10px;max-width:960px}
 #pf2e-mobile-player h2{font-size:17px;line-height:1.25;margin:0 0 6px;letter-spacing:0}
 #pf2e-mobile-player .mp-panel{padding:8px 10px;margin-bottom:8px;border-top-color:var(--mp-border)}
-#pf2e-mobile-player .mp-tabs button{font-size:11px;gap:3px;min-height:50px;height:auto;padding:5px 9px;white-space:nowrap;line-height:1.2}
+#pf2e-mobile-player .mp-tabs button{font-size:12px;gap:3px;min-height:50px;height:auto;padding:5px 9px;white-space:nowrap;line-height:1.2}
 #pf2e-mobile-player .mp-nav-icon{width:18px;height:18px}
 #pf2e-mobile-player .mp-line{min-height:44px;padding:2px 0;gap:6px;line-height:1.3}
 #pf2e-mobile-player .mp-line strong{font-size:15px}
@@ -38,7 +38,7 @@
 #pf2e-mobile-player .mp-health-summary>small{font-size:12px;padding-right:14px}
 #pf2e-mobile-player .mp-health-numbers{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap;justify-content:space-between}
 #pf2e-mobile-player .mp-health-numbers strong{font-size:21px;font-variant-numeric:tabular-nums;line-height:1.2}
-#pf2e-mobile-player .mp-temp{font-size:11px;color:var(--mp-magic)}
+#pf2e-mobile-player .mp-temp{font-size:12px;color:var(--mp-magic)}
 #pf2e-mobile-player .mp-health-bar{height:5px;overflow:hidden;border-radius:4px;background:var(--mp-danger-bg)}
 #pf2e-mobile-player .mp-health-bar>div{height:100%;background:var(--mp-danger);border-radius:4px}
 #pf2e-mobile-player .mp-health-edit{padding:7px 8px;display:grid;gap:5px;border-top:1px solid var(--mp-border)}
@@ -46,15 +46,15 @@
 #pf2e-mobile-player .mp-health-stepper>button{flex:1;min-width:44px}
 #pf2e-mobile-player .mp-health-edit .mp-hp-form,#pf2e-mobile-player .mp-conditions .mp-hp-form{margin:2px 0;gap:5px}
 #pf2e-mobile-player .mp-health-edit .mp-hp-form button{white-space:nowrap;padding:4px 7px;font-size:13px}
-#pf2e-mobile-player .mp-health-edit small{font-size:11px}
+#pf2e-mobile-player .mp-health-edit small{font-size:12px}
 #pf2e-mobile-player .mp-defense-saves .mp-line{min-height:44px;gap:4px}
 #pf2e-mobile-player .mp-defense-saves .mp-line>strong{font-size:17px;color:var(--mp-gold-bright)}
 #pf2e-mobile-player .mp-defense-saves .mp-line>button{min-width:44px;padding:4px;font-size:12px}
 #pf2e-mobile-player .mp-defense-saves .mp-line>span{font-size:14px}
-#pf2e-mobile-player .mp-save-meta{display:block;color:var(--mp-muted);font-size:11px;line-height:1.2}
+#pf2e-mobile-player .mp-save-meta{display:block;color:var(--mp-muted);font-size:12px;line-height:1.2}
 #pf2e-mobile-player .mp-armor-ranks{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin-top:5px;padding-top:5px;border-top:1px solid var(--mp-border)}
 #pf2e-mobile-player .mp-armor-rank{min-width:0;display:grid;place-items:center;gap:1px;text-align:center}
-#pf2e-mobile-player .mp-armor-rank small{font-size:11px;overflow-wrap:anywhere;line-height:1.2}
+#pf2e-mobile-player .mp-armor-rank small{font-size:12px;overflow-wrap:anywhere;line-height:1.2}
 #pf2e-mobile-player .mp-armor-rank strong{font-size:14px;min-width:22px;padding:1px 5px;border-radius:3px;background:var(--mp-inset)}
 #pf2e-mobile-player .mp-defense-options summary,#pf2e-mobile-player .mp-plan-limits summary,#pf2e-mobile-player .mp-plan-current summary{cursor:pointer;min-height:44px;display:flex;align-items:center;gap:6px;font-size:14px;color:var(--mp-heading);list-style:none}
 #pf2e-mobile-player .mp-defense-options summary::before,#pf2e-mobile-player .mp-plan-limits summary::before,#pf2e-mobile-player .mp-plan-current summary::before{content:'\25B8';color:var(--mp-gold-bright)}
@@ -119,7 +119,7 @@
 #pf2e-mobile-player .mp-feat-option{border-bottom:1px solid var(--mp-border);margin:0;padding:0;min-width:0}
 #pf2e-mobile-player .mp-feat-toggle{width:100%;display:flex;align-items:center;text-align:left;gap:8px;min-height:44px;padding:8px;background:transparent;border:0;box-shadow:none;border-radius:0;color:inherit}
 #pf2e-mobile-player .mp-feat-title{flex:1;min-width:0;display:grid;overflow-wrap:anywhere;gap:2px}
-#pf2e-mobile-player .mp-feat-level{min-width:28px;text-align:center;padding:3px;background:#34312b;color:var(--mp-gold-bright);border-radius:3px;font-variant-numeric:tabular-nums}
+#pf2e-mobile-player .mp-feat-level{min-width:28px;text-align:center;padding:3px;background:var(--mp-badge-bg);color:var(--mp-gold-bright);border-radius:3px;font-variant-numeric:tabular-nums}
 #pf2e-mobile-player .mp-feat-option[data-eligibility=blocked] .mp-feat-title strong,#pf2e-mobile-player [data-rule-key][data-eligibility=blocked] strong,#pf2e-mobile-player .mp-line[data-eligibility=blocked]>span:first-child{color:var(--mp-err)}
 #pf2e-mobile-player .mp-feat-detail{padding:8px;background:var(--mp-panel);border:1px solid var(--mp-edge);border-radius:4px;display:grid;gap:8px}
 #pf2e-mobile-player .mp-feat-detail[hidden]{display:none}

@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {currentLevel,variantState,levelSlots,levelFeatures,skillIncreaseCount,candidateMatches,validateCandidate,readPlan,saveChoice,removeChoice} from '../src-v0710/planner.mjs';
+import {currentLevel,variantState,levelSlots,levelFeatures,skillIncreaseCount,candidateMatches,validateCandidate,readPlan,saveChoice,removeChoice} from '../src-v0711/planner.mjs';
 function fixture(){
  const flags=new Map(),calls=[];
  const user={getFlag:(scope,key)=>flags.get(`${scope}:${key}`),async setFlag(scope,key,value){calls.push([scope,key,structuredClone(value)]);flags.set(`${scope}:${key}`,structuredClone(value));}};
@@ -19,5 +19,5 @@ test('plan persistence, replacing and removing, no actor writes, separation by c
 test('invalid slot, level and permissions cannot persist',async()=>{const {actor,calls}=fixture(),slot=levelSlots(actor,2)[0];await assert.rejects(saveChoice(actor,slot,feat('wrong','skill'),'pf2e.feats'));await assert.rejects(saveChoice({...actor,isOwner:false},slot,feat(),'pf2e.feats'));await assert.rejects(saveChoice({...actor,level:2},slot,feat(),'pf2e.feats'));assert.equal(calls.length,0);});
 test('world rules are rechecked before storage',async()=>{const {actor,calls}=fixture();game.pf2e.settings.variants.fa=true;const slot=levelSlots(actor,2).find(s=>s.kind==='archetype');game.pf2e.settings.variants.fa=false;await assert.rejects(saveChoice(actor,slot,feat('dedication','class',2,['archetype']),'pf2e.feats'));assert.equal(calls.length,0);});
 test('no automatic application on future level change',async()=>{const {actor}=fixture();await saveChoice(actor,levelSlots(actor,2)[0],feat(),'pf2e.feats');actor.level=2;assert.equal(readPlan(actor).length,1);assert.equal(actor.items.contents.length,0);});
-test('class changes flag a saved choice as stale without modifying actor',async()=>{const {actor}=fixture();const {staleChoice}=await import('../src-v0710/planner.mjs');await saveChoice(actor,levelSlots(actor,2)[0],feat(),'pf2e.feats');assert.equal(staleChoice(actor,readPlan(actor)[0]),false);actor.class.system.slug='wizard';assert.equal(staleChoice(actor,readPlan(actor)[0]),true);});
+test('class changes flag a saved choice as stale without modifying actor',async()=>{const {actor}=fixture();const {staleChoice}=await import('../src-v0711/planner.mjs');await saveChoice(actor,levelSlots(actor,2)[0],feat(),'pf2e.feats');assert.equal(staleChoice(actor,readPlan(actor)[0]),false);actor.class.system.slug='wizard';assert.equal(staleChoice(actor,readPlan(actor)[0]),true);});
 test('non-slug source identity checks explicit limit for imported feats',()=>{const {actor}=fixture(),slot=levelSlots(actor,2)[0];const candidate=feat('src');delete candidate.system.slug;const ownedFeat={...candidate,id:'embedded',sourceId:'Compendium.pf2e.feats.Item.src'};actor.items.contents=[ownedFeat];assert.equal(validateCandidate(actor,slot,candidate,[],'pf2e.feats').state,'blocked');});

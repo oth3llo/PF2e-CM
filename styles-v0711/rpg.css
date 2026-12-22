@@ -23,7 +23,7 @@
 #pf2e-mobile-player .mp-primary:not(:disabled){background:var(--mp-gold);border-color:var(--mp-gold);color:var(--mp-on-gold);font-weight:700}
 #pf2e-mobile-player .mp-primary:active:not(:disabled){background:var(--mp-gold-bright);color:var(--mp-on-gold)}
 #pf2e-mobile-player .mp-danger{background:transparent;border-color:var(--mp-crimson);color:var(--mp-err)}
-#pf2e-mobile-player button:disabled{color:var(--mp-disabled);border-color:var(--mp-line);background:transparent}
+#pf2e-mobile-player button:disabled{color:var(--mp-muted);border-color:var(--mp-line);border-style:dashed;background:transparent}
 /* Top navigation: bronze rule marks the active tab */
 #pf2e-mobile-player .mp-tabs{background:var(--mp-surface-1);border-bottom:var(--mp-hairline) solid var(--mp-edge)}
 #pf2e-mobile-player .mp-tabs button{background:transparent;border:0;border-bottom:var(--mp-rule) solid transparent;font-family:var(--mp-font-label);font-size:var(--mp-fs-meta);letter-spacing:0}
@@ -80,7 +80,7 @@
 #pf2e-mobile-player .mp-feat-option[data-eligibility=met] .mp-feat-detail{border-left-color:var(--mp-gold)}
 /* Bottom sheets: pickers and descriptions slide up on phones, stay centred on tablets */
 #pf2e-mobile-player dialog.mp-picker{background:var(--mp-surface-1);color:var(--mp-text);border:var(--mp-hairline) solid var(--mp-edge);border-radius:var(--mp-radius)}
-#pf2e-mobile-player dialog.mp-picker::backdrop{background:rgb(8 7 6/.72)}
+#pf2e-mobile-player dialog.mp-picker::backdrop{background:var(--mp-scrim-soft)}
 @media (max-width:767px){
  #pf2e-mobile-player dialog.mp-picker[open]{position:fixed;inset:auto 0 0 0;margin:0;transform:none;width:100%;max-width:none;max-height:92dvh;border-width:var(--mp-hairline) 0 0;border-radius:var(--mp-radius-sheet) var(--mp-radius-sheet) 0 0;box-shadow:var(--mp-shadow-sheet);padding-bottom:env(safe-area-inset-bottom);animation:mp-sheet-up var(--mp-dur) var(--mp-ease)}
  #pf2e-mobile-player dialog.mp-feat-picker[open]{max-height:92dvh;width:100%}
@@ -96,3 +96,12 @@
 #pf2e-mobile-player h2{text-wrap:balance}
 #pf2e-mobile-player dialog.mp-picker{overscroll-behavior:contain}
 @media (max-width:767px){#pf2e-mobile-player dialog.mp-picker[open]{padding-inline:max(var(--mp-space-3),env(safe-area-inset-left)) max(var(--mp-space-3),env(safe-area-inset-right))}}
+
+/* 0.7.11: Touch am Spieltisch */
+#pf2e-mobile-player button:disabled :is(strong,small,span){color:var(--mp-muted)}
+#pf2e-mobile-player .mp-strike-grid>.mp-strike-variant:disabled{border-style:dashed;background:transparent}
+#pf2e-mobile-player,.mp-launcher{color-scheme:dark}
+#pf2e-mobile-player :is(button,select,input,summary,label),.mp-launcher{touch-action:manipulation}
+#pf2e-mobile-player .mp-line>button.mp-roll{margin-inline-start:var(--mp-space-1)}
+#pf2e-mobile-player button.mp-roll:not(:disabled){background:var(--mp-gold);border-color:var(--mp-gold);color:var(--mp-on-gold);font-weight:700}
+#pf2e-mobile-player button.mp-roll:active:not(:disabled){background:var(--mp-gold-bright);border-color:var(--mp-gold-bright);color:var(--mp-on-gold)}

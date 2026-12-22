@@ -48,10 +48,10 @@ await import(moduleUrl(%s));callbacks.init?.();callbacks.setup?.();callbacks.rea
 '''%(json.dumps(files,ensure_ascii=False),json.dumps(mode),json.dumps(ENTRY.name))
     html=(BASE/'tests/demo.html').read_text().replace("const lang=new URLSearchParams(location.search).get('lang')==='de'?'de':'en';",'const lang="en";')
     lp=next(l['path'] for l in MANIFEST['languages'] if l['lang']=='en')
-    html=html.replace("const dictionary=await fetch('../lang-v0710/'+lang+'.json').then(r=>r.json());",'const dictionary='+ (BASE/lp).read_text()+';')
+    html=html.replace("const dictionary=await fetch('../lang-v0711/'+lang+'.json').then(r=>r.json());",'const dictionary='+ (BASE/lp).read_text()+';')
     setup=EXTRA+f"game.modules.get('pf2e-mobile-player').version={json.dumps(MANIFEST['version'])};\n"
-    html=html.replace("await import('../src-v0710/main.mjs');callbacks.ready();",setup+modules)
-    return html.replace('<link rel="stylesheet" href="../styles-v0710/mobile.css">','<style>'+STYLES+'</style>')
+    html=html.replace("await import('../src-v0711/main.mjs');callbacks.ready();",setup+modules)
+    return html.replace('<link rel="stylesheet" href="../styles-v0711/mobile.css">','<style>'+STYLES+'</style>')
 
 with sync_playwright() as p:
     browser=p.chromium.launch(headless=True,executable_path='/usr/bin/chromium',args=['--no-sandbox'])

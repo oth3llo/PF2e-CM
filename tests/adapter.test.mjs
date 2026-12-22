@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {changeResource,characters,roll,statistics} from '../src-v0710/adapter.mjs';
+import {changeResource,characters,roll,statistics} from '../src-v0711/adapter.mjs';
 function fixture(){return {type:'character',isOwner:true,system:{attributes:{hp:{value:10,max:19}},resources:{heroPoints:{value:1,max:3}}},update:async function(v){this.last=v;},getStatistic:()=>({check:{roll:async p=>p}}),skills:{athletics:{label:'Athletics',mod:5,rank:1}}};}
 test('HP clamps at zero',async()=>{const a=fixture();await changeResource(a,'hp',-30);assert.deepEqual(a.last,{'system.attributes.hp.value':0});});
 test('hero points clamp at max',async()=>{const a=fixture();await changeResource(a,'hero',10);assert.deepEqual(a.last,{'system.resources.heroPoints.value':3});});
@@ -9,7 +9,7 @@ test('invalid changes rejected',async()=>{await assert.rejects(changeResource(fi
 test('character filter',()=>{globalThis.game={actors:{contents:[fixture(),{...fixture(),isOwner:false},{...fixture(),type:'npc'}]}};assert.equal(characters().length,1);});
 test('delegated roll',async()=>{assert.deepEqual(await roll(fixture(),'athletics'),{skipDialog:true});});
 test('skill values',()=>{assert.deepEqual(statistics(fixture(),'skills'),[{slug:'athletics',label:'Athletics',mod:5,rank:1}]);});
-import {adjustCondition,setHP,modifiers} from '../src-v0710/adapter.mjs';
+import {adjustCondition,setHP,modifiers} from '../src-v0711/adapter.mjs';
 test('condition delegates to PF2e',async()=>{const a=fixture();a.increaseCondition=async slug=>slug;assert.equal(await adjustCondition(a,'frightened',1),'frightened');});
 test('condition removal delegates to PF2e',async()=>{const a=fixture();a.getCondition=()=>({});a.decreaseCondition=async slug=>slug;assert.equal(await adjustCondition(a,'frightened',-1),'frightened');});
 test('condition rejects unknown slug and non-owner',async()=>{const a=fixture();await assert.rejects(adjustCondition(a,'unknown',1));a.isOwner=false;await assert.rejects(adjustCondition(a,'prone',1));});
@@ -17,7 +17,7 @@ test('set HP clamps and validates',async()=>{const a=fixture();await setHP(a,50)
 test('roll dialog preference delegated',async()=>{assert.deepEqual(await roll(fixture(),'athletics',false),{skipDialog:false});});
 test('modifier details preserve inactive state',()=>{const a=fixture();a.getStatistic=()=>({check:{modifiers:[{label:'Item',modifier:2,ignored:true}]}});assert.deepEqual(modifiers(a,'athletics'),[{label:'Item',value:2,enabled:false}]);});
 test('locked condition cannot be changed',async()=>{const a=fixture();a.getCondition=()=>({isLocked:true});a.decreaseCondition=async()=>{};await assert.rejects(adjustCondition(a,'frightened',-1));});
-import {strikes,executeStrike,postAction,useBasicAction} from '../src-v0710/adapter.mjs';
+import {strikes,executeStrike,postAction,useBasicAction} from '../src-v0711/adapter.mjs';
 function fighter(){const a=fixture();const s={type:'strike',ready:true,variants:[{roll:async()=>0},{roll:async()=>1},{roll:async()=>2}],damage:async()=> 'damage',critical:async()=> 'critical'};a.system.actions=[s,{type:'strike',visible:false},{type:'other'}];return [a,s];}
 test('native strikes filtered',()=>{const [a,s]=fighter();assert.deepEqual(strikes(a),[s]);a.isOwner=false;assert.deepEqual(strikes(a),[]);});
 test('all three native MAP variants delegated',async()=>{const [a,s]=fighter();for(let i=0;i<3;i++)assert.equal(await executeStrike(a,s,'attack',i),i);});

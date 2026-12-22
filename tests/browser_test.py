@@ -15,7 +15,7 @@ with sync_playwright() as p:
     page.get_by_text('2 / 3',exact=True).wait_for()
     for t in ['Build','Defense','Offense','Gear','Skills','Spells','Pets','Feats','Actions','About']:
         page.get_by_role('button',name=t,exact=True).click()
-        assert page.get_by_role('button',name=t,exact=True).get_attribute('aria-pressed')=='true'
+        assert page.get_by_role('button',name=t,exact=True).get_attribute('aria-current')=='page'
     page.get_by_role('button',name='Skills',exact=True).click()
     page.get_by_role('button',name='Roll',exact=True).last.click()
     assert page.evaluate('window.rolled')
