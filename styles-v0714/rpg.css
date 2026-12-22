@@ -146,3 +146,55 @@
  #pf2e-mobile-player .mp-health-edit{grid-template-columns:1fr 1fr;column-gap:var(--mp-space-4)}
  #pf2e-mobile-player .mp-hp-amount{grid-column:1/-1}
 }
+
+/* Icon buttons (0.7.14): symbol instead of a word, the full text lives in aria-label and title. 44 px touch area. */
+#pf2e-mobile-player .mp-ui-icon{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none;pointer-events:none}
+#pf2e-mobile-player button.mp-icon-btn{display:inline-grid;place-items:center;position:relative;width:44px;min-width:44px;max-width:44px;padding:0;flex:none}
+#pf2e-mobile-player .mp-icon-badge{position:absolute;right:5px;bottom:3px;font-size:12px;font-weight:700;line-height:1;color:var(--mp-gold-bright);pointer-events:none}
+#pf2e-mobile-player .mp-carry{display:flex;gap:var(--mp-space-2);flex-wrap:wrap}
+#pf2e-mobile-player button.mp-carry-btn.is-active{background:var(--mp-gold);border-color:var(--mp-gold);color:var(--mp-on-gold)}
+#pf2e-mobile-player button.mp-carry-btn.is-active .mp-icon-badge{color:var(--mp-on-gold)}
+#pf2e-mobile-player .mp-spell-controls{grid-template-columns:minmax(0,1fr) 44px 44px}
+#pf2e-mobile-player .mp-spell-controls>button.mp-icon-btn{width:44px;padding:0}
+
+/* Kleine SVG-Bedienelemente aus dem Codex-Asset-Paket (ui-*.svg), als Maske in currentColor-aehnlichen Farben */
+#pf2e-mobile-player{--mp-chev-down:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 9l7 7 7-7'/%3E%3C/svg%3E");--mp-chev-up:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 15l7-7 7 7'/%3E%3C/svg%3E");--mp-chev-right:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 5l7 7-7 7'/%3E%3C/svg%3E")}
+#pf2e-mobile-player button.mp-glyph-btn{display:inline-flex;align-items:center;justify-content:center;padding:0}
+#pf2e-mobile-player button.mp-glyph-btn .mp-ui-icon{width:20px;height:20px;stroke-width:2.2}
+
+/* Relief-Symbole (Codex-Asset-Paket) vor Texten, 26 px */
+#pf2e-mobile-player .mp-relief{display:inline-block;flex:none;width:26px;height:26px;margin-right:8px;vertical-align:middle;background:center/contain no-repeat;pointer-events:none}
+#pf2e-mobile-player .mp-with-relief{display:inline-flex;align-items:center}
+#pf2e-mobile-player .mp-line .mp-relief{vertical-align:-7px}
+#pf2e-mobile-player .mp-relief[data-relief=book]{background-image:url("../assets/codex/relief-book.webp")}
+#pf2e-mobile-player .mp-relief[data-relief=boot]{background-image:url("../assets/codex/relief-boot.webp")}
+#pf2e-mobile-player .mp-relief[data-relief=bow]{background-image:url("../assets/codex/relief-bow.webp")}
+#pf2e-mobile-player .mp-relief[data-relief=flask]{background-image:url("../assets/codex/relief-flask.webp")}
+#pf2e-mobile-player .mp-relief[data-relief=actions]{background-image:url("../assets/codex/relief-actions.webp")}
+#pf2e-mobile-player .mp-relief[data-relief=spark]{background-image:url("../assets/codex/relief-spark.webp")}
+#pf2e-mobile-player .mp-strike-caption{display:inline-flex;align-items:center;gap:4px}
+#pf2e-mobile-player .mp-strike-caption .mp-ui-icon,#pf2e-mobile-player .mp-with-relief>.mp-ui-icon{width:16px;height:16px;margin-right:4px}
+
+/* 44-px-Bedienknoepfe: Relief-Platten des Asset-Pakets (relief-*.webp), Zustand ueber Ring/Helligkeit */
+#pf2e-mobile-player .mp-relief[data-relief=d20]{background-image:url("../assets/codex/relief-d20.webp")}
+#pf2e-mobile-player .mp-relief[data-relief=info]{background-image:url("../assets/codex/relief-info.webp")}
+#pf2e-mobile-player .mp-relief[data-relief=chat]{background-image:url("../assets/codex/relief-chat.webp")}
+#pf2e-mobile-player .mp-relief[data-relief=trash]{background-image:url("../assets/codex/relief-trash.webp")}
+#pf2e-mobile-player .mp-relief[data-relief=undo]{background-image:url("../assets/codex/relief-undo.webp")}
+#pf2e-mobile-player .mp-relief[data-relief=filter]{background-image:url("../assets/codex/relief-filter.webp")}
+#pf2e-mobile-player .mp-relief[data-relief=check]{background-image:url("../assets/codex/relief-check.webp")}
+#pf2e-mobile-player .mp-relief[data-relief=hand]{background-image:url("../assets/codex/relief-hand.webp")}
+#pf2e-mobile-player .mp-relief[data-relief=worn]{background-image:url("../assets/codex/relief-worn.webp")}
+#pf2e-mobile-player .mp-relief[data-relief=equip]{background-image:url("../assets/codex/relief-equip.webp")}
+#pf2e-mobile-player .mp-relief[data-relief=stow]{background-image:url("../assets/codex/relief-stow.webp")}
+#pf2e-mobile-player .mp-relief[data-relief=unstow]{background-image:url("../assets/codex/relief-unstow.webp")}
+#pf2e-mobile-player button.mp-relief-btn,#pf2e-mobile-player button.mp-relief-btn:hover,#pf2e-mobile-player button.mp-relief-btn:active:not(:disabled){background:transparent;border:0;box-shadow:none;padding:0;border-radius:6px;color:var(--mp-gold-bright)}
+#pf2e-mobile-player button.mp-relief-btn:not(:disabled):not(.is-active)::before{content:none}
+#pf2e-mobile-player button.mp-relief-btn .mp-relief{width:44px;height:44px;margin:0;vertical-align:top}
+#pf2e-mobile-player button.mp-relief-btn:active:not(:disabled) .mp-relief{transform:scale(.94)}
+#pf2e-mobile-player button.mp-relief-btn:disabled{opacity:.4}
+#pf2e-mobile-player button.mp-relief-btn:not(.is-active).mp-carry-btn .mp-relief{filter:brightness(.7)}
+#pf2e-mobile-player button.mp-carry-btn.mp-relief-btn.is-active{background:transparent;border:0;box-shadow:0 0 0 2px var(--mp-gold-bright);color:var(--mp-gold-bright)}
+#pf2e-mobile-player button.mp-relief-btn .mp-icon-badge{color:var(--mp-gold-bright);right:6px;bottom:4px;text-shadow:0 0 3px var(--mp-bg)}
+#pf2e-mobile-player button.mp-roll.mp-relief-btn:not(:disabled),#pf2e-mobile-player button.mp-roll.mp-relief-btn:active:not(:disabled){background:transparent;border:0;box-shadow:none}
+#pf2e-mobile-player .mp-relief[data-relief=menu]{background-image:url("../assets/codex/relief-menu.webp")}

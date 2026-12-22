@@ -1,3 +1,17 @@
+# v0.7.14 Icons and shorter texts
+
+- Neues Asset-Paket (PF2e-Codex-Assets-Transparent): Tab-Reliefs fuer alle 11 Tabs (neu: Menue, Fertigkeiten, Begleiter, Talente, Aktionen; Begleiter nutzt jetzt auch ein Relief statt der Linien-Grafik), Trennlinie, Button-Texturen (transparent, auf unsere Helligkeit abgedunkelt). Die 12 Icons der Bedienelemente stammen aus den ui-*.svg des Pakets (currentColor). Nicht uebernommen: masters, preview, demo, ungenutzte Reliefs (boot, bow, book, more) und SVGs.
+- Kleine SVG-Bedienelemente: Plus, Minus, Schliessen, Chevron links/rechts statt Textzeichen; Klapp-Dreiecke (Trefferpunkte, Optionen) als Chevron-Maske.
+- Reliefs statt Linien-Icons: 44-px-Bedienknoepfe (Wuerfeln, Info, Chat, Loeschen, Zurueck, Filter, Haken, Hand, Getragen, Ausgeruestet, Verstauen, Entnehmen) nutzen die relief-*.webp des Pakets (ui-d20.svg ist eine andere, vereinfachte Zeichnung). Reliefs vor Texten: Kompendium (Buch), Bewegungsrate (Stiefel), Waffen (Schwerter/Bogen), Verbrauchen (Flasche), Heilen (Herz), Wirken (Flamme), Menue (Zahnrad). Wuerfel-Symbol auch auf Angriffsknoepfen.
+
+- Icon buttons with full text in aria-label and title (44 px): Roll (d20), Info and Description (i), Post to chat, Remove, Reset draft, Reset filters, Set quantity, Stow, Unstow.
+- Item menu: carry state as icon buttons (worn, one hand, two hands, equip) with the current state highlighted, like the PF2e sheet.
+- Spell row: "Cast" instead of "Cast spell", chat and description as icons.
+- About 50 texts shortened (German and English).
+- All shaped graphics (buttons, divider, tab plates) are transparent outside their frame, checked by alpha value; surface textures stay opaque.
+- Illustrated button textures are transparent outside the frame (they were opaque dark rectangles, visible as a black box around primary buttons).
+- The proficiency rank letter is gone from the rows; the proficiency line reads "Proficiency rank Expert +6" in the short line and in the Info view.
+
 # v0.7.13 Hit point box in Defense
 
 - One header: armor class, current HP and temporary HP side by side (armor class sits in the header on phones). The bar shows real HP only, temporary HP is its own number.
