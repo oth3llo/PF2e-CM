@@ -90,7 +90,7 @@
 #pf2e-mobile-player .mp-plan-slot{display:grid;gap:4px;padding:7px 0;border-bottom:1px solid var(--mp-border);min-width:0;overflow-wrap:anywhere}
 #pf2e-mobile-player .mp-plan-slot:last-child{border-bottom:0}
 #pf2e-mobile-player .mp-plan-review{color:var(--mp-gold-bright);font-size:12px}
-#pf2e-mobile-player .mp-plan-blocked{color:#e5b0b0;font-size:12px}
+#pf2e-mobile-player .mp-plan-blocked{color:var(--mp-err);font-size:12px}
 #pf2e-mobile-player .mp-picker .mp-option input[type=checkbox]{width:22px;margin:0}
 #pf2e-mobile-player .mp-picker-results article{padding:7px;gap:4px}
 #pf2e-mobile-player .mp-picker-results article>button{min-height:44px}
@@ -108,7 +108,7 @@
 .mp-root .mp-initial-skills{grid-template-columns:repeat(2,minmax(0,1fr));}
 .mp-root .mp-initial-skills button{white-space:normal;overflow-wrap:anywhere;min-height:44px;}
 .mp-root .mp-prereq-report{margin:4px 0;font-size:12px;line-height:1.35;overflow-wrap:anywhere;}
-.mp-root .mp-prereq-line{display:flex;flex-direction:column;gap:2px;padding:4px 0;border-top:1px solid var(--mp-line,#414640);}
+.mp-root .mp-prereq-line{display:flex;flex-direction:column;gap:2px;padding:4px 0;border-top:1px solid var(--mp-line);}
 .mp-root .mp-plan-review-body article{display:grid;gap:4px;margin:6px 0;}
 
 .mp-root :is(.mp-plan-boosts,.mp-plan-skills,.mp-initial-training)>small{display:block;margin:6px 0;line-height:1.35;}
@@ -116,18 +116,18 @@
 
 /* Compact, expandable feat list; eligibility is independent of disclosure. */
 #pf2e-mobile-player .mp-feat-list{display:block}
-#pf2e-mobile-player .mp-feat-option{border-bottom:1px solid #414640;margin:0;padding:0;min-width:0}
+#pf2e-mobile-player .mp-feat-option{border-bottom:1px solid var(--mp-border);margin:0;padding:0;min-width:0}
 #pf2e-mobile-player .mp-feat-toggle{width:100%;display:flex;align-items:center;text-align:left;gap:8px;min-height:44px;padding:8px;background:transparent;border:0;box-shadow:none;border-radius:0;color:inherit}
 #pf2e-mobile-player .mp-feat-title{flex:1;min-width:0;display:grid;overflow-wrap:anywhere;gap:2px}
-#pf2e-mobile-player .mp-feat-level{min-width:28px;text-align:center;padding:3px;background:#34312b;color:#e0c58d;border-radius:3px;font-variant-numeric:tabular-nums}
-#pf2e-mobile-player .mp-feat-option[data-eligibility=blocked] .mp-feat-title strong,#pf2e-mobile-player [data-rule-key][data-eligibility=blocked] strong,#pf2e-mobile-player .mp-line[data-eligibility=blocked]>span:first-child{color:#ef9996}
-#pf2e-mobile-player .mp-feat-detail{padding:8px;background:#23282c;border:1px solid #66583e;border-radius:4px;display:grid;gap:8px}
+#pf2e-mobile-player .mp-feat-level{min-width:28px;text-align:center;padding:3px;background:#34312b;color:var(--mp-gold-bright);border-radius:3px;font-variant-numeric:tabular-nums}
+#pf2e-mobile-player .mp-feat-option[data-eligibility=blocked] .mp-feat-title strong,#pf2e-mobile-player [data-rule-key][data-eligibility=blocked] strong,#pf2e-mobile-player .mp-line[data-eligibility=blocked]>span:first-child{color:var(--mp-err)}
+#pf2e-mobile-player .mp-feat-detail{padding:8px;background:var(--mp-panel);border:1px solid var(--mp-edge);border-radius:4px;display:grid;gap:8px}
 #pf2e-mobile-player .mp-feat-detail[hidden]{display:none}
 #pf2e-mobile-player .mp-feat-detail .mp-description{max-height:none;overflow:visible;padding:0}
 #pf2e-mobile-player .mp-auto-rule:empty{display:none}
 #pf2e-mobile-player .mp-picker-results .mp-feat-option{padding:0;gap:0}
-#pf2e-mobile-player .mp-feat-option[data-eligibility=blocked] .mp-feat-toggle{color:#ef9996}
-#pf2e-mobile-player [data-rule-key][data-eligibility=blocked].mp-plan-review{color:#ef9996}
+#pf2e-mobile-player .mp-feat-option[data-eligibility=blocked] .mp-feat-toggle{color:var(--mp-err)}
+#pf2e-mobile-player [data-rule-key][data-eligibility=blocked].mp-plan-review{color:var(--mp-err)}
 #pf2e-mobile-player .mp-boost-projection{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 8px;padding-top:6px;border-top:1px solid var(--mp-border)}
 #pf2e-mobile-player .mp-boost-projection>small{grid-column:1/-1}
 #pf2e-mobile-player .mp-boost-projection .mp-line{min-height:28px;padding:3px 0}

@@ -41,14 +41,14 @@ with sync_playwright() as p:
   high=d.locator('.mp-feat-option').filter(has_text='Too High');missing=d.locator('.mp-feat-option').filter(has_text='Guarded Technique');unknown=d.locator('.mp-feat-option').filter(has_text='Campaign Feat');stale=d.locator('.mp-feat-option').filter(has_text='Stale Index');
   assert high.get_attribute('data-eligibility')=='blocked';assert missing.get_attribute('data-eligibility')=='blocked';assert unknown.get_attribute('data-eligibility')=='blocked';assert stale.get_attribute('data-eligibility')=='met'
   states=d.locator('.mp-feat-option').evaluate_all('(nodes)=>nodes.map(n=>n.dataset.eligibility)');order={'met':0,'blocked':1};assert [order[x] for x in states]==sorted(order[x] for x in states)
-  assert high.locator('.mp-feat-title strong').evaluate('(n)=>getComputedStyle(n).color')=='rgb(239, 153, 150)'
+  assert high.locator('.mp-feat-title strong').evaluate('(n)=>getComputedStyle(n).color')=='rgb(224, 138, 126)'
   missing.locator('.mp-feat-toggle').click();missing.locator('.mp-description').wait_for();assert missing.get_by_role('button',name='Talent planen' if de else 'Plan feat').count()==0;assert 'Double Slice' in missing.inner_text();assert 'GM secret' not in missing.inner_text();assert 'Leveler' not in missing.inner_text();assert missing.locator('.mp-feat-toggle').get_attribute('aria-expanded')=='true';assert page.locator('dialog[open]').count()==1
   if de:
    missing.locator('.mp-feat-toggle').evaluate('(n)=>n.scrollIntoView({block:"center"})');page.screenshot(path=str(base/'tests/feat-browser-v0721.png'))
   high.locator('.mp-feat-toggle').click();high.locator('.mp-description').wait_for();assert high.get_by_role('button',name='Talent planen' if de else 'Plan feat').count()==0;assert missing.locator('.mp-feat-detail').is_hidden()
   stale.locator('.mp-feat-toggle').click();stale.locator('.mp-description').wait_for();assert stale.get_attribute('data-eligibility')=='blocked';assert stale.get_by_role('button',name='Talent planen' if de else 'Plan feat').count()==0
   assert page.evaluate('mockFlags.get("pf2e-mobile-player:plan-a")===undefined');assert page.evaluate('actorWrites')==0
-  unknown.locator('.mp-feat-toggle').click();unknown.locator('.mp-description').wait_for();assert unknown.get_by_role('button',name='Talent planen' if de else 'Plan feat').count()==0;assert unknown.locator('.mp-feat-title strong').evaluate('(n)=>getComputedStyle(n).color')=='rgb(239, 153, 150)';assert unknown.get_attribute('data-eligibility')=='blocked'
+  unknown.locator('.mp-feat-toggle').click();unknown.locator('.mp-description').wait_for();assert unknown.get_by_role('button',name='Talent planen' if de else 'Plan feat').count()==0;assert unknown.locator('.mp-feat-title strong').evaluate('(n)=>getComputedStyle(n).color')=='rgb(224, 138, 126)';assert unknown.get_attribute('data-eligibility')=='blocked'
   d.locator('.mp-dialog-close').click();assert not errors,errors
   print('PASS '+lang+' 393x671: ordered eligibility states, red titles, inline readable blocked choices, document recheck, unknown blocked, no engine labels or actor writes',flush=True)
   page.close()

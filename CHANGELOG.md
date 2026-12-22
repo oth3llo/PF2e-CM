@@ -1,6 +1,13 @@
+# v0.7.9 Design system "Kodex bei Kerzenlicht"
+
+- Folders renamed to `*-v079` (CI requires the version suffix).
+- New token architecture in `styles-v079/tokens.css` (warm palette, type roles, spacing, shape, motion); all Hex literals removed from `mobile.css`, `compact.css`; new layer `rpg.css`.
+- Planner prototype: level rail instead of dropdown and arrows (dropdown stays for keyboard and screen readers), empty/filled feat slots, status lines with icon and word, bottom sheets for pickers on phones.
+- Documentation: `DESIGN-SYSTEM.md`.
+
 # v0.7.8 Companions and eidolons (read only, draft)
 
-- Folders renamed to `*-v078` (CI requires the version suffix).
+- Folders renamed to `*-v079` (CI requires the version suffix).
 - Eidolons and animal companions made with PF2e Companion Compendia are ordinary character actors without a link to their master. New `companions.mjs` detects them (class slug `eidolon` / `animal-companion`, else traits `eidolon` / `minion`) and pairs them with a character of the same player whose real items allow such a companion: an eidolon needs the Summoner class or Summoner Dedication; an animal companion needs a granting feat (Animal Companion for druid and ranger, Faithful Steed, Commander's Companion, Beastmaster, Cavalier, Drake Rider, Unicorn Rider, Spirit Companion, Demon-Hunting Companion); construct and megafauna companions need their own feat. Slugs checked against PF2e 8.7.2. No fallback to "the only character": a fighter never gets an eidolon.
 - Exactly one fitting character: set automatically. Several fit: the Pets tab of each of them starts with "Choose companions" (tick the ones that belong to this character; stored in the user's own flag `companionLinks`, never on an actor).
 - Paired companions no longer appear as separate characters in the character list. Unpaired ones stay there.

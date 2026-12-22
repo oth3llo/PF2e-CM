@@ -1,0 +1,85 @@
+# Design system "Kodex bei Kerzenlicht"
+
+Stand 22.12.2026 (Entwurf-PR, noch nicht freigegeben). Gilt für alle Oberflächen des Moduls. Verbindlich für neue Tabs (Pets, Zauber, Begleiter), damit sie nicht nachträglich umgebaut werden müssen.
+
+## Prinzipien
+
+1. Ein Charakterbuch, kein Dashboard. Abschnitte sind linierte Seiten (Haarlinie oben, Titel), keine Kästen. Karten gibt es nur für Dinge, die man wählen kann (Talent, Zauber, Gegenstand) und für Slots.
+2. Gold bedeutet Auswahl, Hauptaktion oder Rang. Nie Dekoration. Karmin bedeutet Gefahr oder Merkmal. Blau bedeutet nur Magie.
+3. Zustand nie nur durch Farbe: erfüllt, nicht erfüllt, Warnung tragen immer Symbol und Wort (`.mp-plan-blocked`, `.mp-plan-review`, Picker-Zeilen). Voraussetzungen sind strikt ja/nein.
+4. Höhe entsteht durch Flächenton (`--mp-surface-1..3`), nicht durch Schatten. Ein Schatten existiert, nur für Sheets.
+5. Touch zuerst: Ziele mindestens 44px, Hauptaktionen 48px, nichts hängt an Hover, Auswahl in Bottom Sheets statt auf neuen Seiten, Safe Areas beachtet.
+6. Bewegung nur funktional (Sheet erscheint, Hover-freie Rückmeldung), unter 200 ms, `prefers-reduced-motion` schaltet sie ab.
+7. Deutsche Texte sind etwa 30 % länger als englische: Container wachsen mit dem Inhalt, nichts ist auf eine Breite zugeschnitten.
+
+## Dateien
+
+| Datei | Aufgabe |
+|---|---|
+| `styles-v0771/tokens.css` | Einzige Quelle für Farben, Schrift, Abstände, Form, Bewegung. Alte Namen (`--mp-panel`, `--mp-raised`, `--mp-border`) bleiben als Aliase. |
+| `mobile.css`, `design-system.css`, `compact.css` | Bestandskomponenten. Enthalten keine Hex-Werte mehr, nur Tokens. |
+| `rpg.css` | Wird zuletzt geladen. Typografie-Rollen, linierte Abschnitte, Buttons, Stufenleiste, Slots, Statuszeilen, Bottom Sheets. Neue Gestaltung gehört hierher, nicht in die älteren Dateien. |
+
+Regel: kein Hex-Wert und keine Schriftfamilie außerhalb von `tokens.css`. Ausnahme `::backdrop` (Custom Properties greifen dort nicht).
+
+## Tokens (Auszug, vollständig in `tokens.css`)
+
+| Gruppe | Tokens |
+|---|---|
+| Fläche | `--mp-bg` #121110, `--mp-surface-1` #1a1816, `-2` #231f1b, `-3` #2d2822, `--mp-inset` #151311 |
+| Text | `--mp-text` #ece3d0 (14:1), `--mp-text-2` #c9bfaa, `--mp-muted` #a39a88 (6:1), `--mp-disabled` #6b6455 |
+| Akzent | `--mp-gold` #c0a064, `--mp-gold-bright` #e2c88b, `--mp-on-gold` #17130c (7,4:1 auf Gold), `--mp-crimson`, `--mp-magic` |
+| Status | `--mp-ok`, `--mp-warn`, `--mp-err` (alle über 6:1 auf Flächen) |
+| Linien | `--mp-line` (Trenner), `--mp-edge` (Rahmen mit Funktion) |
+| Abstand | `--mp-space-1..6` = 4, 8, 12, 16, 24, 32 px |
+| Form | `--mp-radius` 2px, `--mp-radius-sheet` 14px (nur Sheet oben), `--mp-hairline` 1px, `--mp-rule` 2px |
+| Touch | `--mp-touch` 44px, `--mp-touch-main` 48px, `--mp-icon` 20px |
+| Schrift | `--mp-font-display` (Eczar), `--mp-font-label` (Roboto Condensed), `--mp-font-text` (Gelasio), je mit lokalem Fallback |
+| Skala | `--mp-fs-label` 12, `-meta` 14, `-text` 16, `-entry` 18, `-section` 22, `-name` 28 |
+| Bewegung | `--mp-dur` 140ms, `--mp-ease` |
+
+Breakpoints: 430 (große Handys), 768 (Tablet, Sheets werden zentrierte Dialoge), 1024. Als Konstante in `@media`, nicht als Variable.
+
+Schrift: Eczar, Gelasio und Roboto Condensed liefert PF2e mit. Sind sie im Browser nicht registriert, greifen Palatino/Georgia und Arial Narrow/system-ui. Es wird nichts nachgeladen.
+
+## Typografie-Rollen
+
+| Rolle | Schrift | Größe |
+|---|---|---|
+| Charaktername, Abschnittstitel (`h2`), Eintragsname | Display | 28 / 22 / 18 |
+| Werte, Labels, Navigation | Label (Condensed), Zahlen tabellarisch | 12 bis 16 |
+| Beschreibungen, Lore | Text (Serif) | 16, Zeilenhöhe 1,5 |
+| Meta (`small`, `.mp-muted`) | Label | 14 |
+
+## Komponenten
+
+| Komponente | Klassen | Verwendung |
+|---|---|---|
+| Abschnitt | `.mp-panel` + `h2` | Eine Themeneinheit. Nicht verschachteln. |
+| Stufenleiste | `.mp-level-rail`, `.mp-level-node[data-state=reached\|current\|selected\|ahead][data-planned]` | Fortschritt über Stufen 1 bis 20. Auswahl = Gold gefüllt, aktuelle Stufe = Goldring, Plan = Punkt unter dem Knoten. Das alte Dropdown mit Pfeilen bleibt für Tastatur und Screenreader im DOM und wird bei Fokus sichtbar. |
+| Slot | `.mp-plan-slot[data-state=empty\|filled]`, `.mp-slot-kind` | Leer = gestrichelte Aussparung mit Rahmen-Button, belegt = Bronzelinie links, Name in Display. |
+| Button | Standard / `.mp-primary` / `.mp-danger` | Standard = Umriss. Primär = Gold gefüllt, höchstens eine Hauptaktion pro Ansicht. Leere Slots nutzen die Umriss-Variante von Primär. Destruktiv = Karmin, räumlich abgesetzt. |
+| Statuszeile | `.mp-plan-blocked` (Kreuz), `.mp-plan-review` (Warnzeichen) | Symbol per CSS-Maske, Text immer vorhanden. |
+| Auswahlzeile | `.mp-feat-option[data-eligibility=met\|blocked]` | Häkchen oder Kreuz vor dem Namen, Detailbereich mit Linie links (Gold bei erfüllt). |
+| Bottom Sheet | `dialog.mp-picker` | Unter 768px am unteren Rand, bis 92dvh, oben 14px Radius, Safe Area unten. Ab 768px zentrierter Dialog. Kein Griff, weil es keine Wischgeste gibt. |
+| Aufklappbereich | `details`/`summary` | Wie bisher, Fokus sichtbar. |
+
+## Interaktionsregeln
+
+- Auswahl öffnet ein Sheet, Bestätigung schließt es, die Scrollposition der Liste bleibt.
+- Unerfüllte Voraussetzungen: Eintrag sichtbar, Grund im Detail, Auswahlbutton fehlt.
+- Neue Zustände: erst Token wählen, dann Symbol und Wort, dann Farbe.
+- Jede neue Komponente: Fokusrahmen (`:focus-visible` ist global), 44px Ziel, Sprachschlüssel in `lang-v0771/de.json` und `en.json`.
+
+## Richtiges und falsches Beispiel
+
+Richtig: Slot-Zeile `<article class="mp-plan-slot" data-state="empty">` mit `.mp-slot-kind` und einem Button `.mp-primary`.
+Falsch: ein neues `div` mit eigenem Hintergrund und Hex-Wert, eigener Rahmenfarbe und eigener Schaltflächenform.
+
+## Bekannte Abweichungen und offene Punkte
+
+- Die Slot- und Tabellenüberschriften sind bewusst Versalien mit Sperrung (Kodex-Look). Tabs sind es nicht, wegen der Breite deutscher Wörter.
+- Viele Tabs nutzen noch `.mp-primary` für "Waffe/Rüstung auswählen" und "Kompendium durchsuchen". Das sind Hinzufüge-Aktionen und sollten Umriss-Buttons werden (Folgepaket).
+- Meta-Texte mit Mittelpunkt-Trennern ("Fertigkeitstalent · Stufe 4") kommen aus dem Code, nicht aus CSS.
+- Untere Navigation mit "Mehr"-Sheet ist nicht umgesetzt (berührt `main.mjs` im Konflikt mit dem Pets-Tab).
+- Echte Schriften, OLED-Kontrast und Safe Areas sind nur auf einem Gerät prüfbar.

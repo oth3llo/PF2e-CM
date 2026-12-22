@@ -1,0 +1,98 @@
+/* RPG design layer ("Kodex bei Kerzenlicht"). Loaded last. Uses tokens only, see DESIGN-SYSTEM.md.
+   Rule: sections are ruled pages, cards exist only for things you can pick. Gold means selection, primary action or rank. */
+#pf2e-mobile-player{
+ --mp-i-check:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M4 12.5l5 5L20 6.5' fill='none' stroke='%23000' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+ --mp-i-cross:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 6l12 12M18 6L6 18' fill='none' stroke='%23000' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E");
+ --mp-i-warn:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 3l10 18H2zM12 10v5M12 18v.5' fill='none' stroke='%23000' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+ font-family:var(--mp-font-label);background:var(--mp-bg);
+}
+/* Typography roles */
+#pf2e-mobile-player h2{font-family:var(--mp-font-display);font-size:var(--mp-fs-section);font-weight:600;line-height:1.2;color:var(--mp-heading);letter-spacing:.01em}
+#pf2e-mobile-player .mp-identity strong,#pf2e-mobile-player .mp-hero strong{font-family:var(--mp-font-display);font-size:var(--mp-fs-entry);color:var(--mp-heading)}
+#pf2e-mobile-player small,#pf2e-mobile-player .mp-muted{font-size:var(--mp-fs-meta);color:var(--mp-muted)}
+#pf2e-mobile-player .mp-description,#pf2e-mobile-player .mp-feat-detail .mp-description{font-family:var(--mp-font-text);font-size:var(--mp-fs-text);line-height:1.5;color:var(--mp-text-2)}
+#pf2e-mobile-player :is(.mp-attribute strong,.mp-counter strong,.mp-line strong,.mp-defense-ac strong){font-family:var(--mp-font-label);font-weight:700;font-variant-numeric:tabular-nums}
+/* Sections are ruled pages, not boxes */
+#pf2e-mobile-player .mp-panel{background:transparent;border:0;border-top:var(--mp-hairline) solid var(--mp-edge);border-radius:0;padding:var(--mp-space-3) var(--mp-space-1) var(--mp-space-2);margin-bottom:var(--mp-space-2)}
+#pf2e-mobile-player .mp-panel>h2{padding-bottom:var(--mp-space-1);margin-bottom:var(--mp-space-2)}
+#pf2e-mobile-player .mp-line{border-bottom:var(--mp-hairline) solid var(--mp-line)}
+/* Buttons: secondary is a ruled outline, primary is bronze, danger is crimson text */
+#pf2e-mobile-player button,#pf2e-mobile-player select,#pf2e-mobile-player input:not([type=checkbox]){border-radius:var(--mp-radius);font-family:var(--mp-font-label);background:var(--mp-surface-2);border:var(--mp-hairline) solid var(--mp-edge);color:var(--mp-text)}
+#pf2e-mobile-player button{transition:background-color var(--mp-dur) var(--mp-ease),border-color var(--mp-dur) var(--mp-ease),color var(--mp-dur) var(--mp-ease)}
+#pf2e-mobile-player button:active:not(:disabled){background:var(--mp-surface-3);border-color:var(--mp-gold)}
+#pf2e-mobile-player .mp-primary:not(:disabled){background:var(--mp-gold);border-color:var(--mp-gold);color:var(--mp-on-gold);font-weight:700}
+#pf2e-mobile-player .mp-primary:active:not(:disabled){background:var(--mp-gold-bright);color:var(--mp-on-gold)}
+#pf2e-mobile-player .mp-danger{background:transparent;border-color:var(--mp-crimson);color:var(--mp-err)}
+#pf2e-mobile-player button:disabled{color:var(--mp-disabled);border-color:var(--mp-line);background:transparent}
+/* Top navigation: bronze rule marks the active tab */
+#pf2e-mobile-player .mp-tabs{background:var(--mp-surface-1);border-bottom:var(--mp-hairline) solid var(--mp-edge)}
+#pf2e-mobile-player .mp-tabs button{background:transparent;border:0;border-bottom:var(--mp-rule) solid transparent;font-family:var(--mp-font-label);font-size:var(--mp-fs-meta);letter-spacing:0}
+#pf2e-mobile-player .mp-tabs button.active{background:transparent;color:var(--mp-gold-bright);border-bottom-color:var(--mp-gold)}
+/* Level rail: character progression as a track of numbered nodes */
+#pf2e-mobile-player .mp-level-rail{display:flex;overflow-x:auto;scrollbar-width:none;margin:var(--mp-space-2) calc(var(--mp-space-1)*-1) 0;overscroll-behavior-x:contain;scroll-snap-type:x proximity}
+#pf2e-mobile-player .mp-level-rail::-webkit-scrollbar{display:none}
+#pf2e-mobile-player .mp-level-node{--node:30px;flex:0 0 auto;position:relative;isolation:isolate;min-width:var(--mp-touch);height:var(--mp-touch-main);padding:0;border:0;background:transparent;font-size:var(--mp-fs-meta);font-weight:700;color:var(--mp-muted);font-variant-numeric:tabular-nums;scroll-snap-align:center;display:grid;place-items:center}
+/* z-order: track line (-2), node disc (-1), number */
+#pf2e-mobile-player .mp-level-node::after{content:'';position:absolute;z-index:-2;left:0;right:0;top:50%;height:var(--mp-rule);margin-top:calc(var(--mp-rule)/-2);background:var(--mp-line)}
+#pf2e-mobile-player .mp-level-node::before{content:'';position:absolute;z-index:-1;left:50%;top:50%;width:var(--node);height:var(--node);margin:calc(var(--node)/-2) 0 0 calc(var(--node)/-2);border-radius:50%;background:var(--mp-surface-2);border:var(--mp-hairline) solid var(--mp-line)}
+#pf2e-mobile-player .mp-level-node[data-state=reached]::after,#pf2e-mobile-player .mp-level-node[data-state=current]::after{background:var(--mp-edge)}
+#pf2e-mobile-player .mp-level-node[data-state=reached]{color:var(--mp-text-2)}
+#pf2e-mobile-player .mp-level-node[data-state=reached]::before{border-color:var(--mp-edge)}
+#pf2e-mobile-player .mp-level-node[data-state=current]{color:var(--mp-gold-bright)}
+#pf2e-mobile-player .mp-level-node[data-state=current]::before{border:var(--mp-rule) solid var(--mp-gold)}
+#pf2e-mobile-player .mp-level-node[data-state=selected]{color:var(--mp-on-gold)}
+#pf2e-mobile-player .mp-level-node[data-state=selected]::before{background:var(--mp-gold);border-color:var(--mp-gold-bright)}
+/* a planned choice at that level: bronze pip under the disc */
+#pf2e-mobile-player .mp-level-node[data-planned=true]{background:radial-gradient(circle at 50% calc(50% + var(--node)/2 + 4px),var(--mp-gold) 0 2.5px,transparent 3px)}
+#pf2e-mobile-player .mp-level-node:active:not(:disabled){background-color:transparent}
+/* The select and arrows stay as the keyboard and screen reader route; visible only on focus */
+#pf2e-mobile-player .mp-level-bar{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);margin:0;padding:0}
+#pf2e-mobile-player .mp-level-bar:focus-within{position:static;width:auto;height:auto;overflow:visible;clip-path:none;margin-top:var(--mp-space-2)}
+/* Slots: an empty slot is a dashed socket, a filled one carries a bronze rule */
+#pf2e-mobile-player .mp-plan-slot{padding:var(--mp-space-2) var(--mp-space-3);margin:0 0 var(--mp-space-2);border:0;gap:var(--mp-space-2)}
+#pf2e-mobile-player .mp-plan-slot:last-child{border:0}
+#pf2e-mobile-player .mp-plan-slot[data-state=empty]{border:var(--mp-hairline) dashed var(--mp-edge);background:var(--mp-inset)}
+#pf2e-mobile-player .mp-plan-slot[data-state=filled]{background:var(--mp-surface-2);border-left:3px solid var(--mp-gold)}
+#pf2e-mobile-player .mp-plan-slot .mp-slot-kind{font-size:var(--mp-fs-label);letter-spacing:.08em;text-transform:uppercase;color:var(--mp-gold)}
+#pf2e-mobile-player .mp-plan-slot[data-state=empty] .mp-slot-kind{color:var(--mp-muted)}
+#pf2e-mobile-player .mp-plan-slot>strong{font-family:var(--mp-font-display);font-size:var(--mp-fs-entry);font-weight:600;color:var(--mp-heading);line-height:1.25}
+#pf2e-mobile-player .mp-plan-controls{gap:var(--mp-space-2);margin-top:var(--mp-space-1)}
+#pf2e-mobile-player .mp-plan-controls>button{min-height:var(--mp-touch-main);font-size:var(--mp-fs-meta)}
+#pf2e-mobile-player .mp-plan-controls>.mp-primary{flex:2 1 60%}
+#pf2e-mobile-player .mp-plan-slot[data-state=empty] .mp-primary:not(:disabled){background:transparent;border-color:var(--mp-gold);color:var(--mp-gold-bright);font-weight:600}
+#pf2e-mobile-player .mp-plan-slot[data-state=empty] .mp-primary:active:not(:disabled){background:var(--mp-surface-3)}
+#pf2e-mobile-player .mp-plan-controls>.mp-danger{flex:0 1 auto}
+/* Status lines: icon plus words, never colour alone */
+#pf2e-mobile-player :is(.mp-plan-blocked,.mp-plan-review){display:flex;gap:var(--mp-space-2);align-items:flex-start;font-size:var(--mp-fs-meta);line-height:1.35;margin:var(--mp-space-1) 0}
+#pf2e-mobile-player :is(.mp-plan-blocked,.mp-plan-review)::before{content:'';flex:0 0 1em;height:1em;margin-top:.15em;background:currentColor;-webkit-mask:var(--mp-i-cross) center/contain no-repeat;mask:var(--mp-i-cross) center/contain no-repeat}
+#pf2e-mobile-player .mp-plan-blocked{color:var(--mp-err)}
+#pf2e-mobile-player .mp-plan-review{color:var(--mp-warn)}
+#pf2e-mobile-player .mp-plan-review::before{-webkit-mask-image:var(--mp-i-warn);mask-image:var(--mp-i-warn)}
+#pf2e-mobile-player .mp-auto-rule:empty::before{display:none}
+/* Picker rows: met = check, blocked = cross, shown before the name */
+#pf2e-mobile-player .mp-feat-option{border-bottom:var(--mp-hairline) solid var(--mp-line)}
+#pf2e-mobile-player .mp-feat-toggle{min-height:var(--mp-touch-main);background:transparent;border:0}
+#pf2e-mobile-player .mp-feat-title strong{font-family:var(--mp-font-display);font-size:var(--mp-fs-entry);font-weight:600;color:var(--mp-heading)}
+#pf2e-mobile-player .mp-feat-title strong::before{content:'';display:inline-block;width:.8em;height:.8em;margin-right:.45em;vertical-align:-.05em;background:var(--mp-ok);-webkit-mask:var(--mp-i-check) center/contain no-repeat;mask:var(--mp-i-check) center/contain no-repeat}
+#pf2e-mobile-player .mp-feat-option[data-eligibility=blocked] .mp-feat-title strong::before{background:var(--mp-err);-webkit-mask-image:var(--mp-i-cross);mask-image:var(--mp-i-cross)}
+#pf2e-mobile-player .mp-feat-level{background:transparent;border:var(--mp-hairline) solid var(--mp-edge);color:var(--mp-gold-bright);border-radius:var(--mp-radius);font-family:var(--mp-font-label)}
+#pf2e-mobile-player .mp-feat-detail{background:var(--mp-inset);border:0;border-left:3px solid var(--mp-edge);border-radius:0;margin:0 0 var(--mp-space-2)}
+#pf2e-mobile-player .mp-feat-option[data-eligibility=met] .mp-feat-detail{border-left-color:var(--mp-gold)}
+/* Bottom sheets: pickers and descriptions slide up on phones, stay centred on tablets */
+#pf2e-mobile-player dialog.mp-picker{background:var(--mp-surface-1);color:var(--mp-text);border:var(--mp-hairline) solid var(--mp-edge);border-radius:var(--mp-radius)}
+#pf2e-mobile-player dialog.mp-picker::backdrop{background:rgb(8 7 6/.72)}
+@media (max-width:767px){
+ #pf2e-mobile-player dialog.mp-picker[open]{position:fixed;inset:auto 0 0 0;margin:0;transform:none;width:100%;max-width:none;max-height:92dvh;border-width:var(--mp-hairline) 0 0;border-radius:var(--mp-radius-sheet) var(--mp-radius-sheet) 0 0;box-shadow:var(--mp-shadow-sheet);padding-bottom:env(safe-area-inset-bottom);animation:mp-sheet-up var(--mp-dur) var(--mp-ease)}
+ #pf2e-mobile-player dialog.mp-feat-picker[open]{max-height:92dvh;width:100%}
+}
+@keyframes mp-sheet-up{from{transform:translateY(24px);opacity:.4}to{transform:none;opacity:1}}
+#pf2e-mobile-player .mp-picker-heading{border-bottom:var(--mp-hairline) solid var(--mp-line)}
+#pf2e-mobile-player .mp-dialog-close{background:transparent;border:0;color:var(--mp-text-2);font-size:24px}
+/* Tablet and up: wider reading column */
+@media (min-width:768px){#pf2e-mobile-player .mp-plan-slot{padding:var(--mp-space-3) var(--mp-space-4)}}
+@media (prefers-reduced-motion:reduce){#pf2e-mobile-player *{animation:none!important;transition:none!important}}
+/* Touch and sheet hygiene */
+#pf2e-mobile-player button{-webkit-tap-highlight-color:transparent}
+#pf2e-mobile-player h2{text-wrap:balance}
+#pf2e-mobile-player dialog.mp-picker{overscroll-behavior:contain}
+@media (max-width:767px){#pf2e-mobile-player dialog.mp-picker[open]{padding-inline:max(var(--mp-space-3),env(safe-area-inset-left)) max(var(--mp-space-3),env(safe-area-inset-right))}}
