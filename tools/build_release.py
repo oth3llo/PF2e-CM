@@ -19,7 +19,7 @@ REPO = "https://github.com/oth3llo/PF2e-CM"
 
 # Single source of truth for what ships in module.zip.
 # tools/Publish-PF2eCM.ps1 keeps a copy in $managedFolders; change both together.
-PACKAGE_DIRS = ("src-v0717", "styles-v0717", "lang-v0717", "assets", "packs")
+PACKAGE_DIRS = ("src-v0718", "styles-v0718", "lang-v0718", "assets", "packs")
 PACKAGE_FILES = ("README.md", "CHANGELOG.md", "LICENSE-LEVELER.txt")
 
 

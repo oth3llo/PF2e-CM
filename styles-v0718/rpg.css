@@ -253,3 +253,8 @@
 #pf2e-mobile-player .mp-identity-row.no-img{grid-template-columns:minmax(0,1fr) auto auto}
 #pf2e-mobile-player .mp-not-selected{font-weight:500}
 #pf2e-mobile-player button.mp-detail-info{display:grid;margin-left:auto}
+
+/* 0.7.18: no frames from foreign focus styles. Programmatic focus on sheet headings and the active tab must not draw a ring (Foundry/Safari). Keyboard focus on controls stays visible. */
+#pf2e-mobile-player dialog h2[tabindex="-1"],#pf2e-mobile-player dialog h2[tabindex="-1"]:focus,#pf2e-mobile-player dialog h2[tabindex="-1"]:focus-visible{outline:none;box-shadow:none}
+#pf2e-mobile-player .mp-tabs button.active,#pf2e-mobile-player .mp-tabs button.active:focus,#pf2e-mobile-player .mp-tabs button.active:hover,#pf2e-mobile-player .mp-tabs button.active:active{outline:none;box-shadow:none}
+#pf2e-mobile-player dialog.mp-picker:focus,#pf2e-mobile-player dialog.mp-picker:focus-visible{outline:none}
