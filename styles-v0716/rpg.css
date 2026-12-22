@@ -252,3 +252,4 @@
 #pf2e-mobile-player .mp-tabs button.active:focus-visible{outline:none}
 #pf2e-mobile-player .mp-identity-row.no-img{grid-template-columns:minmax(0,1fr) auto auto}
 #pf2e-mobile-player .mp-not-selected{font-weight:500}
+#pf2e-mobile-player button.mp-detail-info{display:grid;margin-left:auto}

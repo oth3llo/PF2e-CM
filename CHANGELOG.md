@@ -5,6 +5,7 @@
 - Talent-Plaetze je Stufe als eine Zeile; leer = rot gestrichelt "Nicht gewaehlt", Tippen oeffnet den Picker, belegt = Sheet mit Aendern, Info, Entfernen.
 - Sheets bleiben nach jeder Aenderung offen (Inhalt wird aus den aktuellen Daten neu aufgebaut).
 - Aktiver Tab: ein Rahmen, Fokusring nicht mehr abgeschnitten (roter Strich rechts).
+- Item-Menue: Info-Knopf rechtsbuendig, Mengen-Haken als relief-check (Korrektur aus 0.7.15).
 
 # v0.7.15 Menue, Grundaktionen, Zeilenausrichtung
 
