@@ -6,7 +6,7 @@
 - About 50 texts shortened (German and English).
 - All shaped graphics (buttons, divider, tab plates) are transparent outside their frame, checked by alpha value; surface textures stay opaque.
 - Illustrated button textures are transparent outside the frame (they were opaque dark rectangles, visible as a black box around primary buttons).
-- The proficiency rank letter is gone from the rows; the Info view starts with the proficiency rank in words.
+- The proficiency rank letter is gone from the rows; the proficiency line reads "Proficiency rank Expert +6" in the short line and in the Info view.
 
 # v0.7.13 Hit point box in Defense
 

@@ -64,7 +64,7 @@ export async function adjustCondition(a,slug,direction){
 }
 export function modifiers(a,slug){
   const s=a.getStatistic?.(slug);
-  return Array.from(s?.check?.modifiers??s?.modifiers??[]).map(m=>({label:m.label??m.slug??'Modifier',value:m.modifier??m.value,enabled:m.enabled!==false&&!m.ignored}));
+  return Array.from(s?.check?.modifiers??s?.modifiers??[]).map(m=>({label:m.label??m.slug??'Modifier',...(m.type?{type:m.type}:{}),value:m.modifier??m.value,enabled:m.enabled!==false&&!m.ignored}));
 }
 export async function setHP(a,value){
   if(!owned(a)||!Number.isSafeInteger(value))throw Error('Invalid HP change.');
