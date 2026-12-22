@@ -14,6 +14,16 @@ export async function changeResource(a,key,delta) {
   const path=key==='hp'?'system.attributes.hp.value':'system.resources.heroPoints.value';
   await a.update({[path]:clamp(value+delta,0,max)});
 }
+export const tempHP=a=>Number(a.system.attributes.hp?.temp??0);
+export async function setTempHP(a,value){
+  if(!owned(a)||!Number.isSafeInteger(value))throw Error('Invalid HP change.');
+  return a.update({'system.attributes.hp.temp':clamp(value,0,999)});
+}
+export async function changeTempHP(a,delta){
+  if(!owned(a)||!Number.isSafeInteger(delta))throw Error('Invalid HP change.');
+  const cur=tempHP(a);if(!Number.isFinite(cur))throw Error('HP unavailable.');
+  return setTempHP(a,cur+delta);
+}
 export function statistics(a,kind) {
   const entries=kind==='saves'?Object.entries(a.saves??{}):Object.entries(a.skills??{});
   return entries.map(([slug,s])=>({slug,label:s.label??slug,mod:s.mod??s.check?.mod,rank:s.rank})).sort((x,y)=>x.label.localeCompare(y.label));

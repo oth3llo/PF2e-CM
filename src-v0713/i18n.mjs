@@ -378,7 +378,10 @@ const keys = {
   "Thievery": "PF2EMP.Thievery",
   "Fortitude": "PF2EMP.Fortitude",
   "Reflex": "PF2EMP.Reflex",
-  "Will": "PF2EMP.Will"
+  "Will": "PF2EMP.Will",
+"New temporary hit points":"PF2EMP.V0712_1",
+"Set":"PF2EMP.V0712_2",
+"Temp. HP":"PF2EMP.V0712_3"
 };
 
 export function loc(key) {

@@ -105,3 +105,13 @@
 #pf2e-mobile-player .mp-line>button.mp-roll{margin-inline-start:var(--mp-space-1)}
 #pf2e-mobile-player button.mp-roll:not(:disabled){background:var(--mp-gold);border-color:var(--mp-gold);color:var(--mp-on-gold);font-weight:700}
 #pf2e-mobile-player button.mp-roll:active:not(:disabled){background:var(--mp-gold-bright);border-color:var(--mp-gold-bright);color:var(--mp-on-gold)}
+
+/* HP editing (0.7.12): small step buttons with a 44 px touch area, one row each for current and temporary HP. */
+#pf2e-mobile-player .mp-health-edit{gap:var(--mp-space-2)}
+#pf2e-mobile-player .mp-hp-row{display:grid;gap:2px}
+#pf2e-mobile-player .mp-hp-row-temp>small{color:var(--mp-magic)}
+#pf2e-mobile-player .mp-health-edit .mp-hp-form{gap:var(--mp-space-2);margin:0;flex-wrap:nowrap}
+#pf2e-mobile-player .mp-health-edit .mp-hp-form input{text-align:center;font-variant-numeric:tabular-nums;font-weight:700}
+#pf2e-mobile-player .mp-health-edit .mp-hp-form button.mp-step{position:relative;flex:none;width:32px;min-width:0;height:32px;min-height:0;padding:0;font-size:18px;line-height:1}
+#pf2e-mobile-player .mp-health-edit .mp-hp-form button.mp-step::after{content:'';position:absolute;inset:-6px}
+#pf2e-mobile-player .mp-health-edit .mp-hp-form button[type=submit]{flex:none;width:88px;padding-inline:0}

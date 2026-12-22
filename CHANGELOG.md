@@ -1,3 +1,8 @@
+# v0.7.13 Hit point box in Defense
+
+- Current and temporary HP each get a row with small -/+ buttons (32 px visible, 44 px touch area), an input field and a set button. Temporary HP can now be changed, also at 0.
+- Overview shows temporary HP under the HP counter when it is above 0.
+
 # v0.7.12 Uniform illustrated buttons
 
 - Primary buttons no longer show a darker box behind the label with lighter caps. The overlay is gone; the button textures themselves are darkened (label contrast about 9:1 on the lighter texture areas).
