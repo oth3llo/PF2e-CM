@@ -200,6 +200,10 @@
 
 # Changelog
 
+## 0.7.18
+
+- Roter Rahmen um den aktiven Tab (Foundry-Outline auf `.active`) und Fokusrahmen um Sheet-Ueberschriften entfernt; Tastaturfokus auf Bedienelementen bleibt sichtbar.
+
 ## 0.4.0
 - Vorversion 0.3.1: 18/18 Live-Abnahmetests bestanden.
 - Inventar mit Bildern, Mengen, Suche, Kategorie, Münz- und Lastanzeige.

@@ -29,9 +29,9 @@ const shield={id:'shield',type:'shield',name:'Holzschild/Wooden Shield',isEquipp
 def fixture(lang,initial=None):
  html=(base/'tests/demo.html').read_text().replace("const lang=new URLSearchParams(location.search).get('lang')==='de'?'de':'en';",'const lang='+json.dumps(lang)+';')
  lp=next(l['path'] for l in manifest['languages'] if l['lang']==lang)
- html=html.replace("const dictionary=await fetch('../lang-v0717/'+lang+'.json').then(r=>r.json());",'const dictionary='+ (base/lp).read_text()+';')
- html=html.replace("await import('../src-v0717/main.mjs');",'window.INITIAL_FLAGS='+json.dumps(initial or {},ensure_ascii=False)+';'+extra+modules)
- return html.replace('<link rel="stylesheet" href="../styles-v0717/mobile.css">','<style>'+styles+'</style>')
+ html=html.replace("const dictionary=await fetch('../lang-v0718/'+lang+'.json').then(r=>r.json());",'const dictionary='+ (base/lp).read_text()+';')
+ html=html.replace("await import('../src-v0718/main.mjs');",'window.INITIAL_FLAGS='+json.dumps(initial or {},ensure_ascii=False)+';'+extra+modules)
+ return html.replace('<link rel="stylesheet" href="../styles-v0718/mobile.css">','<style>'+styles+'</style>')
 
 with sync_playwright() as p:
  browser=p.chromium.launch(headless=True,executable_path='/usr/bin/chromium',args=['--no-sandbox'])
