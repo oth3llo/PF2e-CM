@@ -23,7 +23,7 @@ Stand 22.12.2026. Palette seit 0.7.10 wieder die kühle Codex-Palette (Jules, 22
 
 | Datei | Aufgabe |
 |---|---|
-| `styles-v0718/tokens.css` | Einzige Quelle für Farben, Schrift, Abstände, Form, Bewegung. Alte Namen (`--mp-panel`, `--mp-raised`, `--mp-border`) bleiben als Aliase. |
+| `styles-v0719/tokens.css` | Einzige Quelle für Farben, Schrift, Abstände, Form, Bewegung. Alte Namen (`--mp-panel`, `--mp-raised`, `--mp-border`) bleiben als Aliase. |
 | `mobile.css`, `design-system.css`, `compact.css` | Bestandskomponenten. Enthalten keine Hex-Werte mehr, nur Tokens. |
 | `codex.css` | Zuletzt geladen. Materialschicht: Leder (Kopf), geätzter Stahl (Navigation, Kennwerte, Karten), Reliefsymbole, 9-Slice-Hauptbuttons, Trennlinien unter Abschnittstiteln. Texturen und Verläufe sind Tokens (`--codex-*` in `tokens.css`), Grafiken in `assets/codex/` (18 Dateien, 144 KB). |
 | `rpg.css` | Wird zuletzt geladen. Typografie-Rollen, linierte Abschnitte, Buttons, Stufenleiste, Slots, Statuszeilen, Bottom Sheets. Neue Gestaltung gehört hierher, nicht in die älteren Dateien. |
@@ -77,7 +77,7 @@ Schrift: Eczar, Gelasio und Roboto Condensed liefert PF2e mit. Sind sie im Brows
 - Auswahl öffnet ein Sheet, Bestätigung schließt es, die Scrollposition der Liste bleibt.
 - Unerfüllte Voraussetzungen: Eintrag sichtbar, Grund im Detail, Auswahlbutton fehlt.
 - Neue Zustände: erst Token wählen, dann Symbol und Wort, dann Farbe.
-- Jede neue Komponente: Fokusrahmen (`:focus-visible` ist global), 44px Ziel, Sprachschlüssel in `lang-v0718/de.json` und `en.json`.
+- Jede neue Komponente: Fokusrahmen (`:focus-visible` ist global), 44px Ziel, Sprachschlüssel in `lang-v0719/de.json` und `en.json`.
 
 ## Richtiges und falsches Beispiel
 

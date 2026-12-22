@@ -1,3 +1,7 @@
+# v0.7.19 Rettungswuerfe-Info wie Fertigkeiten
+
+- Das Info-Fenster der Rettungswuerfe nutzt dieselbe Gestaltung wie bei Fertigkeiten (gleiche Zeilenhoehe, Schriftgroesse und Farbe der Werte). Sonderregeln fuer die Rettungswurf-Zeilen entfernt.
+
 # v0.7.17 Rettungswuerfe aufgeraeumt
 
 - Rettungswuerfe: die kleine Zeile unter dem Namen (Attribut, Kompetenzgrad) entfaellt. Dieselben Angaben stehen im Info-Fenster. Wahrnehmung und Fertigkeiten hatten die Zeile nie.
