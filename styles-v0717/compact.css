@@ -51,7 +51,6 @@
 #pf2e-mobile-player .mp-defense-saves .mp-line>strong{font-size:17px;color:var(--mp-gold-bright)}
 #pf2e-mobile-player .mp-defense-saves .mp-line>button{min-width:44px;padding:4px;font-size:12px}
 #pf2e-mobile-player .mp-defense-saves .mp-line>span{font-size:14px}
-#pf2e-mobile-player .mp-save-meta{display:block;color:var(--mp-muted);font-size:12px;line-height:1.2}
 #pf2e-mobile-player .mp-armor-ranks{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin-top:5px;padding-top:5px;border-top:1px solid var(--mp-border)}
 #pf2e-mobile-player .mp-armor-rank{min-width:0;display:grid;place-items:center;gap:1px;text-align:center}
 #pf2e-mobile-player .mp-armor-rank small{font-size:12px;overflow-wrap:anywhere;line-height:1.2}

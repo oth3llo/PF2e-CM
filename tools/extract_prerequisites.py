@@ -4,7 +4,7 @@
 Usage: extract_prerequisites.py <pf2e-repo-path> [output.json]
 
 Reads packs/pf2e/feats/**/*.json (type "feat", system.prerequisites.value[].value) and the
-system version from system.pf2e.json. Writes src-v0716/prerequisites-en.json (default) as
+system version from system.pf2e.json. Writes src-v0717/prerequisites-en.json (default) as
 {"pf2eVersion": "...", "packs": {"pf2e.feats-srd": {"<_id>": ["text", ...]}}}, sorted and
 compact. Only feats with at least one prerequisite are listed.
 
@@ -49,7 +49,7 @@ def main(argv: list[str]) -> None:
     if len(argv) not in (2, 3):
         fail("usage: extract_prerequisites.py <pf2e-repo-path> [output.json]")
     table = extract(pathlib.Path(argv[1]))
-    out = pathlib.Path(argv[2]) if len(argv) == 3 else ROOT / "src-v0716" / "prerequisites-en.json"
+    out = pathlib.Path(argv[2]) if len(argv) == 3 else ROOT / "src-v0717" / "prerequisites-en.json"
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(table, ensure_ascii=False, separators=(",", ":"), sort_keys=True) + "\n", encoding="utf-8")
     print(f"{out}: {len(table['packs'][PACK_NAME])} feats (PF2e {table['pf2eVersion']})")
