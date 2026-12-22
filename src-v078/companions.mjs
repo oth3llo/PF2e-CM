@@ -1,0 +1,60 @@
+// Eidolons and animal companions (PF2e Companion Compendia) are ordinary character actors without a link to
+// their master. This module only reads them: kind detection and a pairing with the characters whose real items
+// allow such a companion (checked against slugs in PF2e 8.7.2: class features and feats that grant one). If
+// more than one character qualifies, the player chooses; the choice lives in the user's own flag, never on an actor.
+export const COMPANION_CLASS_SLUGS={eidolon:'eidolon','animal-companion':'animal'};
+// Feats (and the class) that give a character this kind of companion.
+export const GRANTING_FEATS={
+ eidolon:['summoner-dedication'],
+ animal:['animal-companion','animal-companion-ranger','faithful-steed','commander-s-companion','beastmaster-dedication','cavalier-dedication','drake-rider-dedication','unicorn-rider-dedication','spirit-companion','demon-hunting-companion'],
+ minion:['prototype-companion','clockwork-reanimator-dedication','rise-my-creature','mammoth-lord-dedication'],
+};
+const GRANTING_CLASSES={eidolon:['summoner']};
+const traitsOf=a=>Array.from(a?.system?.traits?.value??[]);
+const classSlug=a=>String(a?.class?.slug??'');
+const slugsOf=a=>new Set((a?.items?.contents??[]).map(i=>String(i.slug??'')).filter(Boolean));
+// 'eidolon' | 'animal' | 'minion' (other companion types such as constructs) | null
+export function companionKind(a){
+ if(a?.type!=='character')return null;
+ const bySlug=COMPANION_CLASS_SLUGS[classSlug(a)];if(bySlug)return bySlug;
+ const traits=traitsOf(a);
+ if(traits.includes('eidolon'))return 'eidolon';
+ if(traits.includes('minion'))return traits.includes('animal')?'animal':'minion';
+ return null;
+}
+export const isCompanion=a=>companionKind(a)!==null;
+// Whether this character has a class or feat that gives a companion of this kind.
+export function masterFits(kind,master){
+ if(!kind||isCompanion(master))return false;
+ if((GRANTING_CLASSES[kind]??[]).includes(classSlug(master)))return true;
+ const have=slugsOf(master);
+ return (GRANTING_FEATS[kind]??[]).some(s=>have.has(s));
+}
+// owners(actor) returns the ids of the non-GM users that own it; empty means unknown and does not exclude.
+// links maps a companion id to a master id (the player's choice).
+// Returns {master, candidates, source}: master is set when the companion is settled, source is
+// 'only' (one character qualifies), 'manual' (the player chose), 'choose' (several qualify, no choice yet) or 'none'.
+export function resolveMaster(companion,masters,{owners=()=>[],links={}}={}){
+ const kind=companionKind(companion);if(!kind)return {master:null,candidates:[],source:'none'};
+ const mine=new Set(owners(companion));
+ const sharing=mine.size?masters.filter(m=>{const o=owners(m);return !o.length||o.some(u=>mine.has(u));}):masters;
+ const candidates=sharing.filter(m=>masterFits(kind,m));
+ if(!candidates.length)return {master:null,candidates,source:'none'};
+ const linked=candidates.find(m=>m.id===links?.[companion.id]);
+ if(linked)return {master:linked,candidates,source:'manual'};
+ if(candidates.length===1)return {master:candidates[0],candidates,source:'only'};
+ return {master:null,candidates,source:'choose'};
+}
+// Splits an owned actor list into masters and their companions. Companions that still need a choice stay in
+// `choose` (with their candidates), companions no character qualifies for in `orphans`.
+export function pairCompanions(actors,opts={}){
+ const masters=actors.filter(a=>a?.type==='character'&&!isCompanion(a));
+ const byMaster=new Map(masters.map(m=>[m.id,[]]));const choose=[],orphans=[];
+ for(const c of actors.filter(isCompanion)){
+  const r=resolveMaster(c,masters,opts);
+  if(r.master)byMaster.get(r.master.id).push({actor:c,source:r.source});
+  else if(r.candidates.length)choose.push({actor:c,candidates:r.candidates});
+  else orphans.push({actor:c});
+ }
+ return {masters,byMaster,choose,orphans};
+}

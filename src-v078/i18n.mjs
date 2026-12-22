@@ -1,6 +1,14 @@
 // UI copy belongs to this module. PF2e rule labels are resolved via Foundry's
 // merged localization dictionary, which includes active translation modules.
 const keys = {
+"No companion assigned.":"PF2EMP.V078_1",
+"Choose companions":"PF2EMP.V078_2",
+"Tick the companions that belong to this character.":"PF2EMP.V078_3",
+"Several of your characters fit this companion. Open the Pets tab of the character it belongs to and tick it there.":"PF2EMP.V078_4",
+"No character of yours fits this companion.":"PF2EMP.V078_5",
+"Eidolon":"PF2EMP.V078_6",
+"Animal companion":"PF2EMP.V078_7",
+"Companion":"PF2EMP.V078_8",
 "Prerequisites not met: {list}.":"PF2EMP.V077_1",
 "Not met yet (current character, planned choices not counted): {list}.":"PF2EMP.V077_2",
 "Earlier state not determinable: {list}.":"PF2EMP.V077_3",

@@ -1,3 +1,12 @@
+# v0.7.8 Companions and eidolons (read only, draft)
+
+- Folders renamed to `*-v078` (CI requires the version suffix).
+- Eidolons and animal companions made with PF2e Companion Compendia are ordinary character actors without a link to their master. New `companions.mjs` detects them (class slug `eidolon` / `animal-companion`, else traits `eidolon` / `minion`) and pairs them with a character of the same player whose real items allow such a companion: an eidolon needs the Summoner class or Summoner Dedication; an animal companion needs a granting feat (Animal Companion for druid and ranger, Faithful Steed, Commander's Companion, Beastmaster, Cavalier, Drake Rider, Unicorn Rider, Spirit Companion, Demon-Hunting Companion); construct and megafauna companions need their own feat. Slugs checked against PF2e 8.7.2. No fallback to "the only character": a fighter never gets an eidolon.
+- Exactly one fitting character: set automatically. Several fit: the Pets tab of each of them starts with "Choose companions" (tick the ones that belong to this character; stored in the user's own flag `companionLinks`, never on an actor).
+- Paired companions no longer appear as separate characters in the character list. Unpaired ones stay there.
+- The Pets tab shows each paired companion: level, armor class, hit points (+/-), attributes, perception and saves (with rolls), strikes (attack and damage rolls through the native PF2e pipeline), feats and actions. Reading and rolling only, nothing is added to or changed on the companion actor except hit points.
+- Not yet: planning companion development, familiar details, writing companion feats.
+
 # v0.7.7.1 Prerequisite lines in the module language
 
 - Folders renamed to `*-v0771` (CI requires the version suffix).

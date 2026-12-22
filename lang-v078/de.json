@@ -357,5 +357,13 @@
   "PF2EMP.V077_1": "Voraussetzungen nicht erfüllt: {list}.",
   "PF2EMP.V077_2": "Noch nicht erfüllt (heutiger Charakter, geplante Wahlen nicht eingerechnet): {list}.",
   "PF2EMP.V077_3": "Früherer Stand nicht bestimmbar: {list}.",
-  "PF2EMP.V077_4": "Talent nicht im Katalog gefunden: {list}."
+  "PF2EMP.V077_4": "Talent nicht im Katalog gefunden: {list}.",
+  "PF2EMP.V078_1": "Kein Begleiter zugeordnet.",
+  "PF2EMP.V078_2": "Begleiter wählen",
+  "PF2EMP.V078_3": "Hake die Begleiter an, die zu diesem Charakter gehören.",
+  "PF2EMP.V078_4": "Mehrere deiner Charaktere passen zu diesem Begleiter. Öffne den Begleiter-Tab des Charakters, zu dem er gehört, und hake ihn dort an.",
+  "PF2EMP.V078_5": "Keiner deiner Charaktere erfüllt die Regeln für diesen Begleiter.",
+  "PF2EMP.V078_6": "Eidolon",
+  "PF2EMP.V078_7": "Tiergefährte",
+  "PF2EMP.V078_8": "Begleiter"
 }
