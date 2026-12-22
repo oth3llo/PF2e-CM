@@ -147,7 +147,7 @@
  #pf2e-mobile-player .mp-hp-amount{grid-column:1/-1}
 }
 
-/* Icon buttons (0.7.14): symbol instead of a word, the full text lives in aria-label and title. 44 px touch area. */
+/* Icon buttons (0.7.15): symbol instead of a word, the full text lives in aria-label and title. 44 px touch area. */
 #pf2e-mobile-player .mp-ui-icon{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none;pointer-events:none}
 #pf2e-mobile-player button.mp-icon-btn{display:inline-grid;place-items:center;position:relative;width:44px;min-width:44px;max-width:44px;padding:0;flex:none}
 #pf2e-mobile-player .mp-icon-badge{position:absolute;right:5px;bottom:3px;font-size:12px;font-weight:700;line-height:1;color:var(--mp-gold-bright);pointer-events:none}
@@ -198,3 +198,18 @@
 #pf2e-mobile-player button.mp-relief-btn .mp-icon-badge{color:var(--mp-gold-bright);right:6px;bottom:4px;text-shadow:0 0 3px var(--mp-bg)}
 #pf2e-mobile-player button.mp-roll.mp-relief-btn:not(:disabled),#pf2e-mobile-player button.mp-roll.mp-relief-btn:active:not(:disabled){background:transparent;border:0;box-shadow:none}
 #pf2e-mobile-player .mp-relief[data-relief=menu]{background-image:url("../assets/codex/relief-menu.webp")}
+
+/* Menue: gleich grosse Knoepfe in einem Raster; Zeilenaktionen rechtsbuendig */
+#pf2e-mobile-player .mp-menu-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--mp-space-2);margin-top:var(--mp-space-3);align-items:stretch}
+#pf2e-mobile-player .mp-menu-actions>button{width:100%;min-height:52px;margin:0;justify-content:center}
+#pf2e-mobile-player .mp-menu-actions>button:only-child{grid-column:1/-1}
+#pf2e-mobile-player .mp-row-actions{display:flex;justify-content:flex-end;gap:var(--mp-space-2);justify-self:end}
+#pf2e-mobile-player .mp-row-actions>button{width:auto;flex:0 1 auto}
+#pf2e-mobile-player .mp-row-actions>button:not(.mp-icon-btn){min-width:104px}
+/* Dokumentzeilen: Name und Typ untereinander links, Aktionen rechts ueber beide Zeilen */
+#pf2e-mobile-player .mp-document-row{grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:0 var(--mp-space-2)}
+#pf2e-mobile-player .mp-document-row>span{grid-column:1;grid-row:1}
+#pf2e-mobile-player .mp-document-row>strong{grid-column:1;grid-row:2;font-size:13px;font-weight:500;color:var(--mp-text-2)}
+#pf2e-mobile-player .mp-document-row>small{grid-column:1;grid-row:2;justify-self:end;margin-right:var(--mp-space-1)}
+#pf2e-mobile-player .mp-document-row>.mp-row-actions{grid-column:2;grid-row:1/span 2}
+#pf2e-mobile-player .mp-gear-actions>button.mp-icon-btn{margin-left:auto}
