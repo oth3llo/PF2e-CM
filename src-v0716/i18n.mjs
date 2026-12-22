@@ -386,6 +386,8 @@ const keys = {
 "Damage":"PF2EMP.V0713_2",
 "Heal":"PF2EMP.V0713_3",
 "Proficiency rank":"PF2EMP.V0714_1",
+"{count} open":"PF2EMP.V0715_1",
+"Complete":"PF2EMP.V0715_2",
 "Set temporary HP":"PF2EMP.V0713_4",
 "Stamina variant: change HP on the PF2e sheet.":"PF2EMP.V0713_5",
 "At 0 HP check Dying and Wounded on the PF2e sheet.":"PF2EMP.V0713_6"

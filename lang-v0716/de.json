@@ -375,5 +375,7 @@
   "PF2EMP.V0713_4": "Temporäre TP setzen",
   "PF2EMP.V0713_5": "Stamina-Variante: TP am PF2e-Bogen ändern.",
   "PF2EMP.V0713_6": "Bei 0 TP Sterbend und Verwundet am PF2e-Bogen prüfen.",
-  "PF2EMP.V0714_1": "Kompetenzgrad"
+  "PF2EMP.V0714_1": "Kompetenzgrad",
+  "PF2EMP.V0715_1": "{count} offen",
+  "PF2EMP.V0715_2": "Vollständig"
 }

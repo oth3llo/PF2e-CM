@@ -1,3 +1,12 @@
+# v0.7.16 Entwicklung kompakt
+
+- Entwicklung (Stufe 1): Abstammung, Herkunft, Hintergrund und Klasse als kompakte Zeilen mit Abzeichen fuer offene Quellen-Attributswahlen. Antippen oeffnet ein Sheet mit Aendern, Info, Zuruecksetzen und dem Ankreuzraster der Quellen-Attributssteigerungen.
+- Kacheln fuer Attributssteigerungen, Start-Fertigkeiten und Fertigkeitssteigerungen zeigen die Zahl offener Wahlen; das Sheet enthaelt Ankreuzraster je Quelle (gesperrte Optionen gedimmt) und eine Ergebniszeile der Modifikatoren. Schreiblogik unveraendert.
+- Talent-Plaetze je Stufe als eine Zeile; leer = rot gestrichelt "Nicht gewaehlt", Tippen oeffnet den Picker, belegt = Sheet mit Aendern, Info, Entfernen.
+- Sheets bleiben nach jeder Aenderung offen (Inhalt wird aus den aktuellen Daten neu aufgebaut).
+- Aktiver Tab: ein Rahmen, Fokusring nicht mehr abgeschnitten (roter Strich rechts).
+- Item-Menue: Info-Knopf rechtsbuendig, Mengen-Haken als relief-check (Korrektur aus 0.7.15).
+
 # v0.7.15 Menue, Grundaktionen, Zeilenausrichtung
 
 - Menue: Uebernehmen, Abmelden und Zurueck zu Foundry sind gleich grosse Knoepfe im selben Stil (zwei Spalten, gleiche Hoehe).
