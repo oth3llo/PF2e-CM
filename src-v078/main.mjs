@@ -149,15 +149,16 @@ const companionOpen=new Set();
 const companionKindLabel={eidolon:'Eidolon',animal:'Animal companion',minion:'Companion'};
 function petsView(p,a){
  const pr=pairing();const own=companionKind(a);
- const mine=own?[]:(pr.byMaster.get(a.id)??[]);
+ if(own){const b=block(p,t('Companions'));const ch=pr.choose.find(x=>x.actor.id===a.id);
+  b.append(el('p','mp-muted',t(ch?'Several of your characters fit this companion. Open the Pets tab of the character it belongs to and tick it there.':'No character of yours fits this companion.')));return;}
+ const mine=pr.byMaster.get(a.id)??[];
+ const pick=[...pr.choose.filter(x=>x.candidates.some(m=>m.id===a.id)).map(x=>({actor:x.actor,on:false})),...mine.filter(x=>x.source==='manual').map(x=>({actor:x.actor,on:true}))];
+ if(pick.length){const c=block(p,t('Choose companions'));c.append(el('p','mp-muted',t('Tick the companions that belong to this character.')));
+  for(const x of pick){const label=el('label','mp-option');const box=el('input');box.type='checkbox';box.checked=x.on;box.disabled=busy;box.addEventListener('change',()=>act(()=>linkCompanion(x.actor,box.checked?a.id:null)));label.append(box,document.createTextNode(`${x.actor.name} · ${t(companionKindLabel[companionKind(x.actor)]??'Companion')}`));c.append(label);}}
  const b=block(p,t('Companions'));
  line(b,t('Familiar'),a.familiar?.name??t('None'));
- if(!own&&!mine.length)b.append(el('p','mp-muted',t('No companion assigned.')));
+ if(!mine.length)b.append(el('p','mp-muted',t('No companion assigned.')));
  for(const c of mine)companionPanel(p,a,c.actor,c.source,mine.length===1);
- const loose=own?pr.loose.filter(x=>x.actor.id===a.id):pr.loose;
- if(loose.length){const u=block(p,t('Unassigned companions'));u.append(el('p','mp-muted',t('Several characters fit. Choose the master.')));
-  for(const x of loose){const row=el('div','mp-line');row.append(el('span','',x.actor.name));const sel=el('select','mp-select');sel.setAttribute('aria-label',t('Character'));const choices=x.candidates.length?x.candidates:pr.masters;for(const m of choices){const o=el('option','',m.name);o.value=m.id;sel.append(o);}
-   const go=button(t('Assign'),()=>act(()=>linkCompanion(x.actor,sel.value)));go.disabled=busy||!choices.length;row.append(sel,go);u.append(row);}}
 }
 function companionPanel(p,master,c,source,openByDefault){
  const card=el('details','mp-panel mp-companion');card.open=companionOpen.has(c.id)||(openByDefault&&!companionOpen.has('closed:'+c.id));
@@ -173,7 +174,6 @@ function companionPanel(p,master,c,source,openByDefault){
  const st=block(card,t('Strikes'));const list=strikes(c);if(!list.length)st.append(el('p','mp-muted',t('No entries.')));strikeCards(st,c,list);
  items(block(card,t('Feats')),c,['feat']);
  items(block(card,t('Actions')),c,['action']);
- if(source==='manual'){const m=el('p','mp-muted',t('Manually assigned.'));m.append(button(t('Remove assignment'),()=>act(()=>linkCompanion(c,null))));card.append(m);}
  p.append(card);
 }
 function rowActions(row,...buttons){const group=el('div','mp-row-actions');group.append(...buttons);row.append(group);return group;}

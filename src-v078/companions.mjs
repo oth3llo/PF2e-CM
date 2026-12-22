@@ -1,8 +1,15 @@
 // Eidolons and animal companions (PF2e Companion Compendia) are ordinary character actors without a link to
-// their master. This module only reads them: kind detection and a pairing by ownership, then class, then a
-// manual choice stored in the user's own flag (never on an actor).
+// their master. This module only reads them: kind detection and a pairing with the characters whose real items
+// allow such a companion (checked against slugs in PF2e 8.7.2: class features and feats that grant one). If
+// more than one character qualifies, the player chooses; the choice lives in the user's own flag, never on an actor.
 export const COMPANION_CLASS_SLUGS={eidolon:'eidolon','animal-companion':'animal'};
-const MASTER_CLASSES={eidolon:['summoner'],animal:['druid','ranger']};
+// Feats (and the class) that give a character this kind of companion.
+export const GRANTING_FEATS={
+ eidolon:['summoner-dedication'],
+ animal:['animal-companion','animal-companion-ranger','faithful-steed','commander-s-companion','beastmaster-dedication','cavalier-dedication','drake-rider-dedication','unicorn-rider-dedication','spirit-companion','demon-hunting-companion'],
+ minion:['prototype-companion','clockwork-reanimator-dedication','rise-my-creature','mammoth-lord-dedication'],
+};
+const GRANTING_CLASSES={eidolon:['summoner']};
 const traitsOf=a=>Array.from(a?.system?.traits?.value??[]);
 const classSlug=a=>String(a?.class?.slug??'');
 const slugsOf=a=>new Set((a?.items?.contents??[]).map(i=>String(i.slug??'')).filter(Boolean));
@@ -16,38 +23,38 @@ export function companionKind(a){
  return null;
 }
 export const isCompanion=a=>companionKind(a)!==null;
-// A master can own this kind of companion by class (summoner: eidolon, druid/ranger: animal companion) or by a
-// feat that names an animal companion (archetypes).
+// Whether this character has a class or feat that gives a companion of this kind.
 export function masterFits(kind,master){
- if(isCompanion(master))return false;
- const classes=MASTER_CLASSES[kind];
- if(!classes)return null;
- if(classes.includes(classSlug(master)))return true;
- if(kind==='animal')return [...slugsOf(master)].some(s=>/(^|-)animal-companion(-|$)/.test(s));
- return false;
+ if(!kind||isCompanion(master))return false;
+ if((GRANTING_CLASSES[kind]??[]).includes(classSlug(master)))return true;
+ const have=slugsOf(master);
+ return (GRANTING_FEATS[kind]??[]).some(s=>have.has(s));
 }
 // owners(actor) returns the ids of the non-GM users that own it; empty means unknown and does not exclude.
-// links maps a companion id to a master id (manual choice).
-// Returns {master, candidates, source}: master is set when unambiguous.
+// links maps a companion id to a master id (the player's choice).
+// Returns {master, candidates, source}: master is set when the companion is settled, source is
+// 'only' (one character qualifies), 'manual' (the player chose), 'choose' (several qualify, no choice yet) or 'none'.
 export function resolveMaster(companion,masters,{owners=()=>[],links={}}={}){
  const kind=companionKind(companion);if(!kind)return {master:null,candidates:[],source:'none'};
  const mine=new Set(owners(companion));
  const sharing=mine.size?masters.filter(m=>{const o=owners(m);return !o.length||o.some(u=>mine.has(u));}):masters;
- const linked=sharing.find(m=>m.id===links?.[companion.id]);
- if(linked)return {master:linked,candidates:[linked],source:'manual'};
- const byClass=sharing.filter(m=>masterFits(kind,m)===true);
- if(byClass.length===1)return {master:byClass[0],candidates:byClass,source:'class'};
- if(byClass.length>1)return {master:null,candidates:byClass,source:'ambiguous'};
- if(sharing.length===1)return {master:sharing[0],candidates:sharing,source:'only'};
- return {master:null,candidates:sharing,source:sharing.length?'ambiguous':'none'};
+ const candidates=sharing.filter(m=>masterFits(kind,m));
+ if(!candidates.length)return {master:null,candidates,source:'none'};
+ const linked=candidates.find(m=>m.id===links?.[companion.id]);
+ if(linked)return {master:linked,candidates,source:'manual'};
+ if(candidates.length===1)return {master:candidates[0],candidates,source:'only'};
+ return {master:null,candidates,source:'choose'};
 }
-// Splits an owned actor list into masters and their companions. Unassigned companions stay in `loose`.
+// Splits an owned actor list into masters and their companions. Companions that still need a choice stay in
+// `choose` (with their candidates), companions no character qualifies for in `orphans`.
 export function pairCompanions(actors,opts={}){
  const masters=actors.filter(a=>a?.type==='character'&&!isCompanion(a));
- const byMaster=new Map(masters.map(m=>[m.id,[]]));const loose=[];
+ const byMaster=new Map(masters.map(m=>[m.id,[]]));const choose=[],orphans=[];
  for(const c of actors.filter(isCompanion)){
   const r=resolveMaster(c,masters,opts);
-  if(r.master)byMaster.get(r.master.id).push({actor:c,source:r.source});else loose.push({actor:c,candidates:r.candidates,source:r.source});
+  if(r.master)byMaster.get(r.master.id).push({actor:c,source:r.source});
+  else if(r.candidates.length)choose.push({actor:c,candidates:r.candidates});
+  else orphans.push({actor:c});
  }
- return {masters,byMaster,loose};
+ return {masters,byMaster,choose,orphans};
 }
