@@ -2,20 +2,32 @@
    Layer 1 = raw palette, layer 2 = semantic names used by components.
    Legacy names (--mp-panel, --mp-raised, ...) stay as aliases so old rules keep working. */
 #pf2e-mobile-player,.mp-launcher{
- /* Surfaces: Tinte, Leder. Elevation by tone, not by shadow. */
- --mp-bg:#121110; --mp-surface-1:#1a1816; --mp-surface-2:#231f1b; --mp-surface-3:#2d2822; --mp-inset:#151311;
+ /* Surfaces: Obsidian, dunkler Stahl (Codex-Palette, von Jules am 22.12.2026 gewählt). Elevation by tone, not by shadow. */
+ --mp-bg:#141719; --mp-surface-1:#1b2021; --mp-surface-2:#252c2e; --mp-surface-3:#303739; --mp-inset:#101415;
  /* Text */
- --mp-text:#ece3d0; --mp-text-2:#c9bfaa; --mp-muted:#a39a88; --mp-disabled:#6b6455;
+ --mp-text:#e1d6bf; --mp-text-2:#c9c0ad; --mp-muted:#b0aa9c; --mp-disabled:#6f6c63;
  /* Accents: bronze marks selection, primary action and rank. Karmin marks traits and danger. Blue marks magic only. */
- --mp-gold:#c0a064; --mp-gold-bright:#e2c88b; --mp-heading:#e8d8b0; --mp-on-gold:#17130c;
- --mp-crimson:#8f2d2d; --mp-crimson-bg:#2a1816; --mp-magic:#8fb0e0; --mp-magic-bg:#18202e;
+ --mp-gold:#b79a64; --mp-gold-bright:#e2c88b; --mp-heading:#e8d8b0; --mp-on-gold:#17130c;
+ --mp-crimson:#9c4848; --mp-crimson-bg:#2a1b1d; --mp-magic:#8fb0e0; --mp-magic-bg:#18202e;
  /* Status: always paired with an icon or word, never colour alone. */
- --mp-ok:#86b79a; --mp-warn:#d4a23c; --mp-err:#e08a7e;
+ --mp-ok:#9bb28f; --mp-warn:#d4a23c; --mp-err:#e08a7e;
  /* Lines */
- --mp-line:#3a342c; --mp-edge:#5c4f38;
+ --mp-line:#49443a; --mp-edge:#786343;
  /* Legacy aliases */
  --mp-panel:var(--mp-surface-1); --mp-raised:var(--mp-surface-2); --mp-header:var(--mp-surface-1);
  --mp-border:var(--mp-line); --mp-danger:var(--mp-crimson); --mp-danger-bg:var(--mp-crimson-bg); --mp-success:var(--mp-ok);
+ /* Codex material (WebP in assets/codex, relative to this file). Used on shell parts and selected surfaces only, never behind dense text. */
+ --codex-steel:url('../assets/codex/steel-etched.webp'); --codex-leather:url('../assets/codex/leather-ornate.webp');
+ --codex-button:url('../assets/codex/button-normal.webp'); --codex-selected:url('../assets/codex/button-selected.webp');
+ --codex-pressed:url('../assets/codex/button-pressed.webp'); --codex-disabled:url('../assets/codex/button-disabled.webp');
+ --codex-divider:url('../assets/codex/ornate-divider.webp'); --codex-bar-red:url('../assets/codex/bar-red.webp');
+ --codex-shadow:inset 0 1px 0 #d9b77d24,inset 0 -2px 3px #0008,0 2px 4px #0005;
+ --codex-bg-steel:linear-gradient(#151a1bd9,#151a1bee),var(--codex-steel) center/240px auto;
+ --codex-bg-card:linear-gradient(#252c2edb,#151a1bea),var(--codex-steel) center/240px auto;
+ --codex-bg-hero:linear-gradient(90deg,#141719b0,#141719d9),var(--codex-leather) center/220px auto;
+ --codex-bg-tabs:linear-gradient(#101415c9,#101415ec),var(--codex-steel) center/220px auto;
+ --codex-bg-picker:linear-gradient(#141719ed,#141719fa),var(--codex-steel) center/240px auto;
+ --codex-nav-size:35px; --codex-cap:26px; --codex-veil:linear-gradient(#0000007a,#0000007a); --codex-veil-light:linear-gradient(#00000033,#00000033);
  /* Spacing (4px base) */
  --mp-space-1:4px; --mp-space-2:8px; --mp-space-3:12px; --mp-space-4:16px; --mp-space-5:24px; --mp-space-6:32px;
  /* Shape: nearly square, like a printed page. Large radius only for sheets. */

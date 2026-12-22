@@ -1,6 +1,13 @@
-# Design system "Kodex bei Kerzenlicht"
+# Design system "Adventurer's Codex"
 
-Stand 22.12.2026 (Entwurf-PR, noch nicht freigegeben). Gilt für alle Oberflächen des Moduls. Verbindlich für neue Tabs (Pets, Zauber, Begleiter), damit sie nicht nachträglich umgebaut werden müssen.
+Stand 22.12.2026. Palette seit 0.7.10 wieder die kühle Codex-Palette (Jules, 22.12.2026), darüber eine Materialschicht `codex.css`. Gilt für alle Oberflächen des Moduls. Verbindlich für neue Tabs (Pets, Zauber, Begleiter), damit sie nicht nachträglich umgebaut werden müssen.
+
+## Material (Codex-Schicht)
+
+- Material nur an Hüllenteilen (Kopf, Navigation, Kennwerte, Karten für Wählbares, Hauptbuttons), nie hinter Fließtext und nie hinter ganzen Listen.
+- Rasterbuttons nur als `border-image` mit Kappen (`--codex-cap`) und dunklem Schleier (`--codex-veil`), sonst sinkt der Textkontrast auf 2,4:1. Nicht dehnen, ohne den Kontrast zu prüfen.
+- Tab-Symbole kommen über `data-codex-section` an den Tab-Buttons (Schlüssel = interne Tab-Namen). Der Begleiter-Tab behält sein Linien-Symbol. Neue Tabs ohne Relief behalten das Linien-Symbol.
+- Bilder von Dokumenten (`actor.img`, `item.img`) werden nicht gefiltert; nur die Fassung ist gestaltet.
 
 ## Prinzipien
 
@@ -16,8 +23,9 @@ Stand 22.12.2026 (Entwurf-PR, noch nicht freigegeben). Gilt für alle Oberfläch
 
 | Datei | Aufgabe |
 |---|---|
-| `styles-v0771/tokens.css` | Einzige Quelle für Farben, Schrift, Abstände, Form, Bewegung. Alte Namen (`--mp-panel`, `--mp-raised`, `--mp-border`) bleiben als Aliase. |
+| `styles-v0710/tokens.css` | Einzige Quelle für Farben, Schrift, Abstände, Form, Bewegung. Alte Namen (`--mp-panel`, `--mp-raised`, `--mp-border`) bleiben als Aliase. |
 | `mobile.css`, `design-system.css`, `compact.css` | Bestandskomponenten. Enthalten keine Hex-Werte mehr, nur Tokens. |
+| `codex.css` | Zuletzt geladen. Materialschicht: Leder (Kopf), geätzter Stahl (Navigation, Kennwerte, Karten), Reliefsymbole, 9-Slice-Hauptbuttons, Trennlinien unter Abschnittstiteln. Texturen und Verläufe sind Tokens (`--codex-*` in `tokens.css`), Grafiken in `assets/codex/` (18 Dateien, 144 KB). |
 | `rpg.css` | Wird zuletzt geladen. Typografie-Rollen, linierte Abschnitte, Buttons, Stufenleiste, Slots, Statuszeilen, Bottom Sheets. Neue Gestaltung gehört hierher, nicht in die älteren Dateien. |
 
 Regel: kein Hex-Wert und keine Schriftfamilie außerhalb von `tokens.css`. Ausnahme `::backdrop` (Custom Properties greifen dort nicht).
@@ -26,9 +34,9 @@ Regel: kein Hex-Wert und keine Schriftfamilie außerhalb von `tokens.css`. Ausna
 
 | Gruppe | Tokens |
 |---|---|
-| Fläche | `--mp-bg` #121110, `--mp-surface-1` #1a1816, `-2` #231f1b, `-3` #2d2822, `--mp-inset` #151311 |
-| Text | `--mp-text` #ece3d0 (14:1), `--mp-text-2` #c9bfaa, `--mp-muted` #a39a88 (6:1), `--mp-disabled` #6b6455 |
-| Akzent | `--mp-gold` #c0a064, `--mp-gold-bright` #e2c88b, `--mp-on-gold` #17130c (7,4:1 auf Gold), `--mp-crimson`, `--mp-magic` |
+| Fläche | `--mp-bg` #141719, `--mp-surface-1` #1b2021, `-2` #252c2e, `-3` #303739, `--mp-inset` #101415 |
+| Text | `--mp-text` #e1d6bf, `--mp-text-2` #c9c0ad, `--mp-muted` #b0aa9c, `--mp-disabled` #6f6c63 |
+| Akzent | `--mp-gold` #b79a64, `--mp-gold-bright` #e2c88b, `--mp-on-gold` #17130c (7,4:1 auf Gold), `--mp-crimson`, `--mp-magic` |
 | Status | `--mp-ok`, `--mp-warn`, `--mp-err` (alle über 6:1 auf Flächen) |
 | Linien | `--mp-line` (Trenner), `--mp-edge` (Rahmen mit Funktion) |
 | Abstand | `--mp-space-1..6` = 4, 8, 12, 16, 24, 32 px |
@@ -69,7 +77,7 @@ Schrift: Eczar, Gelasio und Roboto Condensed liefert PF2e mit. Sind sie im Brows
 - Auswahl öffnet ein Sheet, Bestätigung schließt es, die Scrollposition der Liste bleibt.
 - Unerfüllte Voraussetzungen: Eintrag sichtbar, Grund im Detail, Auswahlbutton fehlt.
 - Neue Zustände: erst Token wählen, dann Symbol und Wort, dann Farbe.
-- Jede neue Komponente: Fokusrahmen (`:focus-visible` ist global), 44px Ziel, Sprachschlüssel in `lang-v0771/de.json` und `en.json`.
+- Jede neue Komponente: Fokusrahmen (`:focus-visible` ist global), 44px Ziel, Sprachschlüssel in `lang-v0710/de.json` und `en.json`.
 
 ## Richtiges und falsches Beispiel
 
