@@ -105,3 +105,44 @@
 #pf2e-mobile-player .mp-line>button.mp-roll{margin-inline-start:var(--mp-space-1)}
 #pf2e-mobile-player button.mp-roll:not(:disabled){background:var(--mp-gold);border-color:var(--mp-gold);color:var(--mp-on-gold);font-weight:700}
 #pf2e-mobile-player button.mp-roll:active:not(:disabled){background:var(--mp-gold-bright);border-color:var(--mp-gold-bright);color:var(--mp-on-gold)}
+
+/* HP box (0.7.13): armor class, HP and temporary HP share one header; the bar shows real HP only; editing folds away. */
+#pf2e-mobile-player .mp-defense-vitals{display:block;margin-bottom:var(--mp-space-2)}
+#pf2e-mobile-player .mp-health-summary{display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"ac numbers toggle" "bar bar bar";gap:var(--mp-space-2) var(--mp-space-3);align-items:center;min-height:var(--mp-touch);padding:var(--mp-space-2) var(--mp-space-3)}
+#pf2e-mobile-player .mp-health-summary::after{position:static;grid-area:toggle}
+#pf2e-mobile-player .mp-health-summary .mp-defense-ac{grid-area:ac;display:flex;align-items:baseline;gap:var(--mp-space-1);min-height:0;padding:0 var(--mp-space-3) 0 0;border:0;border-right:1px solid var(--mp-edge);border-radius:0;background:transparent;box-shadow:none}
+#pf2e-mobile-player .mp-health-summary .mp-defense-ac strong{font-size:22px}
+#pf2e-mobile-player .mp-health-label{grid-area:label;display:none}
+#pf2e-mobile-player .mp-health-numbers{grid-area:numbers;display:flex;align-items:baseline;justify-content:space-between;gap:var(--mp-space-2);flex-wrap:nowrap}
+#pf2e-mobile-player .mp-health-numbers>strong{font-size:22px}
+#pf2e-mobile-player .mp-temp{display:flex;align-items:baseline;gap:var(--mp-space-1);color:var(--mp-magic)}
+#pf2e-mobile-player .mp-temp strong{font-size:18px;font-family:var(--mp-font-label);font-variant-numeric:tabular-nums}
+#pf2e-mobile-player .mp-temp-full{display:none}
+#pf2e-mobile-player .mp-health-bar{grid-area:bar}
+#pf2e-mobile-player .mp-health-edit{display:grid;gap:var(--mp-space-2);padding:var(--mp-space-2) var(--mp-space-3) var(--mp-space-3)}
+#pf2e-mobile-player .mp-hp-row{display:grid;gap:2px;min-width:0}
+#pf2e-mobile-player .mp-hp-row-temp>small{color:var(--mp-magic)}
+#pf2e-mobile-player .mp-health-edit .mp-hp-form{display:flex;flex-wrap:nowrap;align-items:center;gap:var(--mp-space-2);margin:0}
+#pf2e-mobile-player .mp-health-edit .mp-hp-form input{flex:1 1 0;min-width:0;text-align:center;font-variant-numeric:tabular-nums;font-weight:700}
+#pf2e-mobile-player .mp-health-edit .mp-hp-form button{flex:none;white-space:nowrap;padding-inline:var(--mp-space-3);font-size:14px}
+#pf2e-mobile-player .mp-health-edit .mp-hp-form button.mp-step{position:relative;width:32px;min-width:0;height:32px;min-height:0;padding:0;font-size:18px;line-height:1}
+#pf2e-mobile-player .mp-health-edit .mp-hp-form button.mp-step::after{content:'';position:absolute;inset:-6px}
+#pf2e-mobile-player .mp-health-edit .mp-hp-form button.mp-set{min-width:76px;border-color:var(--mp-gold);color:var(--mp-gold-bright)}
+#pf2e-mobile-player .mp-health-edit .mp-hp-row-temp .mp-hp-form button.mp-set{border-color:var(--mp-magic);color:var(--mp-magic)}
+#pf2e-mobile-player .mp-health-edit .mp-hp-form button.mp-damage{min-width:84px;border-color:var(--mp-err);color:var(--mp-err)}
+#pf2e-mobile-player .mp-health-edit .mp-hp-form button.mp-heal{min-width:84px;border-color:var(--mp-ok);color:var(--mp-ok)}
+#pf2e-mobile-player .mp-health-edit .mp-hp-form button:disabled{color:var(--mp-muted);border-color:var(--mp-line)}
+@media (min-width:600px){
+ #pf2e-mobile-player .mp-health-summary{grid-template-columns:100px minmax(0,1fr) auto;grid-template-areas:"ac label toggle" "ac numbers numbers" "ac bar bar";gap:var(--mp-space-1) var(--mp-space-4);padding:var(--mp-space-3) var(--mp-space-4) var(--mp-space-3) 0}
+ #pf2e-mobile-player .mp-health-summary .mp-defense-ac{flex-direction:column;align-items:center;justify-content:center;gap:var(--mp-space-1);padding:0}
+ #pf2e-mobile-player .mp-health-summary .mp-defense-ac strong{font-size:34px}
+ #pf2e-mobile-player .mp-health-label{display:block}
+ #pf2e-mobile-player .mp-health-numbers>strong{font-size:34px}
+ #pf2e-mobile-player .mp-temp-full{display:inline}
+ #pf2e-mobile-player .mp-temp-short{display:none}
+ #pf2e-mobile-player .mp-temp strong{font-size:26px}
+}
+@media (min-width:700px){
+ #pf2e-mobile-player .mp-health-edit{grid-template-columns:1fr 1fr;column-gap:var(--mp-space-4)}
+ #pf2e-mobile-player .mp-hp-amount{grid-column:1/-1}
+}

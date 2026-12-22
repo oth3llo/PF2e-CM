@@ -365,5 +365,14 @@
   "PF2EMP.V078_5": "Keiner deiner Charaktere erfüllt die Regeln für diesen Begleiter.",
   "PF2EMP.V078_6": "Eidolon",
   "PF2EMP.V078_7": "Tiergefährte",
-  "PF2EMP.V078_8": "Begleiter"
+  "PF2EMP.V078_8": "Begleiter",
+  "PF2EMP.V0712_1": "Neue temporäre Trefferpunkte",
+  "PF2EMP.V0712_2": "Setzen",
+  "PF2EMP.V0712_3": "Temp. TP",
+  "PF2EMP.V0713_1": "Betrag",
+  "PF2EMP.V0713_2": "Schaden",
+  "PF2EMP.V0713_3": "Heilen",
+  "PF2EMP.V0713_4": "Temporäre TP setzen",
+  "PF2EMP.V0713_5": "Stamina-Variante: TP am PF2e-Bogen ändern.",
+  "PF2EMP.V0713_6": "Bei 0 TP Sterbend und Verwundet am PF2e-Bogen prüfen."
 }

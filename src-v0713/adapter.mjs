@@ -14,6 +14,33 @@ export async function changeResource(a,key,delta) {
   const path=key==='hp'?'system.attributes.hp.value':'system.resources.heroPoints.value';
   await a.update({[path]:clamp(value+delta,0,max)});
 }
+/** Same arithmetic as PF2e ActorPF2e#calculateHealthDelta: damage drains temporary HP first, HP never leaves 0..max, healing never touches temporary HP. */
+export function hpDelta(hp,amount,mode){
+  const value=Number(hp.value),max=Number(hp.max),temp=Number(hp.temp??0);
+  if(!Number.isFinite(value)||!Number.isFinite(max)||!Number.isFinite(temp)||max<=0)throw Error('HP unavailable.');
+  if(!Number.isSafeInteger(amount)||amount<1||amount>9999||!['damage','heal'].includes(mode))throw Error('Invalid HP change.');
+  if(mode==='heal')return {'system.attributes.hp.value':clamp(value+amount,0,max)};
+  const absorbed=Math.min(Math.max(temp,0),amount);
+  const updates={'system.attributes.hp.value':clamp(value-(amount-absorbed),0,max)};
+  if(absorbed>0)updates['system.attributes.hp.temp']=temp-absorbed;
+  return updates;
+}
+export const staminaOn=()=>!!globalThis.game?.pf2e?.settings?.variants?.stamina;
+export async function applyHpChange(a,amount,mode){
+  if(!owned(a))throw Error('Invalid HP change.');
+  if(staminaOn())throw Error('Stamina variant: change HP on the PF2e sheet.');
+  return a.update(hpDelta(a.system.attributes.hp,amount,mode));
+}
+export const tempHP=a=>Number(a.system.attributes.hp?.temp??0);
+export async function setTempHP(a,value){
+  if(!owned(a)||!Number.isSafeInteger(value))throw Error('Invalid HP change.');
+  return a.update({'system.attributes.hp.temp':clamp(value,0,999)});
+}
+export async function changeTempHP(a,delta){
+  if(!owned(a)||!Number.isSafeInteger(delta))throw Error('Invalid HP change.');
+  const cur=tempHP(a);if(!Number.isFinite(cur))throw Error('HP unavailable.');
+  return setTempHP(a,cur+delta);
+}
 export function statistics(a,kind) {
   const entries=kind==='saves'?Object.entries(a.saves??{}):Object.entries(a.skills??{});
   return entries.map(([slug,s])=>({slug,label:s.label??slug,mod:s.mod??s.check?.mod,rank:s.rank})).sort((x,y)=>x.label.localeCompare(y.label));
