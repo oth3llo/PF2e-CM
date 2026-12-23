@@ -1,3 +1,8 @@
+# Unveroeffentlicht: weniger "nicht bestimmbar" bei Fertigkeiten
+
+- Rang-Obergrenze nach Stufe: Experte ist erst ab Stufe 3 moeglich (Meister ab 7, Legendaer ab 15), davor nur ueber ein Talent mit Rangregel auf dem Bogen oder im Plan. Eine Voraussetzung "Experte in ..." vor Stufe 3 ist damit "nein" statt "nicht bestimmbar". Gegen die Rangregeln der PF2e-Pakete 8.7.2 geprueft (Klassenmerkmale, Abstammung, Erbe, Hintergrund, Talente); Ausnahme Thaumaturg (Meister ab Stufe 5).
+- Vollstaendiger Plan: Sind die Start-Fertigkeiten vollstaendig gewaehlt, alle Fertigkeitssteigerungen bis zur Stufe gewaehlt, keine Intelligenz-Steigerung nach Stufe 1 geplant, kein Umlernen und kein Erstellungsentwurf, und sind alle Rangregeln auf dem Bogen eindeutig lesbar, dann gilt eine nicht gewaehlte Fertigkeit als ungeuebt ("nein"). Sonst bleibt es "nicht bestimmbar". Schreibt nichts auf den Bogen.
+
 # v0.7.23 Fertigkeitswahl-Anzeige, Start-Fertigkeit als Voraussetzung
 
 - Slot mit Fertigkeitswahl: Die Zeile waechst jetzt mit ihren drei Textzeilen (Typ, Talent, gewaehlte Fertigkeit), die Fertigkeit ragt nicht mehr aus dem Kasten. Das Screenreader-Label nennt das Talent und die Fertigkeit statt nur der Fertigkeit.

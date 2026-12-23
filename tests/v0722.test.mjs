@@ -117,8 +117,8 @@ test('B1 starting skill draft counts as trained for a prerequisite at an earlier
  assert.equal(r.checks[0].status,'met');
  // not chosen: stays unknown (cause history), never invented
  const r2=reviewPrerequisites(catFall('trained in Stealth'),prerequisiteContext(a,2,{user}));assert.equal(r2.checks[0].status,'unknown');
- // expert is not proven by a starting skill
- assert.equal(reviewPrerequisites(catFall('expert in Acrobatics'),prerequisiteContext(a,2,{user})).checks[0].status,'unknown');
+ // expert is not proven by a starting skill, and below level 3 nothing on the sheet can make a skill Expert
+ assert.equal(reviewPrerequisites(catFall('expert in Acrobatics'),prerequisiteContext(a,2,{user})).checks[0].status,'unmet');
 });
 test('B2 starting skill draft also counts for a future level',async()=>{
  const {a,user}=fixture(1);a.skills.acrobatics.rank=0;
