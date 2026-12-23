@@ -1,3 +1,8 @@
+# v0.7.20 Picker schneller geoeffnet
+
+- Die schlanken, uebersetzten Kompendium-Zeilen werden in IndexedDB zwischengespeichert (neu nach Update von System, Foundry, Babele, Sprachmodul oder Modul). Beim Oeffnen der Huelle wird im Leerlauf vorgeladen. Nur Kompendien mit passenden Typen werden abgefragt, Suchtext und Pruefurteile werden gemerkt.
+- Die lange Wartezeit in den ersten ca. 30 s nach dem Laden kommt von Foundry/Babele und bleibt.
+
 # v0.7.19 Rettungswuerfe-Info wie Fertigkeiten
 
 - Das Info-Fenster der Rettungswuerfe nutzt dieselbe Gestaltung wie bei Fertigkeiten (gleiche Zeilenhoehe, Schriftgroesse und Farbe der Werte). Sonderregeln fuer die Rettungswurf-Zeilen entfernt.
