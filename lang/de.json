@@ -515,5 +515,19 @@
   "PF2EMP.LEVELUP_32": "Ein Stufenaufstieg läuft bereits oder wurde unterbrochen.",
   "PF2EMP.LEVELUP_33": "Unterbrochenen Stufenaufstieg aufräumen",
   "PF2EMP.LEVELUP_34": "Der Stufenaufstieg hat einen Dialog geöffnet. Es wurde nichts geändert.",
-  "PF2EMP.LEVELUP_35": "Der Stufenaufstieg ist noch nicht bereit."
+  "PF2EMP.LEVELUP_35": "Der Stufenaufstieg ist noch nicht bereit.",
+  "PF2EMP.VAR_6": "Fertigkeits-Potenz",
+  "PF2EMP.VAR_7": "Attributs-Apex",
+  "PF2EMP.VAR_8": "Der PF2e-Bogen wendet Fertigkeits-Potenz nicht an. Diese Liste plant nur, welche Fertigkeiten sie bekommen.",
+  "PF2EMP.VAR_9": "Neue Fertigkeit auf +1",
+  "PF2EMP.VAR_10": "Eine Fertigkeit von +{from} auf +{to} anheben",
+  "PF2EMP.VAR_11": "Eine frühere Wahl passt nicht mehr zu diesem Schritt.",
+  "PF2EMP.VAR_12": "Stufe 17: Ein Attributsmodifikator steigt um 1 oder auf +4, je nachdem was höher ist.",
+  "PF2EMP.VAR_13": "Auf dem Bogen",
+  "PF2EMP.VAR_20": "Zweite Klasse",
+  "PF2EMP.VAR_21": "Zweite Klasse wählen",
+  "PF2EMP.VAR_22": "Dual Class",
+  "PF2EMP.VAR_23": "Variante: Dual Class",
+  "PF2EMP.VAR_24": "Dual Class: Beide Klassen geben ihre Klassentalente. Attributssteigerungen, allgemeine Talente, Fertigkeitstalente und Fertigkeitssteigerungen gibt es nur einmal pro Stufe. Diese Regeln sind noch nicht am Buch geprüft.",
+  "PF2EMP.VAR_25": "Charaktere haben im Planer eine zweite Klasse. Der PF2e-Bogen kennt nur eine Klasse, die zweite steht deshalb nur im Plan. Die Regeln sind noch nicht am Buch geprüft. Nur der SL kann das ändern."
 }

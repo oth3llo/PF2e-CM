@@ -1,5 +1,6 @@
 import {ID,owned} from './adapter.mjs';
 import {skillChoiceSpecs,specAllows,SKILLS} from './feat-choices.mjs';
+import {readSecondClass,dualSlots,dualSkillIncreaseCount} from './dual-plan.mjs';
 import {ownVariantState,paragonSlots,mythicSlots,mythicCandidateMatches} from './variants.mjs';
 const fields={class:'classFeatLevels',skill:'skillFeatLevels',general:'generalFeatLevels',ancestry:'ancestryFeatLevels'};
 export const currentLevel=a=>Number.isInteger(a?.level)?a.level:Number.isInteger(a?.system?.details?.level?.value)?a.system.details.level.value:null;
@@ -16,12 +17,13 @@ export function levelSlots(a,level,variants=variantState()){
   if(Array.isArray(levels))levels.filter(n=>n===level).forEach((_,i)=>result.push({key:`${level}:${kind}:${i}`,kind,level}));
  }
  if(variants.fa&&level>=2&&level%2===0)result.push({key:`${level}:archetype:0`,kind:'archetype',level});
+ if(variants.dual)result.push(...dualSlots(a,level,result));
  if(variants.paragon)result.push(...paragonSlots(a,level,result));
  result.push(...mythicSlots(variants.mythic,level));
  return result;
 }
 export function levelFeatures(a,level){return Object.values(a?.class?.system?.items??{}).filter(i=>i?.level===level&&typeof i.name==='string');}
-export function skillIncreaseCount(a,level){const levels=a?.class?.system?.skillIncreaseLevels?.value;return Array.isArray(levels)?levels.filter(x=>x===level).length:null;}
+export function skillIncreaseCount(a,level){const levels=a?.class?.system?.skillIncreaseLevels?.value;const base=Array.isArray(levels)?levels.filter(x=>x===level).length:null;return base!==null&&ownVariantState().dual?dualSkillIncreaseCount(base,a,level):base;}
 export function candidateMatches(a,slot,item,{ignoreLevel=false}={}){
  if(item?.type!=='feat')return false;
  const s=item.system??{}, traits=s.traits?.value??[];
@@ -30,7 +32,7 @@ export function candidateMatches(a,slot,item,{ignoreLevel=false}={}){
  if(slot.kind==='archetype')return s.category==='class'&&traits.includes('archetype');
  if(slot.kind==='class'){
   if(s.category!=='class')return false;
-  const slug=a?.class?.slug??a?.class?.system?.slug;
+  const slug=slot.classSlug??a?.class?.slug??a?.class?.system?.slug;
   // Archetypes and explicitly matching class traits; unknown slug is review-only.
   return !slug||traits.includes(slug)||traits.includes('archetype');
  }
