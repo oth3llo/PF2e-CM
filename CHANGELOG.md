@@ -4,6 +4,14 @@
 - Unvollständig heißt: Talentplatz, Attributssteigerungen, Fertigkeitssteigerung, Intelligenz-Fertigkeiten, Zauberwahl oder Fertigkeitswahl eines geplanten Talents fehlt. Nicht regelkonform: gespeichertes Talent passt nicht mehr (Klassenwechsel, Platz fällt weg), Attribut- oder Fertigkeitswahl unzulässig, Talent-Voraussetzung nicht erfüllt (kommt aus der asynchronen Prüfung, erscheint kurz nach dem Öffnen). Ungültig schlägt unvollständig.
 - Eine völlig unberührte Stufe oberhalb der Zielstufe bleibt unmarkiert, damit nicht der ganze Zeitstrahl bis 20 als offen leuchtet; bis zur Zielstufe zählt sie als unvollständig. Neu: `src/level-status.mjs`, nur lesend.
 
+# Unveroeffentlicht: Handy-Ansicht ohne Foundry-Oberflaeche
+
+- Auftrag 1 (Exklusiver Spielermodus): Neue Datei `src/boot.mjs` (zweiter Eintrag in `esmodules`, laeuft vor dem `init`-Hook). Auf Handy/Tablet zeigt sie sofort die Codex-Ladeansicht ("Dein Kodex wird geoeffnet ...") und blendet Foundrys Oberflaeche aus (`html.mp-boot`), bis die Shell steht. Zustaende: init, ready, error, logout. Fehleransicht bei Startfehler (Shell startet nicht) oder nach 150 s ohne Start: "Erneut versuchen" (kontrolliertes Neuladen), "Abmelden", und ab dem zweiten Fehlversuch "Foundry-Oberflaeche oeffnen" (`?mobile-player=0`). Technische Fehler nur in der Konsole. GM wird beim `init`-Hook erkannt, die Ladeansicht verschwindet dann wieder. Nicht umgesetzt: Zielauswahl ohne Karte, Wiederverbindungs-Zustand, Fehlerart "Charakterdaten fehlen" (zeigt weiter die Shell selbst).
+- Spieler auf Handy und Tablet (keine GM, nicht `?mobile-player=0`) sehen nur noch die mobile Ansicht: Seitenleiste, Chat, Karte, Pausenanzeige und Co. von Foundry sind ausgeblendet (`body.mp-clean`), die Karte wird nicht mehr geladen (Client-Einstellung `core.noCanvas`). Das Modul schaltet sie nur ein, wenn sie aus war, merkt sich das in `localStorage` und schaltet sie zurueck (mit einmaligem Neuladen), sobald die Ansicht nicht mehr gilt. Ein von Hand gesetzter Wert bleibt unangetastet. Die erste Seite nach dem Update laedt noch mit Karte, ab dem naechsten Laden ohne.
+- Fenster (Journale, geteilte Bilder, PF2e-Auswahldialoge) werden ueber die Ansicht gehoben, Wuerfeldialoge, Benachrichtigungen und das Sicherungsfenster wie bisher.
+- Client-Einstellung "Handy-Ansicht: Foundry ausblenden, Karte nicht laden" (Standard an) zum Abschalten pro Geraet.
+- Ohne Karte nicht verfuegbar: Ziele setzen, Schablonen/Bereiche aus Zaubern platzieren, Flankierung und Zieleffekte in Wuerfen, Tokenauswahl.
+
 # 0.7.28
 
 Korrekturen am Level-up-Schreiben (PR 93, Review-Befunde B1 bis B5): Rücknahme nach dem Abschluss-Update, Markerübernahme durch ein zweites Gerät, Löschfehler bei der Rücknahme, eigenes Ledger `levelupLedger`, Sperre bei schrittweisen Boosts und manuellen Attributen. `writeLevelUp` bleibt standardmäßig aus.

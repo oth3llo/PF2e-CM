@@ -483,6 +483,8 @@
   "PF2EMP.V0728_4": "A Lore rank cannot be written yet.",
   "PF2EMP.V0729_1": "Feat choice",
   "PF2EMP.V0729_2": "Feat choice open",
+  "PF2EMP.V0728_5": "Phone view: hide Foundry and skip the map",
+  "PF2EMP.V0728_6": "On phones and tablets players see only the mobile view: the Foundry interface is hidden and the map is not loaded (browser setting Disable canvas). Takes effect after reloading. Turn it off to get the normal Foundry view back on this device.",
   "PF2EMP.LEVELUP_1": "Target levels",
   "PF2EMP.LEVELUP_2": "Open target levels",
   "PF2EMP.LEVELUP_3": "The GM sets up to which level characters may advance. The module never lowers a level.",

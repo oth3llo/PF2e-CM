@@ -1,7 +1,7 @@
 /* Design tokens. Single source of truth, see DESIGN-SYSTEM.md. No remote fonts or assets.
    Layer 1 = raw palette, layer 2 = semantic names used by components.
    Legacy names (--mp-panel, --mp-raised, ...) stay as aliases so old rules keep working. */
-#pf2e-mobile-player,.mp-launcher{
+#pf2e-mobile-player,.mp-launcher,#pf2e-mp-boot{
  /* Surfaces: Obsidian, dunkler Stahl (Codex-Palette, von Jules am 22.12.2026 gewählt). Elevation by tone, not by shadow. */
  --mp-bg:#141719; --mp-surface-1:#1b2021; --mp-surface-2:#252c2e; --mp-surface-3:#303739; --mp-inset:#101415;
  /* Text */

@@ -483,6 +483,8 @@
   "PF2EMP.V0728_4": "Ein Kenntnis-Rang (Lore) kann noch nicht geschrieben werden.",
   "PF2EMP.V0729_1": "Talentwahl",
   "PF2EMP.V0729_2": "Talentwahl offen",
+  "PF2EMP.V0728_5": "Handy-Ansicht: Foundry ausblenden, Karte nicht laden",
+  "PF2EMP.V0728_6": "Auf Handys und Tablets sehen Spieler nur die mobile Ansicht: Die Foundry-Oberfläche ist ausgeblendet und die Karte wird nicht geladen (Browser-Einstellung „Canvas deaktivieren“). Wirkt nach dem Neuladen. Ausschalten, um auf diesem Gerät wieder die normale Foundry-Ansicht zu bekommen.",
   "PF2EMP.LEVELUP_1": "Zielstufen",
   "PF2EMP.LEVELUP_2": "Zielstufen öffnen",
   "PF2EMP.LEVELUP_3": "Der GM legt fest, bis zu welcher Stufe Charaktere aufsteigen dürfen. Das Modul senkt nie eine Stufe.",

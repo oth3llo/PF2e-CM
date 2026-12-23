@@ -24,7 +24,8 @@
     ]
   },
   "esmodules": [
-    "src/main.mjs"
+    "src/main.mjs",
+    "src/boot.mjs"
   ],
   "styles": [
     "styles/tokens.css",

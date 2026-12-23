@@ -275,3 +275,21 @@ body.mp-open #pf2e-mobile-player-backup{z-index:10030!important;position:fixed!i
 #pf2e-mobile-player .mp-level-legend{display:flex;flex-wrap:wrap;gap:var(--mp-space-1) var(--mp-space-3);margin-top:var(--mp-space-1);font-size:var(--mp-fs-label);color:var(--mp-muted)}
 #pf2e-mobile-player .mp-level-legend-item{display:inline-flex;align-items:center;gap:var(--mp-space-1)}
 #pf2e-mobile-player .mp-level-legend-item .mp-level-flag{position:static}
+/* Early boot layer (src/boot.mjs): Codex loading view and error view for phone players. Foundry's own interface stays hidden while html.mp-boot is set. */
+html.mp-boot :is(#interface,#board,#hud,#pause,#camera-views,#loading){display:none!important}
+#pf2e-mp-boot{position:fixed;inset:0;z-index:99990;display:flex;align-items:center;justify-content:center;padding:calc(var(--mp-space-4) + env(safe-area-inset-top)) var(--mp-space-4) calc(var(--mp-space-4) + env(safe-area-inset-bottom));background:var(--mp-bg);color:var(--mp-text);font-family:var(--mp-body);text-align:center;overflow:auto}
+#pf2e-mp-boot .mp-boot-card{display:flex;flex-direction:column;align-items:center;gap:var(--mp-space-3);width:min(100%,360px)}
+#pf2e-mp-boot .mp-boot-glyph{width:96px;height:96px;background:url("../assets/codex/relief-book.webp") center/contain no-repeat;opacity:.9}
+#pf2e-mp-boot .mp-boot-title{margin:0;font-family:var(--mp-display);color:var(--mp-gold-bright);font-size:26px;line-height:1.2;letter-spacing:.04em}
+#pf2e-mp-boot .mp-boot-status{margin:0;color:var(--mp-heading);font-size:18px;line-height:1.35}
+#pf2e-mp-boot .mp-boot-detail{margin:0;color:var(--mp-muted);font-size:15px;line-height:1.4;overflow-wrap:anywhere}
+#pf2e-mp-boot .mp-boot-spinner{width:28px;height:28px;border:3px solid var(--mp-edge);border-top-color:var(--mp-gold);border-radius:50%;animation:mp-boot-spin 1s linear infinite}
+#pf2e-mp-boot .mp-boot-actions,#pf2e-mp-boot .mp-boot-emergency{display:none;flex-direction:column;gap:var(--mp-space-3);width:100%}
+#pf2e-mp-boot[data-state=error] .mp-boot-actions{display:flex}
+#pf2e-mp-boot[data-state=error] .mp-boot-emergency:not([hidden]){display:flex;margin-top:var(--mp-space-3)}
+#pf2e-mp-boot:is([data-state=error],[data-state=logout]) .mp-boot-spinner{display:none}
+#pf2e-mp-boot .mp-boot-btn{min-height:var(--mp-touch);padding:0 var(--mp-space-4);background:var(--mp-surface-2);color:var(--mp-text);border:1px solid var(--mp-edge);border-radius:var(--mp-radius);font:inherit;font-weight:700;cursor:pointer}
+#pf2e-mp-boot .mp-boot-primary{border:solid transparent;border-width:0 var(--codex-cap);background:transparent;border-image:var(--codex-selected) 0 34 0 34 fill/0 var(--codex-cap) 0 var(--codex-cap) stretch;color:var(--mp-heading);text-shadow:0 1px 2px var(--codex-ink)}
+#pf2e-mp-boot .mp-boot-btn:focus-visible{outline:2px solid var(--mp-gold-bright);outline-offset:2px}
+@keyframes mp-boot-spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){#pf2e-mp-boot .mp-boot-spinner{animation-duration:3s}}
