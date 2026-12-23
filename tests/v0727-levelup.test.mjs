@@ -1,0 +1,95 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {applyLevelUp,recoverLevelUp,buildStep,markerOf} from '../src/levelup.mjs';
+import {ledgerOf} from '../src/build-write.mjs';
+import {replayAbilityChoices} from '../src/historical-state.mjs';
+const keys=['str','dex','con','int','wis','cha'];
+const empty=()=>({boosts:{},skills:{},creation:{items:{},boosts:{},skills:null},retraining:{}});
+const clone=o=>JSON.parse(JSON.stringify(o));
+function setPath(o,path,v){const ks=path.split('.');let c=o;for(const k of ks.slice(0,-1))c=c[k]??={};const last=ks.at(-1);if(last.startsWith('-='))delete c[last.slice(2)];else c[last]=v;}
+function actor(level=4){
+ const src={name:'T',system:{details:{level:{value:level}},build:{attributes:{manual:false,apex:null,boosts:{ancestry:['str','dex'],background:['str','con'],class:'str',1:['str','con','wis','dex']},flaws:{ancestry:[]}}},abilities:{},skills:{athletics:{rank:2}},attributes:{hp:{value:30,max:40}}},flags:{}};
+ const items=new Map();
+ const a={id:'a',type:'character',isOwner:true,name:'T',_source:src,calls:[],fail:null,
+  get level(){return src.system.details.level.value;},
+  system:{abilities:{},attributes:{hp:{value:30,max:40}}},
+  class:{slug:'fighter',system:{slug:'fighter',hp:10,classFeatLevels:{value:[5]},skillFeatLevels:{value:[]},generalFeatLevels:{value:[]},ancestryFeatLevels:{value:[]},skillIncreaseLevels:{value:[5]},trainedSkills:{value:['athletics'],additional:3},items:{}}},
+  skills:{athletics:{rank:2},stealth:{rank:0}},itemTypes:{feat:[]},
+  items:{contents:[],get:id=>items.get(id)},
+  toObject(){return clone(src);},getFlag(m,k){return src.flags?.[m]?.[k];},
+  async update(u){a.calls.push(['update',u]);if(a.fail==='update')throw Error('veto');for(const [p,v] of Object.entries(u))setPath(src,p,clone(v));
+   const l=src.system.details.level.value;a.system.details&&0;a.level2=l;for(const [k,v] of Object.entries(a.skills))v.rank=src.system.skills?.[k]?.rank??v.rank;},
+  async createEmbeddedDocuments(t,docs,o){a.calls.push(['create',docs.map(d=>d._id),o]);if(a.fail==='create')throw Error('create failed');for(const d of docs)items.set(d._id,d);a.items.contents=[...items.values()];},
+  async deleteEmbeddedDocuments(t,ids){a.calls.push(['delete',ids]);for(const i of ids)items.delete(i);a.items.contents=[...items.values()];}};
+ const raw=replayAbilityChoices(a,empty(),level).raw;a.system.abilities=Object.fromEntries(keys.map(k=>[k,{mod:Math.trunc(raw[k]),base:Math.trunc(raw[k])}]));
+ return a;}
+function env(plan,entries=[],{enabled=true,target=9}={}){const store={'advancement-a':plan,'plan-a':entries};const flags={};
+ globalThis.Hooks={on:()=>1,off:()=>{}};
+ globalThis.game={user:{id:'u',name:'P',getFlag:(m,k)=>store[k]??flags[k],setFlag:async(m,k,v)=>{flags[k]=v;}},users:{contents:[]},packs:new Map(),i18n:{lang:'en'},pf2e:{settings:{variants:{gab:false}}},
+  settings:{get:(m,k)=>k==='writeLevelUp'?enabled:k==='levelTarget'?{mode:'group',groupLevel:target,perActor:{}}:undefined}};return game.user;}
+const feat={name:'Feat X',type:'feat',system:{rules:[{key:'ChoiceSet',flag:'skill',choices:[]}],level:{value:1,taken:null}},toObject(){return clone({name:this.name,type:'feat',system:this.system});}};
+const deps=(rows,doc=feat)=>({check:{inspect:async()=>rows,resolveDoc:async()=>doc,pendingFeatures:async()=>[]},resolveDoc:async()=>doc,newId:(n=>()=>'id'+(++n))(0)});
+const plan5=()=>{const p=empty();p.boosts[5]=['str','dex','con','wis'];p.skills[5]=['stealth'];return p;};
+const entry={slot:'5:class:0',level:5,pack:'p',id:'x1',name:'Feat X',choices:{skill:'stealth'},skillSpecs:[{flag:'skill'}]};
+test('0.7.27-LU-1 happy path: marker, feat created with preset choice and location, one final update, marker gone, ledger entry',async()=>{
+ const a=actor(4),user=env(plan5(),[entry]);
+ const r=await applyLevelUp(a,{user,now:1000,wait:async()=>{},deps:deps([{key:'5:class:0',eligibility:'met'}])});
+ assert.equal(r.level,5);assert.equal(a._source.system.details.level.value,5);assert.equal(markerOf(a),null);
+ assert.deepEqual(a._source.system.build.attributes.boosts[5],['str','dex','con','wis']);assert.equal(a._source.system.skills.stealth.rank,1);
+ const created=[...a.items.contents];assert.equal(created.length,1);assert.equal(created[0].system.location,'class-5');assert.equal(created[0].system.level.taken,5);
+ assert.equal(created[0].system.rules[0].selection,'stealth');assert.equal(created[0].flags.system.rulesSelections.skill,'stealth');
+ assert.deepEqual(a.calls.find(c=>c[0]==='create')[2],{keepId:true});
+ assert.equal(ledgerOf(a)[0].kind,'levelup');assert.deepEqual(ledgerOf(a)[0].createdItemIds,['id1']);
+ assert.ok(!a.calls.some(c=>c[0]==='update'&&Object.keys(c[1]).some(k=>k.includes('attributes.hp'))),'hp.value is never written');
+});
+test('0.7.27-LU-2 off, not ready and an existing marker write nothing',async()=>{
+ const a=actor(4);let user=env(plan5(),[entry],{enabled:false});
+ await assert.rejects(applyLevelUp(a,{user,deps:deps([])}),/switched off/);assert.equal(a.calls.length,0);
+ user=env(empty(),[]);await assert.rejects(applyLevelUp(a,{user,wait:async()=>{},deps:deps([])}),/not ready/);assert.equal(a.calls.length,0);
+ user=env(plan5(),[entry]);a._source.flags['pf2e-mobile-player']={levelup:{attempt:'x',to:5,from:4,startedAt:1,heartbeat:1}};
+ await assert.rejects(applyLevelUp(a,{user,wait:async()=>{},deps:deps([{key:'5:class:0',eligibility:'met'}])}),/already running/);assert.equal(a.calls.length,0);
+});
+test('0.7.27-LU-3 creating the feat fails: level untouched, nothing left, marker cleared',async()=>{
+ const a=actor(4),user=env(plan5(),[entry]);a.fail='create';
+ await assert.rejects(applyLevelUp(a,{user,wait:async()=>{},deps:deps([{key:'5:class:0',eligibility:'met'}])}),/create failed/);
+ assert.equal(a._source.system.details.level.value,4);assert.equal(a.items.contents.length,0);assert.equal(markerOf(a),null);assert.equal(ledgerOf(a).length,0);
+});
+test('0.7.27-LU-4 final update fails: created items are deleted again, level stays, marker cleared',async()=>{
+ const a=actor(4),user=env(plan5(),[entry]);const real=a.update.bind(a);let n=0;
+ a.update=async u=>{n++;if(n===3)throw Error('veto');return real(u);};
+ await assert.rejects(applyLevelUp(a,{user,wait:async()=>{},deps:deps([{key:'5:class:0',eligibility:'met'}])}),/veto/);
+ assert.equal(a._source.system.details.level.value,4);assert.equal(a.items.contents.length,0);assert.equal(markerOf(a),null);
+});
+test('0.7.27-LU-5 a dialog during creation is closed, counted and rolls everything back',async()=>{
+ const a=actor(4),user=env(plan5(),[entry]);
+ const handlers=[];globalThis.Hooks={on:(n,f)=>{handlers.push(f);return handlers.length;},off:()=>{}};
+ const real=a.createEmbeddedDocuments.bind(a);a.createEmbeddedDocuments=async(t,d,o)=>{await real(t,d,o);class PickAThingPrompt{constructor(){this.item={name:'Feat X'};}close(){return Promise.resolve();}}handlers.forEach(h=>h(new PickAThingPrompt()));};
+ await assert.rejects(applyLevelUp(a,{user,wait:async()=>{},deps:deps([{key:'5:class:0',eligibility:'met'}])}),/dialog/);
+ assert.equal(a.items.contents.length,0);assert.equal(a._source.system.details.level.value,4);assert.equal(markerOf(a),null);
+});
+test('0.7.27-LU-6 a second device taking over the marker stops this run without touching the sheet',async()=>{
+ const a=actor(4),user=env(plan5(),[entry]);const real=a.update.bind(a);let n=0;
+ a.update=async u=>{n++;await real(u);if(n===1)a._source.flags['pf2e-mobile-player'].levelup.attempt='other';};
+ await assert.rejects(applyLevelUp(a,{user,wait:async()=>{},deps:deps([{key:'5:class:0',eligibility:'met'}])}));
+ assert.equal(a._source.system.details.level.value,4);assert.equal(a.items.contents.length,0);
+ assert.equal(markerOf(a).attempt,'other','the foreign marker is not removed');
+});
+test('0.7.27-LU-7 double tap is refused while running',async()=>{
+ const a=actor(4),user=env(plan5(),[entry]);const d=deps([{key:'5:class:0',eligibility:'met'}]);
+ const p1=applyLevelUp(a,{user,wait:async()=>{},deps:d});await assert.rejects(applyLevelUp(a,{user,wait:async()=>{},deps:d}));await p1;assert.equal(a.items.contents.length,1);
+});
+test('0.7.27-LU-8 recover: fresh marker is refused, stale one with unreached level rolls back, reached level keeps items',async()=>{
+ const a=actor(4);env(empty());a._source.flags['pf2e-mobile-player']={levelup:{attempt:'x',from:4,to:5,startedAt:1000,heartbeat:1000,createdItemIds:['i1'],snapshot:{level:4,ranks:{}}}};
+ await assert.rejects(recoverLevelUp(a,{now:2000}),/already running/);
+ await a.createEmbeddedDocuments('Item',[{_id:'i1',name:'f'}]);
+ assert.equal((await recoverLevelUp(a,{now:100000})).recovered,'rolled-back');assert.equal(a.items.contents.length,0);assert.equal(markerOf(a),null);
+ const b=actor(5);b._source.flags['pf2e-mobile-player']={levelup:{attempt:'x',from:4,to:5,startedAt:1,heartbeat:1,createdItemIds:['i2'],snapshot:{level:4,ranks:{}}}};
+ await b.createEmbeddedDocuments('Item',[{_id:'i2',name:'f'}]);
+ assert.equal((await recoverLevelUp(b,{now:100000})).recovered,'level-kept');assert.equal(b.items.contents.length,1);assert.equal(markerOf(b),null);
+});
+test('0.7.27-LU-9 buildStep: only planned paths, skill rank from the prepared rank, nothing written',()=>{
+ const a=actor(4);env(plan5());const before=JSON.stringify(a._source);
+ const s=buildStep(a,5,plan5(),[],{},()=>'z');
+ assert.deepEqual(Object.keys(s.update).sort(),['system.build.attributes.boosts.5','system.details.level.value','system.skills.stealth.rank']);assert.equal(s.update['system.skills.stealth.rank'],1);
+ assert.equal(JSON.stringify(a._source),before);
+});

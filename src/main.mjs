@@ -12,6 +12,7 @@ import {takeSnapshot,listSnapshots,unpack,diffSummary,restoreSnapshot,dailyIfDue
 import {createTargetApp} from './target-ui.mjs';
 import {levelsPending} from './target-level.mjs';
 import {checkLevelUp} from './levelup-check.mjs';
+import {applyLevelUp,recoverLevelUp,levelUpEnabled,markerOf} from './levelup.mjs';
 import {backupActors,openBackupWindow,createBackupApp} from './backup-ui.mjs';
 import {planBuildWrites,writeEnabled,applyBuild,undoLast,ledgerOf} from './build-write.mjs';
 import {mobileDevice} from './mobile-warning.mjs';
@@ -347,12 +348,14 @@ function creationView(p,a,plan){
 const writeReason={draft:'A draft for creation or retraining is open, nothing is written.',manual:'The sheet uses manual attributes.',gradual:'Gradual boosts are not written yet.',int:'Intelligence boosts are not written yet.',swap:'These boosts replace chosen ones. Not written yet.',incomplete:'The plan is not complete for this level.',invalid:'The selection is not valid.',deviation:'The sheet has a higher rank than the plan. Not lowered.'};
 const levelUpReason={'boosts-open':'Ability boosts are not chosen yet.','boosts-invalid':'The ability boost selection is not valid.','boosts-int':'Intelligence boosts are not applied yet.','skills-open':'Skill increase is not chosen yet.','skills-invalid':'The skill increase is not allowed.','feat-open':'A feat is not chosen yet.','feat-stale':'A stored feat does not fit this level any more.','feat-unmet':'A prerequisite of a chosen feat is not met.','feat-unknown':'A prerequisite of a chosen feat cannot be checked.','feat-unreadable':'A chosen feat cannot be read.','feat-choice':'A chosen feat has a choice that is still open.','class-choice':'A class feature has a choice that is still open.','class-unreadable':'The class features of this level cannot be read.'};
 function levelReadyBlock(p,a){
- const n=levelsPending(a);if(!n||!a.isOwner)return;
+ const n=levelsPending(a);if(!a.isOwner||(!n&&!markerOf(a)))return;
  const b=block(p,t('Level up ready'));
  b.append(el('p','',t('The GM raised the target level. Next level: {level}.',{level:(currentLevel(a)??0)+1})));
- const out=el('div');b.append(out,el('small','mp-muted',t('Applying it to the character comes in a later version.')));
+ const out=el('div');b.append(out);
+ if(markerOf(a))b.append(el('p','mp-plan-review',t('A level up is already running or was interrupted.')),button(t('Clean up interrupted level up'),()=>act(()=>recoverLevelUp(a))));
  void checkLevelUp(a).then(r=>{
-  if(r.status==='ready'){out.append(el('p','mp-muted',t('The plan for this level is complete. Nothing is written yet.')));if(Number.isInteger(r.preview.hpGain))line(out,t('Hit points'),`+${r.preview.hpGain}`);}
+  if(r.status==='ready'){out.append(el('p','mp-muted',t(levelUpEnabled()?'The plan for this level is complete.':'The plan for this level is complete. Nothing is written yet.')));if(Number.isInteger(r.preview.hpGain))line(out,t('Hit points'),`+${r.preview.hpGain}`);
+   if(levelUpEnabled())out.append(button(t('Apply level'),()=>{if(!globalThis.confirm(t('Apply this level to the character sheet? A backup is made first.',{}))) return;return act(()=>applyLevelUp(a));},'mp-primary'));}
   else for(const x of r.blocked)line(out,x.name??x.featKind??'—',t(levelUpReason[x.reason]??'Operation failed.'));
  }).catch(e=>{console.warn(ID,'level up check',e);out.append(el('p','mp-muted',t('Operation failed.')));});
 }
@@ -506,6 +509,7 @@ Hooks.once('init',()=>{
   game.settings.registerMenu(ID,'openMobileView',{name:t('Open mobile view (test)'),label:t('Open mobile view'),hint:t('Opens the mobile view on this desktop for testing. The Mobile player button is only shown on phones and tablets.'),icon:'fa-solid fa-mobile-screen',type:MobileViewOpener,restricted:false});
  }catch(e){console.warn(ID,'mobile view menu unavailable',e);}
  try{
+  game.settings.register(ID,'writeLevelUp',{name:t('Write level up to the character sheet'),hint:t('Players can apply a completed level up to their character: level, feats, ability boosts and skill increases. A backup is made first. Only the GM can change this.'),scope:'world',config:true,type:Boolean,default:false,restricted:true,onChange:()=>schedule()});
   game.settings.register(ID,'levelTarget',{scope:'world',config:false,type:Object,default:{mode:'group',groupLevel:null,perActor:{}},onChange:()=>schedule()});
   game.settings.registerMenu(ID,'levelTarget',{name:t('Target levels'),label:t('Open target levels'),hint:t('The GM sets up to which level characters may advance. The module never lowers a level.'),icon:'fa-solid fa-stairs',type:createTargetApp(),restricted:true});
   game.settings.registerMenu(ID,'characterBackup',{name:t('Character backup'),label:t('Open character backup'),hint:t('Automatic copies of your characters, restore and download. The module saves a character before it changes items.'),icon:'fa-solid fa-floppy-disk',type:createBackupApp(),restricted:false});

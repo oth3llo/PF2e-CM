@@ -460,5 +460,14 @@
   "PF2EMP.LEVELUP_23": "Ein gewähltes Talent lässt sich nicht lesen.",
   "PF2EMP.LEVELUP_24": "Ein gewähltes Talent hat eine Wahl, die noch offen ist.",
   "PF2EMP.LEVELUP_25": "Ein Klassenmerkmal hat eine Wahl, die noch offen ist.",
-  "PF2EMP.LEVELUP_26": "Die Klassenmerkmale dieser Stufe lassen sich nicht lesen."
+  "PF2EMP.LEVELUP_26": "Die Klassenmerkmale dieser Stufe lassen sich nicht lesen.",
+  "PF2EMP.LEVELUP_27": "Stufenaufstieg auf den Charakterbogen schreiben",
+  "PF2EMP.LEVELUP_28": "Spieler können einen vollständigen Stufenaufstieg auf ihren Charakter übernehmen: Stufe, Talente, Attributssteigerungen und Fertigkeitssteigerungen. Vorher wird eine Sicherung gemacht. Das kann nur der GM ändern.",
+  "PF2EMP.LEVELUP_29": "Der Plan für diese Stufe ist vollständig.",
+  "PF2EMP.LEVELUP_30": "Stufe übernehmen",
+  "PF2EMP.LEVELUP_31": "Diese Stufe auf den Charakterbogen übernehmen? Vorher wird eine Sicherung gemacht.",
+  "PF2EMP.LEVELUP_32": "Ein Stufenaufstieg läuft bereits oder wurde unterbrochen.",
+  "PF2EMP.LEVELUP_33": "Unterbrochenen Stufenaufstieg aufräumen",
+  "PF2EMP.LEVELUP_34": "Der Stufenaufstieg hat einen Dialog geöffnet. Es wurde nichts geändert.",
+  "PF2EMP.LEVELUP_35": "Der Stufenaufstieg ist noch nicht bereit."
 }

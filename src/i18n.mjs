@@ -473,7 +473,16 @@ const keys = {
 "A chosen feat cannot be read.":"PF2EMP.LEVELUP_23",
 "A chosen feat has a choice that is still open.":"PF2EMP.LEVELUP_24",
 "A class feature has a choice that is still open.":"PF2EMP.LEVELUP_25",
-"The class features of this level cannot be read.":"PF2EMP.LEVELUP_26"
+"The class features of this level cannot be read.":"PF2EMP.LEVELUP_26",
+"Write level up to the character sheet":"PF2EMP.LEVELUP_27",
+"Players can apply a completed level up to their character: level, feats, ability boosts and skill increases. A backup is made first. Only the GM can change this.":"PF2EMP.LEVELUP_28",
+"The plan for this level is complete.":"PF2EMP.LEVELUP_29",
+"Apply level":"PF2EMP.LEVELUP_30",
+"Apply this level to the character sheet? A backup is made first.":"PF2EMP.LEVELUP_31",
+"A level up is already running or was interrupted.":"PF2EMP.LEVELUP_32",
+"Clean up interrupted level up":"PF2EMP.LEVELUP_33",
+"The level up opened a dialog. Nothing was changed.":"PF2EMP.LEVELUP_34",
+"Level up is not ready.":"PF2EMP.LEVELUP_35"
 };
 
 export function loc(key) {
