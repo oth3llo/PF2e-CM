@@ -18,7 +18,7 @@ function stripVolatile(data) {
   delete copy._stats; delete copy._id; delete copy.flags?.[ID];
   if (copy.system?.attributes?.hp) { delete copy.system.attributes.hp.value; delete copy.system.attributes.hp.temp; }
   delete copy.system?.resources;
-  for (const i of copy.items ?? []) delete i._stats;
+  for (const i of copy.items ?? []) { delete i._stats; delete i.ownership; }
   return copy;
 }
 // Kein crypto.subtle (fehlt über http im LAN): einfacher FNV-1a, nur zum Erkennen von Änderungen.
