@@ -1,11 +1,11 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync,existsSync} from 'node:fs';
-import {advancement,saveInitialSkills,saveCreationItem} from '../src-v0726/advancement.mjs';
-import {initialSkillBudget,replayAbilityChoices} from '../src-v0726/historical-state.mjs';
-import {skillChoiceSpecs,specAllows,choicesComplete,skillRulesCovered,grantRanksAt,countSkillChoiceSets} from '../src-v0726/feat-choices.mjs';
-import {grantInfo,prerequisiteContext,reviewPrerequisites} from '../src-v0726/leveler-adapter.mjs';
-import {saveChoice,saveSkillChoice,readPlan,levelSlots} from '../src-v0726/planner.mjs';
+import {advancement,saveInitialSkills,saveCreationItem} from '../src/advancement.mjs';
+import {initialSkillBudget,replayAbilityChoices} from '../src/historical-state.mjs';
+import {skillChoiceSpecs,specAllows,choicesComplete,skillRulesCovered,grantRanksAt,countSkillChoiceSets} from '../src/feat-choices.mjs';
+import {grantInfo,prerequisiteContext,reviewPrerequisites} from '../src/leveler-adapter.mjs';
+import {saveChoice,saveSkillChoice,readPlan,levelSlots} from '../src/planner.mjs';
 const keys=['str','dex','con','int','wis','cha'];
 const empty=()=>({boosts:{},skills:{},creation:{items:{},boosts:{},skills:null},retraining:{}});
 // Rules exactly as in PF2e 8.7.2, packs/pf2e/feats/skill/level-1/skill-training.json

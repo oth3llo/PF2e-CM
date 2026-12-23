@@ -95,7 +95,7 @@ if(hits.length===1&&typeof german[hits[0]]==='string'&&german[hits[0]].trim())re
 export async function loadEnglishPrerequisites({fetchFn=globalThis.fetch,route=p=>globalThis.foundry?.utils?.getRoute?.(p)??p,moduleVersion=globalThis.game?.modules?.get?.('pf2e-mobile-player')?.version,warn=(m,e)=>console.warn(m,e)}={}){
  try{
   const query=moduleVersion?`?v=${encodeURIComponent(moduleVersion)}`:'';
-  const response=await fetchFn(`${route('modules/pf2e-mobile-player/src-v0726/prerequisites-en.json')}${query}`);
+  const response=await fetchFn(`${route('modules/pf2e-mobile-player/src/prerequisites-en.json')}${query}`);
   if(!response.ok)throw Error(`HTTP ${response.status}`);
   const count=setEnglishPrerequisites(await response.json());
   if(!count)throw Error('table is empty or malformed');

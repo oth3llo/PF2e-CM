@@ -19,7 +19,7 @@ REPO = "https://github.com/oth3llo/PF2e-CM"
 
 # Single source of truth for what ships in module.zip.
 # tools/Publish-PF2eCM.ps1 keeps a copy in $managedFolders; change both together.
-PACKAGE_DIRS = ("src-v0726", "styles-v0726", "lang-v0726", "assets", "packs")
+PACKAGE_DIRS = ("src", "styles", "lang", "assets", "packs")
 PACKAGE_FILES = ("README.md", "CHANGELOG.md", "LICENSE-LEVELER.txt")
 
 
@@ -93,9 +93,13 @@ def main(argv: list[str]) -> None:
         fail("module.json references files missing from the package: " + ", ".join(missing))
 
     # Entry modules and stylesheets get the version in their file name (see versioned_name).
-    renamed = {p: versioned_name(p, version) for p in list(manifest.get("esmodules", [])) + list(manifest.get("styles", []))}
+    # Folders in the repository carry no version (parallel pull requests would collide on renames);
+    # the version enters here, in the file names of everything Foundry or the browser may cache by URL.
+    languages = manifest.get("languages", [])
+    renamed = {p: versioned_name(p, version) for p in list(manifest.get("esmodules", [])) + list(manifest.get("styles", [])) + [lang["path"] for lang in languages]}
     manifest["esmodules"] = [renamed[p] for p in manifest.get("esmodules", [])]
     manifest["styles"] = [renamed[p] for p in manifest.get("styles", [])]
+    manifest["languages"] = [{**lang, "path": renamed[lang["path"]]} for lang in languages]
     members = {renamed.get(name, name): path for name, path in members.items()}
 
     DIST.mkdir(exist_ok=True)
@@ -104,7 +108,7 @@ def main(argv: list[str]) -> None:
     with zipfile.ZipFile(DIST / "module.zip", "w", zipfile.ZIP_DEFLATED) as archive:
         archive.writestr("module.json", manifest_bytes)
         for arcname, path in members.items():
-            if arcname.startswith("src-") and arcname.endswith((".js", ".mjs")):
+            if arcname.startswith("src/") and arcname.endswith((".js", ".mjs")):
                 archive.writestr(arcname, version_imports(path.read_text(encoding="utf-8"), version))
             else:
                 archive.write(path, arcname)
