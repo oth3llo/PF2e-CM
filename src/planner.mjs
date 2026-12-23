@@ -1,5 +1,5 @@
 import {ID,owned} from './adapter.mjs';
-import {skillChoiceSpecs,specAllows,SKILLS} from './feat-choices.mjs';
+import {skillChoiceSpecs,optionChoiceSpecs,specAllows,SKILLS} from './feat-choices.mjs';
 import {ownVariantState,paragonSlots,mythicSlots,mythicCandidateMatches} from './variants.mjs';
 const fields={class:'classFeatLevels',skill:'skillFeatLevels',general:'generalFeatLevels',ancestry:'ancestryFeatLevels'};
 export const currentLevel=a=>Number.isInteger(a?.level)?a.level:Number.isInteger(a?.system?.details?.level?.value)?a.system.details.level.value:null;
@@ -61,7 +61,7 @@ export async function saveChoice(a,slot,item,pack,user=globalThis.game?.user){
  const entries=readPlan(a,user),id=item?.id??item?._id;
  if(!safeId(id)||typeof pack!=='string'||!pack||typeof user?.setFlag!=='function')throw Error('Plan storage unavailable.');
  const verdict=validateCandidate(a,slot,item,entries,pack);if(verdict.state==='blocked')throw Error(verdict.reason);
- const value=entries.filter(e=>e.slot!==slot.key);const specs=skillChoiceSpecs(item);value.push({slot:slot.key,level:slot.level,kind:slot.kind,pack,id,identity:sourceKey(item,pack),classKey:classIdentity(a),name:String(item.name??''),state:verdict.state,...(specs.length?{skillSpecs:specs,choices:{}}:{})});
+ const value=entries.filter(e=>e.slot!==slot.key);const specs=skillChoiceSpecs(item),opts=optionChoiceSpecs(item);value.push({slot:slot.key,level:slot.level,kind:slot.kind,pack,id,identity:sourceKey(item,pack),classKey:classIdentity(a),name:String(item.name??''),state:verdict.state,...(specs.length?{skillSpecs:specs}:{}),...(opts.length?{optionSpecs:opts}:{}),...(specs.length||opts.length?{choices:{}}:{})});
  await user.setFlag(ID,flagKey(a),value);return value;
 }
 export async function removeChoice(a,slot,user=globalThis.game?.user){
@@ -76,6 +76,15 @@ export async function saveSkillChoice(a,slotKey,flag,skill,ranks=null,user=globa
  if(!entry||!spec||staleChoice(a,entry))throw Error('Invalid skill choice.');
  if(skill!==null&&(!SKILLS.includes(skill)||!specAllows(spec,skill,ranks)))throw Error('Invalid skill choice.');
  const choices={...entry.choices};if(skill===null)delete choices[flag];else choices[flag]=skill;
+ entry.choices=choices;await user.setFlag(ID,flagKey(a),entries);return entries;
+}
+// Records the value the player picks for a non-skill choice (resistance, sense, saving throw ...) of a planned feat.
+export async function saveOptionChoice(a,slotKey,flag,value,user=globalThis.game?.user){
+ if(typeof user?.setFlag!=='function')throw Error('Plan storage unavailable.');
+ const entries=readPlan(a,user),entry=entries.find(e=>e.slot===slotKey),spec=entry?.optionSpecs?.find(s=>s.flag===flag);
+ if(!entry||!spec||staleChoice(a,entry))throw Error('Invalid choice.');
+ if(value!==null&&!spec.options.some(o=>o.value===value))throw Error('Invalid choice.');
+ const choices={...entry.choices};if(value===null)delete choices[flag];else choices[flag]=value;
  entry.choices=choices;await user.setFlag(ID,flagKey(a),entries);return entries;
 }
 // Feats on the sheet that no level view lists: PF2e did not record when they were taken (granted feats, manual items).

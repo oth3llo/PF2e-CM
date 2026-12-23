@@ -45,6 +45,27 @@ export function skillChoiceSpecs(doc){
  }
  return specs;
 }
+// Non-skill choices of a feat: a ChoiceSet with a fixed list of values (resistance type, sense, ...) without a rule
+// predicate. Saving throws are fixed too. Choices that open a compendium, owned items or other config lists are not read.
+const SAVES=[{value:'fortitude',label:'PF2E.SavesFortitude'},{value:'reflex',label:'PF2E.SavesReflex'},{value:'will',label:'PF2E.SavesWill'}];
+export function optionChoiceSpecs(doc){
+ const rules=Array.isArray(doc?.system?.rules)?doc.system.rules:[];
+ const specs=[];
+ rules.forEach((r,i)=>{
+  if(r?.key!=='ChoiceSet'||r.predicate||isSkillSet(r))return;
+  const c=r.choices;let options=null;
+  if(Array.isArray(c))options=c.filter(x=>x&&typeof x.value==='string'&&x.value&&!x.predicate).map(x=>({value:x.value,label:String(x.label??x.value)}));
+  else if(c?.config==='saves'&&!c.predicate)options=SAVES;
+  if(!options?.length||(Array.isArray(c)&&options.length!==c.length))return;
+  const flag=typeof r.flag==='string'&&r.flag?r.flag:typeof r.rollOption==='string'&&r.rollOption?r.rollOption:`choice${i}`;
+  if(specs.some(x=>x.flag===flag))return;
+  specs.push({flag,prompt:typeof r.prompt==='string'?r.prompt:'',options});
+ });
+ return specs;
+}
+export function optionsComplete(specs,choices){
+ return Array.isArray(specs)&&specs.length>0&&specs.every(s=>typeof choices?.[s.flag]==='string'&&s.options.some(o=>o.value===choices[s.flag]));
+}
 // ranks===null: ranks are not known, so a pick cannot be refused for its current rank.
 export function specAllows(spec,skill,ranks=null){
  if(!SKILLS.includes(skill)||Array.isArray(spec?.allowed)&&!spec.allowed.includes(skill))return false;
