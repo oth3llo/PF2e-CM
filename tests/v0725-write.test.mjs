@@ -1,8 +1,8 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {planBuildWrites,updateOf,undoUpdate,applyBuild,undoLast,ledgerOf} from '../src-v0724/build-write.mjs';
-import {replayAbilityChoices} from '../src-v0724/historical-state.mjs';
-import {ID} from '../src-v0724/adapter.mjs';
+import {planBuildWrites,updateOf,undoUpdate,applyBuild,undoLast,ledgerOf} from '../src-v0725/build-write.mjs';
+import {replayAbilityChoices} from '../src-v0725/historical-state.mjs';
+import {ID} from '../src-v0725/adapter.mjs';
 const keys=['str','dex','con','int','wis','cha'];
 const SK=['athletics','stealth','acrobatics','arcana','society','nature'];
 const empty=()=>({boosts:{},skills:{},creation:{items:{},boosts:{},skills:null},retraining:{}});
