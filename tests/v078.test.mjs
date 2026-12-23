@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {companionKind,isCompanion,resolveMaster,pairCompanions,masterFits} from '../src-v0721/companions.mjs';
+import {companionKind,isCompanion,resolveMaster,pairCompanions,masterFits} from '../src-v0722/companions.mjs';
 const mk=(id,type,cls,traits=[],items=[])=>({id,type,class:cls?{slug:cls}:null,system:{traits:{value:traits}},items:{contents:items.map(slug=>({slug}))}});
 const eid=mk('e','character','eidolon',['beast','eidolon']);
 const bear=mk('b','character','animal-companion',['animal','minion']);

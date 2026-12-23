@@ -2,6 +2,7 @@
 // a historical modifier just because the current actor has that modifier.
 import {currentLevel,skillIncreaseCount,variantState} from './planner.mjs';
 import {abilities,boostCount,boostChoices,sourceBoostChoices,creationSlotChoices,normalizeBoostBucket} from './advancement.mjs';
+import {countSkillChoiceSets} from './feat-choices.mjs';
 const emptyDraft=()=>({boosts:{},skills:{},creation:{items:{},boosts:{},skills:null},retraining:{}});
 const base=()=>Object.fromEntries(abilities.map(k=>[k,0]));
 const bump=(n)=>n>=4?n+.5:n+1;
@@ -82,4 +83,18 @@ export function historicalSkillProjection(a,p,level){
  // Grant rules and the initial INT-dependent training budget are not yet
  // simulated; these bounds are displayed as a draft, not used to certify a feat.
  return {ranks,invalid,missing,changedClass,known:false};
+}
+// How many skills the player may name at level 1: class skills + Intelligence modifier, plus one for every skill
+// choice that class, ancestry, heritage or background make themselves. Fixed skills are listed apart and are not counted.
+// The Intelligence modifier comes from the level-1 replay (drafts included), never from today's sheet. A value that
+// cannot be determined is null, and then no limit is applied.
+export function initialSkillBudget(a,p,variants=variantState()){
+ const fixed=new Set();for(const kind of ['ancestry','heritage','background','class'])for(const k of initialFixed(a,p,kind))fixed.add(k);
+ const info=kind=>{const draft=p.creation?.items?.[kind];if(draft)return {additional:Number.isInteger(draft.additionalSkills)?draft.additionalSkills:null,choices:Number.isInteger(draft.skillChoices)?draft.skillChoices:null};const doc=a?.[kind];if(!doc)return {additional:0,choices:0};return {additional:Number.isInteger(doc.system?.trainedSkills?.additional)?doc.system.trainedSkills.additional:0,choices:countSkillChoiceSets(doc.system?.rules)};};
+ const parts=['ancestry','heritage','background','class'].map(info);
+ const cls=info('class'),replay=replayAbilityChoices(a,p,1,variants);
+ const int=replay.complete&&replay.raw&&Number.isFinite(replay.raw.int)?Math.trunc(replay.raw.int):null;
+ const choices=parts.some(x=>x.choices===null)?null:parts.reduce((n,x)=>n+x.choices,0);
+ const known=cls.additional!==null&&int!==null&&choices!==null;
+ return {fixed:[...fixed],additional:cls.additional,int,choices,known,limit:known?Math.max(0,cls.additional+int)+choices:null};
 }

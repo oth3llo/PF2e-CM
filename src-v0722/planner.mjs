@@ -1,4 +1,5 @@
 import {ID,owned} from './adapter.mjs';
+import {skillChoiceSpecs,specAllows,SKILLS} from './feat-choices.mjs';
 const fields={class:'classFeatLevels',skill:'skillFeatLevels',general:'generalFeatLevels',ancestry:'ancestryFeatLevels'};
 export const currentLevel=a=>Number.isInteger(a?.level)?a.level:Number.isInteger(a?.system?.details?.level?.value)?a.system.details.level.value:null;
 export function variantState(game=globalThis.game){
@@ -56,10 +57,20 @@ export async function saveChoice(a,slot,item,pack,user=globalThis.game?.user){
  const entries=readPlan(a,user),id=item?.id??item?._id;
  if(!safeId(id)||typeof pack!=='string'||!pack||typeof user?.setFlag!=='function')throw Error('Plan storage unavailable.');
  const verdict=validateCandidate(a,slot,item,entries,pack);if(verdict.state==='blocked')throw Error(verdict.reason);
- const value=entries.filter(e=>e.slot!==slot.key);value.push({slot:slot.key,level:slot.level,kind:slot.kind,pack,id,identity:sourceKey(item,pack),classKey:classIdentity(a),name:String(item.name??''),state:verdict.state});
+ const value=entries.filter(e=>e.slot!==slot.key);const specs=skillChoiceSpecs(item);value.push({slot:slot.key,level:slot.level,kind:slot.kind,pack,id,identity:sourceKey(item,pack),classKey:classIdentity(a),name:String(item.name??''),state:verdict.state,...(specs.length?{skillSpecs:specs,choices:{}}:{})});
  await user.setFlag(ID,flagKey(a),value);return value;
 }
 export async function removeChoice(a,slot,user=globalThis.game?.user){
  if(typeof user?.setFlag!=='function')throw Error('Plan storage unavailable.');
  const entries=readPlan(a,user).filter(e=>e.slot!==slot);await user.setFlag(ID,flagKey(a),entries);return entries;
+}
+// Records which skill the player picks for a skill choice of a planned feat. `ranks` are the skill ranks at the
+// feat's level (null when unknown); with ranks the pick must satisfy the feat's own rank condition.
+export async function saveSkillChoice(a,slotKey,flag,skill,ranks=null,user=globalThis.game?.user){
+ if(typeof user?.setFlag!=='function')throw Error('Plan storage unavailable.');
+ const entries=readPlan(a,user),entry=entries.find(e=>e.slot===slotKey),spec=entry?.skillSpecs?.find(s=>s.flag===flag);
+ if(!entry||!spec||staleChoice(a,entry))throw Error('Invalid skill choice.');
+ if(skill!==null&&(!SKILLS.includes(skill)||!specAllows(spec,skill,ranks)))throw Error('Invalid skill choice.');
+ const choices={...entry.choices};if(skill===null)delete choices[flag];else choices[flag]=skill;
+ entry.choices=choices;await user.setFlag(ID,flagKey(a),entries);return entries;
 }

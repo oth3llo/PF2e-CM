@@ -1,5 +1,6 @@
 import {ID,owned} from './adapter.mjs';
 import {currentLevel,skillIncreaseCount,variantState} from './planner.mjs';
+import {countSkillChoiceSets} from './feat-choices.mjs';
 export const abilities=['str','dex','con','int','wis','cha'];
 const key=a=>{if(!owned(a)||! /^[\w-]+$/.test(a.id))throw Error('Character is not editable.');return `advancement-${a.id}`;};
 export function boostCount(level,gab=false){if(level===1)return 4;return gab?([2,3,4,5,7,8,9,10,12,13,14,15,17,18,19,20].includes(level)?1:0):([5,10,15,20].includes(level)?4:0);}
@@ -20,7 +21,8 @@ export function dropSettledBoostDrafts(a,boosts,variants=variantState()){
  return result;
 }
 export function advancement(a,user=globalThis.game?.user){const v=user?.getFlag?.(ID,key(a));return {boosts:dropSettledBoostDrafts(a,{...v?.boosts}),skills:{...v?.skills},retraining:{...v?.retraining},creation:{items:{...v?.creation?.items},boosts:{...v?.creation?.boosts},skills:Array.isArray(v?.creation?.skills)?[...v.creation.skills]:null}};}
-export function skillRanks(a,plan,level){const ranks=Object.fromEntries(Object.entries(a.skills??{}).filter(([,v])=>Number.isInteger(v.rank)&&v.rank>=0&&v.rank<=4).map(([k,v])=>[k,v.rank]));const invalid=[];for(let n=(currentLevel(a)??20)+1;n<=level;n++){const selections=plan.skills[n]??[];for(const [i,s] of selections.entries()){const cap=n>=15?4:n>=7?3:2;if(i>=(skillIncreaseCount(a,n)??0)||!(s in ranks)||ranks[s]>=cap){invalid.push({level:n,skill:s});continue;}ranks[s]++;}}return {ranks,invalid};}
+// `grantsAt(ranks,n)` (optional) adds rank grants of planned feats of level n in place, before that level's increases.
+export function skillRanks(a,plan,level,grantsAt=null){const ranks=Object.fromEntries(Object.entries(a.skills??{}).filter(([,v])=>Number.isInteger(v.rank)&&v.rank>=0&&v.rank<=4).map(([k,v])=>[k,v.rank]));const invalid=[];for(let n=(currentLevel(a)??20)+1;n<=level;n++){if(grantsAt)grantsAt(ranks,n);const selections=plan.skills[n]??[];for(const [i,s] of selections.entries()){const cap=n>=15?4:n>=7?3:2;if(i>=(skillIncreaseCount(a,n)??0)||!(s in ranks)||ranks[s]>=cap){invalid.push({level:n,skill:s});continue;}ranks[s]++;}}return {ranks,invalid};}
 // PF2e stores the creation and level-based choices on its build object. Never infer
 // which boosts a player took from today's ability modifiers.
 const attrAliases={strength:'str',dexterity:'dex',constitution:'con',intelligence:'int',wisdom:'wis',charisma:'cha'};
@@ -56,6 +58,34 @@ export function boostChoices(a,plan,level,variants=variantState()){
 export function hasHistoricalDrafts(a,plan){
  const live=currentLevel(a)??0;
  return Object.entries(plan.boosts??{}).some(([n,v])=>Number(n)<=live&&Array.isArray(v))||Object.entries(plan.skills??{}).some(([n,v])=>Number(n)<=live&&Array.isArray(v))||Object.values(plan.retraining??{}).some(Boolean)||Object.values(plan.creation?.items??{}).some(Boolean)||Object.values(plan.creation?.boosts??{}).some(v=>v&&Object.keys(v).length>0)||Array.isArray(plan.creation?.skills);
+}
+// Which areas of the sheet-based baseline a stored draft actually puts in doubt. A draft must not make a result
+// unknown that is known without it: a Constitution boost says nothing about skill ranks, a skill draft nothing about
+// proficiencies. Areas: attributes (today's modifiers), skills (today's ranks), languages, proficiencies (class state
+// such as saves and perception), feats (grants of what was swapped). Pure and read-only.
+// `retrainingSkillSafe` is the caller's proof that retrained feats carry no skill or proficiency rules.
+export function draftImpact(a,plan,{retrainingSkillSafe=false,variants=variantState()}={}){
+ const live=currentLevel(a)??0,items=plan.creation?.items??{},creationBoosts=plan.creation?.boosts??{};
+ const creationItems=Object.values(items).some(Boolean),classDraft=!!items.class;
+ const creationBoostDraft=Object.values(creationBoosts).some(v=>v&&Object.keys(v).length>0);
+ const strings=v=>typeof v==='string'?[v]:Array.isArray(v)?v.flatMap(strings):v&&typeof v==='object'?Object.values(v).flatMap(strings):[];
+ let intChanged=creationBoostDraft&&strings(creationBoosts).includes('int'),boostDraft=creationBoostDraft;
+ for(const [n,v] of Object.entries(plan.boosts??{})){
+  const level=Number(n);if(!(level<=live)||!Array.isArray(v))continue;
+  boostDraft=true;const src=sourceBoostChoices(a,level,variants);
+  // An unknown source cannot prove that Intelligence stayed untouched.
+  if(!src.known||v.includes('int')!==src.values.includes('int'))intChanged=true;
+ }
+ const skillDraft=Object.entries(plan.skills??{}).some(([n,v])=>Number(n)<=live&&Array.isArray(v))||Array.isArray(plan.creation?.skills);
+ const retraining=Object.values(plan.retraining??{}).some(Boolean),retrainingUnsafe=retraining&&!retrainingSkillSafe;
+ return {
+  attributes:boostDraft||creationItems,
+  skills:skillDraft||creationItems||intChanged||retrainingUnsafe,
+  languages:creationItems||intChanged||retrainingUnsafe,
+  proficiencies:classDraft||retrainingUnsafe,
+  feats:creationItems||retraining,
+  any:boostDraft||skillDraft||creationItems||retraining
+ };
 }
 export function validateBoosts(a,plan,level,values,variants=variantState()){
  const live=currentLevel(a),count=boostCount(level,variants.gab);
@@ -96,7 +126,7 @@ export function creationCandidateMatches(a,plan,kind,item){
 }
 export async function saveCreationItem(a,kind,item,pack,user=globalThis.game?.user){
  const p=advancement(a,user);if(!creationCandidateMatches(a,p,kind,item)||typeof pack!=='string'||!pack||typeof item.id!=='string'||!item.id)throw Error('Invalid creation selection.');
- p.creation.items[kind]={name:String(item.name??''),slug:itemSlug(item),id:item.id,pack,ancestrySlug:item.system?.ancestry?.slug??null,slots:creationBoostSlots(item,kind),trainedSkills:Array.isArray(item.system?.trainedSkills?.value)?item.system.trainedSkills.value.filter(v=>typeof v==='string'):null,flaws:kind==='ancestry'&&item.system?.flaws&&typeof item.system.flaws==='object'?Object.values(item.system.flaws).flatMap(f=>{const values=normalizeBoostBucket(f?.value??f);return values.length===1?values:[];}):null};p.creation.boosts[kind]=null;
+ p.creation.items[kind]={name:String(item.name??''),slug:itemSlug(item),id:item.id,pack,ancestrySlug:item.system?.ancestry?.slug??null,slots:creationBoostSlots(item,kind),trainedSkills:Array.isArray(item.system?.trainedSkills?.value)?item.system.trainedSkills.value.filter(v=>typeof v==='string'):null,additionalSkills:Number.isInteger(item.system?.trainedSkills?.additional)?item.system.trainedSkills.additional:null,skillChoices:countSkillChoiceSets(item.system?.rules),flaws:kind==='ancestry'&&item.system?.flaws&&typeof item.system.flaws==='object'?Object.values(item.system.flaws).flatMap(f=>{const values=normalizeBoostBucket(f?.value??f);return values.length===1?values:[];}):null};p.creation.boosts[kind]=null;
  await user.setFlag(ID,key(a),p);return p;
 }
 export async function resetCreationItem(a,kind,user=globalThis.game?.user){
@@ -113,9 +143,16 @@ export async function saveCreationBoost(a,kind,slotId,value,user=globalThis.game
  p.creation.boosts[kind]={...p.creation.boosts[kind],[slotId]:value};await user.setFlag(ID,key(a),p);return p;
 }
 export async function resetCreationBoosts(a,kind,user=globalThis.game?.user){const p=advancement(a,user);if(!['ancestry','background','class'].includes(kind))throw Error('Invalid creation selection.');p.creation.boosts[kind]=null;await user.setFlag(ID,key(a),p);return p;}
-export async function saveInitialSkills(a,values,user=globalThis.game?.user){
+// `budget` ({fixed,limit}, see initialSkillBudget) is passed by the caller: fixed skills are not free picks, and an
+// existing draft above the limit may only shrink.
+export async function saveInitialSkills(a,values,user=globalThis.game?.user,budget=null){
  const p=advancement(a,user);
  if(values!==null&&(!Array.isArray(values)||new Set(values).size!==values.length||values.some(v=>!Object.hasOwn(a.skills??{},v))))throw Error('Invalid skill selection.');
+ if(values!==null&&budget){
+  if(values.some(v=>budget.fixed?.includes(v)&&!p.creation.skills?.includes(v)))throw Error('Invalid skill selection.');
+  const before=Array.isArray(p.creation.skills)?p.creation.skills.length:0;
+  if(Number.isInteger(budget.limit)&&values.length>budget.limit&&values.length>=before)throw Error('Too many skills selected.');
+ }
  p.creation.skills=values===null?null:[...values];await user.setFlag(ID,key(a),p);return p;
 }
 export function retrainingMatches(original,item,{ignoreLevel=false}={}){const level=original?.system?.level?.taken;return original?.type==='feat'&&item?.type==='feat'&&Number.isInteger(level)&&level>=1&&['class','skill','general','ancestry'].includes(original.system?.category)&&item.system?.category===original.system?.category&&(!String(original.system?.location??'').startsWith('archetype')||(item.system?.traits?.value??[]).includes('archetype'))&&Number.isInteger(item.system?.level?.value)&&(ignoreLevel||item.system.level.value<=level)&&!original.system?.category?.includes('feature');}

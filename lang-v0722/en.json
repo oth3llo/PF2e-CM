@@ -380,5 +380,16 @@
   "PF2EMP.V0715_2": "Complete",
   "PF2EMP.V0720_1": "Open mobile view (test)",
   "PF2EMP.V0720_2": "Open mobile view",
-  "PF2EMP.V0720_3": "Opens the mobile view on this desktop for testing. The Mobile player button is only shown on phones and tablets."
+  "PF2EMP.V0720_3": "Opens the mobile view on this desktop for testing. The Mobile player button is only shown on phones and tablets.",
+  "PF2EMP.V0722_1": "Selected: {count} of {limit}",
+  "PF2EMP.V0722_2": "Class {additional} + Intelligence {int} + own choices {choices}. Skills fixed by class, ancestry or background are marked and not counted.",
+  "PF2EMP.V0722_3": "Limit not determinable: the class, the Intelligence modifier at level 1 or the level-1 choices are incomplete.",
+  "PF2EMP.V0722_4": "More skills selected than allowed: {count} of {limit}. Remove some.",
+  "PF2EMP.V0722_5": "Trained by class, ancestry or background",
+  "PF2EMP.V0722_6": "Too many skills selected.",
+  "PF2EMP.V0722_7": "Skill choice",
+  "PF2EMP.V0722_8": "Skill choice open",
+  "PF2EMP.V0722_9": "This skill no longer fits the feat (rank changed by other choices). Choose again.",
+  "PF2EMP.V0722_10": "The feat limits the choice by a rule that is not checked here.",
+  "PF2EMP.V0722_11": "Invalid skill choice."
 }
