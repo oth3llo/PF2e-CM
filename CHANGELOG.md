@@ -2,6 +2,7 @@
 
 - Start-Fertigkeiten (Stufe 1): Grenze = Klassenfertigkeiten + Intelligenzmodifikator auf Stufe 1 (aus dem Entwurf der Stufe-1-Steigerungen, nicht vom heutigen Bogen) + eigene Fertigkeitswahlen von Klasse, Abstammung, Erbe und Hintergrund. Feste Fertigkeiten werden markiert und zaehlen nicht. Ist ein Teil der Rechnung unbekannt, gilt keine Grenze und das Panel sagt es. Ein bestehender Entwurf ueber der Grenze darf nur noch schrumpfen.
 - Talente mit Fertigkeitswahl (ChoiceSet auf Fertigkeiten, z. B. Skill Training, Natural Skill, Assurance): Nach der Talentwahl oeffnet sich die Fertigkeitswahl, die Auswahl steht im Plan (`choices`). Die Rangbedingung des Talents (z. B. nur ungeuebte Fertigkeit) wird gegen den Rang auf dieser Stufe geprueft. Der gewaehlte Rang zaehlt fuer spaetere Voraussetzungen. Talente mit weiteren Fertigkeits- oder Kompetenzregeln (z. B. Dedications) bleiben "Fertigkeiten unbekannt". Schon geplante Talente brauchen eine neue Wahl, damit die Wahl angeboten wird. Es wird nichts auf den Bogen geschrieben.
+- Pruefung: Ein gespeicherter Entwurf macht nur noch die Bereiche unbestimmt, die er wirklich aendern kann. Beispiel: Ein Entwurf fuer einen frueheren Attributsplatz ohne Intelligenz laesst Fertigkeits-, Sprachen- und Kompetenz-Voraussetzungen bekannt. Keine sichtbare Aenderung der Oberflaeche, schreibt nichts auf den Bogen.
 
 # v0.7.21 Zwischenspeicher zurueck, Desktop-Button, Pruefung fremder Plaene
 
