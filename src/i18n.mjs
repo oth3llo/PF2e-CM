@@ -458,7 +458,22 @@ const keys = {
 "Level per character":"PF2EMP.LEVELUP_8",
 "Level up ready":"PF2EMP.LEVELUP_9",
 "The GM raised the target level. Next level: {level}.":"PF2EMP.LEVELUP_10",
-"Complete the plan for this level. Applying it to the character comes in a later version.":"PF2EMP.LEVELUP_11"
+"Complete the plan for this level. Applying it to the character comes in a later version.":"PF2EMP.LEVELUP_11",
+"Applying it to the character comes in a later version.":"PF2EMP.LEVELUP_12",
+"The plan for this level is complete. Nothing is written yet.":"PF2EMP.LEVELUP_13",
+"Ability boosts are not chosen yet.":"PF2EMP.LEVELUP_14",
+"The ability boost selection is not valid.":"PF2EMP.LEVELUP_15",
+"Intelligence boosts are not applied yet.":"PF2EMP.LEVELUP_16",
+"Skill increase is not chosen yet.":"PF2EMP.LEVELUP_17",
+"The skill increase is not allowed.":"PF2EMP.LEVELUP_18",
+"A feat is not chosen yet.":"PF2EMP.LEVELUP_19",
+"A stored feat does not fit this level any more.":"PF2EMP.LEVELUP_20",
+"A prerequisite of a chosen feat is not met.":"PF2EMP.LEVELUP_21",
+"A prerequisite of a chosen feat cannot be checked.":"PF2EMP.LEVELUP_22",
+"A chosen feat cannot be read.":"PF2EMP.LEVELUP_23",
+"A chosen feat has a choice that is still open.":"PF2EMP.LEVELUP_24",
+"A class feature has a choice that is still open.":"PF2EMP.LEVELUP_25",
+"The class features of this level cannot be read.":"PF2EMP.LEVELUP_26"
 };
 
 export function loc(key) {

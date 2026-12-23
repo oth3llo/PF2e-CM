@@ -11,6 +11,7 @@ import {packMayHold,equipmentTypes,bilingualIndexNames,shouldAutoOpen,readablePa
 import {takeSnapshot,listSnapshots,unpack,diffSummary,restoreSnapshot,dailyIfDue,downloadName,canBackup} from './backup.mjs';
 import {createTargetApp} from './target-ui.mjs';
 import {levelsPending} from './target-level.mjs';
+import {checkLevelUp} from './levelup-check.mjs';
 import {backupActors,openBackupWindow,createBackupApp} from './backup-ui.mjs';
 import {planBuildWrites,writeEnabled,applyBuild,undoLast,ledgerOf} from './build-write.mjs';
 import {mobileDevice} from './mobile-warning.mjs';
@@ -344,11 +345,16 @@ function creationView(p,a,plan){
  }
 }
 const writeReason={draft:'A draft for creation or retraining is open, nothing is written.',manual:'The sheet uses manual attributes.',gradual:'Gradual boosts are not written yet.',int:'Intelligence boosts are not written yet.',swap:'These boosts replace chosen ones. Not written yet.',incomplete:'The plan is not complete for this level.',invalid:'The selection is not valid.',deviation:'The sheet has a higher rank than the plan. Not lowered.'};
+const levelUpReason={'boosts-open':'Ability boosts are not chosen yet.','boosts-invalid':'The ability boost selection is not valid.','boosts-int':'Intelligence boosts are not applied yet.','skills-open':'Skill increase is not chosen yet.','skills-invalid':'The skill increase is not allowed.','feat-open':'A feat is not chosen yet.','feat-stale':'A stored feat does not fit this level any more.','feat-unmet':'A prerequisite of a chosen feat is not met.','feat-unknown':'A prerequisite of a chosen feat cannot be checked.','feat-unreadable':'A chosen feat cannot be read.','feat-choice':'A chosen feat has a choice that is still open.','class-choice':'A class feature has a choice that is still open.','class-unreadable':'The class features of this level cannot be read.'};
 function levelReadyBlock(p,a){
  const n=levelsPending(a);if(!n||!a.isOwner)return;
  const b=block(p,t('Level up ready'));
  b.append(el('p','',t('The GM raised the target level. Next level: {level}.',{level:(currentLevel(a)??0)+1})));
- b.append(el('small','mp-muted',t('Complete the plan for this level. Applying it to the character comes in a later version.')));
+ const out=el('div');b.append(out,el('small','mp-muted',t('Applying it to the character comes in a later version.')));
+ void checkLevelUp(a).then(r=>{
+  if(r.status==='ready'){out.append(el('p','mp-muted',t('The plan for this level is complete. Nothing is written yet.')));if(Number.isInteger(r.preview.hpGain))line(out,t('Hit points'),`+${r.preview.hpGain}`);}
+  else for(const x of r.blocked)line(out,x.name??x.featKind??'—',t(levelUpReason[x.reason]??'Operation failed.'));
+ }).catch(e=>{console.warn(ID,'level up check',e);out.append(el('p','mp-muted',t('Operation failed.')));});
 }
 function applyBlock(p,a,plan){
  if(!writeEnabled()||!a.isOwner)return;

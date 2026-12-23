@@ -445,5 +445,20 @@
   "PF2EMP.LEVELUP_8": "Stufe je Charakter",
   "PF2EMP.LEVELUP_9": "Stufenaufstieg bereit",
   "PF2EMP.LEVELUP_10": "Der GM hat die Zielstufe angehoben. Nächste Stufe: {level}.",
-  "PF2EMP.LEVELUP_11": "Vervollständige den Plan für diese Stufe. Das Übernehmen auf den Charakter kommt in einer späteren Version."
+  "PF2EMP.LEVELUP_11": "Vervollständige den Plan für diese Stufe. Das Übernehmen auf den Charakter kommt in einer späteren Version.",
+  "PF2EMP.LEVELUP_12": "Das Übernehmen auf den Charakter kommt in einer späteren Version.",
+  "PF2EMP.LEVELUP_13": "Der Plan für diese Stufe ist vollständig. Es wird noch nichts geschrieben.",
+  "PF2EMP.LEVELUP_14": "Attributssteigerungen sind noch nicht gewählt.",
+  "PF2EMP.LEVELUP_15": "Die Auswahl der Attributssteigerungen ist nicht gültig.",
+  "PF2EMP.LEVELUP_16": "Intelligenz-Steigerungen werden noch nicht übernommen.",
+  "PF2EMP.LEVELUP_17": "Die Fertigkeitssteigerung ist noch nicht gewählt.",
+  "PF2EMP.LEVELUP_18": "Die Fertigkeitssteigerung ist nicht erlaubt.",
+  "PF2EMP.LEVELUP_19": "Ein Talent ist noch nicht gewählt.",
+  "PF2EMP.LEVELUP_20": "Ein gespeichertes Talent passt nicht mehr zu dieser Stufe.",
+  "PF2EMP.LEVELUP_21": "Eine Voraussetzung eines gewählten Talents ist nicht erfüllt.",
+  "PF2EMP.LEVELUP_22": "Eine Voraussetzung eines gewählten Talents lässt sich nicht prüfen.",
+  "PF2EMP.LEVELUP_23": "Ein gewähltes Talent lässt sich nicht lesen.",
+  "PF2EMP.LEVELUP_24": "Ein gewähltes Talent hat eine Wahl, die noch offen ist.",
+  "PF2EMP.LEVELUP_25": "Ein Klassenmerkmal hat eine Wahl, die noch offen ist.",
+  "PF2EMP.LEVELUP_26": "Die Klassenmerkmale dieser Stufe lassen sich nicht lesen."
 }
