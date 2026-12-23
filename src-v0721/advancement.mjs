@@ -21,7 +21,8 @@ export function dropSettledBoostDrafts(a,boosts,variants=variantState()){
  return result;
 }
 export function advancement(a,user=globalThis.game?.user){const v=user?.getFlag?.(ID,key(a));return {boosts:dropSettledBoostDrafts(a,{...v?.boosts}),skills:{...v?.skills},retraining:{...v?.retraining},creation:{items:{...v?.creation?.items},boosts:{...v?.creation?.boosts},skills:Array.isArray(v?.creation?.skills)?[...v.creation.skills]:null}};}
-export function skillRanks(a,plan,level){const ranks=Object.fromEntries(Object.entries(a.skills??{}).filter(([,v])=>Number.isInteger(v.rank)&&v.rank>=0&&v.rank<=4).map(([k,v])=>[k,v.rank]));const invalid=[];for(let n=(currentLevel(a)??20)+1;n<=level;n++){const selections=plan.skills[n]??[];for(const [i,s] of selections.entries()){const cap=n>=15?4:n>=7?3:2;if(i>=(skillIncreaseCount(a,n)??0)||!(s in ranks)||ranks[s]>=cap){invalid.push({level:n,skill:s});continue;}ranks[s]++;}}return {ranks,invalid};}
+// `grantsAt(ranks,n)` (optional) adds rank grants of planned feats of level n in place, before that level's increases.
+export function skillRanks(a,plan,level,grantsAt=null){const ranks=Object.fromEntries(Object.entries(a.skills??{}).filter(([,v])=>Number.isInteger(v.rank)&&v.rank>=0&&v.rank<=4).map(([k,v])=>[k,v.rank]));const invalid=[];for(let n=(currentLevel(a)??20)+1;n<=level;n++){if(grantsAt)grantsAt(ranks,n);const selections=plan.skills[n]??[];for(const [i,s] of selections.entries()){const cap=n>=15?4:n>=7?3:2;if(i>=(skillIncreaseCount(a,n)??0)||!(s in ranks)||ranks[s]>=cap){invalid.push({level:n,skill:s});continue;}ranks[s]++;}}return {ranks,invalid};}
 // PF2e stores the creation and level-based choices on its build object. Never infer
 // which boosts a player took from today's ability modifiers.
 const attrAliases={strength:'str',dexterity:'dex',constitution:'con',intelligence:'int',wisdom:'wis',charisma:'cha'};

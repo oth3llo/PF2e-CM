@@ -12,7 +12,7 @@ import {englishPrerequisiteView} from './english-prerequisites.mjs';
 import {accessVerdict} from './access.mjs';
 import {boundsFor} from './skill-interval.mjs';
 import {projectAbilities} from './historical-state.mjs';
-import {skillRulesCovered,applyChoiceRanks} from './feat-choices.mjs';
+import {skillRulesCovered,grantRanksAt} from './feat-choices.mjs';
 import {readablePacks,getChoice,packMayHold,packRows} from './compendium.mjs';
 import {whenBabeleReady,translatePackIndex} from './babele.mjs';
 const slug=o=>typeof o?.slug==='string'?o.slug:typeof o?.system?.slug==='string'?o.system.slug:null;
@@ -66,7 +66,7 @@ export function prerequisiteContext(actor,level,{excludeSlot=null,excludeFeat=nu
  if(!creation.ancestry)for(const tr of actor.ancestry?.system?.traits?.value??[])ancestryTraits.add(tr);
  const attributes={},skills={};const replay=projectAbilities(actor,draft,level);
  if(baseKnown){
-  const projected=skillRanks(actor,draft,level);const granted=applyChoiceRanks(projected.ranks,entries,level,e=>e.slot===excludeSlot||invalidKeys.has(e.slot)||uncertainKeys.has(e.slot)||staleChoice(actor,e));for(const [k,v] of Object.entries(granted))skills[normalizeSkillSlug(k)]=v;
+  const projected=skillRanks(actor,draft,level,(r,n)=>grantRanksAt(r,entries,n,e=>e.slot===excludeSlot||invalidKeys.has(e.slot)||uncertainKeys.has(e.slot)||staleChoice(actor,e)));const granted=projected.ranks;for(const [k,v] of Object.entries(granted))skills[normalizeSkillSlug(k)]=v;
   for(const k of abilities){
    const source=actor.abilities?.[k]??actor.system?.abilities?.[k];
    const mod=source?.mod;if(!Number.isFinite(mod))continue;

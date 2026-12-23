@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync,existsSync} from 'node:fs';
 import {advancement,saveInitialSkills,saveCreationItem} from '../src-v0721/advancement.mjs';
 import {initialSkillBudget,replayAbilityChoices} from '../src-v0721/historical-state.mjs';
-import {skillChoiceSpecs,specAllows,choicesComplete,skillRulesCovered,applyChoiceRanks,countSkillChoiceSets} from '../src-v0721/feat-choices.mjs';
+import {skillChoiceSpecs,specAllows,choicesComplete,skillRulesCovered,grantRanksAt,countSkillChoiceSets} from '../src-v0721/feat-choices.mjs';
 import {grantInfo,prerequisiteContext} from '../src-v0721/leveler-adapter.mjs';
 import {saveChoice,saveSkillChoice,readPlan,levelSlots} from '../src-v0721/planner.mjs';
 const keys=['str','dex','con','int','wis','cha'];
@@ -66,15 +66,26 @@ test('F3 list-type skill choices with per-skill predicates and gte conditions',(
  assert.deepEqual(skillChoiceSpecs({system:{rules:[{key:'ChoiceSet',flag:'x',predicate:['deity'],choices:{config:'skills'}}]}}),[]);
  assert.deepEqual(skillChoiceSpecs({system:{rules:[{key:'ChoiceSet',flag:'w',choices:{config:'weaponGroups'}}]}}),[]);
 });
-test('F4 granted ranks apply in level order, a grant that no longer fits is skipped',()=>{
+test('F4 granted ranks apply per level, a grant that no longer fits is skipped',()=>{
  const spec=skillChoiceSpecs(skillTraining())[0];
  const e=(slot,level,skill)=>({slot,level,skillSpecs:[spec],choices:{skill}});
- assert.equal(applyChoiceRanks({society:0},[e('a',2,'society')],2).society,1);
- assert.equal(applyChoiceRanks({society:0},[e('a',2,'society')],1).society,0);
- assert.equal(applyChoiceRanks({society:0},[e('a',2,'society'),e('b',4,'society')],4).society,1);
- assert.equal(applyChoiceRanks({society:0},[e('a',2,'society')],4,x=>x.slot==='a').society,0);
- assert.equal(applyChoiceRanks({athletics:2},[e('a',2,'athletics')],4).athletics,2);
+ assert.equal(grantRanksAt({society:0},[e('a',2,'society')],2).society,1);
+ assert.equal(grantRanksAt({society:0},[e('a',2,'society')],3).society,0);
+ const twice=[e('a',2,'society'),e('b',4,'society')];assert.equal(grantRanksAt(grantRanksAt({society:0},twice,2),twice,4).society,1);
+ assert.equal(grantRanksAt({society:0},[e('a',2,'society')],2,x=>x.slot==='a').society,0);
+ assert.equal(grantRanksAt({athletics:2},[e('a',2,'athletics')],2).athletics,2);
  assert.equal(choicesComplete([spec],{skill:'society'}),true);assert.equal(choicesComplete([spec],{}),false);
+});
+test('F4b Skill Training at level 2 plus increase of the same skill at level 3 gives expert, not trained',async()=>{
+ const {a,user}=fixture(1);const slot=levelSlots(a,2).find(s=>s.kind==='skill');assert.ok(slot);
+ await saveChoice(a,slot,skillTraining(),'pf2e.feats',user);await saveSkillChoice(a,slot.key,'skill','society',{society:0},user);
+ const plan=readPlan(a,user);
+ const draft=advancement(a,user);draft.skills[3]=['society'];
+ const at=l=>prerequisiteContext(a,l,{plan,adv:draft,user}).state.skills.society;
+ assert.deepEqual([at(2),at(3)],[1,2]);
+ // an increase on the same level as the feat builds on the granted rank
+ const same=levelSlots(a,3).find(s=>s.kind==='general');const other=skillTraining();other.id=other._id='other';other.slug=other.system.slug='natural-x';await saveChoice(a,same,other,'pf2e.feats',user);await saveSkillChoice(a,same.key,'skill','stealth',{stealth:0},user);
+ assert.equal(prerequisiteContext(a,3,{plan:readPlan(a,user),adv:draft,user}).state.skills.society,2);
 });
 test('F5 planning Skill Training stores specs, the skill choice enters the prerequisite state',async()=>{
  const {a,user}=fixture(1);const slot=levelSlots(a,3).find(s=>s.kind==='general');assert.ok(slot);

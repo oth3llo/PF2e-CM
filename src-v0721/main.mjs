@@ -4,7 +4,7 @@ import {accessVerdict} from './access.mjs';
 import {projectAbilities,historicalSkillProjection,initialSkillBudget} from './historical-state.mjs';
 import {abilities,boostCount,boostChoices,sourceBoostChoices,hasHistoricalDrafts,advancement,skillRanks,saveAdvancement,resetAdvancement,creationTypes,creationCandidateMatches,saveCreationItem,resetCreationItem,creationSlotChoices,saveCreationBoost,resetCreationBoosts,saveInitialSkills,retrainingMatches,retrainingCandidateMatches,saveRetraining,removeRetraining} from './advancement.mjs';
 import {currentLevel,variantState,levelSlots,levelFeatures,skillIncreaseCount,candidateMatches,validateCandidate,readPlan,saveChoice,removeChoice,staleChoice,saveSkillChoice} from './planner.mjs';
-import {SKILLS,skillChoiceSpecs,specAllows,choicesComplete,applyChoiceRanks} from './feat-choices.mjs';
+import {SKILLS,skillChoiceSpecs,specAllows,choicesComplete,grantRanksAt} from './feat-choices.mjs';
 import {structuredDescription} from './description.mjs';
 import {setPlayerLanguage} from './language.mjs';
 import {packMayHold,equipmentTypes,bilingualIndexNames,shouldAutoOpen,readablePacks,searchIndex,getChoice,addEquipment,descriptionText,enrichedDescription,readableRuleText,filterChoices,rankFeats,indexDisplayNames,matchesSearch} from './compendium.mjs';
@@ -335,7 +335,7 @@ function creationView(p,a,plan){
 }
 function skillName(a,slug){const stat=statistics(a,'skills').find(x=>x.slug===slug);return statisticLabel(slug,stat?.label??slug);}
 // Skill ranks at the feat's level: current sheet, planned skill increases, rank grants of other planned feats.
-function featSkillRanks(a,entry){return applyChoiceRanks(skillRanks(a,advancement(a),entry.level).ranks,readPlan(a),entry.level,e=>e.slot===entry.slot||staleChoice(a,e));}
+function featSkillRanks(a,entry){const entries=readPlan(a);return skillRanks(a,advancement(a),entry.level,(r,n)=>grantRanksAt(r,entries,n,e=>e.slot===entry.slot||staleChoice(a,e))).ranks;}
 function skillChoiceSection(body,a,slot,entry){
  if(!Array.isArray(entry.skillSpecs)||!entry.skillSpecs.length)return;
  const ranks=featSkillRanks(a,entry),stats=statistics(a,'skills');

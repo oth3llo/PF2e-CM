@@ -70,15 +70,14 @@ export function skillRulesCovered(doc,choices){
  }
  return true;
 }
-// Ranks after the rank grants of planned feats up to `level`. A grant is skipped when its chosen skill no
-// longer fits the feat (for example Skill Training on a skill that is already trained by then).
-export function applyChoiceRanks(ranks,entries,level,skip=()=>false){
- const out={...ranks};
- const list=(entries??[]).filter(e=>e&&Number.isInteger(e.level)&&e.level<=level&&Array.isArray(e.skillSpecs)&&!skip(e)).sort((x,y)=>x.level-y.level);
- for(const e of list)for(const spec of e.skillSpecs){
+// Rank grants of the planned feats of exactly one level, applied in place. Called by skillRanks at the start of each
+// level, before that level's skill increases, so a later increase builds on the granted rank instead of being
+// swallowed by it. A grant is skipped when its chosen skill no longer fits the feat (e.g. already trained by then).
+export function grantRanksAt(ranks,entries,level,skip=()=>false){
+ for(const e of (entries??[]).filter(e=>e&&e.level===level&&Array.isArray(e.skillSpecs)&&!skip(e)))for(const spec of e.skillSpecs){
   const skill=e.choices?.[spec.flag];
-  if(spec.rank==null||typeof skill!=='string'||!specAllows(spec,skill,out))continue;
-  out[skill]=Math.max(out[skill]??0,spec.rank);
+  if(spec.rank==null||typeof skill!=='string'||!specAllows(spec,skill,ranks))continue;
+  ranks[skill]=Math.max(ranks[skill]??0,spec.rank);
  }
- return out;
+ return ranks;
 }
