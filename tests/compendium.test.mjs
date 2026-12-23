@@ -40,13 +40,3 @@ test('picker packs: packs without the wanted item types are skipped, unknown ind
  assert.equal(packMayHold({},['feat']),true);
  assert.equal(packMayHold({index:new Map()},['feat']),true);
 });
-
-import {cacheStamp} from '../src-v0720/index-cache.mjs';
-test('picker cache: stamp changes with module version, language and pack size, not with names',()=>{
- const game=v=>({system:{id:'pf2e',version:'8.7.2'},version:'14.371',i18n:{lang:'de'},modules:new Map([['babele',{version:'2.9.1'}],['lang-de-pf2e',{version:v}],['pf2e-mobile-player',{version:'0.7.20'}]])});
- const pack=n=>({collection:'pf2e.feats-srd',metadata:{packageName:'pf2e'},index:{size:n}});
- const base=cacheStamp(pack(10),game('1'));
- assert.equal(cacheStamp(pack(10),game('1')),base);
- assert.notEqual(cacheStamp(pack(11),game('1')),base);
- assert.notEqual(cacheStamp(pack(10),game('2')),base);
-});

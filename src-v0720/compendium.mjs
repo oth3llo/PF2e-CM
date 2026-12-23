@@ -1,7 +1,6 @@
 import {itemNames} from './item-names.mjs';
 import {owned} from './adapter.mjs';
 import {whenBabeleReady,translatePackIndex} from './babele.mjs';
-import {cacheStamp,readRows,writeRows} from './index-cache.mjs';
 export const equipmentTypes=['weapon','armor','shield','equipment','consumable','treasure','backpack','book','ammo'];
 export function shouldAutoOpen(user,mobile,override){return user?.isGM===false&&mobile&&override!=='0';}
 export function readablePacks(packs=globalThis.game?.packs){return Array.from(packs?.contents??packs?.values?.()??[]).filter(p=>p.visible===true&&p.documentName==='Item');}
@@ -14,18 +13,11 @@ export function matchesSearch(item,query){let h=haystacks.get(item);if(h===undef
 export function packMayHold(pack,types){const index=pack?.index;if(!index||typeof index.values!=='function'||!index.size)return true;for(const i of index.values())if(types.includes(i.type))return true;return false;}
 const INDEX_FIELDS=['name','type','img','flags.babele.originalName','originalName','system.level.value','system.slug','system.maxTakable','system.prerequisites.value','system.ancestry.slug','system.category','system.traits.rarity','system.traits.value','system.traits.traditions','system.identification.status'];
 const rowRequests=new Map();
-// Translated slim rows of one pack: from the persistent copy when it is current, otherwise from Foundry (then stored).
+// Translated slim rows of one pack, read once per page load.
 export function packRows(pack){
- const stamp=cacheStamp(pack),known=rowRequests.get(pack);if(known?.stamp===stamp)return known.promise;
- const promise=(async()=>{
-  await whenBabeleReady();
-  const cached=await readRows(pack,stamp).catch(()=>null);if(cached)return cached;
-  const index=await translatePackIndex(pack,await pack.getIndex({fields:INDEX_FIELDS}));
-  const rows=Array.from(index.contents??index.values());
-  writeRows(pack,stamp,rows).catch(()=>{});
-  return rows;
- })();
- rowRequests.set(pack,{stamp,promise});promise.catch(()=>{if(rowRequests.get(pack)?.promise===promise)rowRequests.delete(pack);});
+ const known=rowRequests.get(pack);if(known)return known;
+ const promise=(async()=>{await whenBabeleReady();const index=await translatePackIndex(pack,await pack.getIndex({fields:INDEX_FIELDS}));return Array.from(index.contents??index.values());})();
+ rowRequests.set(pack,promise);promise.catch(()=>{if(rowRequests.get(pack)===promise)rowRequests.delete(pack);});
  return promise;
 }
 export async function searchIndex(pack,types,query){if(!readablePacks().includes(pack))throw Error('Compendium unavailable.');if(!packMayHold(pack,types))return [];await whenBabeleReady();if(!readablePacks().includes(pack))throw Error('Compendium unavailable.');const rows=await packRows(pack);const q=query.trim().toLocaleLowerCase();return rows.filter(i=>types.includes(i.type)&&matchesSearch(i,q));}
