@@ -1,3 +1,8 @@
+# Unveroeffentlicht: Anzeige bei Bestandscharakteren
+
+- Ein Entwurf fuer Abstammung, Erbe, Hintergrund oder Klasse macht Talent-Voraussetzungen nicht mehr pauschal unbekannt. Unsicher werden nur Talente, die auf der ersetzten Quelle beruhen (von ihr gewaehrt, auch ueber Klassenmerkmale, oder Klassen- bzw. Abstammungstalente der betroffenen Art). Fertigkeits- und Allgemeintalente bleiben sicher. Dass etwas fehlt, ist weiter nicht beweisbar, solange ein Entwurf die Quelle ersetzt.
+- Talente ohne Stufenangabe am Bogen (gewaehrte Talente, von Hand angelegte) stehen jetzt im Block "Talente ohne Stufe" der Entwicklungsansicht, statt in keiner Stufenansicht aufzutauchen (Testwelt: 10 von 19).
+
 # Unveroeffentlicht: Ordner ohne Versionsnummer
 
 - Die Paketordner heissen jetzt `src`, `styles` und `lang` statt `src-v07xx` usw. Dadurch kollidieren parallele Pull Requests nicht mehr an Umbenennungen. Die Version steckt nur noch in `module.json` und im Release-Build: Einstiegsdatei, Stylesheets und Sprachdateien werden dort mit `-X.Y.Z` im Dateinamen ausgeliefert, alle Importe tragen `?v=X.Y.Z`. Fuer die Spieler aendert sich nichts.

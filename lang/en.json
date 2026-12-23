@@ -455,5 +455,7 @@
   "PF2EMP.VAR_2": "Mythic calling",
   "PF2EMP.VAR_3": "Ancestry paragon",
   "PF2EMP.VAR_4": "Variant: ancestry paragon",
-  "PF2EMP.VAR_5": "Characters get two ancestry feats at level 1 and another at every odd level. The PF2e system has no setting for this, so the planner uses this one. The character sheet shows the extra feats as bonus feats. Only the GM can change this."
+  "PF2EMP.VAR_5": "Characters get two ancestry feats at level 1 and another at every odd level. The PF2e system has no setting for this, so the planner uses this one. The character sheet shows the extra feats as bonus feats. Only the GM can change this.",
+  "PF2EMP.V0727_21": "Feats without a level",
+  "PF2EMP.V0727_22": "The sheet does not record at which level these feats were taken, so no level view lists them."
 }

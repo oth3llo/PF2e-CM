@@ -3,7 +3,7 @@ import {loadLeveler, safeLevelerEvaluator} from './leveler-loader.mjs';
 import {accessVerdict} from './access.mjs';
 import {projectAbilities,historicalSkillProjection,initialSkillBudget} from './historical-state.mjs';
 import {abilities,boostCount,boostChoices,sourceBoostChoices,hasHistoricalDrafts,advancement,skillRanks,saveAdvancement,resetAdvancement,creationTypes,creationCandidateMatches,saveCreationItem,resetCreationItem,creationSlotChoices,saveCreationBoost,resetCreationBoosts,saveInitialSkills,retrainingMatches,retrainingCandidateMatches,saveRetraining,removeRetraining} from './advancement.mjs';
-import {currentLevel,variantState,levelSlots,levelFeatures,skillIncreaseCount,candidateMatches,validateCandidate,readPlan,saveChoice,removeChoice,staleChoice,saveSkillChoice} from './planner.mjs';
+import {currentLevel,variantState,levelSlots,levelFeatures,skillIncreaseCount,candidateMatches,validateCandidate,readPlan,saveChoice,removeChoice,staleChoice,saveSkillChoice,featsWithoutLevel} from './planner.mjs';
 import {SKILLS,skillChoiceSpecs,specAllows,choicesComplete,grantRanksAt} from './feat-choices.mjs';
 import {structuredDescription} from './description.mjs';
 import {setPlayerLanguage} from './language.mjs';
@@ -478,6 +478,7 @@ function plannerView(p,a){
  if(tiles.childElementCount)section.before(tiles);
  void refreshPlanChecks(a,section,sel);
  applyBlock(p,a,plan);
+ const noLevel=featsWithoutLevel(a);if(noLevel.length){const box=el('details','mp-panel mp-plan-current');box.append(el('summary','',`${t('Feats without a level')} · ${noLevel.length}`),el('p','mp-muted',t('The sheet does not record at which level these feats were taken, so no level view lists them.')));for(const i of noLevel){const r=line(box,itemName(i),typeLabel(i.type));r.classList.add('mp-document-row');r.append(descriptionButton(i));}p.append(box);}
  const current=el('details','mp-panel mp-plan-current');current.append(el('summary','',t('Current build')));for(const k of ['ancestry','heritage','background','class'])line(current,typeLabel(k),a[k]?itemName(a[k]):'—');p.append(current);
  const all=el('details','mp-panel mp-plan-current');all.append(el('summary','',t('Acquired feats')));items(all,a,['feat']);p.append(all);
  const allPlans=el('details','mp-panel mp-plan-current');allPlans.append(el('summary','',`${t('Saved plan')} · ${entries.length}`));for(const e of [...entries].sort((a,b)=>a.level-b.level)){const row=line(allPlans,readablePacks().some(x=>x.collection===e.pack)?itemName({name:e.name,sourceId:`Compendium.${e.pack}.Item.${e.id}`}):t('Compendium unavailable.'),`${t('Character level')} ${e.level}`);row.append(iconBtn('trash','Remove',()=>act(()=>removeChoice(a,e.slot))));}p.append(allPlans);

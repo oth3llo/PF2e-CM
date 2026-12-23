@@ -455,5 +455,7 @@
   "PF2EMP.VAR_2": "Mythische Berufung",
   "PF2EMP.VAR_3": "Abstammungs-Paragon",
   "PF2EMP.VAR_4": "Variante: Abstammungs-Paragon",
-  "PF2EMP.VAR_5": "Charaktere erhalten zwei Abstammungstalente auf Stufe 1 und ein weiteres auf jeder ungeraden Stufe. Das PF2e-System hat dafür keine Einstellung, deshalb nutzt der Planer diese. Der Charakterbogen zeigt die zusätzlichen Talente als Bonustalente. Nur der SL kann das ändern."
+  "PF2EMP.VAR_5": "Charaktere erhalten zwei Abstammungstalente auf Stufe 1 und ein weiteres auf jeder ungeraden Stufe. Das PF2e-System hat dafür keine Einstellung, deshalb nutzt der Planer diese. Der Charakterbogen zeigt die zusätzlichen Talente als Bonustalente. Nur der SL kann das ändern.",
+  "PF2EMP.V0727_21": "Talente ohne Stufe",
+  "PF2EMP.V0727_22": "Der Bogen hält nicht fest, auf welcher Stufe diese Talente gewählt wurden, deshalb zeigt keine Stufenansicht sie."
 }
