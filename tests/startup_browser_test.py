@@ -53,11 +53,15 @@ with sync_playwright() as p:
         errors=[]
         page.on('pageerror', lambda e: errors.append(str(e)))
         page.set_content(fixture, wait_until='domcontentloaded')
-        page.locator('.mp-launcher').wait_for()
+        page.wait_for_function('window.testModuleImported')
+        page.wait_for_function("game.modules.get('pf2e-mobile-player').api")
+        assert page.locator('.mp-launcher').count()==int(mobile),(lang,width,mobile)
         assert page.evaluate('window.testModuleImported'),errors
         expect_auto = mobile and not gm and override!='0'
         assert page.locator('.mp-root').count()==int(expect_auto),(lang,width,gm,override,empty,errors)
-        if not expect_auto: page.locator('.mp-launcher').click()
+        if not expect_auto:
+            if mobile: page.locator('.mp-launcher').click()
+            else: page.evaluate("game.modules.get('pf2e-mobile-player').api.open()")
         page.locator('.mp-root').wait_for()
         page.locator('.mp-tabs button').last.click()
         assert manifest['version'] in page.locator('.mp-main').inner_text()

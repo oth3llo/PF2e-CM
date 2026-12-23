@@ -377,5 +377,7 @@
   "PF2EMP.V0713_6": "Bei 0 TP Sterbend und Verwundet am PF2e-Bogen prüfen.",
   "PF2EMP.V0714_1": "Kompetenzgrad",
   "PF2EMP.V0715_1": "{count} offen",
-  "PF2EMP.V0715_2": "Vollständig"
+  "PF2EMP.V0715_2": "Vollständig",
+  "PF2EMP.V0720_1": "Mobile-Player-Button am Desktop anzeigen",
+  "PF2EMP.V0720_2": "Blendet den Button Mobile player in der Desktop-Ansicht ein. Auf Handy und Tablet ist der Button immer da. Das Öffnen mit ?mobile-player=1 funktioniert weiterhin."
 }

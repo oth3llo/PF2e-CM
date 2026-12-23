@@ -1,3 +1,7 @@
+# Unveroeffentlicht: Button am Desktop ausgeblendet
+
+- Der Button "Mobile player" erscheint nur noch auf Handy und Tablet. Am Desktop wird er ausgeblendet, ausser die neue Clienteinstellung "Mobile-Player-Button am Desktop anzeigen" ist an (Standard aus, gilt pro Benutzer und Browser). `?mobile-player=1` oeffnet weiterhin.
+
 # v0.7.20 Picker schneller geoeffnet
 
 - Die schlanken, uebersetzten Kompendium-Zeilen werden in IndexedDB zwischengespeichert (neu nach Update von System, Foundry, Babele, Sprachmodul oder Modul). Beim Oeffnen der Huelle wird im Leerlauf vorgeladen. Nur Kompendien mit passenden Typen werden abgefragt, Suchtext und Pruefurteile werden gemerkt.
