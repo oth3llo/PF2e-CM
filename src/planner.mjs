@@ -74,3 +74,7 @@ export async function saveSkillChoice(a,slotKey,flag,skill,ranks=null,user=globa
  const choices={...entry.choices};if(skill===null)delete choices[flag];else choices[flag]=skill;
  entry.choices=choices;await user.setFlag(ID,flagKey(a),entries);return entries;
 }
+// Feats on the sheet that no level view lists: PF2e did not record when they were taken (granted feats, manual items).
+export function featsWithoutLevel(a){
+ return (a?.items?.contents??[]).filter(i=>i.type==='feat'&&!(Number.isInteger(i.system?.level?.taken)&&i.system.level.taken>=1&&i.system.level.taken<=20));
+}

@@ -434,5 +434,7 @@
   "PF2EMP.V0726_19": "Der Charakter wurde seit diesem Eintrag geändert.",
   "PF2EMP.V0726B_30": "Charakter-Sicherung öffnen",
   "PF2EMP.V0726B_31": "Automatische Kopien deiner Charaktere, Zurückspielen und Herunterladen. Das Modul sichert einen Charakter, bevor es Gegenstände ändert.",
-  "PF2EMP.V0726B_32": "Charakter"
+  "PF2EMP.V0726B_32": "Charakter",
+  "PF2EMP.V0727_1": "Talente ohne Stufe",
+  "PF2EMP.V0727_2": "Der Bogen hält nicht fest, auf welcher Stufe diese Talente gewählt wurden, deshalb zeigt keine Stufenansicht sie."
 }
