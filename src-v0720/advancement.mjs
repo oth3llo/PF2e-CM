@@ -3,7 +3,23 @@ import {currentLevel,skillIncreaseCount,variantState} from './planner.mjs';
 export const abilities=['str','dex','con','int','wis','cha'];
 const key=a=>{if(!owned(a)||! /^[\w-]+$/.test(a.id))throw Error('Character is not editable.');return `advancement-${a.id}`;};
 export function boostCount(level,gab=false){if(level===1)return 4;return gab?([2,3,4,5,7,8,9,10,12,13,14,15,17,18,19,20].includes(level)?1:0):([5,10,15,20].includes(level)?4:0);}
-export function advancement(a,user=globalThis.game?.user){const v=user?.getFlag?.(ID,key(a));return {boosts:{...v?.boosts},skills:{...v?.skills},retraining:{...v?.retraining},creation:{items:{...v?.creation?.items},boosts:{...v?.creation?.boosts},skills:Array.isArray(v?.creation?.skills)?[...v.creation.skills]:null}};}
+// A boost draft for a reached level that equals what the sheet holds is a leftover (a level that was taken over or
+// raised by hand), not a historical change. It must not make the base state "changed" (hasHistoricalDrafts).
+// Only exact, non-inferred source values count; a differing or unknown source keeps the draft. Read-only.
+export function dropSettledBoostDrafts(a,boosts,variants=variantState()){
+ const live=currentLevel(a);if(!Number.isInteger(live))return boosts;
+ const result={};
+ for(const [n,v] of Object.entries(boosts??{})){
+  const level=Number(n);let settled=false;
+  if(Array.isArray(v)&&v.length>0&&level>=1&&level<=live){
+   const src=sourceBoostChoices(a,level,variants);
+   settled=src.known&&!src.inferred&&src.values.length===v.length&&v.every(k=>src.values.includes(k));
+  }
+  if(!settled)result[n]=v;
+ }
+ return result;
+}
+export function advancement(a,user=globalThis.game?.user){const v=user?.getFlag?.(ID,key(a));return {boosts:dropSettledBoostDrafts(a,{...v?.boosts}),skills:{...v?.skills},retraining:{...v?.retraining},creation:{items:{...v?.creation?.items},boosts:{...v?.creation?.boosts},skills:Array.isArray(v?.creation?.skills)?[...v.creation.skills]:null}};}
 export function skillRanks(a,plan,level){const ranks=Object.fromEntries(Object.entries(a.skills??{}).filter(([,v])=>Number.isInteger(v.rank)&&v.rank>=0&&v.rank<=4).map(([k,v])=>[k,v.rank]));const invalid=[];for(let n=(currentLevel(a)??20)+1;n<=level;n++){const selections=plan.skills[n]??[];for(const [i,s] of selections.entries()){const cap=n>=15?4:n>=7?3:2;if(i>=(skillIncreaseCount(a,n)??0)||!(s in ranks)||ranks[s]>=cap){invalid.push({level:n,skill:s});continue;}ranks[s]++;}}return {ranks,invalid};}
 // PF2e stores the creation and level-based choices on its build object. Never infer
 // which boosts a player took from today's ability modifiers.
