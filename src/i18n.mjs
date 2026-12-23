@@ -474,6 +474,8 @@ const keys = {
 "Each point of Intelligence gained trains one more skill. Pick skills that are still untrained.":"PF2EMP.V0728_2",
 "{count} Intelligence skills still open":"PF2EMP.V0728_3",
 "A Lore rank cannot be written yet.":"PF2EMP.V0728_4",
+"Phone view: hide Foundry and skip the map":"PF2EMP.V0728_5",
+"On phones and tablets players see only the mobile view: the Foundry interface is hidden and the map is not loaded (browser setting Disable canvas). Takes effect after reloading. Turn it off to get the normal Foundry view back on this device.":"PF2EMP.V0728_6",
 "These boosts replace chosen ones. Not written yet.":"PF2EMP.V0726_11",
 "The plan is not complete for this level.":"PF2EMP.V0726_12",
 "The selection is not valid.":"PF2EMP.V0726_13",

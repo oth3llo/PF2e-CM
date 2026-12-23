@@ -1,3 +1,10 @@
+# Unveroeffentlicht: Handy-Ansicht ohne Foundry-Oberflaeche
+
+- Spieler auf Handy und Tablet (keine GM, nicht `?mobile-player=0`) sehen nur noch die mobile Ansicht: Seitenleiste, Chat, Karte, Pausenanzeige und Co. von Foundry sind ausgeblendet (`body.mp-clean`), die Karte wird nicht mehr geladen (Client-Einstellung `core.noCanvas`). Das Modul schaltet sie nur ein, wenn sie aus war, merkt sich das in `localStorage` und schaltet sie zurueck (mit einmaligem Neuladen), sobald die Ansicht nicht mehr gilt. Ein von Hand gesetzter Wert bleibt unangetastet. Die erste Seite nach dem Update laedt noch mit Karte, ab dem naechsten Laden ohne.
+- Fenster (Journale, geteilte Bilder, PF2e-Auswahldialoge) werden ueber die Ansicht gehoben, Wuerfeldialoge, Benachrichtigungen und das Sicherungsfenster wie bisher.
+- Client-Einstellung "Handy-Ansicht: Foundry ausblenden, Karte nicht laden" (Standard an) zum Abschalten pro Geraet.
+- Ohne Karte nicht verfuegbar: Ziele setzen, Schablonen/Bereiche aus Zaubern platzieren, Flankierung und Zieleffekte in Wuerfen, Tokenauswahl.
+
 # 0.7.28
 
 Korrekturen am Level-up-Schreiben (PR 93, Review-Befunde B1 bis B5): Rücknahme nach dem Abschluss-Update, Markerübernahme durch ein zweites Gerät, Löschfehler bei der Rücknahme, eigenes Ledger `levelupLedger`, Sperre bei schrittweisen Boosts und manuellen Attributen. `writeLevelUp` bleibt standardmäßig aus.

@@ -17,6 +17,7 @@ import {backupActors,openBackupWindow,createBackupApp} from './backup-ui.mjs';
 import {suggestFromSheet,acceptSuggestion} from './plan-suggestion.mjs';
 import {planBuildWrites,writeEnabled,applyBuild,undoLast,ledgerOf} from './build-write.mjs';
 import {mobileDevice} from './mobile-warning.mjs';
+import {cleanupWanted,applyNoCanvas,promotableWindow} from './mobile-cleanup.mjs';
 import {spellEntries,spellRank,canCastRow,castRow} from './spells.mjs';
 import {spellFacts,levelNeeds,levelSlotsFor,spellVerdict,spellContext,saveSpell,removeSpell,readSpellPlan,levelSpellState,spellStale,signatureCandidates,saveSignature} from './spell-plan.mjs';
 import {itemName,itemNames,primeItemNameIndexes} from './item-names.mjs';
@@ -82,10 +83,12 @@ function iconBtn(icon,key,fn,cls='',badge=''){const label=t(key);const b=button(
 function promoteDialog(app,html){
  if(!root)return;
  const node=nativeElement(app,html);
- if(!node||root.contains(node)||!isRollDialog(app,node,nativeBusy))return;
- node.classList.add('mp-native-roll');raised.add(node);
+ if(!node||root.contains(node))return;
+ if(isRollDialog(app,node,nativeBusy)){node.classList.add('mp-native-roll');raised.add(node);return;}
+ // Phone view without Foundry's interface: every other window (journal, shared image, PF2e choice) is brought above the shell too.
+ if(document.body.classList.contains('mp-clean')&&promotableWindow(node,root)){node.classList.add('mp-native-window');raised.add(node);}
 }
-function clearRaised(){for(const node of raised)node.classList.remove('mp-native-roll');raised.clear();}
+function clearRaised(){for(const node of raised)node.classList.remove('mp-native-roll','mp-native-window');raised.clear();}
 function pruneRaised(){for(const node of raised)if(!node.isConnected)raised.delete(node);}
 
 const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=String(text);return n;};
@@ -581,6 +584,7 @@ Hooks.once('init',()=>{
   game.settings.registerMenu(ID,'openMobileView',{name:t('Open mobile view (test)'),label:t('Open mobile view'),hint:t('Opens the mobile view on this desktop for testing. The Mobile player button is only shown on phones and tablets.'),icon:'fa-solid fa-mobile-screen',type:MobileViewOpener,restricted:false});
  }catch(e){console.warn(ID,'mobile view menu unavailable',e);}
  try{
+  game.settings.register(ID,'mobileCleanup',{name:t('Phone view: hide Foundry and skip the map'),hint:t('On phones and tablets players see only the mobile view: the Foundry interface is hidden and the map is not loaded (browser setting Disable canvas). Takes effect after reloading. Turn it off to get the normal Foundry view back on this device.'),scope:'client',config:true,type:Boolean,default:true,onChange:()=>{}});
   game.settings.register(ID,'writeLevelUp',{name:t('Write level up to the character sheet'),hint:t('Players can apply a completed level up to their character: level, feats, ability boosts and skill increases. A backup is made first. Only the GM can change this.'),scope:'world',config:true,type:Boolean,default:false,restricted:true,onChange:()=>schedule()});
   game.settings.register(ID,'levelTarget',{scope:'world',config:false,type:Object,default:{mode:'group',groupLevel:null,perActor:{}},onChange:()=>schedule()});
   game.settings.registerMenu(ID,'levelTarget',{name:t('Target levels'),label:t('Open target levels'),hint:t('The GM sets up to which level characters may advance. The module never lowers a level.'),icon:'fa-solid fa-stairs',type:createTargetApp(),restricted:true});
@@ -588,5 +592,13 @@ Hooks.once('init',()=>{
  }catch(e){console.warn(ID,'backup menu unavailable',e);}
 });
 Hooks.once('setup',safeResolutionFilter);
-Hooks.once('ready',()=>{if(game.system.id!=='pf2e')return;game.modules.get(ID).api={open,close};safeResolutionFilter();const mode=new URLSearchParams(location.search).get('mobile-player');if(mobileDevice()||mode==='1')document.body.append(button(t("Mobile player"),open,'mp-launcher'));exclusive=shouldAutoOpen(game.user,mobileDevice(),mode);if(exclusive||mode==='1')open();});
+Hooks.once('ready',()=>{if(game.system.id!=='pf2e')return;game.modules.get(ID).api={open,close};safeResolutionFilter();const mode=new URLSearchParams(location.search).get('mobile-player');if(mobileDevice()||mode==='1')document.body.append(button(t("Mobile player"),open,'mp-launcher'));exclusive=shouldAutoOpen(game.user,mobileDevice(),mode);startCleanup(mode);if(exclusive||mode==='1')open();});
+function cleanupOptIn(){try{return game.settings.get(ID,'mobileCleanup')!==false;}catch{return true;}}
+function startCleanup(mode){
+ try{
+  const optIn=cleanupOptIn();
+  if(optIn&&(exclusive||mode==='1'))document.body.classList.add('mp-clean');
+  applyNoCanvas({get:()=>game.settings.get('core','noCanvas'),set:v=>game.settings.set('core','noCanvas',v),storage:localStorage,session:sessionStorage,reload:()=>location.reload()},{mobile:mobileDevice(),isGM:game.user?.isGM,mode,optIn}).catch(e=>console.warn(ID,'noCanvas switch failed',e));
+ }catch(e){console.warn(ID,'phone cleanup failed',e);}
+}
 for(const hook of ['updateActor','createActor','deleteActor','createItem','updateItem','deleteItem','updateUser'])Hooks.on(hook,schedule);
