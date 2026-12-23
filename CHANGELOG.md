@@ -1,5 +1,7 @@
-# Unveroeffentlicht: Button am Desktop ausgeblendet
+# v0.7.21 Zwischenspeicher zurueck, Desktop-Button, Pruefung fremder Plaene
 
+- Der Picker-Zwischenspeicher (IndexedDB) und das Vorladen aus 0.7.20 sind wieder zurueckgebaut.
+- Pruefung: Voraussetzungsprueung kann den Plan eines benannten Spielers lesen (GM-Client, Vorbereitung fuer die Stufenuebernahme). Boost-Entwuerfe fuer erreichte Stufen, die dem Bogen entsprechen, zaehlen nicht mehr als Aenderung. Keine sichtbare Aenderung am Handy, schreibt nichts auf Actors.
 - Der Button "Mobile player" erscheint nur noch auf Handy und Tablet. Zum Testen am Desktop gibt es in den Moduleinstellungen den Eintrag "Mobile Ansicht oeffnen (Test)". `?mobile-player=1` oeffnet weiterhin.
 
 # v0.7.20 Picker schneller geoeffnet
