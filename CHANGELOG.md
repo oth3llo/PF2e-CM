@@ -1,3 +1,7 @@
+# 0.7.29
+
+Zusammenfuehrung von PR 92 (Talentwahlen ueber Fertigkeiten hinaus: Waffengruppe, Waffentyp u. a.), PR 98 (Zeitstrahl markiert fertige, unvollstaendige und nicht regelkonforme Stufen) und PR 99 (Handy-Ansicht ohne Foundry-Oberflaeche: Karte aus, Codex-Ladeansicht, Fehleransicht mit Notausgang). Einzelheiten in den folgenden Abschnitten.
+
 # Unveroeffentlicht: Zustand je Stufe im Zeitstrahl
 
 - Der Zeitstrahl der Entwicklungsansicht markiert geplante Stufen (über der aktuellen): fertig (Haken, gefüllter Kreis), unvollständig (Plus, gestrichelter Kreis und Rand) und nicht regelkonform (Ausrufezeichen, Quadrat, roter Rand). Die Unterscheidung steckt in Zeichen und Form, die Farbe kommt nur dazu. Eine Legende unter dem Zeitstrahl erklärt die Zeichen, das Stufen-Dropdown und das Vorlesen (aria-label) nennen den Zustand.
