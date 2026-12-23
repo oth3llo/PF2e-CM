@@ -16,6 +16,12 @@ Stand 23.12.2026, Entwurf. Plan: `plans/Zauber-plan.md` im Projektordner.
 - Vorbereitende Klassen ohne Zauberbuch (Kleriker, Druide, Animist) wählen beim Aufstieg nichts.
 - Auswahl: Tradition aus dem Zaubereintrag des Bogens, Rang höchstens so hoch wie der Platz, kein Fokuszauber und kein Ritual, nicht schon bekannt oder geplant, Seltenheit nach GM-Freigabe wie bei Talenten.
 
+## Schreiben (Z-C, Datenschritt)
+
+- `src/spell-slots.mjs`: Plätze beim Aufstieg (Differenzregel aus dem alten Z5a): je Rang anheben, nie absenken, Hand-Werte melden. Nur Klassen mit geprüfter Tabelle (`SLOT_TRUSTED_CLASSES`: Magier, Kleriker, Druide, Hexe, Barde, Zauberer, Orakel); die übrigen Klassen werden gemeldet (`slots-class-untrusted`), bis ihre Tabelle geprüft ist.
+- `src/spell-write.mjs`: `prepareSpellStep(actor, level)` liefert `{status, preview, creates, itemUpdates, actorUpdate, expected, journal, notes}`, `verifySpellWrites` prüft danach, `revertSpellWrites` liefert die Rücknahme. Schreibt selbst nichts: der Kern der Stufenübernahme legt die Items an (vorab gesetzte `_id`), setzt das Abschluss-Update und führt den Marker.
+- Offene oder überzählige Zauberwahl, fehlender oder mehrdeutiger Zaubereintrag und ein schon bekannter Zauber geben `status: 'blocked'`.
+
 ## Noch nicht enthalten
 
-Signaturzauber (Bedarf wird gezählt, Auswahl fehlt), Zauberwechsel, Fokuszauber, Archetyp-Zauberei, Zauber auf Stufe 1, Schreiben auf den Bogen (Plätze und Zauber-Items).
+Signaturzauber (Bedarf wird gezählt, Auswahl fehlt), Zauberwechsel, Fokuszauber, Archetyp-Zauberei, Zauber auf Stufe 1, Anbindung an den Kern der Stufenübernahme (steht aus), Prüfung der Tabellen der übrigen Klassen.
