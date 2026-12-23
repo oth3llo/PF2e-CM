@@ -25,6 +25,9 @@ import {inventoryItems,carryOptions,carryItem,containers,stowItem,unstowItem,con
 import {compactAttackLabel,isRollDialog,nativeElement,ownActorRoll,visibleRollTotals} from './roll-ui.mjs';
 import {t,loc,conditionLabel,typeLabel,attributeLabel,rankLabel,rankName,statisticLabel,iwrLabel,armorClassShort} from './i18n.mjs';
 import {pairCompanions,companionKind} from './companions.mjs';
+import {requestCompanion,sourceChoices,registerGmWorker} from './companion-create-wire.mjs';
+import {FLAG as REQ_FLAG} from './companion-create.mjs';
+import {masterFits as masterFitsKind} from './companions.mjs';
 import {companionDevRows,devSummary,devItemName} from './companion-dev.mjs';
 import {ID,characters,resource,changeResource,changeTempHP,setTempHP,tempHP,applyHpChange,staminaOn,statistics,roll,conditionChoices,adjustCondition,modifiers,setHP,strikes,executeStrike,postAction,useBasicAction,basicActions} from './adapter.mjs';
 const translateTab=key=>game.i18n?.lang?.startsWith('de')&&key==='Gear'?'Ausrüstung':t(key);
@@ -210,6 +213,21 @@ async function dailyBackup(){if(dailyRunning||game.user?.isGM)return;dailyRunnin
 // One button group per list row so that one or two buttons always sit on one line with the same size.
 const companionOpen=new Set();
 const companionKindLabel={eidolon:'Eidolon',animal:'Animal companion',minion:'Companion'};
+function createBlock(p,a){
+ const flag=game.user?.getFlag?.(ID,REQ_FLAG)??{};const pending=Object.values(flag).some(r=>r.state==='open');
+ const b=block(p,t('Create companion'));
+ if(pending){b.append(el('p','mp-muted',t('Companion request is waiting for a GM.')));return;}
+ const kinds=[['animal','Tamed animal'],...(masterFitsKind('eidolon',a)?[['eidolon','Granted by your class or feat']]:[])];
+ const kindSel=el('select','mp-select');for(const [v,l] of kinds){const o=el('option','',t(l));o.value=v;kindSel.append(o);}
+ const speciesSel=el('select','mp-select');const nameIn=el('input','mp-input');nameIn.placeholder=t('Name');nameIn.maxLength=60;
+ const fill=async()=>{speciesSel.replaceChildren();for(const c of await sourceChoices(kindSel.value)){const o=el('option','',c.name);o.value=c.uuid;speciesSel.append(o);}};
+ kindSel.addEventListener('change',fill);fill();
+ const go=button(t('Create companion'),()=>act(async()=>{
+  const r=await requestCompanion(a,{kind:kindSel.value,trigger:kindSel.value==='animal'?'tame':'grant',sourceUuid:speciesSel.value,name:nameIn.value});
+  if(!r.ok)throw new Error(r.reason==='pending'?'Companion request is waiting for a GM.':'Companion could not be created.');
+  notice=t(r.direct?'Companion created.':'Companion request sent. A GM will create it when online.');}));
+ go.disabled=busy;b.append(kindSel,speciesSel,nameIn,go);
+}
 function petsView(p,a){
  const pr=pairing();const own=companionKind(a);
  if(own){const b=block(p,t('Companions'));const ch=pr.choose.find(x=>x.actor.id===a.id);
@@ -222,6 +240,7 @@ function petsView(p,a){
  line(b,t('Familiar'),a.familiar?.name??t('None'));
  if(!mine.length)b.append(el('p','mp-muted',t('No companion assigned.')));
  for(const c of mine)companionPanel(p,a,c.actor,c.source,mine.length===1);
+ createBlock(p,a);
 }
 function devBlock(card,master,c){
  const rows=companionDevRows(master,c);if(!rows.length)return;const sum=devSummary(rows);
@@ -588,5 +607,5 @@ Hooks.once('init',()=>{
  }catch(e){console.warn(ID,'backup menu unavailable',e);}
 });
 Hooks.once('setup',safeResolutionFilter);
-Hooks.once('ready',()=>{if(game.system.id!=='pf2e')return;game.modules.get(ID).api={open,close};safeResolutionFilter();const mode=new URLSearchParams(location.search).get('mobile-player');if(mobileDevice()||mode==='1')document.body.append(button(t("Mobile player"),open,'mp-launcher'));exclusive=shouldAutoOpen(game.user,mobileDevice(),mode);if(exclusive||mode==='1')open();});
+Hooks.once('ready',()=>{if(game.system.id!=='pf2e')return;game.modules.get(ID).api={open,close};registerGmWorker();safeResolutionFilter();const mode=new URLSearchParams(location.search).get('mobile-player');if(mobileDevice()||mode==='1')document.body.append(button(t("Mobile player"),open,'mp-launcher'));exclusive=shouldAutoOpen(game.user,mobileDevice(),mode);if(exclusive||mode==='1')open();});
 for(const hook of ['updateActor','createActor','deleteActor','createItem','updateItem','deleteItem','updateUser'])Hooks.on(hook,schedule);
