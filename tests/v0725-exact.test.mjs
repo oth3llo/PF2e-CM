@@ -64,3 +64,17 @@ test('0.7.25-EXACT-3 a rank rule on the sheet is added to the plan, and nothing 
  const a=actor(4,{extraItems:[grantFeat([aelike('system.skills.{item|flags.system.rulesSelections.skill}.rank',1)],1,'classfeature')]});const snap=JSON.stringify(a);
  const r=exactSkillRanks(a,planned(a),4);assert.equal(r.society,1);assert.equal(JSON.stringify(a),snap);
 });
+test('0.7.26-GRANT-2 creation items count as level 1, nested ternary and class predicates resolve',()=>{
+ const item=(type,rules,extra={})=>({id:'i'+Math.random(),type,name:type,system:{rules,level:{value:1,taken:null}},flags:{system:{rulesSelections:{}}},...extra});
+ const a=actor(6,{extraItems:[
+  item('heritage',[aelike('system.skills.stealth.rank',1)]),
+  item('class',[aelike('system.skills.{item|flags.system.rulesSelections.fighterSkill}.rank',1)],{flags:{system:{rulesSelections:{fighterSkill:'athletics'}}}}),
+  {...item('feat',[aelike('system.skills.arcana.rank','ternary(gte(@actor.level,15),4,ternary(gte(@actor.level,7),3,2))')]),system:{category:'class',rules:[aelike('system.skills.arcana.rank','ternary(gte(@actor.level,15),4,ternary(gte(@actor.level,7),3,2))')],level:{value:2,taken:2}}},
+  {...item('feat',[]),system:{category:'classfeature',level:{value:1,taken:null},rules:[aelike('system.skills.nature.rank',1,{predicate:['class:fighter']}),aelike('system.skills.society.rank',1,{predicate:['class:wizard']})]}}]});
+ a.class.slug='fighter';
+ const g=staticSkillGrants(a,6,6);
+ assert.equal(g.unresolved,false);assert.equal(g.ranks.stealth,1);assert.equal(g.ranks.athletics,1);assert.equal(g.ranks.arcana,2);assert.equal(g.ranks.nature,1);assert.equal(g.ranks.society,undefined);
+ assert.equal(staticSkillGrants(a,8,8).ranks.arcana,3);assert.equal(staticSkillGrants(a,1,6).ranks.arcana,undefined);
+ const b=actor(6,{extraItems:[{...item('feat',[]),system:{category:'classfeature',level:{value:1,taken:null},rules:[aelike('system.skills.nature.rank',1,{predicate:['class:fighter','item:foo']})]}}]});
+ assert.equal(staticSkillGrants(b,6,6).unresolved,true);
+});
