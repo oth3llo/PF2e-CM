@@ -261,3 +261,5 @@
 #pf2e-mobile-player dialog h2[tabindex="-1"],#pf2e-mobile-player dialog h2[tabindex="-1"]:focus,#pf2e-mobile-player dialog h2[tabindex="-1"]:focus-visible{outline:none;box-shadow:none}
 #pf2e-mobile-player .mp-tabs button.active,#pf2e-mobile-player .mp-tabs button.active:focus,#pf2e-mobile-player .mp-tabs button.active:hover,#pf2e-mobile-player .mp-tabs button.active:active{outline:none;box-shadow:none}
 #pf2e-mobile-player dialog.mp-picker:focus,#pf2e-mobile-player dialog.mp-picker:focus-visible{outline:none}
+/* Sicherungsfenster (Foundry-Fenster) muss ueber der mobilen Ansicht (z-index 10001) liegen und auf ein Handy passen. */
+body.mp-open #pf2e-mobile-player-backup{z-index:10030!important;position:fixed!important;width:min(520px,100vw)!important;max-width:100vw;left:max(0px,calc((100vw - min(520px,100vw))/2))!important;top:6vh!important;max-height:88vh}

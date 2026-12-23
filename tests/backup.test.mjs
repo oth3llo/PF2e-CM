@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {pack,unpack,hashData,takeSnapshot,guardedWrite,dailyIfDue,listSnapshots,diffSummary,restoreData,restoreSnapshot,slotNames,MAX_BYTES,ROUTINE_GAP_MS,DAILY_GAP_MS,SLOTS} from '../src-v0725/backup.mjs';
+import {pack,unpack,hashData,takeSnapshot,guardedWrite,dailyIfDue,listSnapshots,diffSummary,restoreData,restoreSnapshot,slotNames,MAX_BYTES,ROUTINE_GAP_MS,DAILY_GAP_MS,SLOTS} from '../src-v0726/backup.mjs';
 const ID='pf2e-mobile-player';
 function user(id='u1'){const flags={};return {id,name:id,flags,getFlag:(m,k)=>flags[k],setFlag:async(m,k,v)=>{assert.equal(m,ID);flags[k]=JSON.parse(JSON.stringify(v));}};}
 function actorData(over={}){return {_id:'a1',name:'Hero',img:'x.png',type:'character',ownership:{u1:3},folder:null,sort:1,prototypeToken:{name:'Hero'},_stats:{modifiedTime:1},
@@ -26,7 +26,7 @@ test('B14 restore data keeps name, ownership, token, current HP and resources',(
 test('B15 restore: safety backup first, full replace, ids verified',async()=>{const {a,u,users}=fake();globalThis.game.user=u;const snapD=actorData();await takeSnapshot(a,{now:1,user:u});const entry=listSnapshots('a1',users)[0];const d=actorData();d.items=[{_id:'i1',name:'Rope',system:{quantity:9}},{_id:'i7',name:'Junk',system:{}}];a.set(d);const r=await restoreSnapshot(a,entry,{now:2});assert.equal(r.items,2);assert.deepEqual(a.imported.items.map(i=>i._id).sort(),['i1','i2']);assert.ok(listSnapshots('a1',users).some(e=>e.meta.reason==='before-restore'));});
 test('B16 restore reports incomplete result and refuses foreign actor type',async()=>{const {a,u,users}=fake();globalThis.game.user=u;await takeSnapshot(a,{now:1,user:u});const entry=listSnapshots('a1',users)[0];a.importFromJSON=async()=>{};a.set(actorData({items:[]}));await assert.rejects(restoreSnapshot(a,entry,{now:2}),/incomplete/);const npc=fake(actorData({type:'npc'}),u).a;await assert.rejects(restoreSnapshot(npc,entry),/does not fit/);});
 test('B17 restore without ownership refused',async()=>{const {a,u,users}=fake();globalThis.game.user={isGM:false};await takeSnapshot(a,{now:1,user:u});const entry=listSnapshots('a1',users)[0];a.isOwner=false;await assert.rejects(restoreSnapshot(a,entry),/not editable/);});
-import {backupActors,createBackupApp} from '../src-v0725/backup-ui.mjs';
+import {backupActors,createBackupApp} from '../src-v0726/backup-ui.mjs';
 test('B18 companions are included: familiar, eidolon/animal companion (character), owned npc minion; GM sees characters and familiars only',()=>{
  const mk=(type,isOwner=true)=>({type,isOwner});
  const actors=[mk('character'),mk('familiar'),mk('npc'),mk('vehicle'),mk('character',false),mk('npc',false)];
