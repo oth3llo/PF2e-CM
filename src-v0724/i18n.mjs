@@ -425,7 +425,26 @@ const keys = {
 "Backup too large.":"PF2EMP.V0724_18",
 "Backup failed, nothing was written.":"PF2EMP.V0724_19",
 "Backup does not fit this character.":"PF2EMP.V0724_20",
-"Restore incomplete. Check the character.":"PF2EMP.V0724_21"
+"Restore incomplete. Check the character.":"PF2EMP.V0724_21",
+"Apply to character":"PF2EMP.V0725_1",
+"Apply":"PF2EMP.V0725_2",
+"Undo last change":"PF2EMP.V0725_3",
+"Apply these changes to the character sheet? A backup is made first.":"PF2EMP.V0725_4",
+"Write plan to the character sheet":"PF2EMP.V0725_5",
+"Players can apply planned skill ranks and free ability boosts of reached levels to their character. Only the GM can change this.":"PF2EMP.V0725_6",
+"A draft for creation or retraining is open, nothing is written.":"PF2EMP.V0725_7",
+"The sheet uses manual attributes.":"PF2EMP.V0725_8",
+"Gradual boosts are not written yet.":"PF2EMP.V0725_9",
+"Intelligence boosts are not written yet.":"PF2EMP.V0725_10",
+"These boosts replace chosen ones. Not written yet.":"PF2EMP.V0725_11",
+"The plan is not complete for this level.":"PF2EMP.V0725_12",
+"The selection is not valid.":"PF2EMP.V0725_13",
+"The sheet has a higher rank than the plan. Not lowered.":"PF2EMP.V0725_14",
+"Writing is switched off.":"PF2EMP.V0725_15",
+"Nothing to write.":"PF2EMP.V0725_16",
+"Nothing was written.":"PF2EMP.V0725_17",
+"Written partially. Check the character.":"PF2EMP.V0725_18",
+"The character changed since this entry.":"PF2EMP.V0725_19",
 };
 
 export function loc(key) {

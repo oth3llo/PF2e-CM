@@ -95,7 +95,7 @@ export function prerequisiteContext(actor,level,{excludeSlot=null,excludeFeat=nu
   const items=actor.items?.contents??actor.items;
   const cap=skillCap(level,{expertGrants:expertGrantsPossible(items,level,{planned:skillGrantsUnknown||unmodeledGrants}),adept:slug(actor.class)==='thaumaturge'});
   // A complete plan (see exactSkillRanks) states every rank: what nobody trained is untrained.
-  const exact=exactSkillRanks(actor,draft,level,{live,planned:skillGrantsUnknown||unmodeledGrants,afterGrants:r=>{for(let n=1;n<=level;n++)grantRanksAt(r,entries,n,skipEntry);return r;}});
+  const exact=exactSkillRanks(actor,draft,level,{live,planned:skillGrantsUnknown||unmodeledGrants,grantsAt:(r,n)=>{grantRanksAt(r,entries,n,skipEntry);}});
   if(exact){for(const [k,rank] of Object.entries(exact)){const sl=normalizeSkillSlug(k);lo[sl]=rank;hi[sl]=rank;}}
   else{
    for(let n=1;n<=level;n++)grantRanksAt(proj.ranks,entries,n,skipEntry);
