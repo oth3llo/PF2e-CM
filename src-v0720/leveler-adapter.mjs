@@ -27,8 +27,9 @@ function addAliases(set,item){
 }
 function levelTaken(item){const n=item?.system?.level?.taken;return Number.isInteger(n)&&n>=1&&n<=20?n:null;}
 function leafTypes(node,map,aliases){if(!node)return;if(node.children){for(const c of node.children)leafTypes(c,map,aliases);}else if(node.child)leafTypes(node.child,map,aliases);else if(typeof node.text==='string'){if(!map.has(node.text))map.set(node.text,new Set());map.get(node.text).add(node.type??'unknown');if(typeof node.slug==='string'){if(!aliases.has(node.text))aliases.set(node.text,new Set());aliases.get(node.text).add(node.slug);}}}
-export function prerequisiteContext(actor,level,{excludeSlot=null,excludeFeat=null,plan=null,adv=null,invalidKeys=new Set(),uncertainKeys=new Set(),catalogue=new Set(),unmodeledGrants=false,grantedFeats=new Set(),skillGrantsUnknown=false,retrainingSkillSafe=false}={}){
- const live=currentLevel(actor);const draft=adv??advancement(actor);const entries=plan??readPlan(actor);
+export function prerequisiteContext(actor,level,{excludeSlot=null,excludeFeat=null,plan=null,adv=null,invalidKeys=new Set(),uncertainKeys=new Set(),catalogue=new Set(),unmodeledGrants=false,grantedFeats=new Set(),skillGrantsUnknown=false,retrainingSkillSafe=false,user=globalThis.game?.user}={}){
+ // `user` names whose plan is checked: a GM client reviewing a player's plan must pass the player, not itself.
+ const live=currentLevel(actor);const draft=adv??advancement(actor,user);const entries=plan??readPlan(actor,user);
  // A retraining draft that swaps feats without skill or proficiency rules cannot change skill ranks, so it does not
  // make the skill state unknown (caller proves it from the feat documents).
  const retrainingOnly=hasHistoricalDrafts(actor,draft)&&!hasHistoricalDrafts(actor,{...draft,retraining:{}});
@@ -177,8 +178,8 @@ function mayGrantUnknown(doc){return grantInfo(doc).unknown;}
 // Resolve the stored documents once; replay checks in level order so that
 // an invalid prerequisite cannot incorrectly validate a dependent later feat.
 // Same-level planned dependencies are not assigned an invented acquisition order.
-export async function inspectPlanPrerequisites(actor,knownNames=null){
- const entries=readPlan(actor),adv=advancement(actor),packs=new Map(readablePacks().map(p=>[p.collection,p])),jobs=[];
+export async function inspectPlanPrerequisites(actor,knownNames=null,user=globalThis.game?.user){
+ const entries=readPlan(actor,user),adv=advancement(actor,user),packs=new Map(readablePacks().map(p=>[p.collection,p])),jobs=[];
  const resolve=async e=>{try{return await getChoice(packs.get(e.pack),e.id,['feat']);}catch{return null;}};
  const missing=()=>({status:'missing',checks:[],summary:{met:0,unmet:0,unknown:1}});
  for(const feat of actor.items?.contents??[]){
@@ -211,12 +212,12 @@ export async function inspectPlanPrerequisites(actor,knownNames=null){
 // Candidate checks use only the results of preceding levels (or definite
 // same-level choices), not a manually triggered review dialog.
 export async function timelineOptions(actor,level,options={}){
- const catalogue=await knownFeatCatalogue(),rows=await inspectPlanPrerequisites(actor,catalogue);const invalidKeys=new Set(),uncertainKeys=new Set();
+ const catalogue=await knownFeatCatalogue(),rows=await inspectPlanPrerequisites(actor,catalogue,options.user);const invalidKeys=new Set(),uncertainKeys=new Set();
  for(const row of rows){if(row.key===options.excludeSlot||row.key===options.excludeFeat||row.level==null||row.level>level)continue;if(row.eligibility==='blocked'&&row.level<level)invalidKeys.add(row.key);else if(row.eligibility!=='met'||row.level===level&&row.planned)uncertainKeys.add(row.key);}
  // A planned feat that may grant unnamed feats (ChoiceSet, non-literal GrantItem) makes absence unprovable; literal grants count as owned.
  const priors=rows.filter(r=>r.planned&&r.key!==options.excludeSlot&&r.key!==options.excludeFeat&&r.level!=null&&r.level<=level&&!invalidKeys.has(r.key));
  const unmodeledGrants=priors.some(r=>r.grantUnknown!==false),skillGrantsUnknown=priors.some(r=>r.grantSkills!==false),grantedFeats=new Set(priors.flatMap(r=>r.grantSlugs??[]));
- const draft=advancement(actor);const retrainingSkillSafe=Object.keys(draft.retraining??{}).every(key=>{const row=rows.find(r=>r.key===key);const orig=actor.items?.get?.(key)??(actor.items?.contents??[]).find(i=>i.id===key);const og=grantInfo(orig);return row&&row.grantUnknown===false&&row.grantSkills===false&&!og.unknown&&!og.skills;});
+ const draft=advancement(actor,options.user);const retrainingSkillSafe=Object.keys(draft.retraining??{}).every(key=>{const row=rows.find(r=>r.key===key);const orig=actor.items?.get?.(key)??(actor.items?.contents??[]).find(i=>i.id===key);const og=grantInfo(orig);return row&&row.grantUnknown===false&&row.grantSkills===false&&!og.unknown&&!og.skills;});
  return {...options,invalidKeys,uncertainKeys,catalogue,unmodeledGrants,grantedFeats,skillGrantsUnknown,retrainingSkillSafe};
 }
 
