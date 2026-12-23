@@ -515,5 +515,19 @@
   "PF2EMP.LEVELUP_32": "A level up is already running or was interrupted.",
   "PF2EMP.LEVELUP_33": "Clean up interrupted level up",
   "PF2EMP.LEVELUP_34": "The level up opened a dialog. Nothing was changed.",
-  "PF2EMP.LEVELUP_35": "Level up is not ready."
+  "PF2EMP.LEVELUP_35": "Level up is not ready.",
+  "PF2EMP.VAR_6": "Skill potency",
+  "PF2EMP.VAR_7": "Attribute apex",
+  "PF2EMP.VAR_8": "The PF2e character sheet does not apply skill potency. This list only plans which skills get it.",
+  "PF2EMP.VAR_9": "New skill at +1",
+  "PF2EMP.VAR_10": "Raise a skill from +{from} to +{to}",
+  "PF2EMP.VAR_11": "An earlier choice no longer fits this step.",
+  "PF2EMP.VAR_12": "Level 17: one attribute modifier rises by 1 or to +4, whichever is higher.",
+  "PF2EMP.VAR_13": "On the sheet",
+  "PF2EMP.VAR_20": "Second class",
+  "PF2EMP.VAR_21": "Choose second class",
+  "PF2EMP.VAR_22": "Dual class",
+  "PF2EMP.VAR_23": "Variant: dual class",
+  "PF2EMP.VAR_24": "Dual class: both classes grant their class feats. Ability boosts, general feats, skill feats and skill increases come once per level. These rules are not yet checked against the book.",
+  "PF2EMP.VAR_25": "Characters have a second class in the planner. The PF2e sheet holds only one class, so the second one exists only in the plan. The rules are not yet checked against the book. Only the GM can change this."
 }

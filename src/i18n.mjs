@@ -1,6 +1,20 @@
 // UI copy belongs to this module. PF2e rule labels are resolved via Foundry's
 // merged localization dictionary, which includes active translation modules.
 const keys = {
+"Second class":"PF2EMP.VAR_20",
+"Choose second class":"PF2EMP.VAR_21",
+"Dual class":"PF2EMP.VAR_22",
+"Variant: dual class":"PF2EMP.VAR_23",
+"Dual class: both classes grant their class feats. Ability boosts, general feats, skill feats and skill increases come once per level. These rules are not yet checked against the book.":"PF2EMP.VAR_24",
+"Characters have a second class in the planner. The PF2e sheet holds only one class, so the second one exists only in the plan. The rules are not yet checked against the book. Only the GM can change this.":"PF2EMP.VAR_25",
+"Skill potency":"PF2EMP.VAR_6",
+"Attribute apex":"PF2EMP.VAR_7",
+"The PF2e character sheet does not apply skill potency. This list only plans which skills get it.":"PF2EMP.VAR_8",
+"New skill at +1":"PF2EMP.VAR_9",
+"Raise a skill from +{from} to +{to}":"PF2EMP.VAR_10",
+"An earlier choice no longer fits this step.":"PF2EMP.VAR_11",
+"Level 17: one attribute modifier rises by 1 or to +4, whichever is higher.":"PF2EMP.VAR_12",
+"On the sheet":"PF2EMP.VAR_13",
 "Mythic feat":"PF2EMP.VAR_1",
 "Mythic calling":"PF2EMP.VAR_2",
 "Ancestry paragon":"PF2EMP.VAR_3",
