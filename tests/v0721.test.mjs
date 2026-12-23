@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {advancement,hasHistoricalDrafts} from '../src-v0726/advancement.mjs';
-import {inspectPlanPrerequisites} from '../src-v0726/leveler-adapter.mjs';
+import {advancement,hasHistoricalDrafts} from '../src/advancement.mjs';
+import {inspectPlanPrerequisites} from '../src/leveler-adapter.mjs';
 const mkUser=(init={})=>{const flags=new Map(Object.entries(init));return {flags,getFlag:(_,k)=>flags.get(k),setFlag:async(_,k,v)=>flags.set(k,structuredClone(v))};};
 function actor(level=10){return {id:'a',type:'character',isOwner:true,level,system:{details:{level:{value:level}},build:{attributes:{manual:false,boosts:{ancestry:['str','dex'],background:['str','con'],class:'str',1:['str','con','wis','int'],5:['str','dex','con','wis'],10:['str','dex','con','int']},flaws:{ancestry:[]}}},abilities:{}},class:{slug:'fighter',system:{classFeatLevels:{value:[1,2,4,6,8,10,12,14,16,18,20]},skillIncreaseLevels:{value:[3,5,7,9,11,13,15,17,19]},trainedSkills:{value:['athletics'],additional:3},items:{}}},skills:{athletics:{rank:2}},items:{contents:[],get:()=>undefined}};}
 const feat={id:'f1',_id:'f1',name:'Test Feat',type:'feat',slug:'test-feat',system:{slug:'test-feat',category:'class',level:{value:2,taken:null},traits:{value:['fighter'],rarity:'common'},maxTakable:1,prerequisites:{value:[]},rules:[]}};

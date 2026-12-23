@@ -1,3 +1,7 @@
+# Unveroeffentlicht: Ordner ohne Versionsnummer
+
+- Die Paketordner heissen jetzt `src`, `styles` und `lang` statt `src-v07xx` usw. Dadurch kollidieren parallele Pull Requests nicht mehr an Umbenennungen. Die Version steckt nur noch in `module.json` und im Release-Build: Einstiegsdatei, Stylesheets und Sprachdateien werden dort mit `-X.Y.Z` im Dateinamen ausgeliefert, alle Importe tragen `?v=X.Y.Z`. Fuer die Spieler aendert sich nichts.
+
 # v0.7.26 Sicherungsfenster am Handy, Rang-Regeln an echten Boegen
 
 - Fehler in 0.7.25: Das Fenster "Charakter-Sicherung" oeffnete sich aus der mobilen Ansicht hinter dieser (nicht klickbar). Es liegt jetzt darueber (z-index) und passt sich der Bildschirmbreite an (`rpg.css`).

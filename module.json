@@ -24,26 +24,26 @@
     ]
   },
   "esmodules": [
-    "src-v0726/main.mjs"
+    "src/main.mjs"
   ],
   "styles": [
-    "styles-v0726/tokens.css",
-    "styles-v0726/mobile.css",
-    "styles-v0726/design-system.css",
-    "styles-v0726/compact.css",
-    "styles-v0726/rpg.css",
-    "styles-v0726/codex.css"
+    "styles/tokens.css",
+    "styles/mobile.css",
+    "styles/design-system.css",
+    "styles/compact.css",
+    "styles/rpg.css",
+    "styles/codex.css"
   ],
   "languages": [
     {
       "lang": "en",
       "name": "English",
-      "path": "lang-v0726/en.json"
+      "path": "lang/en.json"
     },
     {
       "lang": "de",
       "name": "Deutsch",
-      "path": "lang-v0726/de.json"
+      "path": "lang/de.json"
     }
   ],
   "url": "https://github.com/oth3llo/PF2e-CM",
