@@ -29,9 +29,9 @@ const shield={id:'shield',type:'shield',name:'Holzschild/Wooden Shield',isEquipp
 def fixture(lang,initial=None):
  html=(base/'tests/demo.html').read_text().replace("const lang=new URLSearchParams(location.search).get('lang')==='de'?'de':'en';",'const lang='+json.dumps(lang)+';')
  lp=next(l['path'] for l in manifest['languages'] if l['lang']==lang)
- html=html.replace("const dictionary=await fetch('../lang-v0722/'+lang+'.json').then(r=>r.json());",'const dictionary='+ (base/lp).read_text()+';')
- html=html.replace("await import('../src-v0722/main.mjs');",'window.INITIAL_FLAGS='+json.dumps(initial or {},ensure_ascii=False)+';'+extra+modules)
- return html.replace('<link rel="stylesheet" href="../styles-v0722/mobile.css">','<style>'+styles+'</style>')
+ html=html.replace("const dictionary=await fetch('../lang-v0723/'+lang+'.json').then(r=>r.json());",'const dictionary='+ (base/lp).read_text()+';')
+ html=html.replace("await import('../src-v0723/main.mjs');",'window.INITIAL_FLAGS='+json.dumps(initial or {},ensure_ascii=False)+';'+extra+modules)
+ return html.replace('<link rel="stylesheet" href="../styles-v0723/mobile.css">','<style>'+styles+'</style>')
 
 # Extend the v0.7.0 fixture with an existing level-20 character and real prerequisite strings.
 extra += r'''

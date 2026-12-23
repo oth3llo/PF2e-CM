@@ -1,4 +1,4 @@
-# Unveroeffentlicht: Fertigkeitswahl-Anzeige, Start-Fertigkeit als Voraussetzung
+# v0.7.23 Fertigkeitswahl-Anzeige, Start-Fertigkeit als Voraussetzung
 
 - Slot mit Fertigkeitswahl: Die Zeile waechst jetzt mit ihren drei Textzeilen (Typ, Talent, gewaehlte Fertigkeit), die Fertigkeit ragt nicht mehr aus dem Kasten. Das Screenreader-Label nennt das Talent und die Fertigkeit statt nur der Fertigkeit.
 - Pruefung: Eine gewaehlte Start-Fertigkeit (und eine geplante Fertigkeitswahl eines Talents) zaehlt fuer Voraussetzungen auf frueheren und kuenftigen Stufen als untere Grenze ("geuebt in Akrobatik" ist erfuellt), auch wenn ein Fertigkeits-Entwurf den Bogen-Stand sonst unbestimmt macht. Hoeher (Experte) wird daraus nicht abgeleitet, das bleibt unbestimmt.
