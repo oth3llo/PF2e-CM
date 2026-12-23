@@ -1,3 +1,7 @@
+# 0.7.28
+
+Korrekturen am Level-up-Schreiben (PR 93, Review-Befunde B1 bis B5): Rücknahme nach dem Abschluss-Update, Markerübernahme durch ein zweites Gerät, Löschfehler bei der Rücknahme, eigenes Ledger `levelupLedger`, Sperre bei schrittweisen Boosts und manuellen Attributen. `writeLevelUp` bleibt standardmäßig aus.
+
 # 0.7.27 (Testrelease)
 
 Zusammenfuehrung der Entwuerfe PR 85 (Regelvarianten), 86 (Zauberplanung), 87 (Anzeige Bestandscharaktere), 88 (Planvorschlag, Intelligenz-Fertigkeiten, ersetzt PR 83), 89 (Begleiter-Abgleich) und 90 (Zielstufen, Stufenpruefung, Level-up-Schreiben hinter Einstellung `writeLevelUp`). Alle Schreibeinstellungen stehen standardmaessig aus.
