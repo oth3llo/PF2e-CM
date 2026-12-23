@@ -14,7 +14,7 @@ jobs:
       - name: Unit tests
         run: npm test
       - name: Syntax check of all module scripts
-        run: for f in $(find src-v0723 -name '*.mjs'); do node --check "$f"; done
+        run: for f in $(find src-v0724 -name '*.mjs'); do node --check "$f"; done
       - name: Package build (dry run with manifest version)
         run: |
           version=$(python3 -c "import json;print(json.load(open('module.json'))['version'])")

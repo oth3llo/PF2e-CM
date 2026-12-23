@@ -1,5 +1,6 @@
 import {itemNames} from './item-names.mjs';
 import {owned} from './adapter.mjs';
+import {guardedWrite} from './backup.mjs';
 import {whenBabeleReady,translatePackIndex} from './babele.mjs';
 export const equipmentTypes=['weapon','armor','shield','equipment','consumable','treasure','backpack','book','ammo'];
 export function shouldAutoOpen(user,mobile,override){return user?.isGM===false&&mobile&&override!=='0';}
@@ -22,7 +23,7 @@ export function packRows(pack){
 }
 export async function searchIndex(pack,types,query){if(!readablePacks().includes(pack))throw Error('Compendium unavailable.');if(!packMayHold(pack,types))return [];await whenBabeleReady();if(!readablePacks().includes(pack))throw Error('Compendium unavailable.');const rows=await packRows(pack);const q=query.trim().toLocaleLowerCase();return rows.filter(i=>types.includes(i.type)&&matchesSearch(i,q));}
 export async function getChoice(pack,id,types){if(!readablePacks().includes(pack))throw Error('Compendium unavailable.');const doc=await pack.getDocument(id);if(!doc||!types.includes(doc.type)||!readablePacks().includes(pack))throw Error('Compendium unavailable.');return doc;}
-export async function addEquipment(actor,pack,id,types=equipmentTypes){if(!owned(actor))throw Error('Character is not editable.');const doc=await getChoice(pack,id,types.filter(t=>equipmentTypes.includes(t)));if(!owned(actor))throw Error('Character is not editable.');const data=doc.toObject();delete data._id;return actor.createEmbeddedDocuments('Item',[data]);}
+export async function addEquipment(actor,pack,id,types=equipmentTypes){if(!owned(actor))throw Error('Character is not editable.');const doc=await getChoice(pack,id,types.filter(t=>equipmentTypes.includes(t)));if(!owned(actor))throw Error('Character is not editable.');const data=doc.toObject();delete data._id;return guardedWrite(actor,{reason:'add-item',risk:'routine'},()=>actor.createEmbeddedDocuments('Item',[data]));}
 // Actor items translated by Babele keep the English description in flags.babele.originalPayload; in an English module language show it.
 export function originalDescription(item){
  if(!String(globalThis.game?.i18n?.lang??'').startsWith('en'))return '';

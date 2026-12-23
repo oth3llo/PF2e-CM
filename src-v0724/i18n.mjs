@@ -404,7 +404,28 @@ const keys = {
 "Invalid skill choice.":"PF2EMP.V0722_11",
 "Set temporary HP":"PF2EMP.V0713_4",
 "Stamina variant: change HP on the PF2e sheet.":"PF2EMP.V0713_5",
-"At 0 HP check Dying and Wounded on the PF2e sheet.":"PF2EMP.V0713_6"
+"At 0 HP check Dying and Wounded on the PF2e sheet.":"PF2EMP.V0713_6",
+"Character backup":"PF2EMP.V0724_1",
+"The module saves this character automatically before it changes items. The newest copies are kept.":"PF2EMP.V0724_2",
+"Back up now":"PF2EMP.V0724_3",
+"No backup yet.":"PF2EMP.V0724_4",
+"Restore":"PF2EMP.V0724_5",
+"Download":"PF2EMP.V0724_6",
+"Restore this backup?":"PF2EMP.V0724_7",
+"Items coming back":"PF2EMP.V0724_8",
+"Items disappearing":"PF2EMP.V0724_9",
+"Changed quantities":"PF2EMP.V0724_10",
+"Manual backup":"PF2EMP.V0724_11",
+"Before adding an item":"PF2EMP.V0724_12",
+"Before changing a quantity":"PF2EMP.V0724_13",
+"Daily backup":"PF2EMP.V0724_14",
+"Before restoring":"PF2EMP.V0724_15",
+"Backup":"PF2EMP.V0724_16",
+"Backup unavailable.":"PF2EMP.V0724_17",
+"Backup too large.":"PF2EMP.V0724_18",
+"Backup failed, nothing was written.":"PF2EMP.V0724_19",
+"Backup does not fit this character.":"PF2EMP.V0724_20",
+"Restore incomplete. Check the character.":"PF2EMP.V0724_21"
 };
 
 export function loc(key) {

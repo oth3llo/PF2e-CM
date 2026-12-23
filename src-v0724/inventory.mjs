@@ -1,4 +1,5 @@
 import {owned} from './adapter.mjs';
+import {guardedWrite} from './backup.mjs';
 export const physicalTypes=['weapon','armor','shield','equipment','consumable','treasure','backpack','book','ammo'];
 export function inventoryItems(a){return owned(a)?(a.items?.contents??[]).filter(i=>physicalTypes.includes(i.type)):[];}
 function getItem(a,id){const i=inventoryItems(a).find(i=>i.id===id);if(!i)throw Error('Item unavailable.');return i;}
@@ -9,7 +10,7 @@ export async function stowItem(a,id,containerId){const i=getItem(a,id);const c=c
 export async function consumeItem(a,id){const i=getItem(a,id);if(i.type!=='consumable'||typeof i.consume!=='function'||!(Number(i.quantity??i.system?.quantity)>0))throw Error('Item operation unavailable.');return i.consume();}
 export function canInvest(a,i){return typeof a?.toggleInvested==='function' && i?.isIdentified!==false && (!i?.system?.identification?.status || i.system.identification.status==='identified') && (i?.traits?.has?.('invested')===true || i?.system?.traits?.value?.includes?.('invested')===true);}
 export async function investItem(a,id){const i=getItem(a,id);if(!canInvest(a,i))throw Error('Item operation unavailable.');return a.toggleInvested(id);}
-export async function quantityItem(a,id,value){const i=getItem(a,id);if(!Number.isSafeInteger(value)||value<1||typeof i.update!=='function'||i.parentItem||i.isCoinage||i.type==='treasure')throw Error('Invalid quantity.');return i.update({'system.quantity':value});}
+export async function quantityItem(a,id,value){const i=getItem(a,id);if(!Number.isSafeInteger(value)||value<1||typeof i.update!=='function'||i.parentItem||i.isCoinage||i.type==='treasure')throw Error('Invalid quantity.');return guardedWrite(a,{reason:'quantity',risk:'routine'},()=>i.update({'system.quantity':value}));}
 export async function postItem(a,id){const i=getItem(a,id);if(typeof i.toMessage!=='function')throw Error('Item operation unavailable.');return i.toMessage();}
 export function inventorySummary(a){if(!owned(a))return {};const inv=a.inventory;const coins=inv?.coins;const bulk=inv?.bulk;const val=bulk?.value;return {coins:Object.fromEntries(['pp','gp','sp','cp'].map(k=>[k,Number.isFinite(coins?.[k])?coins[k]:null])),bulk:typeof val==='number'||typeof val==='string'?val:val?.toString?.()??null,max:bulk?.max??null};}
 
