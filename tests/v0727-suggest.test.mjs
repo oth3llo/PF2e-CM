@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {suggestFromSheet,acceptSuggestion} from '../src-v0726/plan-suggestion.mjs';
-import {replayAbilityChoices,exactSkillRanks} from '../src-v0726/historical-state.mjs';
+import {suggestFromSheet,acceptSuggestion} from '../src/plan-suggestion.mjs';
+import {replayAbilityChoices,exactSkillRanks} from '../src/historical-state.mjs';
 const keys=['str','dex','con','int','wis','cha'];
 const SK=['athletics','stealth','acrobatics','arcana','society','nature','medicine','survival'];
 const empty=()=>({boosts:{},skills:{},creation:{items:{},boosts:{},skills:null},retraining:{}});
@@ -39,4 +39,35 @@ test('0.7.27-SUG-4 accepting stores only the plan flag and never touches the act
  const before=JSON.stringify(a.skills);const s=await acceptSuggestion(a,empty());
  assert.equal(JSON.stringify(a.skills),before);const flag=a.store['advancement-a'];assert.deepEqual(flag.creation.skills,s.initial);
  assert.deepEqual(Object.fromEntries(Object.entries(flag.skills).filter(([,v])=>v?.length)),s.skills);
+});
+function intActor(ranks){
+ const a=actor(5,ranks,{extra:[classGrant]});a.system.build.attributes.boosts[5]=['str','dex','con','int'];
+ const raw=replayAbilityChoices(a,empty(),5).raw;a.system.abilities=Object.fromEntries(keys.map(k=>[k,{mod:Math.trunc(raw[k]),base:Math.trunc(raw[k])}]));return a;
+}
+test('0.7.27-INT-1 an Intelligence boost after level 1 owes one skill: the suggestion explains the extra trained skill with it',async()=>{
+ const {intSkillOwed}=await import('../src/historical-state.mjs');
+ const a=intActor({athletics:2,acrobatics:2,stealth:1,medicine:1,society:1});
+ assert.equal(intSkillOwed(a,empty(),5),1);assert.equal(intSkillOwed(a,empty(),4),0);assert.equal(intSkillOwed(a,empty(),1),null);
+ const s=suggestFromSheet(a,empty());assert.equal(s.ok,true,JSON.stringify(s));
+ assert.equal(Object.values(s.intSkills).flat().length,1);assert.equal(s.openInt.length,0);
+ const p=empty();p.creation.skills=[...s.initial];p.skills=s.skills;p.intSkills=s.intSkills;
+ const r=exactSkillRanks(a,p,5,{live:5});assert.ok(r,'plan with Int pick is exact');for(const k of SK)assert.equal(r[k],a.skills[k].rank,k);
+ // without the pick the plan is not exact (it owes one skill)
+ const q={...p,intSkills:{}};assert.equal(exactSkillRanks(a,q,5,{live:5}),null);
+});
+test('0.7.27-INT-2 an owed Intelligence skill that the sheet does not show stays open, nothing is invented',()=>{
+ const a=intActor({athletics:2,acrobatics:2,stealth:1,medicine:1});
+ const s=suggestFromSheet(a,empty());assert.equal(s.ok,true,JSON.stringify(s));
+ assert.deepEqual(s.openInt,[{level:5,count:1}]);assert.equal(Object.values(s.intSkills).flat().length,0);
+});
+test('0.7.27-INT-3 accepting stores the Intelligence picks in the plan flag only',async()=>{
+ const a=intActor({athletics:2,acrobatics:2,stealth:1,medicine:1,society:1});a.update=()=>{throw Error('write');};
+ const s=await acceptSuggestion(a,empty());const flag=a.store['advancement-a'];
+ assert.deepEqual(flag.intSkills,s.intSkills);assert.equal(flag.intSkills[5].length,1);
+});
+test('0.7.27-INT-4 saveIntSkills refuses more picks than owed, duplicates and foreign skills',async()=>{
+ const {saveIntSkills}=await import('../src/advancement.mjs');
+ const a=intActor({athletics:2});
+ await assert.rejects(()=>saveIntSkills(a,5,['arcana','society'],1),/Invalid/);await assert.rejects(()=>saveIntSkills(a,5,['nope'],1),/Invalid/);await assert.rejects(()=>saveIntSkills(a,1,['arcana'],1),/Invalid/);
+ await saveIntSkills(a,5,['arcana'],1);assert.deepEqual(a.store['advancement-a'].intSkills,{5:['arcana']});
 });

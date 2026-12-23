@@ -1,8 +1,8 @@
 // Optional rules engine: never make ordinary startup depend on Leveler.
 import {loadLeveler, safeLevelerEvaluator} from './leveler-loader.mjs';
 import {accessVerdict} from './access.mjs';
-import {projectAbilities,historicalSkillProjection,initialSkillBudget} from './historical-state.mjs';
-import {abilities,boostCount,boostChoices,sourceBoostChoices,hasHistoricalDrafts,advancement,skillRanks,saveAdvancement,resetAdvancement,creationTypes,creationCandidateMatches,saveCreationItem,resetCreationItem,creationSlotChoices,saveCreationBoost,resetCreationBoosts,saveInitialSkills,retrainingMatches,retrainingCandidateMatches,saveRetraining,removeRetraining} from './advancement.mjs';
+import {projectAbilities,historicalSkillProjection,initialSkillBudget,intSkillOwed} from './historical-state.mjs';
+import {abilities,boostCount,boostChoices,sourceBoostChoices,hasHistoricalDrafts,advancement,skillRanks,saveAdvancement,resetAdvancement,creationTypes,creationCandidateMatches,saveCreationItem,resetCreationItem,creationSlotChoices,saveCreationBoost,resetCreationBoosts,saveInitialSkills,saveIntSkills,retrainingMatches,retrainingCandidateMatches,saveRetraining,removeRetraining} from './advancement.mjs';
 import {currentLevel,variantState,levelSlots,levelFeatures,skillIncreaseCount,candidateMatches,validateCandidate,readPlan,saveChoice,removeChoice,staleChoice,saveSkillChoice} from './planner.mjs';
 import {SKILLS,skillChoiceSpecs,specAllows,choicesComplete,grantRanksAt} from './feat-choices.mjs';
 import {structuredDescription} from './description.mjs';
@@ -342,7 +342,7 @@ function creationView(p,a,plan){
   b.append(row);
  }
 }
-const writeReason={draft:'A draft for creation or retraining is open, nothing is written.',manual:'The sheet uses manual attributes.',gradual:'Gradual boosts are not written yet.',int:'Intelligence boosts are not written yet.',swap:'These boosts replace chosen ones. Not written yet.',incomplete:'The plan is not complete for this level.',invalid:'The selection is not valid.',deviation:'The sheet has a higher rank than the plan. Not lowered.'};
+const writeReason={draft:'A draft for creation or retraining is open, nothing is written.',manual:'The sheet uses manual attributes.',gradual:'Gradual boosts are not written yet.',int:'An Intelligence change is only written when the plan names every free skill it brings (and all ranks replay exactly).',swap:'These boosts replace chosen ones. Not written yet.',incomplete:'The plan is not complete for this level.',invalid:'The selection is not valid.',deviation:'The sheet has a higher rank than the plan. Not lowered.'};
 function suggestionBlock(p,a,plan){
  if(!a.isOwner)return;
  const s=suggestFromSheet(a,plan);
@@ -352,6 +352,8 @@ function suggestionBlock(p,a,plan){
  line(b,t('Starting skills'),s.initial.map(k=>skillName(a,k)).join(', ')||'—');
  if(s.openInitial)b.append(el('small','mp-plan-review',t('{count} starting skills still open',{count:s.openInitial})));
  for(const [level,list] of Object.entries(s.skills))line(b,`${t('Character level')} ${level}`,list.map(k=>skillName(a,k)).join(', '));
+ for(const [level,list] of Object.entries(s.intSkills??{}))line(b,`${t('Character level')} ${level} · ${t('Intelligence skills')}`,list.map(k=>skillName(a,k)).join(', '));
+ const openInt=(s.openInt??[]).reduce((n,x)=>n+x.count,0);if(openInt)b.append(el('small','mp-plan-review',t('{count} Intelligence skills still open',{count:openInt})));
  const open=s.openIncreases.reduce((n,x)=>n+x.count,0);if(open)b.append(el('small','mp-plan-review',t('{count} skill increases still open',{count:open})));
  b.append(button(t('Use as plan'),()=>act(()=>acceptSuggestion(a,plan)),'mp-primary'));
 }
@@ -382,6 +384,14 @@ function skillChoiceSection(body,a,slot,entry){
   sec.append(pickRow(list.map(x=>({v:x.slug,label:statisticLabel(x.slug,x.label),on:cur===x.slug,disabled:cur!==x.slug&&!specAllows(spec,x.slug,ranks)})),o=>act(()=>saveSkillChoice(a,slot.key,spec.flag,cur===o.v?null:o.v,ranks))));
   body.append(sec);
  }
+}
+function intSkillsPanel(b,a,plan,level){
+ const owed=intSkillOwed(a,plan,level)??0,picks=plan.intSkills?.[level]??[];
+ b.append(el('small','mp-muted',t('Selected: {count} of {limit}',{count:picks.length,limit:owed})));
+ b.append(el('small','mp-muted',t('Each point of Intelligence gained trains one more skill. Pick skills that are still untrained.')));
+ const trained=new Set(Object.entries(historicalSkillProjection(a,plan,level-1).ranks).filter(([,v])=>v>=1).map(([k])=>k));
+ const list=statistics(a,'skills').filter(x=>Object.hasOwn(a.skills??{},x.slug));
+ const row=pickRow(list.map(stat=>{const on=picks.includes(stat.slug);return {v:stat.slug,label:statisticLabel(stat.slug,stat.label),on,disabled:!on&&(trained.has(stat.slug)||picks.length>=owed)};}),o=>act(()=>saveIntSkills(a,level,picks.includes(o.v)?picks.filter(x=>x!==o.v):[...picks,o.v],owed)));row.classList.add('is-wide');b.append(row);
 }
 function initialSkillsPanel(b,a,plan){
  const budget=initialSkillBudget(a,plan),limit=budget.limit,selected=plan.creation.skills??[];
@@ -456,6 +466,7 @@ function plannerView(p,a){
   tiles.append(tile(t('Ability boosts'),open,()=>openSheet('boosts-'+selected,t('Ability boosts')+` · ${t('Character level')} ${selected}`,(body,a2)=>{const pl=advancement(a2);boostPanel(body,a2,pl,selected,currentLevel(a2),variantState(),boostCount(selected,variantState().gab));})));}
  if(selected===1)tiles.append(tile(t('Initial skill training'),0,()=>openSheet('skills-1',t('Initial skill training'),(body,a2)=>initialSkillsPanel(body,a2,advancement(a2))),'',(()=>{const n=(plan.creation.skills??[]).length,lim=initialSkillBudget(a,plan).limit;return lim!==null?`${n} / ${lim}`:n;})()));
  if(skill>0&&selected>1){const chosenN=(plan.skills[selected]??[]).length;tiles.append(tile(t('Skill increases'),Math.max(0,skill-chosenN),()=>openSheet('skills-'+selected,t('Skill increases')+` · ${t('Character level')} ${selected}`,(body,a2)=>skillPanel(body,a2,advancement(a2),selected,currentLevel(a2),skillIncreaseCount(a2,selected)))));}
+ {const owed=selected>=2?intSkillOwed(a,plan,selected):null;if(owed>0){const n=(plan.intSkills?.[selected]??[]).length;tiles.append(tile(t('Intelligence skills'),Math.max(0,owed-n),()=>openSheet('int-'+selected,t('Intelligence skills')+` · ${t('Character level')} ${selected}`,(body,a2)=>intSkillsPanel(body,a2,advancement(a2),selected))));}}
  if(tiles.childElementCount)section.before(tiles);
  void refreshPlanChecks(a,section,sel);
  suggestionBlock(p,a,plan);

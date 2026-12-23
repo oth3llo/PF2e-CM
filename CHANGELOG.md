@@ -1,3 +1,9 @@
+# Unveroeffentlicht: Planvorschlag aus dem Bogen, Intelligenz-Fertigkeiten
+
+- Planvorschlag aus dem Bogen (aus PR 83): Das Modul zerlegt die Fertigkeitsraenge eines bestehenden Charakters in Startfertigkeiten und Steigerungen je Stufe und schlaegt das als Plan vor. Der Spieler bestaetigt mit "Als Plan uebernehmen". Es wird nichts auf den Bogen geschrieben.
+- Intelligenz nach Stufe 1: Jeder Punkt Intelligenzmodifikator, den eine Steigerung ab Stufe 2 bringt, uebt eine weitere Fertigkeit. Der Plan kennt dafuer `intSkills` je Stufe, in der Entwicklungsansicht gibt es die Kachel "Intelligenz-Fertigkeiten". Der Planvorschlag ordnet ueberzaehlige geuebte Fertigkeiten diesen Plaetzen zu und lässt nicht belegbare offen.
+- Schreiben: Eine Aenderung der Intelligenz wird nur noch geschrieben, wenn der Plan jede dadurch gewonnene freie Fertigkeit benennt und alle Raenge exakt aufgehen. Sprachen werden weiter nicht geschrieben.
+
 # Unveroeffentlicht: Ordner ohne Versionsnummer
 
 - Die Paketordner heissen jetzt `src`, `styles` und `lang` statt `src-v07xx` usw. Dadurch kollidieren parallele Pull Requests nicht mehr an Umbenennungen. Die Version steckt nur noch in `module.json` und im Release-Build: Einstiegsdatei, Stylesheets und Sprachdateien werden dort mit `-X.Y.Z` im Dateinamen ausgeliefert, alle Importe tragen `?v=X.Y.Z`. Fuer die Spieler aendert sich nichts.

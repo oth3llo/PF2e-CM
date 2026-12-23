@@ -4,7 +4,7 @@
 import {ID} from './adapter.mjs';
 import {currentLevel,variantState} from './planner.mjs';
 import {advancement,boostCount,validateBoosts,normalizeBoostBucket} from './advancement.mjs';
-import {exactSkillRanks} from './historical-state.mjs';
+import {exactSkillRanks,intSkillOwed} from './historical-state.mjs';
 import {guardedWrite} from './backup.mjs';
 
 export const BASIC_SKILLS = ['acrobatics', 'arcana', 'athletics', 'crafting', 'deception', 'diplomacy', 'intimidation', 'medicine', 'nature', 'occultism', 'performance', 'religion', 'society', 'stealth', 'survival', 'thievery'];
@@ -15,7 +15,7 @@ const get = (o, path) => path.split('.').reduce((v, k) => v?.[k], o);
 
 // Was der Plan an erreichten Stufen gegenüber dem Bogen (Quelldaten) noch einzutragen hat.
 // Rückgabe: {writes:[{kind,level|skill,path,before,after}], blocked:[{kind,level|skill,reason}]}.
-// Gründe (reason): manual, gradual, int, swap, draft, incomplete, invalid, deviation.
+// Gründe (reason): manual, gradual, int (Int-Änderung ohne vollständig benannte Gratis-Fertigkeiten), swap, draft, incomplete, invalid, deviation.
 export function planBuildWrites(a, plan, {variants = variantState(), live = currentLevel(a)} = {}) {
   const writes = [], blocked = [];
   if (!Number.isInteger(live)) return {writes, blocked};
@@ -23,6 +23,7 @@ export function planBuildWrites(a, plan, {variants = variantState(), live = curr
   const drafts = Object.values(plan.creation?.items ?? {}).some(Boolean) || Object.values(plan.creation?.boosts ?? {}).some(v => v && Object.keys(v).length > 0) || Object.values(plan.retraining ?? {}).some(Boolean);
   const manual = Object.keys(src.system?.abilities ?? {}).length > 0;
 
+  const exactPlan = !drafts && !!exactSkillRanks(a, plan, live, {live});
   // Freie Attributsplätze: Topf je Stufe 1/5/10/15/20, nur wenn der Bogen noch Plätze offen hat.
   for (const level of POTS.filter(n => n <= live)) {
     const wanted = plan.boosts?.[level];
@@ -36,7 +37,11 @@ export function planBuildWrites(a, plan, {variants = variantState(), live = curr
     if (variants.gab) { fail('gradual'); continue; }
     const count = boostCount(level, false);
     if (!count || have.length >= count || !have.every(k => wanted.includes(k))) { fail(have.length >= count ? 'swap' : 'invalid'); continue; }
-    if (wanted.includes('int') !== have.includes('int')) { fail('int'); continue; }
+    // An Intelligence change moves the owed free skills: only when the plan names them all and replays to exact ranks.
+    if (wanted.includes('int') !== have.includes('int')) {
+      const complete = exactPlan && [...Array(Math.max(0, live - 1)).keys()].every(i => { const n = i + 2, owed = intSkillOwed(a, plan, n); return owed !== null && (plan.intSkills?.[n] ?? []).length === owed; });
+      if (!complete) { fail('int'); continue; }
+    }
     try { validateBoosts(a, plan, level, wanted, variants); } catch { fail('invalid'); continue; }
     if (wanted.length !== count) { fail('invalid'); continue; }
     writes.push({kind: 'boost', level, path: `system.build.attributes.boosts.${level}`, before: have, after: [...wanted]});

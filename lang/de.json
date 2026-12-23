@@ -422,7 +422,7 @@
   "PF2EMP.V0726_7": "Ein Entwurf für Erstellung oder Umlernen ist offen, es wird nichts geschrieben.",
   "PF2EMP.V0726_8": "Der Bogen nutzt manuelle Attribute.",
   "PF2EMP.V0726_9": "Gradual Boosts werden noch nicht geschrieben.",
-  "PF2EMP.V0726_10": "Intelligenz-Steigerungen werden noch nicht geschrieben.",
+  "PF2EMP.V0726_10": "Eine Änderung der Intelligenz wird nur geschrieben, wenn der Plan jede dadurch gewonnene freie Fertigkeit benennt (und alle Ränge exakt aufgehen).",
   "PF2EMP.V0726_11": "Diese Steigerungen ersetzen schon gewählte. Wird noch nicht geschrieben.",
   "PF2EMP.V0726_12": "Der Plan ist für diese Stufe nicht vollständig.",
   "PF2EMP.V0726_13": "Die Auswahl ist nicht gültig.",
@@ -442,5 +442,8 @@
   "PF2EMP.V0727_5": "{count} Fertigkeitssteigerungen noch offen",
   "PF2EMP.V0727_6": "Als Plan übernehmen",
   "PF2EMP.V0727_7": "Kein Vorschlag möglich: Die Ränge auf dem Bogen lassen sich nicht vollständig zurückverfolgen.",
-  "PF2EMP.V0727_8": "Planvorschlag nicht verfügbar."
+  "PF2EMP.V0727_8": "Planvorschlag nicht verfügbar.",
+  "PF2EMP.V0728_1": "Intelligenz-Fertigkeiten",
+  "PF2EMP.V0728_2": "Jeder gewonnene Punkt Intelligenz übt eine weitere Fertigkeit. Wähle Fertigkeiten, die noch ungeübt sind.",
+  "PF2EMP.V0728_3": "{count} Intelligenz-Fertigkeiten noch offen"
 }
