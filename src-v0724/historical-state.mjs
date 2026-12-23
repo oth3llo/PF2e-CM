@@ -104,25 +104,48 @@ export function initialSkillBudget(a,p,variants=variantState()){
 // read from the documents themselves. Placeholders such as {item|flags.system.rulesSelections.skill} are resolved from the
 // item's own stored selection. Anything that cannot be resolved with certainty (predicates, unknown value formulas, a
 // feat without a known acquisition level at a past level) sets `unresolved`: then no exact claim may rest on it.
-const ternary=/^ternary\(gte\(@actor\.level,\s*(\d+)\),\s*(\d+),\s*(\d+)\)$/;
+// Rank formulas: a number, or ternary(gte(@actor.level, N), A, B) where A and B may again be such a ternary (nesting as in Acrobat's Access).
+const ternary=/^ternary\(gte\(@actor\.level,\s*(\d+)\),\s*(.+)\)$/;
+function splitTop(text){let depth=0;for(let i=0;i<text.length;i++){const c=text[i];if(c==='(')depth++;else if(c===')')depth--;else if(c===','&&depth===0)return [text.slice(0,i).trim(),text.slice(i+1).trim()];}return null;}
+export function rankFormula(value,level,depth=0){
+ if(Number.isInteger(value))return value;
+ if(typeof value!=='string'||depth>4)return null;
+ const text=value.trim();if(/^\d+$/.test(text))return Number(text);
+ const m=ternary.exec(text);if(!m)return null;
+ const parts=splitTop(m[2]);if(!parts)return null;
+ return rankFormula(level>=Number(m[1])?parts[0]:parts[1],level,depth+1);
+}
+// A rule predicate that the sheet itself answers: only "class:<slug>", "ancestry:<slug>", "heritage:<slug>", "background:<slug>".
+function predicateHolds(a,predicate){
+ const list=Array.isArray(predicate)?predicate:predicate?[predicate]:[];
+ for(const term of list){
+  const m=typeof term==='string'?/^(class|ancestry|heritage|background):([\w-]+)$/.exec(term):null;
+  if(!m)return null;
+  const doc=a?.[m[1]],slug=doc?.slug??doc?.system?.slug;
+  if(!slug||slug!==m[2])return false;
+ }
+ return true;
+}
+// Creation items (ancestry, heritage, background, class) are taken at level 1.
+const creationType=new Set(['ancestry','heritage','background','class']);
 export function staticSkillGrants(a,level,live){
  const ranks={},names=new Set(Object.keys(a?.skills??{}));let unresolved=false;
  for(const i of (a?.items?.contents??a?.items??[])){
   if(!Array.isArray(i?.system?.rules))continue;
   const taken=i.system?.level?.taken,v=i.system?.level?.value,feature=String(i.system?.category??'').includes('feature');
-  const at=Number.isInteger(taken)?taken:feature&&Number.isInteger(v)?v:null;
+  const at=Number.isInteger(taken)?taken:creationType.has(i.type)?1:feature&&Number.isInteger(v)?v:null;
   const rules=i.system.rules.filter(r=>r?.key==='ActiveEffectLike'&&/^system\.skills\./.test(String(r.path??'')));
   if(!rules.length)continue;
   if(at!==null&&at>level)continue;
   if(at===null&&Number.isInteger(live)&&level<live){unresolved=true;continue;}
   for(const r of rules){
    const m=/^system\.skills\.(.+)\.rank$/.exec(String(r.path));
-   if(!m||r.mode!=='upgrade'||(Array.isArray(r.predicate)?r.predicate.length>0:!!r.predicate)){unresolved=true;continue;}
+   if(!m||r.mode!=='upgrade'){unresolved=true;continue;}
+   const holds=predicateHolds(a,r.predicate);if(holds===null){unresolved=true;continue;}if(!holds)continue;
    let skill=m[1];
    const ph=/^\{item\|flags\.system\.rulesSelections\.(.+)\}$/.exec(skill);
    if(ph){const sel=ph[1].split('.').reduce((o,k)=>o?.[k],i.flags?.system?.rulesSelections);skill=typeof sel==='string'?sel:null;}
-   let rank=r.value;
-   if(typeof rank==='string'){const t=ternary.exec(rank.trim());rank=t?(level>=Number(t[1])?Number(t[2]):Number(t[3])):null;}
+   const rank=rankFormula(r.value,level);
    if(!skill||!names.has(skill)||!Number.isInteger(rank)){unresolved=true;continue;}
    ranks[skill]=Math.max(ranks[skill]??0,rank);
   }
