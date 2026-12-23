@@ -26,3 +26,12 @@ test('B14 restore data keeps name, ownership, token, current HP and resources',(
 test('B15 restore: safety backup first, full replace, ids verified',async()=>{const {a,u,users}=fake();globalThis.game.user=u;const snapD=actorData();await takeSnapshot(a,{now:1,user:u});const entry=listSnapshots('a1',users)[0];const d=actorData();d.items=[{_id:'i1',name:'Rope',system:{quantity:9}},{_id:'i7',name:'Junk',system:{}}];a.set(d);const r=await restoreSnapshot(a,entry,{now:2});assert.equal(r.items,2);assert.deepEqual(a.imported.items.map(i=>i._id).sort(),['i1','i2']);assert.ok(listSnapshots('a1',users).some(e=>e.meta.reason==='before-restore'));});
 test('B16 restore reports incomplete result and refuses foreign actor type',async()=>{const {a,u,users}=fake();globalThis.game.user=u;await takeSnapshot(a,{now:1,user:u});const entry=listSnapshots('a1',users)[0];a.importFromJSON=async()=>{};a.set(actorData({items:[]}));await assert.rejects(restoreSnapshot(a,entry,{now:2}),/incomplete/);const npc=fake(actorData({type:'npc'}),u).a;await assert.rejects(restoreSnapshot(npc,entry),/does not fit/);});
 test('B17 restore without ownership refused',async()=>{const {a,u,users}=fake();globalThis.game.user={isGM:false};await takeSnapshot(a,{now:1,user:u});const entry=listSnapshots('a1',users)[0];a.isOwner=false;await assert.rejects(restoreSnapshot(a,entry),/not editable/);});
+import {backupActors,createBackupApp} from '../src-v0724/backup-ui.mjs';
+test('B18 companions are included: familiar, eidolon/animal companion (character), owned npc minion; GM sees characters and familiars only',()=>{
+ const mk=(type,isOwner=true)=>({type,isOwner});
+ const actors=[mk('character'),mk('familiar'),mk('npc'),mk('vehicle'),mk('character',false),mk('npc',false)];
+ assert.deepEqual(backupActors({actors:{contents:actors},user:{isGM:false}}).map(a=>a.type),['character','familiar','npc','vehicle']);
+ assert.deepEqual(backupActors({actors:{contents:actors},user:{isGM:true}}).map(a=>a.type),['character','familiar','character']);
+});
+test('B19 restore works for a familiar actor the same way',async()=>{const d=actorData({type:'familiar',items:[{_id:'f1',name:'Fam',system:{}}]});const {a,u,users}=fake(d);globalThis.game.user=u;await takeSnapshot(a,{now:1,user:u});const entry=listSnapshots('a1',users)[0];a.set(actorData({type:'familiar',items:[]}));const r=await restoreSnapshot(a,entry,{now:2});assert.equal(r.items,1);});
+test('B20 window class builds lazily from an injected base',()=>{class Base{}const C=createBackupApp(Base);assert.ok(new C() instanceof Base);});

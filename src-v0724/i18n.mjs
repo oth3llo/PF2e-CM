@@ -425,7 +425,10 @@ const keys = {
 "Backup too large.":"PF2EMP.V0724_18",
 "Backup failed, nothing was written.":"PF2EMP.V0724_19",
 "Backup does not fit this character.":"PF2EMP.V0724_20",
-"Restore incomplete. Check the character.":"PF2EMP.V0724_21"
+"Restore incomplete. Check the character.":"PF2EMP.V0724_21",
+"Open character backup":"PF2EMP.V0724_30",
+"Automatic copies of your characters, restore and download. The module saves a character before it changes items.":"PF2EMP.V0724_31",
+"Character":"PF2EMP.V0724_32"
 };
 
 export function loc(key) {

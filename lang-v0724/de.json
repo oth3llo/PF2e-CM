@@ -412,5 +412,8 @@
   "PF2EMP.V0724_18": "Die Sicherung ist zu groß.",
   "PF2EMP.V0724_19": "Sicherung fehlgeschlagen, es wurde nichts geschrieben.",
   "PF2EMP.V0724_20": "Die Sicherung passt nicht zu diesem Charakter.",
-  "PF2EMP.V0724_21": "Zurückspielen unvollständig. Charakter prüfen."
+  "PF2EMP.V0724_21": "Zurückspielen unvollständig. Charakter prüfen.",
+  "PF2EMP.V0724_30": "Charakter-Sicherung öffnen",
+  "PF2EMP.V0724_31": "Automatische Kopien deiner Charaktere, Zurückspielen und Herunterladen. Das Modul sichert einen Charakter, bevor es Gegenstände ändert.",
+  "PF2EMP.V0724_32": "Charakter"
 }
