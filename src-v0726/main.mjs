@@ -10,6 +10,7 @@ import {setPlayerLanguage} from './language.mjs';
 import {packMayHold,equipmentTypes,bilingualIndexNames,shouldAutoOpen,readablePacks,searchIndex,getChoice,addEquipment,descriptionText,enrichedDescription,readableRuleText,filterChoices,rankFeats,indexDisplayNames,matchesSearch} from './compendium.mjs';
 import {takeSnapshot,listSnapshots,unpack,diffSummary,restoreSnapshot,dailyIfDue,downloadName,canBackup} from './backup.mjs';
 import {backupActors,openBackupWindow,createBackupApp} from './backup-ui.mjs';
+import {suggestFromSheet,acceptSuggestion} from './plan-suggestion.mjs';
 import {planBuildWrites,writeEnabled,applyBuild,undoLast,ledgerOf} from './build-write.mjs';
 import {mobileDevice} from './mobile-warning.mjs';
 import {spellEntries,spellRank,canCastRow,castRow} from './spells.mjs';
@@ -342,6 +343,18 @@ function creationView(p,a,plan){
  }
 }
 const writeReason={draft:'A draft for creation or retraining is open, nothing is written.',manual:'The sheet uses manual attributes.',gradual:'Gradual boosts are not written yet.',int:'Intelligence boosts are not written yet.',swap:'These boosts replace chosen ones. Not written yet.',incomplete:'The plan is not complete for this level.',invalid:'The selection is not valid.',deviation:'The sheet has a higher rank than the plan. Not lowered.'};
+function suggestionBlock(p,a,plan){
+ if(!a.isOwner)return;
+ const s=suggestFromSheet(a,plan);
+ if(!s.ok){if(!['exists','draft','level'].includes(s.reason)){const b=block(p,t('Plan suggestion from the sheet'));b.append(el('small','mp-muted',t('No suggestion possible: the ranks on the sheet cannot be fully traced back.')));}return;}
+ const b=block(p,t('Plan suggestion from the sheet'));
+ b.append(el('small','mp-muted',t('This is a suggestion derived from the ranks on the sheet. It is not your plan yet. Nothing is written to the character.')));
+ line(b,t('Starting skills'),s.initial.map(k=>skillName(a,k)).join(', ')||'—');
+ if(s.openInitial)b.append(el('small','mp-plan-review',t('{count} starting skills still open',{count:s.openInitial})));
+ for(const [level,list] of Object.entries(s.skills))line(b,`${t('Character level')} ${level}`,list.map(k=>skillName(a,k)).join(', '));
+ const open=s.openIncreases.reduce((n,x)=>n+x.count,0);if(open)b.append(el('small','mp-plan-review',t('{count} skill increases still open',{count:open})));
+ b.append(button(t('Use as plan'),()=>act(()=>acceptSuggestion(a,plan)),'mp-primary'));
+}
 function applyBlock(p,a,plan){
  if(!writeEnabled()||!a.isOwner)return;
  const {writes,blocked}=planBuildWrites(a,plan);const ledger=ledgerOf(a);
@@ -445,6 +458,7 @@ function plannerView(p,a){
  if(skill>0&&selected>1){const chosenN=(plan.skills[selected]??[]).length;tiles.append(tile(t('Skill increases'),Math.max(0,skill-chosenN),()=>openSheet('skills-'+selected,t('Skill increases')+` · ${t('Character level')} ${selected}`,(body,a2)=>skillPanel(body,a2,advancement(a2),selected,currentLevel(a2),skillIncreaseCount(a2,selected)))));}
  if(tiles.childElementCount)section.before(tiles);
  void refreshPlanChecks(a,section,sel);
+ suggestionBlock(p,a,plan);
  applyBlock(p,a,plan);
  const current=el('details','mp-panel mp-plan-current');current.append(el('summary','',t('Current build')));for(const k of ['ancestry','heritage','background','class'])line(current,typeLabel(k),a[k]?itemName(a[k]):'—');p.append(current);
  const all=el('details','mp-panel mp-plan-current');all.append(el('summary','',t('Acquired feats')));items(all,a,['feat']);p.append(all);
