@@ -1,0 +1,91 @@
+// Stufenaufstieg, Prüfung und Vorschau (ADR-005 Paket 6, S3a). Nur Lesen: schreibt weder auf den Bogen noch ins Plan-Flag.
+// Beantwortet: Darf dieser Charakter jetzt auf Stufe N+1? Was würde geschrieben? Was fehlt?
+import {currentLevel,variantState,levelSlots,skillIncreaseCount,readPlan,classIdentity} from './planner.mjs';
+import {advancement,boostCount,boostChoices,validateBoosts} from './advancement.mjs';
+import {choicesComplete} from './feat-choices.mjs';
+import {skillCap} from './skill-interval.mjs';
+import {levelsPending,readTarget} from './target-level.mjs';
+
+// Gründe (reason) je blockierendem Punkt:
+//   target      keine offene Zielstufe          boosts-open / boosts-invalid / boosts-int / boosts-gradual
+//   skills-open / skills-invalid                 feat-open / feat-stale / feat-unmet / feat-unknown / feat-choice
+//   class-choice (Klassenmerkmal mit Wahl, die der Plan nicht trägt)   class-unreadable
+// Jede Wahl, die dieser Prüfung nicht sicher bekannt ist, blockiert (Regel: nur vollständig und regelgültig schreiben).
+const choiceSetRules=doc=>(Array.isArray(doc?.system?.rules)?doc.system.rules:[]).filter(r=>r?.key==='ChoiceSet');
+// ChoiceSet-Regeln, die weder vorbelegt sind (`selection`) noch durch die gespeicherten Fertigkeitswahlen des Plans gedeckt.
+export function openChoiceSets(doc,entry=null){
+ const covered=new Set(Array.isArray(entry?.skillSpecs)&&choicesComplete(entry.skillSpecs,entry.choices??{})?entry.skillSpecs.map(s=>s.flag):[]);
+ return choiceSetRules(doc).filter(r=>(r.selection===undefined||r.selection===null)&&!(typeof r.flag==='string'&&covered.has(r.flag)));
+}
+
+const abilityMod=(a,k)=>a?.system?.abilities?.[k]?.mod??0;
+// Rohe Schätzung für die Vorschau: Klassen-TP je Stufe plus Konstitutionsmodifikator (nach den geplanten Boosts, falls Con dabei).
+export function hpGainPreview(a,boosts=[]){
+ const classHp=a?.class?.system?.hp;if(!Number.isInteger(classHp))return null;
+ return classHp+abilityMod(a,'con')+(boosts.includes('con')?1:0);
+}
+
+// deps (für Tests und Foundry): resolveDoc(entry)→Item|null, inspect(actor)→Zeilen aus inspectPlanPrerequisites,
+// pendingFeatures(actor,level)→Klassenmerkmale, die PF2e für die Stufe anlegen würde.
+export async function checkLevelUp(actor,{user=globalThis.game?.user,target=readTarget(),deps={}}={}){
+ const live=currentLevel(actor);
+ const none={status:'none',level:null,blocked:[],preview:null};
+ if(!Number.isInteger(live)||live>=20||!actor?.class?.system||!levelsPending(actor,target))return none;
+ const level=live+1,variants=variantState(),plan=advancement(actor,user),blocked=[];
+ const preview={level,boosts:null,skills:[],feats:[],classFeatures:[],hpGain:null};
+ // Attributsplätze
+ const count=boostCount(level,variants.gab);
+ if(count){
+  const picks=boostChoices(actor,plan,level,variants);preview.boosts=picks;
+  if(picks.length!==count)blocked.push({kind:'boosts',reason:'boosts-open',open:count-picks.length});
+  else if(picks.includes('int'))blocked.push({kind:'boosts',reason:'boosts-int'});
+  else { try{validateBoosts(actor,plan,level,picks,variants);}catch{blocked.push({kind:'boosts',reason:'boosts-invalid'});} }
+ }
+ // Fertigkeitssteigerungen
+ const need=skillIncreaseCount(actor,level)??0;
+ if(need){
+  const picks=Array.isArray(plan.skills?.[level])?plan.skills[level]:[];preview.skills=[...picks];
+  if(picks.length!==need)blocked.push({kind:'skills',reason:'skills-open',open:need-picks.length});
+  else {
+   const cap=skillCap(level);
+   for(const k of picks){const have=actor.skills?.[k]?.rank;if(!Number.isInteger(have)||have+1>cap){blocked.push({kind:'skills',reason:'skills-invalid',skill:k});break;}}
+  }
+ }
+ // Talente (nur Plätze dieser Stufe)
+ const entries=readPlan(actor,user).filter(e=>e.level===level);
+ const rows=entries.length||levelSlots(actor,level,variants).length?(await (deps.inspect??defaultInspect)(actor)):[];
+ const slots=levelSlots(actor,level,variants);
+ for(const e of entries)if(!slots.some(s=>s.key===e.slot))blocked.push({kind:'feat',reason:'feat-stale',slot:e.slot,name:e.name});
+ for(const slot of slots){
+  const entry=entries.find(e=>e.slot===slot.key);
+  if(!entry){blocked.push({kind:'feat',reason:'feat-open',slot:slot.key,featKind:slot.kind});continue;}
+  preview.feats.push({slot:slot.key,name:entry.name});
+  if(entry.classKey!=null&&entry.classKey!==classIdentity(actor)){blocked.push({kind:'feat',reason:'feat-stale',slot:slot.key,name:entry.name});continue;}
+  const row=rows.find(r=>r.key===entry.slot);
+  if(!row||row.unavailable||row.eligibility==='unknown'){blocked.push({kind:'feat',reason:row?.unavailable?'feat-unreadable':'feat-unknown',slot:slot.key,name:entry.name});continue;}
+  if(row.eligibility==='blocked'){blocked.push({kind:'feat',reason:'feat-unmet',slot:slot.key,name:entry.name});continue;}
+  const doc=await (deps.resolveDoc??defaultResolve)(entry);
+  if(!doc){blocked.push({kind:'feat',reason:'feat-unreadable',slot:slot.key,name:entry.name});continue;}
+  const open=openChoiceSets(doc,entry);
+  if(open.length)blocked.push({kind:'feat',reason:'feat-choice',slot:slot.key,name:entry.name,open:open.length});
+ }
+ // Klassenmerkmale der Stufe: ohne Wahl legt PF2e sie selbst an, mit offener Wahl brauchen wir sie vorab (S2), sonst gesperrt.
+ let features=[];
+ try{features=await (deps.pendingFeatures??defaultPending)(actor,level);}catch{blocked.push({kind:'class',reason:'class-unreadable'});}
+ for(const f of features){
+  preview.classFeatures.push({name:f.name});
+  if(openChoiceSets(f).length)blocked.push({kind:'class',reason:'class-choice',name:f.name});
+ }
+ preview.hpGain=hpGainPreview(actor,preview.boosts??[]);
+ return {status:blocked.length?'blocked':'ready',level,blocked,preview};
+}
+
+async function defaultInspect(actor){const {inspectPlanPrerequisites}=await import('./leveler-adapter.mjs');return inspectPlanPrerequisites(actor);}
+async function defaultResolve(entry){const {readablePacks,getChoice}=await import('./compendium.mjs');const pack=readablePacks().find(p=>p.collection===entry.pack);if(!pack)return null;try{return await getChoice(pack,entry.id,['feat']);}catch{return null;}}
+// Klassenmerkmale, die PF2e für die Stufe anlegen würde (wie CharacterPF2e._preUpdate: über der Stufe des Bogens, noch nicht per sourceId am Bogen).
+async function defaultPending(actor,level){
+ if(typeof actor?.class?.createGrantedItems!=='function')return [];
+ const have=(actor.itemTypes?.feat??[]).filter(f=>f.category==='classfeature');
+ const granted=await actor.class.createGrantedItems({level});
+ return granted.filter(f=>Number(f.system?.level?.value)>level-1&&!have.some(h=>h.sourceId===f.sourceId));
+}

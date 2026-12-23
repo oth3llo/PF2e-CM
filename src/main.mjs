@@ -1,24 +1,31 @@
 // Optional rules engine: never make ordinary startup depend on Leveler.
 import {loadLeveler, safeLevelerEvaluator} from './leveler-loader.mjs';
 import {accessVerdict} from './access.mjs';
-import {projectAbilities,historicalSkillProjection,initialSkillBudget} from './historical-state.mjs';
-import {abilities,boostCount,boostChoices,sourceBoostChoices,hasHistoricalDrafts,advancement,skillRanks,saveAdvancement,resetAdvancement,creationTypes,creationCandidateMatches,saveCreationItem,resetCreationItem,creationSlotChoices,saveCreationBoost,resetCreationBoosts,saveInitialSkills,retrainingMatches,retrainingCandidateMatches,saveRetraining,removeRetraining} from './advancement.mjs';
-import {currentLevel,variantState,levelSlots,levelFeatures,skillIncreaseCount,candidateMatches,validateCandidate,readPlan,saveChoice,removeChoice,staleChoice,saveSkillChoice} from './planner.mjs';
+import {projectAbilities,historicalSkillProjection,initialSkillBudget,intSkillOwed} from './historical-state.mjs';
+import {abilities,boostCount,boostChoices,sourceBoostChoices,hasHistoricalDrafts,advancement,skillRanks,saveAdvancement,resetAdvancement,creationTypes,creationCandidateMatches,saveCreationItem,resetCreationItem,creationSlotChoices,saveCreationBoost,resetCreationBoosts,saveInitialSkills,saveIntSkills,retrainingMatches,retrainingCandidateMatches,saveRetraining,removeRetraining} from './advancement.mjs';
+import {currentLevel,variantState,levelSlots,levelFeatures,skillIncreaseCount,candidateMatches,validateCandidate,readPlan,saveChoice,removeChoice,staleChoice,saveSkillChoice,featsWithoutLevel} from './planner.mjs';
 import {SKILLS,skillChoiceSpecs,specAllows,choicesComplete,grantRanksAt} from './feat-choices.mjs';
 import {structuredDescription} from './description.mjs';
 import {setPlayerLanguage} from './language.mjs';
 import {packMayHold,equipmentTypes,bilingualIndexNames,shouldAutoOpen,readablePacks,searchIndex,getChoice,addEquipment,descriptionText,enrichedDescription,readableRuleText,filterChoices,rankFeats,indexDisplayNames,matchesSearch} from './compendium.mjs';
 import {takeSnapshot,listSnapshots,unpack,diffSummary,restoreSnapshot,dailyIfDue,downloadName,canBackup} from './backup.mjs';
+import {createTargetApp} from './target-ui.mjs';
+import {levelsPending} from './target-level.mjs';
+import {checkLevelUp} from './levelup-check.mjs';
+import {applyLevelUp,recoverLevelUp,levelUpEnabled,markerOf} from './levelup.mjs';
 import {backupActors,openBackupWindow,createBackupApp} from './backup-ui.mjs';
+import {suggestFromSheet,acceptSuggestion} from './plan-suggestion.mjs';
 import {planBuildWrites,writeEnabled,applyBuild,undoLast,ledgerOf} from './build-write.mjs';
 import {mobileDevice} from './mobile-warning.mjs';
 import {spellEntries,spellRank,canCastRow,castRow} from './spells.mjs';
+import {spellFacts,levelNeeds,levelSlotsFor,spellVerdict,spellContext,saveSpell,removeSpell,readSpellPlan,levelSpellState,spellStale,signatureCandidates,saveSignature} from './spell-plan.mjs';
 import {itemName,itemNames,primeItemNameIndexes} from './item-names.mjs';
 import {installResolutionFilter} from './mobile-warning.mjs';
 import {inventoryItems,carryOptions,carryItem,containers,stowItem,unstowItem,consumeItem,canInvest,investItem,quantityItem,postItem,inventorySummary} from './inventory.mjs';
 import {compactAttackLabel,isRollDialog,nativeElement,ownActorRoll,visibleRollTotals} from './roll-ui.mjs';
 import {t,loc,conditionLabel,typeLabel,attributeLabel,rankLabel,rankName,statisticLabel,iwrLabel,armorClassShort} from './i18n.mjs';
 import {pairCompanions,companionKind} from './companions.mjs';
+import {companionDevRows,devSummary,devItemName} from './companion-dev.mjs';
 import {ID,characters,resource,changeResource,changeTempHP,setTempHP,tempHP,applyHpChange,staminaOn,statistics,roll,conditionChoices,adjustCondition,modifiers,setHP,strikes,executeStrike,postAction,useBasicAction,basicActions} from './adapter.mjs';
 const translateTab=key=>game.i18n?.lang?.startsWith('de')&&key==='Gear'?'Ausrüstung':t(key);
 const tabs=['Build','About','Defense','Offense','Gear','Skills','Spells','Pets','Feats','Actions','Menu'];
@@ -216,6 +223,17 @@ function petsView(p,a){
  if(!mine.length)b.append(el('p','mp-muted',t('No companion assigned.')));
  for(const c of mine)companionPanel(p,a,c.actor,c.source,mine.length===1);
 }
+function devBlock(card,master,c){
+ const rows=companionDevRows(master,c);if(!rows.length)return;const sum=devSummary(rows);
+ const b=block(card,t('Comparison with the master'));
+ b.append(el('p','mp-muted',sum.missing||sum.open?t('{missing} missing, {open} choices open. Drag the counterpart from the Companion Compendia onto the companion sheet.',{missing:sum.missing,open:sum.open}):t('Everything the master has is on the companion.')));
+ const word={ok:'Present',missing:'Missing',open:'Choice open',none:'Not automated',info:'Note'};
+ for(const r of rows){let label;
+  if(r.kind==='level')label=t('Level');else if(r.kind==='specialization')label=t('Specializations');else if(r.kind==='boost')label=`${t('Attribute boosts')} ${r.level}`;else if(r.kind==='incredible')label=t('Nimble or savage');else label=devItemName(r.slug??r.master);
+  let value=t(word[r.state]);
+  if(r.kind==='level')value=`${r.master} / ${r.companion}`;else if(r.kind==='specialization')value=`${r.have} / ${r.expected}`;else if(r.kind==='boost'&&r.state==='open')value=`${r.chosen} / ${r.needed}`;
+  const row=line(b,label,value);row.dataset.state=r.state;}
+}
 function companionPanel(p,master,c,source,openByDefault){
  const card=el('details','mp-panel mp-companion');card.open=companionOpen.has(c.id)||(openByDefault&&!companionOpen.has('closed:'+c.id));
  const sum=el('summary','mp-health-summary');const kind=companionKind(c);
@@ -230,6 +248,7 @@ function companionPanel(p,master,c,source,openByDefault){
  const st=block(card,t('Strikes'));const list=strikes(c);if(!list.length)st.append(el('p','mp-muted',t('No entries.')));strikeCards(st,c,list);
  items(block(card,t('Feats')),c,['feat']);
  items(block(card,t('Actions')),c,['action']);
+ devBlock(card,master,c);
  p.append(card);
 }
 function rowActions(row,...buttons){const group=el('div','mp-row-actions');group.append(...buttons);row.append(group);return group;}
@@ -256,7 +275,7 @@ async function browse(a,types,allowAdd,context={}){
  const filters=el('div','mp-picker-filters');
  const makeFilter=(label,choices=[])=>{const box=el('label','mp-filter');box.append(el('span','',t(label)));const select=el('select');select.setAttribute('aria-label',t(label));option(select,'',t('All items'));for(const [v,l] of choices)option(select,v,l);box.append(select);filters.append(box);return select;};
  const kind=makeFilter('Item category',types.map(v=>[v,typeLabel(v)])),category=makeFilter('Subcategory'),rarity=makeFilter('Rarity',['common','uncommon','rare','unique'].map(v=>[v,t(v)])),trait=makeFilter('Trait'),tradition=makeFilter('Tradition'),max=makeFilter('Maximum level',Array.from({length:26},(_,i)=>[String(i),String(i)])),sort=makeFilter('Sort by',[['name',t('Name')],['level',t('Level')]]);sort.value='name';if(types.includes('feat'))sort.closest('label').hidden=true;if(types.length===1){kind.value=types[0];kind.disabled=true;}if(context.maxLevel!=null&&!context.leveler){max.value=String(context.maxLevel);max.disabled=true;}
- const results=el('div','mp-picker-results');let visibleLimit=100;const advanced=el('details','mp-picker-advanced');advanced.append(el('summary','',t('More filters')),filters,sel);const basic=el('div','mp-picker-filters');const toolbar=el('div','mp-feat-toolbar');if(context.leveler){toolbar.append(q,advanced);d.append(toolbar,results);}else{basic.append(kind.closest('label'),max.closest('label'));d.append(q,basic,advanced,results);}if(levelerUnavailable){const warning=el('p','mp-plan-blocked',t('Rule checks unavailable. Selection disabled.'));warning.setAttribute('role','status');if(context.leveler)toolbar.prepend(warning);else d.insertBefore(warning,q);}let generation=0,allRows=[],timer,picking=false;const blocked=el('input');blocked.type='checkbox';blocked.checked=!!context.leveler;if(context.evaluate&&!context.leveler){const l=el('label','mp-option');l.append(blocked,document.createTextNode(t('Show unavailable feats')));advanced.append(l);blocked.addEventListener('change',()=>renderRows());}
+ const results=el('div','mp-picker-results');let visibleLimit=100;const advanced=el('details','mp-picker-advanced');advanced.append(el('summary','',t('More filters')),filters,sel);const basic=el('div','mp-picker-filters');const toolbar=el('div','mp-feat-toolbar');if(context.leveler){toolbar.append(q,advanced);d.append(toolbar,results);}else{basic.append(kind.closest('label'),max.closest('label'));d.append(q,basic,advanced,results);}if(levelerUnavailable){const warning=el('p','mp-plan-blocked',t('Rule checks unavailable. Selection disabled.'));warning.setAttribute('role','status');if(context.leveler)toolbar.prepend(warning);else d.insertBefore(warning,q);}let generation=0,allRows=[],timer,picking=false;const blocked=el('input');blocked.type='checkbox';blocked.checked=!!context.leveler;if(context.evaluate&&!context.leveler){const l=el('label','mp-option');l.append(blocked,document.createTextNode(t(context.unavailableLabel??'Show unavailable feats')));advanced.append(l);blocked.addEventListener('change',()=>renderRows());}
  function facets(select,values,labeler=v=>t(v)){const old=select.value;select.replaceChildren();option(select,'',t('All items'));for(const v of [...new Set(values.filter(Boolean))].sort())option(select,v,labeler(v));if([...select.options].some(o=>o.value===old))select.value=old;}
  function renderRows(){if(!d.isConnected)return;const search=q.value.trim().toLocaleLowerCase();const allowed=new Set(readablePacks().map(p=>p.collection));const found=filterChoices(allRows.filter(i=>allowed.has(i.mpPack)&&(!context.predicate||context.predicate(i))&&matchesSearch(i,search)&&(!context.evaluate||blocked.checked||context.evaluate(i).state!=='blocked')),{type:kind.value,category:category.value,rarity:rarity.value,trait:trait.value,tradition:tradition.value,maxLevel:max.value,sort:sort.value});if(context.leveler){renderFeatRows(found);return;}results.replaceChildren(el('p','mp-muted',t('{count} results',{count:found.length})));const shown=types.includes('feat')?rankFeats(found,row=>context.evaluate?.(row)?.state??'met').map(x=>x.row):found;for(const row of shown.slice(0,100)){const r=el('article','mp-panel');const heading=el('div','mp-choice-heading');if(row.img){const img=el('img');img.src=row.img;img.alt='';heading.append(img);}const title=el('div');const names=indexDisplayNames(row);title.append(el('strong','',names.primary));if(names.secondary)title.append(el('small','mp-muted',names.secondary));heading.append(title);r.append(heading);const meta=[typeLabel(row.type),Number.isFinite(row.system?.level?.value)?`${t('Level')} ${row.system.level.value}`:'',row.system?.traits?.rarity?t(row.system.traits.rarity):''].filter(Boolean).join(' · ');r.append(el('small','mp-muted',meta));const pack=packs.find(x=>x.collection===row.mpPack);const info=iconBtn('info','Description',async()=>{try{const doc=await getChoice(pack,row._id,types);if(d.isConnected)showDescription(doc);}catch(e){if(d.isConnected)results.prepend(el('p','',t(e.message)));}});r.append(info);if(context.onChoose){const verdict=context.evaluate?.(row);if(verdict){r.append(el('small',verdict.state==='blocked'?'mp-plan-blocked':'mp-plan-review',t(verdict.reason)));}if(levelerEval)appendPrerequisiteReport(r,levelerEval(row),true);const choose=button(t(context.chooseLabel??'Plan feat'),async()=>{if(picking)return;picking=true;choose.disabled=true;try{const doc=await getChoice(pack,row._id,types);if(!d.isConnected)return;if(context.predicate&&!context.predicate(doc))throw Error('Feat does not fit this slot.');if(context.evaluate?.(doc)?.state==='blocked')throw Error('Feat does not fit this slot.');if(engine)safeLevelerEvaluator(engine,a,context.leveler.level,context.leveler)(doc);await context.onChoose(doc,pack);if(d.isConnected)d.close();}catch(e){if(d.isConnected){results.prepend(el('p','mp-plan-blocked',t(e.message)));choose.disabled=false;}}finally{picking=false;}});choose.classList.add('mp-primary');choose.disabled=verdict?.state==='blocked';r.append(choose);}if(allowAdd)r.append(button(t('Add to inventory'),async()=>{if(!confirm(t('Add to inventory')+': '+names.primary+'?'))return;await act(()=>addEquipment(a,pack,row._id,types));}));results.append(r);}if(found.length>100)results.append(el('p','mp-muted',t('Refine search to see more results.')));}
 
@@ -341,7 +360,34 @@ function creationView(p,a,plan){
   b.append(row);
  }
 }
-const writeReason={draft:'A draft for creation or retraining is open, nothing is written.',manual:'The sheet uses manual attributes.',gradual:'Gradual boosts are not written yet.',int:'Intelligence boosts are not written yet.',swap:'These boosts replace chosen ones. Not written yet.',incomplete:'The plan is not complete for this level.',invalid:'The selection is not valid.',deviation:'The sheet has a higher rank than the plan. Not lowered.'};
+const writeReason={draft:'A draft for creation or retraining is open, nothing is written.',manual:'The sheet uses manual attributes.',gradual:'Gradual boosts are not written yet.',int:'An Intelligence change is only written when the plan names every free skill it brings (and all ranks replay exactly).',lore:'A Lore rank cannot be written yet.',swap:'These boosts replace chosen ones. Not written yet.',incomplete:'The plan is not complete for this level.',invalid:'The selection is not valid.',deviation:'The sheet has a higher rank than the plan. Not lowered.'};
+function suggestionBlock(p,a,plan){
+ if(!a.isOwner)return;
+ const s=suggestFromSheet(a,plan);
+ if(!s.ok){if(!['exists','draft','level'].includes(s.reason)){const b=block(p,t('Plan suggestion from the sheet'));b.append(el('small','mp-muted',t('No suggestion possible: the ranks on the sheet cannot be fully traced back.')));}return;}
+ const b=block(p,t('Plan suggestion from the sheet'));
+ b.append(el('small','mp-muted',t('This is a suggestion derived from the ranks on the sheet. It is not your plan yet. Nothing is written to the character.')));
+ line(b,t('Starting skills'),s.initial.map(k=>skillName(a,k)).join(', ')||'—');
+ if(s.openInitial)b.append(el('small','mp-plan-review',t('{count} starting skills still open',{count:s.openInitial})));
+ for(const [level,list] of Object.entries(s.skills))line(b,`${t('Character level')} ${level}`,list.map(k=>skillName(a,k)).join(', '));
+ for(const [level,list] of Object.entries(s.intSkills??{}))line(b,`${t('Character level')} ${level} · ${t('Intelligence skills')}`,list.map(k=>skillName(a,k)).join(', '));
+ const openInt=(s.openInt??[]).reduce((n,x)=>n+x.count,0);if(openInt)b.append(el('small','mp-plan-review',t('{count} Intelligence skills still open',{count:openInt})));
+ const open=s.openIncreases.reduce((n,x)=>n+x.count,0);if(open)b.append(el('small','mp-plan-review',t('{count} skill increases still open',{count:open})));
+ b.append(button(t('Use as plan'),()=>act(()=>acceptSuggestion(a,plan)),'mp-primary'));
+}
+const levelUpReason={'boosts-open':'Ability boosts are not chosen yet.','boosts-invalid':'The ability boost selection is not valid.','boosts-int':'Intelligence boosts are not applied yet.','skills-open':'Skill increase is not chosen yet.','skills-invalid':'The skill increase is not allowed.','feat-open':'A feat is not chosen yet.','feat-stale':'A stored feat does not fit this level any more.','feat-unmet':'A prerequisite of a chosen feat is not met.','feat-unknown':'A prerequisite of a chosen feat cannot be checked.','feat-unreadable':'A chosen feat cannot be read.','feat-choice':'A chosen feat has a choice that is still open.','class-choice':'A class feature has a choice that is still open.','class-unreadable':'The class features of this level cannot be read.'};
+function levelReadyBlock(p,a){
+ const n=levelsPending(a);if(!a.isOwner||(!n&&!markerOf(a)))return;
+ const b=block(p,t('Level up ready'));
+ b.append(el('p','',t('The GM raised the target level. Next level: {level}.',{level:(currentLevel(a)??0)+1})));
+ const out=el('div');b.append(out);
+ if(markerOf(a))b.append(el('p','mp-plan-review',t('A level up is already running or was interrupted.')),button(t('Clean up interrupted level up'),()=>act(()=>recoverLevelUp(a))));
+ void checkLevelUp(a).then(r=>{
+  if(r.status==='ready'){out.append(el('p','mp-muted',t(levelUpEnabled()?'The plan for this level is complete.':'The plan for this level is complete. Nothing is written yet.')));if(Number.isInteger(r.preview.hpGain))line(out,t('Hit points'),`+${r.preview.hpGain}`);
+   if(levelUpEnabled())out.append(button(t('Apply level'),()=>{if(!globalThis.confirm(t('Apply this level to the character sheet? A backup is made first.',{}))) return;return act(()=>applyLevelUp(a));},'mp-primary'));}
+  else for(const x of r.blocked)line(out,x.name??x.featKind??'—',t(levelUpReason[x.reason]??'Operation failed.'));
+ }).catch(e=>{console.warn(ID,'level up check',e);out.append(el('p','mp-muted',t('Operation failed.')));});
+}
 function applyBlock(p,a,plan){
  if(!writeEnabled()||!a.isOwner)return;
  const {writes,blocked}=planBuildWrites(a,plan);const ledger=ledgerOf(a);
@@ -369,6 +415,14 @@ function skillChoiceSection(body,a,slot,entry){
   sec.append(pickRow(list.map(x=>({v:x.slug,label:statisticLabel(x.slug,x.label),on:cur===x.slug,disabled:cur!==x.slug&&!specAllows(spec,x.slug,ranks)})),o=>act(()=>saveSkillChoice(a,slot.key,spec.flag,cur===o.v?null:o.v,ranks))));
   body.append(sec);
  }
+}
+function intSkillsPanel(b,a,plan,level){
+ const owed=intSkillOwed(a,plan,level)??0,picks=plan.intSkills?.[level]??[];
+ b.append(el('small','mp-muted',t('Selected: {count} of {limit}',{count:picks.length,limit:owed})));
+ b.append(el('small','mp-muted',t('Each point of Intelligence gained trains one more skill. Pick skills that are still untrained.')));
+ const trained=new Set(Object.entries(historicalSkillProjection(a,plan,level-1).ranks).filter(([,v])=>v>=1).map(([k])=>k));
+ const list=statistics(a,'skills').filter(x=>Object.hasOwn(a.skills??{},x.slug));
+ const row=pickRow(list.map(stat=>{const on=picks.includes(stat.slug);return {v:stat.slug,label:statisticLabel(stat.slug,stat.label),on,disabled:!on&&(trained.has(stat.slug)||picks.length>=owed)};}),o=>act(()=>saveIntSkills(a,level,picks.includes(o.v)?picks.filter(x=>x!==o.v):[...picks,o.v],owed)));row.classList.add('is-wide');b.append(row);
 }
 function initialSkillsPanel(b,a,plan){
  const budget=initialSkillBudget(a,plan),limit=budget.limit,selected=plan.creation.skills??[];
@@ -399,12 +453,42 @@ function skillPanel(b,a,plan,selected,live,skill){
  }
  if(Array.isArray(plan.skills[selected]))b.append(iconBtn('undo','Reset draft',()=>act(()=>resetAdvancement(a,'skills',selected))));
 }
-const planKind={class:'Class feat',skill:'Skill feat',general:'General feat',ancestry:'Ancestry feat',archetype:'Free archetype feat'};
+const planKind={class:'Class feat',skill:'Skill feat',general:'General feat',ancestry:'Ancestry feat',archetype:'Free archetype feat',mythic:'Mythic feat','mythic-calling':'Mythic calling'};
+// Zauberwahl einer geplanten Stufe (Paket Zauber, Z-B): je offener Platz eine Zeile, Auswahl im Zauber-Picker.
+function spellPanel(body,a,selected){
+ const facts=spellFacts(a),needs=levelNeeds(a,selected,{facts});
+ if(!needs){body.append(el('p','mp-muted',t('No spell choices at this level.')));return;}
+ let entries=[];try{entries=readSpellPlan(a);}catch(e){body.append(el('p','mp-plan-blocked',t(e.message)));return;}
+ if(!facts.traditions.size)body.append(el('p','mp-plan-blocked',t('Spellcasting entry not found. Tradition unknown.')));
+ const {slots,orphans}=levelSlotsFor(needs,entries,selected),live=currentLevel(a);
+ const label=s=>s.cantrip?t('Cantrip'):s.group==='book'?t('Spellbook spell'):t('Rank {rank}',{rank:s.groupRank});
+ const verdict=(s,row)=>{const v=spellVerdict(row,spellContext(a,s,selected,readSpellPlan(a),facts,needs));return v.reason?{...v,reason:v.reason.includes('{rarity}')?t(v.reason,{rarity:t(v.rarity)}):v.reason}:v;};
+ for(const s of slots){
+  const row=el('article','mp-plan-slot');row.dataset.state=s.entry?'filled':'empty';row.dataset.ruleKey=s.key;
+  const pick=()=>browse(a,['spell'],false,{title:`${label(s)} · ${t('Character level')} ${selected}`,maxLevel:s.cantrip?1:(s.groupRank??needs.maxRank),predicate:i=>i?.type==='spell',evaluate:i=>verdict(s,i),chooseLabel:'Plan spell',unavailableLabel:'Show unavailable spells',onChoose:(doc,pack)=>saveSpell(a,s,doc,pack.collection)});
+  const open=button('',pick,'mp-slot-row');open.disabled=typeof game.user?.setFlag!=='function'||typeof game.user?.getFlag!=='function'||!facts.traditions.size;
+  const txt=el('span','mp-identity-text');txt.append(el('small','mp-slot-kind',label(s)));
+  if(s.entry){const known=readablePacks().some(x=>x.collection===s.entry.pack);txt.append(el('strong','',known?itemName({name:s.entry.name,sourceId:`Compendium.${s.entry.pack}.Item.${s.entry.id}`}):t('Compendium unavailable.')));}else txt.append(el('strong','mp-not-selected',t('Not selected')));
+  open.append(txt,el('span','mp-row-chevron'));row.append(open);
+  if(s.entry)row.append(iconBtn('trash','Remove',()=>act(()=>removeSpell(a,s.key)),'mp-danger'));
+  body.append(row);
+ }
+ for(const e of orphans.filter(x=>x.group!=='sig')){const row=el('div','mp-plan-slot');row.append(el('small','mp-plan-review',t(spellStale(a,e)?'Stored plan no longer matches an open slot.':'{count} spell(s) more than needed are planned.',{count:1})),el('strong','',itemName({name:e.name,sourceId:`Compendium.${e.pack}.Item.${e.id}`})),iconBtn('trash','Remove',()=>act(()=>removeSpell(a,e.key))));body.append(row);}
+ for(const rank of needs.signature){
+  const key=`${selected}:sig:${rank}`,cur=entries.find(e=>e.key===key),row=el('article','mp-plan-slot');row.dataset.state=cur?'filled':'empty';row.dataset.ruleKey=key;
+  const choose=button('',()=>{const d=dialog(`${t('Signature spell')} · ${t('Rank {rank}',{rank})}`);const list=signatureCandidates(a,selected,rank,readSpellPlan(a),facts);
+   if(!list.length)d.append(el('p','mp-muted',t('No spell available for this slot.')));
+   for(const c of list){const b=button('',()=>{d.close();act(()=>saveSignature(a,selected,rank,c.slug));},'mp-slot-row');const txt=el('span','mp-identity-text');txt.append(el('small','mp-slot-kind',t('Rank {rank}',{rank:c.spellRank})),el('strong','',c.name));b.append(txt);d.append(b);}},'mp-slot-row');
+  choose.disabled=typeof game.user?.setFlag!=='function';
+  const txt=el('span','mp-identity-text');txt.append(el('small','mp-slot-kind',`${t('Signature spell')} · ${t('Rank {rank}',{rank})}`),cur?el('strong','',cur.name):el('strong','mp-not-selected',t('Not selected')));
+  choose.append(txt,el('span','mp-row-chevron'));row.append(choose);if(cur)row.append(iconBtn('trash','Remove',()=>act(()=>removeSpell(a,key)),'mp-danger'));body.append(row);
+ }
+}
 function plannerView(p,a){
  p.classList.add('mp-planner');const live=currentLevel(a),variants=variantState();
  const heading=block(p,t('Character planner'));heading.classList.add('mp-plan-heading');line(heading,t('Current level'),live??'—');
  if(!Number.isInteger(live)||live<1||live>20||!a.class?.system){heading.append(el('p','mp-muted',t('Class progression unavailable.')));browserButton(heading,a,['ancestry','heritage','background','class','feat']);const b=block(p,t('Current build'));for(const k of ['ancestry','heritage','background','class'])line(b,typeLabel(k),a[k]?itemName(a[k]):'—');items(block(p,t('Acquired feats')),a,['feat']);return;}
- const variantLabels=[];if(variants.fa)variantLabels.push(t('Free archetype'));if(variants.gab)variantLabels.push(t('Gradual ability boosts'));if(variants.abp&&variants.abp!=='noABP')variantLabels.push(t('Automatic bonus progression'));if(variants.mythic&&variants.mythic!=='disabled')variantLabels.push(t('Mythic'));if(variantLabels.length)heading.append(el('small','mp-muted',variantLabels.join(' · ')));
+ const variantLabels=[];if(variants.fa)variantLabels.push(t('Free archetype'));if(variants.gab)variantLabels.push(t('Gradual ability boosts'));if(variants.abp&&variants.abp!=='noABP')variantLabels.push(t('Automatic bonus progression'));if(variants.paragon)variantLabels.push(t('Ancestry paragon'));if(variants.mythic&&variants.mythic!=='disabled')variantLabels.push(t('Mythic'));if(variantLabels.length)heading.append(el('small','mp-muted',variantLabels.join(' · ')));
  let entries=[];try{entries=readPlan(a);}catch(e){heading.append(el('p','mp-plan-blocked',t(e.message)));}
  if(typeof game.user?.setFlag!=='function'||typeof game.user?.getFlag!=='function')heading.append(el('p','mp-plan-blocked',t('Plan storage unavailable.')));
  const selected=planLevels.get(a.id)??Math.min(20,live+1);const levelBar=el('div','mp-level-bar');levelBar.setAttribute('aria-label',t('Plan level'));const prev=glyphBtn('chevron-left',()=>{planLevels.set(a.id,selected-1);render();});prev.setAttribute('aria-label',t('Previous level'));prev.disabled=selected===1;const sel=el('select');sel.setAttribute('aria-label',t('Plan level'));for(let n=1;n<=20;n++){const o=el('option','',`${t('Character level')} ${n}${n===live?' · '+t('Current level'):''}${entries.some(e=>e.level===n)?' •':''}`);o.value=String(n);o.selected=n===selected;sel.append(o);}sel.addEventListener('change',()=>{planLevels.set(a.id,Number(sel.value));render();});const next=glyphBtn('chevron-right',()=>{planLevels.set(a.id,selected+1);render();});next.setAttribute('aria-label',t('Next level'));next.disabled=selected===20;levelBar.append(prev,sel,next);const rail=el('div','mp-level-rail');rail.setAttribute('role','group');rail.setAttribute('aria-label',t('Plan level'));for(let n=1;n<=20;n++){const planned=entries.some(e=>e.level===n);const node=button(String(n),()=>{planLevels.set(a.id,n);render();},'mp-level-node');node.dataset.state=n===selected?'selected':n===live?'current':n<live?'reached':'ahead';if(planned)node.dataset.planned='true';node.setAttribute('aria-label',`${t('Character level')} ${n}${n===live?' · '+t('Current level'):''}${planned?' •':''}`);if(n===selected)node.setAttribute('aria-current','true');rail.append(node);}heading.append(rail,levelBar);requestAnimationFrame(()=>{const on=rail.querySelector('[aria-current]');if(on&&rail.isConnected)rail.scrollLeft=on.offsetLeft-(rail.clientWidth-on.offsetWidth)/2;});
@@ -443,9 +527,14 @@ function plannerView(p,a){
   tiles.append(tile(t('Ability boosts'),open,()=>openSheet('boosts-'+selected,t('Ability boosts')+` · ${t('Character level')} ${selected}`,(body,a2)=>{const pl=advancement(a2);boostPanel(body,a2,pl,selected,currentLevel(a2),variantState(),boostCount(selected,variantState().gab));})));}
  if(selected===1)tiles.append(tile(t('Initial skill training'),0,()=>openSheet('skills-1',t('Initial skill training'),(body,a2)=>initialSkillsPanel(body,a2,advancement(a2))),'',(()=>{const n=(plan.creation.skills??[]).length,lim=initialSkillBudget(a,plan).limit;return lim!==null?`${n} / ${lim}`:n;})()));
  if(skill>0&&selected>1){const chosenN=(plan.skills[selected]??[]).length;tiles.append(tile(t('Skill increases'),Math.max(0,skill-chosenN),()=>openSheet('skills-'+selected,t('Skill increases')+` · ${t('Character level')} ${selected}`,(body,a2)=>skillPanel(body,a2,advancement(a2),selected,currentLevel(a2),skillIncreaseCount(a2,selected)))));}
+ if(selected>live){const sn=levelSpellState(a,selected,(()=>{try{return readSpellPlan(a);}catch{return [];}})());if(sn)tiles.append(tile(t('Spells'),sn.progress.open+sn.progress.signatureOpen.length,()=>openSheet('spells-'+selected,t('Spells')+` · ${t('Character level')} ${selected}`,(body,a2)=>spellPanel(body,a2,selected))));}
+ {const owed=selected>=2?intSkillOwed(a,plan,selected):null;if(owed>0){const n=(plan.intSkills?.[selected]??[]).length;tiles.append(tile(t('Intelligence skills'),Math.max(0,owed-n),()=>openSheet('int-'+selected,t('Intelligence skills')+` · ${t('Character level')} ${selected}`,(body,a2)=>intSkillsPanel(body,a2,advancement(a2),selected))));}}
  if(tiles.childElementCount)section.before(tiles);
  void refreshPlanChecks(a,section,sel);
+ suggestionBlock(p,a,plan);
+ levelReadyBlock(p,a);
  applyBlock(p,a,plan);
+ const noLevel=featsWithoutLevel(a);if(noLevel.length){const box=el('details','mp-panel mp-plan-current');box.append(el('summary','',`${t('Feats without a level')} · ${noLevel.length}`),el('p','mp-muted',t('The sheet does not record at which level these feats were taken, so no level view lists them.')));for(const i of noLevel){const r=line(box,itemName(i),typeLabel(i.type));r.classList.add('mp-document-row');r.append(descriptionButton(i));}p.append(box);}
  const current=el('details','mp-panel mp-plan-current');current.append(el('summary','',t('Current build')));for(const k of ['ancestry','heritage','background','class'])line(current,typeLabel(k),a[k]?itemName(a[k]):'—');p.append(current);
  const all=el('details','mp-panel mp-plan-current');all.append(el('summary','',t('Acquired feats')));items(all,a,['feat']);p.append(all);
  const allPlans=el('details','mp-panel mp-plan-current');allPlans.append(el('summary','',`${t('Saved plan')} · ${entries.length}`));for(const e of [...entries].sort((a,b)=>a.level-b.level)){const row=line(allPlans,readablePacks().some(x=>x.collection===e.pack)?itemName({name:e.name,sourceId:`Compendium.${e.pack}.Item.${e.id}`}):t('Compendium unavailable.'),`${t('Character level')} ${e.level}`);row.append(iconBtn('trash','Remove',()=>act(()=>removeChoice(a,e.slot))));}p.append(allPlans);
@@ -482,6 +571,7 @@ Hooks.once('init',()=>{
  try{
   const onChange=()=>schedule();
   game.settings.register(ID,'writeBuild',{name:t('Write plan to the character sheet'),hint:t('Players can apply planned skill ranks and free ability boosts of reached levels to their character. Only the GM can change this.'),scope:'world',config:true,type:Boolean,default:false,restricted:true,onChange});
+  game.settings.register(ID,'ancestryParagon',{name:t('Variant: ancestry paragon'),hint:t('Characters get two ancestry feats at level 1 and another at every odd level. The PF2e system has no setting for this, so the planner uses this one. The character sheet shows the extra feats as bonus feats. Only the GM can change this.'),scope:'world',config:true,type:Boolean,default:false,restricted:true,onChange});
   game.settings.register(ID,'accessSlugs',{name:t('Feat access: allowed names'),hint:t('Feat identifiers (slugs, separated by comma or line break) that players may plan although they are not common. Only the GM can change this.'),scope:'world',config:true,type:String,default:'',restricted:true,onChange});
   game.settings.register(ID,'accessUncommon',{name:t('Feat access: all uncommon feats'),hint:t('Players may plan every uncommon feat. Rare and unique feats still need an entry in the list above.'),scope:'world',config:true,type:Boolean,default:false,restricted:true,onChange});
  }catch(e){console.warn(ID,'access settings unavailable',e);}
@@ -491,6 +581,9 @@ Hooks.once('init',()=>{
   game.settings.registerMenu(ID,'openMobileView',{name:t('Open mobile view (test)'),label:t('Open mobile view'),hint:t('Opens the mobile view on this desktop for testing. The Mobile player button is only shown on phones and tablets.'),icon:'fa-solid fa-mobile-screen',type:MobileViewOpener,restricted:false});
  }catch(e){console.warn(ID,'mobile view menu unavailable',e);}
  try{
+  game.settings.register(ID,'writeLevelUp',{name:t('Write level up to the character sheet'),hint:t('Players can apply a completed level up to their character: level, feats, ability boosts and skill increases. A backup is made first. Only the GM can change this.'),scope:'world',config:true,type:Boolean,default:false,restricted:true,onChange:()=>schedule()});
+  game.settings.register(ID,'levelTarget',{scope:'world',config:false,type:Object,default:{mode:'group',groupLevel:null,perActor:{}},onChange:()=>schedule()});
+  game.settings.registerMenu(ID,'levelTarget',{name:t('Target levels'),label:t('Open target levels'),hint:t('The GM sets up to which level characters may advance. The module never lowers a level.'),icon:'fa-solid fa-stairs',type:createTargetApp(),restricted:true});
   game.settings.registerMenu(ID,'characterBackup',{name:t('Character backup'),label:t('Open character backup'),hint:t('Automatic copies of your characters, restore and download. The module saves a character before it changes items.'),icon:'fa-solid fa-floppy-disk',type:createBackupApp(),restricted:false});
  }catch(e){console.warn(ID,'backup menu unavailable',e);}
 });
