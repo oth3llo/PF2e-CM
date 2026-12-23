@@ -19,6 +19,7 @@ import {inventoryItems,carryOptions,carryItem,containers,stowItem,unstowItem,con
 import {compactAttackLabel,isRollDialog,nativeElement,ownActorRoll,visibleRollTotals} from './roll-ui.mjs';
 import {t,loc,conditionLabel,typeLabel,attributeLabel,rankLabel,rankName,statisticLabel,iwrLabel,armorClassShort} from './i18n.mjs';
 import {pairCompanions,companionKind} from './companions.mjs';
+import {companionDevRows,devSummary,devItemName} from './companion-dev.mjs';
 import {ID,characters,resource,changeResource,changeTempHP,setTempHP,tempHP,applyHpChange,staminaOn,statistics,roll,conditionChoices,adjustCondition,modifiers,setHP,strikes,executeStrike,postAction,useBasicAction,basicActions} from './adapter.mjs';
 const translateTab=key=>game.i18n?.lang?.startsWith('de')&&key==='Gear'?'Ausrüstung':t(key);
 const tabs=['Build','About','Defense','Offense','Gear','Skills','Spells','Pets','Feats','Actions','Menu'];
@@ -216,6 +217,17 @@ function petsView(p,a){
  if(!mine.length)b.append(el('p','mp-muted',t('No companion assigned.')));
  for(const c of mine)companionPanel(p,a,c.actor,c.source,mine.length===1);
 }
+function devBlock(card,master,c){
+ const rows=companionDevRows(master,c);if(!rows.length)return;const sum=devSummary(rows);
+ const b=block(card,t('Comparison with the master'));
+ b.append(el('p','mp-muted',sum.missing||sum.open?t('{missing} missing, {open} choices open. Drag the counterpart from the Companion Compendia onto the companion sheet.',{missing:sum.missing,open:sum.open}):t('Everything the master has is on the companion.')));
+ const word={ok:'Present',missing:'Missing',open:'Choice open',none:'Not automated',info:'Note'};
+ for(const r of rows){let label;
+  if(r.kind==='level')label=t('Level');else if(r.kind==='specialization')label=t('Specializations');else if(r.kind==='boost')label=`${t('Attribute boosts')} ${r.level}`;else if(r.kind==='incredible')label=t('Nimble or savage');else label=devItemName(r.slug??r.master);
+  let value=t(word[r.state]);
+  if(r.kind==='level')value=`${r.master} / ${r.companion}`;else if(r.kind==='specialization')value=`${r.have} / ${r.expected}`;else if(r.kind==='boost'&&r.state==='open')value=`${r.chosen} / ${r.needed}`;
+  const row=line(b,label,value);row.dataset.state=r.state;}
+}
 function companionPanel(p,master,c,source,openByDefault){
  const card=el('details','mp-panel mp-companion');card.open=companionOpen.has(c.id)||(openByDefault&&!companionOpen.has('closed:'+c.id));
  const sum=el('summary','mp-health-summary');const kind=companionKind(c);
@@ -230,6 +242,7 @@ function companionPanel(p,master,c,source,openByDefault){
  const st=block(card,t('Strikes'));const list=strikes(c);if(!list.length)st.append(el('p','mp-muted',t('No entries.')));strikeCards(st,c,list);
  items(block(card,t('Feats')),c,['feat']);
  items(block(card,t('Actions')),c,['action']);
+ devBlock(card,master,c);
  p.append(card);
 }
 function rowActions(row,...buttons){const group=el('div','mp-row-actions');group.append(...buttons);row.append(group);return group;}
