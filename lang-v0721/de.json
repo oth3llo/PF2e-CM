@@ -380,5 +380,16 @@
   "PF2EMP.V0715_2": "Vollständig",
   "PF2EMP.V0720_1": "Mobile Ansicht öffnen (Test)",
   "PF2EMP.V0720_2": "Mobile Ansicht öffnen",
-  "PF2EMP.V0720_3": "Öffnet die mobile Ansicht am Desktop zum Testen. Der Button Mobile player wird nur auf Handy und Tablet angezeigt."
+  "PF2EMP.V0720_3": "Öffnet die mobile Ansicht am Desktop zum Testen. Der Button Mobile player wird nur auf Handy und Tablet angezeigt.",
+  "PF2EMP.V0722_1": "Ausgewählt: {count} von {limit}",
+  "PF2EMP.V0722_2": "Klasse {additional} + Intelligenz {int} + eigene Wahlen {choices}. Feste Fertigkeiten aus Klasse, Abstammung oder Hintergrund sind markiert und zählen nicht.",
+  "PF2EMP.V0722_3": "Grenze nicht bestimmbar: Klasse, Intelligenzmodifikator auf Stufe 1 oder die Stufe-1-Wahlen sind unvollständig.",
+  "PF2EMP.V0722_4": "Mehr Fertigkeiten gewählt als erlaubt: {count} von {limit}. Bitte einige entfernen.",
+  "PF2EMP.V0722_5": "Geübt durch Klasse, Abstammung oder Hintergrund",
+  "PF2EMP.V0722_6": "Zu viele Fertigkeiten gewählt.",
+  "PF2EMP.V0722_7": "Fertigkeitswahl",
+  "PF2EMP.V0722_8": "Fertigkeitswahl offen",
+  "PF2EMP.V0722_9": "Diese Fertigkeit passt nicht mehr zum Talent (Rang durch andere Wahlen geändert). Bitte neu wählen.",
+  "PF2EMP.V0722_10": "Das Talent schränkt die Wahl durch eine Regel ein, die hier nicht geprüft wird.",
+  "PF2EMP.V0722_11": "Ungültige Fertigkeitswahl."
 }

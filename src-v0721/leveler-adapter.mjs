@@ -12,6 +12,7 @@ import {englishPrerequisiteView} from './english-prerequisites.mjs';
 import {accessVerdict} from './access.mjs';
 import {boundsFor} from './skill-interval.mjs';
 import {projectAbilities} from './historical-state.mjs';
+import {skillRulesCovered,applyChoiceRanks} from './feat-choices.mjs';
 import {readablePacks,getChoice,packMayHold,packRows} from './compendium.mjs';
 import {whenBabeleReady,translatePackIndex} from './babele.mjs';
 const slug=o=>typeof o?.slug==='string'?o.slug:typeof o?.system?.slug==='string'?o.system.slug:null;
@@ -65,7 +66,7 @@ export function prerequisiteContext(actor,level,{excludeSlot=null,excludeFeat=nu
  if(!creation.ancestry)for(const tr of actor.ancestry?.system?.traits?.value??[])ancestryTraits.add(tr);
  const attributes={},skills={};const replay=projectAbilities(actor,draft,level);
  if(baseKnown){
-  const projected=skillRanks(actor,draft,level);for(const [k,v] of Object.entries(projected.ranks))skills[normalizeSkillSlug(k)]=v;
+  const projected=skillRanks(actor,draft,level);const granted=applyChoiceRanks(projected.ranks,entries,level,e=>e.slot===excludeSlot||invalidKeys.has(e.slot)||uncertainKeys.has(e.slot)||staleChoice(actor,e));for(const [k,v] of Object.entries(granted))skills[normalizeSkillSlug(k)]=v;
   for(const k of abilities){
    const source=actor.abilities?.[k]??actor.system?.abilities?.[k];
    const mod=source?.mod;if(!Number.isFinite(mod))continue;
@@ -160,11 +161,12 @@ export async function knownFeatCatalogue(){
 // What a feat grants besides itself. A GrantItem with a literal compendium uuid grants a known item. A GrantItem whose
 // target is not literal (chosen via ChoiceSet, templated) can add feats we cannot name, so absence stays unprovable then.
 // A ChoiceSet alone only selects a value and grants nothing.
-export function grantInfo(doc){
+export function grantInfo(doc,choices=null){
  const slugs=new Set();if(!doc||!Array.isArray(doc.system?.rules))return {slugs,unknown:true,skills:true};
  let unknown=false,skills=false;
+ // Skill rules count as unknown unless every one is a rank upgrade on a skill the player chose for this planned feat.
+ if(doc.system.rules.some(r=>/skill|proficienc/i.test(String(r?.path??'')))&&!skillRulesCovered(doc,choices))skills=true;
  for(const r of doc.system.rules){
-  if(/skill|proficienc/i.test(String(r?.path??'')))skills=true;
   if(r?.key!=='GrantItem')continue;
   const uuid=typeof r.uuid==='string'&&r.uuid.startsWith('Compendium.')?r.uuid:null;
   let target=null;try{target=uuid?globalThis.fromUuidSync?.(uuid):null;}catch{}
@@ -187,7 +189,7 @@ export async function inspectPlanPrerequisites(actor,knownNames=null,user=global
   if(level===null||level>currentLevel(actor)){jobs.push(Promise.resolve({key:feat.id,level:null,name:feat.name,doc:null,report:missing()}));continue;}
   const replacement=adv.retraining?.[feat.id];jobs.push((async()=>({key:feat.id,level,name:replacement?.name??feat.name,doc:replacement?await resolve(replacement):feat,planned:!!replacement,excludeFeat:feat.id}))());
  }
- for(const e of entries)jobs.push((async()=>({key:e.slot,level:e.level,name:e.name,doc:staleChoice(actor,e)?null:await resolve(e),stale:staleChoice(actor,e),planned:true,excludeSlot:e.slot}))());
+ for(const e of entries)jobs.push((async()=>({key:e.slot,level:e.level,name:e.name,choices:e.choices,doc:staleChoice(actor,e)?null:await resolve(e),stale:staleChoice(actor,e),planned:true,excludeSlot:e.slot}))());
  const catalogue=knownNames??await knownFeatCatalogue();
  const candidates=(await Promise.all(jobs)).sort((a,b)=>(a.level??99)-(b.level??99)||String(a.name).localeCompare(String(b.name)));
  const invalidKeys=new Set(),uncertainKeys=new Set(),result=[];
@@ -195,13 +197,13 @@ export async function inspectPlanPrerequisites(actor,knownNames=null,user=global
   const retrainSafe=Object.keys(adv.retraining??{}).every(key=>{const row=candidates.find(r=>r.key===key);const orig=(actor.items?.contents??[]).find(i=>i.id===key);const g=grantInfo(row?.doc),og=grantInfo(orig);return row&&row.doc&&!g.unknown&&!g.skills&&!og.unknown&&!og.skills;});
   const group=candidates.filter(r=>r.level===level);const sameLevel=new Set([...uncertainKeys,...group.filter(r=>r.planned).map(r=>r.key)]);const evaluated=[];
   for(const row of group){
-   const priors=candidates.filter(r=>r.planned&&r.key!==row.key&&r.level<=level&&!invalidKeys.has(r.key)).map(r=>({r,g:grantInfo(r.doc)}));
+   const priors=candidates.filter(r=>r.planned&&r.key!==row.key&&r.level<=level&&!invalidKeys.has(r.key)).map(r=>({r,g:grantInfo(r.doc,r.choices)}));
    const unmodeledGrants=priors.some(x=>x.g.unknown),skillGrantsUnknown=priors.some(x=>x.g.skills),grantedFeats=new Set(priors.flatMap(x=>[...x.g.slugs]));
    const context=prerequisiteContext(actor,level,{plan:entries,adv,excludeSlot:row.excludeSlot,excludeFeat:row.excludeFeat,invalidKeys,uncertainKeys:sameLevel,catalogue,unmodeledGrants,grantedFeats,skillGrantsUnknown,retrainingSkillSafe:retrainSafe});
    const report=row.doc?reviewPrerequisites(row.doc,context):missing();
    // Missing/rare/unresolved plan entries must not serve as confirmed prior feats.
    const eligibility=row.stale||report.eligibility==='blocked'?'blocked':row.doc&&(report.status==='none'||report.eligibility==='met')&&(!row.planned||accessVerdict(row.doc).granted)?'met':'unknown';
-   const grants=grantInfo(row.doc);
+   const grants=grantInfo(row.doc,row.choices);
    evaluated.push({...row,grantUnknown:grants.unknown,grantSkills:grants.skills,grantSlugs:[...grants.slugs],report,eligibility,access:row.doc?accessVerdict(row.doc):null,unavailable:!row.doc});
   }
   for(const row of evaluated){if(row.eligibility==='blocked')invalidKeys.add(row.key);else if(row.eligibility==='unknown')uncertainKeys.add(row.key);result.push(row);}

@@ -1,5 +1,6 @@
 import {ID,owned} from './adapter.mjs';
 import {currentLevel,skillIncreaseCount,variantState} from './planner.mjs';
+import {countSkillChoiceSets} from './feat-choices.mjs';
 export const abilities=['str','dex','con','int','wis','cha'];
 const key=a=>{if(!owned(a)||! /^[\w-]+$/.test(a.id))throw Error('Character is not editable.');return `advancement-${a.id}`;};
 export function boostCount(level,gab=false){if(level===1)return 4;return gab?([2,3,4,5,7,8,9,10,12,13,14,15,17,18,19,20].includes(level)?1:0):([5,10,15,20].includes(level)?4:0);}
@@ -96,7 +97,7 @@ export function creationCandidateMatches(a,plan,kind,item){
 }
 export async function saveCreationItem(a,kind,item,pack,user=globalThis.game?.user){
  const p=advancement(a,user);if(!creationCandidateMatches(a,p,kind,item)||typeof pack!=='string'||!pack||typeof item.id!=='string'||!item.id)throw Error('Invalid creation selection.');
- p.creation.items[kind]={name:String(item.name??''),slug:itemSlug(item),id:item.id,pack,ancestrySlug:item.system?.ancestry?.slug??null,slots:creationBoostSlots(item,kind),trainedSkills:Array.isArray(item.system?.trainedSkills?.value)?item.system.trainedSkills.value.filter(v=>typeof v==='string'):null,flaws:kind==='ancestry'&&item.system?.flaws&&typeof item.system.flaws==='object'?Object.values(item.system.flaws).flatMap(f=>{const values=normalizeBoostBucket(f?.value??f);return values.length===1?values:[];}):null};p.creation.boosts[kind]=null;
+ p.creation.items[kind]={name:String(item.name??''),slug:itemSlug(item),id:item.id,pack,ancestrySlug:item.system?.ancestry?.slug??null,slots:creationBoostSlots(item,kind),trainedSkills:Array.isArray(item.system?.trainedSkills?.value)?item.system.trainedSkills.value.filter(v=>typeof v==='string'):null,additionalSkills:Number.isInteger(item.system?.trainedSkills?.additional)?item.system.trainedSkills.additional:null,skillChoices:countSkillChoiceSets(item.system?.rules),flaws:kind==='ancestry'&&item.system?.flaws&&typeof item.system.flaws==='object'?Object.values(item.system.flaws).flatMap(f=>{const values=normalizeBoostBucket(f?.value??f);return values.length===1?values:[];}):null};p.creation.boosts[kind]=null;
  await user.setFlag(ID,key(a),p);return p;
 }
 export async function resetCreationItem(a,kind,user=globalThis.game?.user){
@@ -113,9 +114,16 @@ export async function saveCreationBoost(a,kind,slotId,value,user=globalThis.game
  p.creation.boosts[kind]={...p.creation.boosts[kind],[slotId]:value};await user.setFlag(ID,key(a),p);return p;
 }
 export async function resetCreationBoosts(a,kind,user=globalThis.game?.user){const p=advancement(a,user);if(!['ancestry','background','class'].includes(kind))throw Error('Invalid creation selection.');p.creation.boosts[kind]=null;await user.setFlag(ID,key(a),p);return p;}
-export async function saveInitialSkills(a,values,user=globalThis.game?.user){
+// `budget` ({fixed,limit}, see initialSkillBudget) is passed by the caller: fixed skills are not free picks, and an
+// existing draft above the limit may only shrink.
+export async function saveInitialSkills(a,values,user=globalThis.game?.user,budget=null){
  const p=advancement(a,user);
  if(values!==null&&(!Array.isArray(values)||new Set(values).size!==values.length||values.some(v=>!Object.hasOwn(a.skills??{},v))))throw Error('Invalid skill selection.');
+ if(values!==null&&budget){
+  if(values.some(v=>budget.fixed?.includes(v)&&!p.creation.skills?.includes(v)))throw Error('Invalid skill selection.');
+  const before=Array.isArray(p.creation.skills)?p.creation.skills.length:0;
+  if(Number.isInteger(budget.limit)&&values.length>budget.limit&&values.length>=before)throw Error('Too many skills selected.');
+ }
  p.creation.skills=values===null?null:[...values];await user.setFlag(ID,key(a),p);return p;
 }
 export function retrainingMatches(original,item,{ignoreLevel=false}={}){const level=original?.system?.level?.taken;return original?.type==='feat'&&item?.type==='feat'&&Number.isInteger(level)&&level>=1&&['class','skill','general','ancestry'].includes(original.system?.category)&&item.system?.category===original.system?.category&&(!String(original.system?.location??'').startsWith('archetype')||(item.system?.traits?.value??[]).includes('archetype'))&&Number.isInteger(item.system?.level?.value)&&(ignoreLevel||item.system.level.value<=level)&&!original.system?.category?.includes('feature');}

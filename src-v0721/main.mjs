@@ -1,9 +1,10 @@
 // Optional rules engine: never make ordinary startup depend on Leveler.
 import {loadLeveler, safeLevelerEvaluator} from './leveler-loader.mjs';
 import {accessVerdict} from './access.mjs';
-import {projectAbilities,historicalSkillProjection} from './historical-state.mjs';
+import {projectAbilities,historicalSkillProjection,initialSkillBudget} from './historical-state.mjs';
 import {abilities,boostCount,boostChoices,sourceBoostChoices,hasHistoricalDrafts,advancement,skillRanks,saveAdvancement,resetAdvancement,creationTypes,creationCandidateMatches,saveCreationItem,resetCreationItem,creationSlotChoices,saveCreationBoost,resetCreationBoosts,saveInitialSkills,retrainingMatches,retrainingCandidateMatches,saveRetraining,removeRetraining} from './advancement.mjs';
-import {currentLevel,variantState,levelSlots,levelFeatures,skillIncreaseCount,candidateMatches,validateCandidate,readPlan,saveChoice,removeChoice,staleChoice} from './planner.mjs';
+import {currentLevel,variantState,levelSlots,levelFeatures,skillIncreaseCount,candidateMatches,validateCandidate,readPlan,saveChoice,removeChoice,staleChoice,saveSkillChoice} from './planner.mjs';
+import {SKILLS,skillChoiceSpecs,specAllows,choicesComplete,applyChoiceRanks} from './feat-choices.mjs';
 import {structuredDescription} from './description.mjs';
 import {setPlayerLanguage} from './language.mjs';
 import {packMayHold,equipmentTypes,bilingualIndexNames,shouldAutoOpen,readablePacks,searchIndex,getChoice,addEquipment,descriptionText,enrichedDescription,readableRuleText,filterChoices,rankFeats,indexDisplayNames,matchesSearch} from './compendium.mjs';
@@ -332,10 +333,31 @@ function creationView(p,a,plan){
   b.append(row);
  }
 }
+function skillName(a,slug){const stat=statistics(a,'skills').find(x=>x.slug===slug);return statisticLabel(slug,stat?.label??slug);}
+// Skill ranks at the feat's level: current sheet, planned skill increases, rank grants of other planned feats.
+function featSkillRanks(a,entry){return applyChoiceRanks(skillRanks(a,advancement(a),entry.level).ranks,readPlan(a),entry.level,e=>e.slot===entry.slot||staleChoice(a,e));}
+function skillChoiceSection(body,a,slot,entry){
+ if(!Array.isArray(entry.skillSpecs)||!entry.skillSpecs.length)return;
+ const ranks=featSkillRanks(a,entry),stats=statistics(a,'skills');
+ for(const spec of entry.skillSpecs){
+  const cur=entry.choices?.[spec.flag],sec=el('section','mp-boost-source');
+  sec.append(el('strong','',t('Skill choice')));
+  if(!cur)sec.append(el('small','mp-plan-review',t('Skill choice open')));
+  else if(!specAllows(spec,cur,ranks))sec.append(el('p','mp-plan-blocked',t('This skill no longer fits the feat (rank changed by other choices). Choose again.')));
+  if(spec.unchecked)sec.append(el('small','mp-muted',t('The feat limits the choice by a rule that is not checked here.')));
+  const list=stats.filter(x=>SKILLS.includes(x.slug)&&(!Array.isArray(spec.allowed)||spec.allowed.includes(x.slug)));
+  sec.append(pickRow(list.map(x=>({v:x.slug,label:statisticLabel(x.slug,x.label),on:cur===x.slug,disabled:cur!==x.slug&&!specAllows(spec,x.slug,ranks)})),o=>act(()=>saveSkillChoice(a,slot.key,spec.flag,cur===o.v?null:o.v,ranks))));
+  body.append(sec);
+ }
+}
 function initialSkillsPanel(b,a,plan){
- const selected=plan.creation.skills??[];b.append(el('small','mp-muted',`${t('Selected')}: ${selected.length}`));
+ const budget=initialSkillBudget(a,plan),limit=budget.limit,selected=plan.creation.skills??[];
+ const full=limit!==null&&selected.length>=limit;
+ b.append(el('small','mp-muted',limit!==null?t('Selected: {count} of {limit}',{count:selected.length,limit}):`${t('Selected')}: ${selected.length}`));
+ b.append(el('small','mp-muted',budget.known?t('Class {additional} + Intelligence {int} + own choices {choices}. Skills fixed by class, ancestry or background are marked and not counted.',{additional:budget.additional,int:budget.int,choices:budget.choices}):t('Limit not determinable: the class, the Intelligence modifier at level 1 or the level-1 choices are incomplete.')));
+ if(limit!==null&&selected.length>limit)b.append(el('p','mp-plan-blocked',t('More skills selected than allowed: {count} of {limit}. Remove some.',{count:selected.length,limit})));
  const list=statistics(a,'skills').filter(x=>Object.hasOwn(a.skills??{},x.slug));
- const row=pickRow(list.map(stat=>({v:stat.slug,label:statisticLabel(stat.slug,stat.label),on:selected.includes(stat.slug)})),o=>act(()=>saveInitialSkills(a,selected.includes(o.v)?selected.filter(x=>x!==o.v):[...selected,o.v])));row.classList.add('is-wide');b.append(row);
+ const row=pickRow(list.map(stat=>{const fixed=budget.fixed.includes(stat.slug)&&!selected.includes(stat.slug),on=selected.includes(stat.slug)||fixed,label=statisticLabel(stat.slug,stat.label);return {v:stat.slug,label,on,disabled:fixed||(full&&!on),aria:fixed?`${label} (${t('Trained by class, ancestry or background')})`:label};}),o=>act(()=>saveInitialSkills(a,selected.includes(o.v)?selected.filter(x=>x!==o.v):[...selected,o.v],game.user,budget)));row.classList.add('is-wide');b.append(row);
  if(Array.isArray(plan.creation.skills))b.append(iconBtn('undo','Reset draft',()=>act(()=>saveInitialSkills(a,null))));
 }
 function boostPanel(b,a,plan,selected,live,variants,count){
@@ -383,11 +405,13 @@ function plannerView(p,a){
   }if(!actual.length)section.append(el('p','mp-muted',t('No acquired feats for this level.')));
  }
  else{if(!slots.length)section.append(el('p','mp-muted',t('No feat slots at this level.')));for(const slot of slots){const saved=entries.find(e=>e.slot===slot.key);const row=el('article','mp-plan-slot');row.dataset.state=saved?'filled':'empty';row.dataset.scrollKey=`plan-${slot.key}`;row.dataset.ruleKey=slot.key;
-  const pickerOpts=()=>({title:`${t(planKind[slot.kind])} · ${t('Character level')} ${slot.level}`,maxLevel:slot.level,predicate:i=>candidateMatches(a,slot,i,{ignoreLevel:true}),leveler:{level:slot.level,excludeSlot:slot.key},evaluate:i=>validateCandidate(a,slot,i,readPlan(a),i.mpPack),onChoose:(i,pack)=>saveChoice(a,slot,i,pack.collection)});
-  const open=button('',()=>{if(!saved){browse(a,['feat'],false,pickerOpts());return;}openSheet('slot-'+slot.key,t(planKind[slot.kind]),(body,a2)=>{const entry=readPlan(a2).find(e=>e.slot===slot.key);if(!entry){body.append(el('p','mp-muted',t('Not selected')));}else{const pk=readablePacks().find(x=>x.collection===entry.pack);body.append(el('strong','mp-sheet-name',pk?itemName({name:entry.name,sourceId:`Compendium.${entry.pack}.Item.${entry.id}`}):t('Compendium unavailable.')));}const c=el('div','mp-sheet-actions');c.append(button(t('Change feat'),()=>browse(a2,['feat'],false,pickerOpts()),'mp-primary'));if(entry){c.append(iconBtn('info','Description',async()=>{try{const pk=readablePacks().find(x=>x.collection===entry.pack);showDescription(await getChoice(pk,entry.id,['feat']));}catch(e){notice=t(e.message);render();}}),iconBtn('trash','Remove',()=>act(()=>removeChoice(a2,slot.key)),'mp-danger'));}body.append(c);});},'mp-slot-row');
+  const pickerOpts=()=>({title:`${t(planKind[slot.kind])} · ${t('Character level')} ${slot.level}`,maxLevel:slot.level,predicate:i=>candidateMatches(a,slot,i,{ignoreLevel:true}),leveler:{level:slot.level,excludeSlot:slot.key},evaluate:i=>validateCandidate(a,slot,i,readPlan(a),i.mpPack),onChoose:async(i,pack)=>{await saveChoice(a,slot,i,pack.collection);if(skillChoiceSpecs(i).length)setTimeout(()=>openSheet('slot-'+slot.key,t(planKind[slot.kind]),sheetBuild),50);}});
+  const sheetBuild=(body,a2)=>{const entry=readPlan(a2).find(e=>e.slot===slot.key);if(!entry){body.append(el('p','mp-muted',t('Not selected')));}else{const pk=readablePacks().find(x=>x.collection===entry.pack);body.append(el('strong','mp-sheet-name',pk?itemName({name:entry.name,sourceId:`Compendium.${entry.pack}.Item.${entry.id}`}):t('Compendium unavailable.')));}const c=el('div','mp-sheet-actions');c.append(button(t('Change feat'),()=>browse(a2,['feat'],false,pickerOpts()),'mp-primary'));if(entry){c.append(iconBtn('info','Description',async()=>{try{const pk=readablePacks().find(x=>x.collection===entry.pack);showDescription(await getChoice(pk,entry.id,['feat']));}catch(e){notice=t(e.message);render();}}),iconBtn('trash','Remove',()=>act(()=>removeChoice(a2,slot.key)),'mp-danger'));}body.append(c);if(entry)skillChoiceSection(body,a2,slot,entry);};
+  const open=button('',()=>{if(!saved){browse(a,['feat'],false,pickerOpts());return;}openSheet('slot-'+slot.key,t(planKind[slot.kind]),sheetBuild);},'mp-slot-row');
   open.disabled=typeof game.user?.setFlag!=='function'||typeof game.user?.getFlag!=='function';
   const txt=el('span','mp-identity-text');txt.append(el('small','mp-slot-kind',t(planKind[slot.kind])));
   if(saved){const pack=readablePacks().find(x=>x.collection===saved.pack);txt.append(el('strong','',pack?itemName({name:saved.name,sourceId:`Compendium.${saved.pack}.Item.${saved.id}`}):t('Compendium unavailable.')));}else txt.append(el('strong','mp-not-selected',t('Not selected')));
+  if(saved?.skillSpecs?.length){const done=choicesComplete(saved.skillSpecs,saved.choices);txt.append(el('small',done?'mp-muted':'mp-plan-review',done?saved.skillSpecs.map(sp=>skillName(a,saved.choices[sp.flag])).join(', '):t('Skill choice open')));}
   open.append(txt,el('span','mp-row-chevron'));open.setAttribute('aria-label',`${t(planKind[slot.kind])}: ${saved?txt.lastChild.textContent:t('Not selected')}`);row.append(open);
   if(saved)row.append(el('small','mp-plan-review mp-auto-rule',t(staleChoice(a,saved)?'Stored plan no longer matches an open slot.':'Loading…')));
   section.append(row);}}
@@ -397,7 +421,7 @@ function plannerView(p,a){
  const tiles=el('div','mp-tiles');
  if(count){const chosenN=boostChoices(a,plan,selected,variants).length;const open=Math.max(0,count-chosenN)+(selected===1?creationOpenBoosts(a,plan):0);
   tiles.append(tile(t('Ability boosts'),open,()=>openSheet('boosts-'+selected,t('Ability boosts')+` · ${t('Character level')} ${selected}`,(body,a2)=>{const pl=advancement(a2);boostPanel(body,a2,pl,selected,currentLevel(a2),variantState(),boostCount(selected,variantState().gab));})));}
- if(selected===1)tiles.append(tile(t('Initial skill training'),0,()=>openSheet('skills-1',t('Initial skill training'),(body,a2)=>initialSkillsPanel(body,a2,advancement(a2))),'',(plan.creation.skills??[]).length));
+ if(selected===1)tiles.append(tile(t('Initial skill training'),0,()=>openSheet('skills-1',t('Initial skill training'),(body,a2)=>initialSkillsPanel(body,a2,advancement(a2))),'',(()=>{const n=(plan.creation.skills??[]).length,lim=initialSkillBudget(a,plan).limit;return lim!==null?`${n} / ${lim}`:n;})()));
  if(skill>0&&selected>1){const chosenN=(plan.skills[selected]??[]).length;tiles.append(tile(t('Skill increases'),Math.max(0,skill-chosenN),()=>openSheet('skills-'+selected,t('Skill increases')+` · ${t('Character level')} ${selected}`,(body,a2)=>skillPanel(body,a2,advancement(a2),selected,currentLevel(a2),skillIncreaseCount(a2,selected)))));}
  if(tiles.childElementCount)section.before(tiles);
  void refreshPlanChecks(a,section,sel);
