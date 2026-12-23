@@ -5,6 +5,7 @@ import {advancement,boostCount,boostChoices,validateBoosts} from './advancement.
 import {choicesComplete} from './feat-choices.mjs';
 import {skillCap} from './skill-interval.mjs';
 import {levelsPending,readTarget} from './target-level.mjs';
+import {readClassChoices,classFeatureStatus} from './class-choices.mjs';
 
 // Gründe (reason) je blockierendem Punkt:
 //   target      keine offene Zielstufe          boosts-open / boosts-invalid / boosts-int / boosts-gradual
@@ -74,12 +75,26 @@ export async function checkLevelUp(actor,{user=globalThis.game?.user,target=read
  // Klassenmerkmale der Stufe: ohne Wahl legt PF2e sie selbst an, mit offener Wahl brauchen wir sie vorab (S2), sonst gesperrt.
  let features=[];
  try{features=await (deps.pendingFeatures??defaultPending)(actor,level);}catch{blocked.push({kind:'class',reason:'class-unreadable'});}
+ const stored=deps.classChoices??(()=>{try{return readClassChoices(actor,user);}catch{return {};}})();
+ const creates=[];
  for(const f of features){
-  preview.classFeatures.push({name:f.name,sourceId:f.sourceId??f._stats?.compendiumSource??null});
-  if(openChoiceSets(f).length)blocked.push({kind:'class',reason:'class-choice',name:f.name});
+  const sourceId=f.sourceId??f._stats?.compendiumSource??null;
+  preview.classFeatures.push({name:f.name,sourceId});
+  if(!sourceId||(!deps.classify&&!globalThis.fromUuid&&!deps.classFeatureStatus)){
+   // ohne Quelle nur die Regeln des Merkmals selbst lesen
+   if(openChoiceSets(f).length)blocked.push({kind:'class',reason:'class-choice',name:f.name});
+   continue;
+  }
+  let st;
+  try{st=await (deps.classFeatureStatus??((a,u)=>classFeatureStatus(a,u,{classify:deps.classify??defaultClassify,valid:deps.valid??defaultValid,stored:stored[u]??null})))(actor,sourceId);}
+  catch{blocked.push({kind:'class',reason:'class-unreadable',name:f.name});continue;}
+  if(st.status==='desktop')blocked.push({kind:'class',reason:'class-desktop',name:f.name});
+  else if(st.status==='open')blocked.push({kind:'class',reason:'class-choice',name:f.name,uuid:sourceId});
+  else if(st.status==='stale')blocked.push({kind:'class',reason:'class-stale',name:f.name,uuid:sourceId});
+  else if(st.status==='ready')creates.push({feature:f,stored:st.stored??stored[sourceId]});
  }
  preview.hpGain=hpGainPreview(actor,preview.boosts??[]);
- return {status:blocked.length?'blocked':'ready',level,blocked,preview};
+ return {status:blocked.length?'blocked':'ready',level,blocked,preview,featureCreates:creates};
 }
 
 async function defaultInspect(actor){const {inspectPlanPrerequisites}=await import('./leveler-adapter.mjs');return inspectPlanPrerequisites(actor);}
@@ -91,3 +106,5 @@ async function defaultPending(actor,level){
  const granted=await actor.class.createGrantedItems({level});
  return granted.filter(f=>Number(f.system?.level?.value)>level-1&&!have.some(h=>h.sourceId===f.sourceId));
 }
+async function defaultClassify(actor,uuid){const {inspectFeatChoices}=await import('./choice-options.mjs');return inspectFeatChoices(actor,uuid);}
+async function defaultValid(actor,uuid,stored){const {storedChoicesStillValid}=await import('./choice-options.mjs');return storedChoicesStillValid(actor,uuid,stored);}
