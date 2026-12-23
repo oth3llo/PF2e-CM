@@ -1,3 +1,7 @@
+# 0.7.27 (Testrelease)
+
+Zusammenfuehrung der Entwuerfe PR 85 (Regelvarianten), 86 (Zauberplanung), 87 (Anzeige Bestandscharaktere), 88 (Planvorschlag, Intelligenz-Fertigkeiten, ersetzt PR 83), 89 (Begleiter-Abgleich) und 90 (Zielstufen, Stufenpruefung, Level-up-Schreiben hinter Einstellung `writeLevelUp`). Alle Schreibeinstellungen stehen standardmaessig aus.
+
 # Unveroeffentlicht: Anzeige bei Bestandscharakteren
 
 - Ein Entwurf fuer Abstammung, Erbe, Hintergrund oder Klasse macht Talent-Voraussetzungen nicht mehr pauschal unbekannt. Unsicher werden nur Talente, die auf der ersetzten Quelle beruhen (von ihr gewaehrt, auch ueber Klassenmerkmale, oder Klassen- bzw. Abstammungstalente der betroffenen Art). Fertigkeits- und Allgemeintalente bleiben sicher. Dass etwas fehlt, ist weiter nicht beweisbar, solange ein Entwurf die Quelle ersetzt.
