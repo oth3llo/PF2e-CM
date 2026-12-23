@@ -6,7 +6,8 @@ Zusammenfuehrung der Entwuerfe PR 85 (Regelvarianten), 86 (Zauberplanung), 87 (A
 
 - Geplante Talente mit einer festen Auswahlliste (z. B. Resistenzart, Sinn, Rettungswurf) fragen jetzt im Plan nach dem Wert (66 der 258 Talente mit Wahl im PF2e-Paket 8.7.2). Die Wahl steht im Plan (`optionSpecs`, `choices`) und wird beim Stufenaufstieg wie die Fertigkeitswahl als vorbelegte Auswahl (`rulesSelections`) uebergeben.
 - Der Stufenaufstieg-Check behandelt eine vollstaendige Wahl als gedeckt, eine offene bleibt blockierend.
-- Nicht gelesen (bleiben offen und blockieren wie bisher): Wahlen mit Regel-Bedingung, Talent-, Zauber-, Erbe- und Waffenlisten.
+- Waffengruppen und Waffentypen (z. B. Advanced Weapon Training) sind wählbar; die Liste kommt zur Laufzeit aus der PF2e-Konfiguration.
+- Nicht gelesen (bleiben offen und blockieren wie bisher): Wahlen mit Regel-Bedingung, Talent-, Zauber- und Erbelisten.
 
 # Unveroeffentlicht: Anzeige bei Bestandscharakteren
 

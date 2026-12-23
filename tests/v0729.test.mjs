@@ -27,3 +27,18 @@ test('O5 level-up check treats a chosen option as covered',()=>{
  assert.equal(openChoiceSets(mr,{optionSpecs:s,choices:{}}).length,1);
  assert.equal(openChoiceSets(mr,{optionSpecs:s,choices:{featMagicalResistance:'cold'}}).length,0);
 });
+import {specOptions} from '../src/feat-choices.mjs';
+const awt={system:{rules:[{choices:{config:'weaponGroups'},flag:'group',key:'ChoiceSet',prompt:'P'},{key:'MartialProficiency'}]}};
+test('O6 weapon group config list (Advanced Weapon Training)',()=>{
+ const s=optionChoiceSpecs(awt);
+ assert.equal(s.length,1);assert.equal(s[0].config,'weaponGroups');
+ const cfg={weaponGroups:{sword:'PF2E.WeaponGroupSword',axe:'PF2E.WeaponGroupAxe'}};
+ assert.deepEqual(specOptions(s[0],cfg).map(o=>o.value),['sword','axe']);
+ assert.deepEqual(specOptions(s[0],null),[]);
+ assert.equal(optionsComplete(s,{}),false);assert.equal(optionsComplete(s,{group:'sword'}),true);
+ assert.equal(openChoiceSets(awt,{optionSpecs:s,choices:{group:'sword'}}).length,0);
+ assert.equal(openChoiceSets(awt,{optionSpecs:s,choices:{}}).length,1);
+});
+test('O7 predicate config list is not read',()=>{
+ assert.equal(optionChoiceSpecs({system:{rules:[{key:'ChoiceSet',flag:'g',choices:{config:'weaponGroups',predicate:['x']}}]}}).length,0);
+});

@@ -48,6 +48,15 @@ export function skillChoiceSpecs(doc){
 // Non-skill choices of a feat: a ChoiceSet with a fixed list of values (resistance type, sense, ...) without a rule
 // predicate. Saving throws are fixed too. Choices that open a compendium, owned items or other config lists are not read.
 const SAVES=[{value:'fortitude',label:'PF2E.SavesFortitude'},{value:'reflex',label:'PF2E.SavesReflex'},{value:'will',label:'PF2E.SavesWill'}];
+// Lists that PF2e keeps in its configuration (CONFIG.PF2E.<name>): the values are read when the choice is shown.
+const CONFIG_LISTS=['weaponGroups','baseWeaponTypes'];
+// Options of a spec; config lists are resolved from the PF2e configuration object that the caller passes in.
+export function specOptions(spec,pf2eConfig=null){
+ if(!spec?.config)return Array.isArray(spec?.options)?spec.options:[];
+ const list=pf2eConfig?.[spec.config];
+ if(!list||typeof list!=='object')return [];
+ return Object.entries(list).map(([value,label])=>({value,label:typeof label==='string'?label:String(label?.label??value)}));
+}
 export function optionChoiceSpecs(doc){
  const rules=Array.isArray(doc?.system?.rules)?doc.system.rules:[];
  const specs=[];
@@ -56,15 +65,16 @@ export function optionChoiceSpecs(doc){
   const c=r.choices;let options=null;
   if(Array.isArray(c))options=c.filter(x=>x&&typeof x.value==='string'&&x.value&&!x.predicate).map(x=>({value:x.value,label:String(x.label??x.value)}));
   else if(c?.config==='saves'&&!c.predicate)options=SAVES;
-  if(!options?.length||(Array.isArray(c)&&options.length!==c.length))return;
+  else if(CONFIG_LISTS.includes(c?.config)&&!c.predicate)options=[];
+  if(!options||(!options.length&&!CONFIG_LISTS.includes(c?.config))||(Array.isArray(c)&&options.length!==c.length))return;
   const flag=typeof r.flag==='string'&&r.flag?r.flag:typeof r.rollOption==='string'&&r.rollOption?r.rollOption:`choice${i}`;
   if(specs.some(x=>x.flag===flag))return;
-  specs.push({flag,prompt:typeof r.prompt==='string'?r.prompt:'',options});
+  specs.push({flag,prompt:typeof r.prompt==='string'?r.prompt:'',options,...(CONFIG_LISTS.includes(c?.config)?{config:c.config}:{})});
  });
  return specs;
 }
 export function optionsComplete(specs,choices){
- return Array.isArray(specs)&&specs.length>0&&specs.every(s=>typeof choices?.[s.flag]==='string'&&s.options.some(o=>o.value===choices[s.flag]));
+ return Array.isArray(specs)&&specs.length>0&&specs.every(s=>typeof choices?.[s.flag]==='string'&&choices[s.flag]&&(s.config||s.options.some(o=>o.value===choices[s.flag])));
 }
 // ranks===null: ranks are not known, so a pick cannot be refused for its current rank.
 export function specAllows(spec,skill,ranks=null){

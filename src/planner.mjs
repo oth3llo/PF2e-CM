@@ -1,5 +1,5 @@
 import {ID,owned} from './adapter.mjs';
-import {skillChoiceSpecs,optionChoiceSpecs,specAllows,SKILLS} from './feat-choices.mjs';
+import {skillChoiceSpecs,optionChoiceSpecs,specOptions,specAllows,SKILLS} from './feat-choices.mjs';
 import {ownVariantState,paragonSlots,mythicSlots,mythicCandidateMatches} from './variants.mjs';
 const fields={class:'classFeatLevels',skill:'skillFeatLevels',general:'generalFeatLevels',ancestry:'ancestryFeatLevels'};
 export const currentLevel=a=>Number.isInteger(a?.level)?a.level:Number.isInteger(a?.system?.details?.level?.value)?a.system.details.level.value:null;
@@ -83,7 +83,7 @@ export async function saveOptionChoice(a,slotKey,flag,value,user=globalThis.game
  if(typeof user?.setFlag!=='function')throw Error('Plan storage unavailable.');
  const entries=readPlan(a,user),entry=entries.find(e=>e.slot===slotKey),spec=entry?.optionSpecs?.find(s=>s.flag===flag);
  if(!entry||!spec||staleChoice(a,entry))throw Error('Invalid choice.');
- if(value!==null&&!spec.options.some(o=>o.value===value))throw Error('Invalid choice.');
+ if(value!==null&&!specOptions(spec,globalThis.CONFIG?.PF2E).some(o=>o.value===value))throw Error('Invalid choice.');
  const choices={...entry.choices};if(value===null)delete choices[flag];else choices[flag]=value;
  entry.choices=choices;await user.setFlag(ID,flagKey(a),entries);return entries;
 }

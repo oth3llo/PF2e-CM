@@ -4,7 +4,7 @@ import {accessVerdict} from './access.mjs';
 import {projectAbilities,historicalSkillProjection,initialSkillBudget,intSkillOwed} from './historical-state.mjs';
 import {abilities,boostCount,boostChoices,sourceBoostChoices,hasHistoricalDrafts,advancement,skillRanks,saveAdvancement,resetAdvancement,creationTypes,creationCandidateMatches,saveCreationItem,resetCreationItem,creationSlotChoices,saveCreationBoost,resetCreationBoosts,saveInitialSkills,saveIntSkills,retrainingMatches,retrainingCandidateMatches,saveRetraining,removeRetraining} from './advancement.mjs';
 import {currentLevel,variantState,levelSlots,levelFeatures,skillIncreaseCount,candidateMatches,validateCandidate,readPlan,saveChoice,removeChoice,staleChoice,saveSkillChoice,saveOptionChoice,featsWithoutLevel} from './planner.mjs';
-import {SKILLS,skillChoiceSpecs,specAllows,choicesComplete,optionsComplete,grantRanksAt} from './feat-choices.mjs';
+import {SKILLS,skillChoiceSpecs,specAllows,choicesComplete,optionsComplete,specOptions,grantRanksAt} from './feat-choices.mjs';
 import {structuredDescription} from './description.mjs';
 import {setPlayerLanguage} from './language.mjs';
 import {packMayHold,equipmentTypes,bilingualIndexNames,shouldAutoOpen,readablePacks,searchIndex,getChoice,addEquipment,descriptionText,enrichedDescription,readableRuleText,filterChoices,rankFeats,indexDisplayNames,matchesSearch} from './compendium.mjs';
@@ -425,7 +425,7 @@ function optionChoiceSection(body,a,slot,entry){
   sec.append(el('strong','',t('Feat choice')));
   if(spec.prompt){const p=globalThis.game?.i18n?.localize?.(spec.prompt);if(p&&p!==spec.prompt)sec.append(el('small','mp-muted',p));}
   if(!cur)sec.append(el('small','mp-plan-review',t('Feat choice open')));
-  sec.append(pickRow(spec.options.map(o=>({v:o.value,label:optionLabel(o),on:cur===o.value})),o=>act(()=>saveOptionChoice(a,slot.key,spec.flag,cur===o.v?null:o.v))));
+  sec.append(pickRow(specOptions(spec,globalThis.CONFIG?.PF2E).map(o=>({v:o.value,label:optionLabel(o),on:cur===o.value})),o=>act(()=>saveOptionChoice(a,slot.key,spec.flag,cur===o.v?null:o.v))));
   body.append(sec);
  }
 }
@@ -529,7 +529,7 @@ function plannerView(p,a){
   const txt=el('span','mp-identity-text');txt.append(el('small','mp-slot-kind',t(planKind[slot.kind])));
   if(saved){const pack=readablePacks().find(x=>x.collection===saved.pack);txt.append(el('strong','',pack?itemName({name:saved.name,sourceId:`Compendium.${saved.pack}.Item.${saved.id}`}):t('Compendium unavailable.')));}else txt.append(el('strong','mp-not-selected',t('Not selected')));
   if(saved?.skillSpecs?.length){const done=choicesComplete(saved.skillSpecs,saved.choices);txt.append(el('small',done?'mp-muted':'mp-plan-review',done?saved.skillSpecs.map(sp=>skillName(a,saved.choices[sp.flag])).join(', '):t('Skill choice open')));}
-  if(saved?.optionSpecs?.length){const done=optionsComplete(saved.optionSpecs,saved.choices);txt.append(el('small',done?'mp-muted':'mp-plan-review',done?saved.optionSpecs.map(sp=>optionLabel(sp.options.find(o=>o.value===saved.choices[sp.flag]))).join(', '):t('Feat choice open')));}
+  if(saved?.optionSpecs?.length){const done=optionsComplete(saved.optionSpecs,saved.choices);txt.append(el('small',done?'mp-muted':'mp-plan-review',done?saved.optionSpecs.map(sp=>optionLabel(specOptions(sp,globalThis.CONFIG?.PF2E).find(o=>o.value===saved.choices[sp.flag])??{value:saved.choices[sp.flag],label:saved.choices[sp.flag]})).join(', '):t('Feat choice open')));}
   open.append(txt,el('span','mp-row-chevron'));open.setAttribute('aria-label',`${t(planKind[slot.kind])}: ${saved?txt.querySelector('strong').textContent:t('Not selected')}${saved?.skillSpecs?.length&&choicesComplete(saved.skillSpecs,saved.choices)?' · '+saved.skillSpecs.map(sp=>skillName(a,saved.choices[sp.flag])).join(', '):''}`);row.append(open);
   if(saved)row.append(el('small','mp-plan-review mp-auto-rule',t(staleChoice(a,saved)?'Stored plan no longer matches an open slot.':'Loading…')));
   section.append(row);}}
