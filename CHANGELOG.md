@@ -1,6 +1,6 @@
 # Unveroeffentlicht: Button am Desktop ausgeblendet
 
-- Der Button "Mobile player" erscheint nur noch auf Handy und Tablet. Am Desktop wird er ausgeblendet, ausser die neue Clienteinstellung "Mobile-Player-Button am Desktop anzeigen" ist an (Standard aus, gilt pro Benutzer und Browser). `?mobile-player=1` oeffnet weiterhin.
+- Der Button "Mobile player" erscheint nur noch auf Handy und Tablet. Zum Testen am Desktop gibt es in den Moduleinstellungen den Eintrag "Mobile Ansicht oeffnen (Test)". `?mobile-player=1` oeffnet weiterhin.
 
 # v0.7.20 Picker schneller geoeffnet
 

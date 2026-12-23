@@ -378,6 +378,7 @@
   "PF2EMP.V0714_1": "Kompetenzgrad",
   "PF2EMP.V0715_1": "{count} offen",
   "PF2EMP.V0715_2": "Vollständig",
-  "PF2EMP.V0720_1": "Mobile-Player-Button am Desktop anzeigen",
-  "PF2EMP.V0720_2": "Blendet den Button Mobile player in der Desktop-Ansicht ein. Auf Handy und Tablet ist der Button immer da. Das Öffnen mit ?mobile-player=1 funktioniert weiterhin."
+  "PF2EMP.V0720_1": "Mobile Ansicht öffnen (Test)",
+  "PF2EMP.V0720_2": "Mobile Ansicht öffnen",
+  "PF2EMP.V0720_3": "Öffnet die mobile Ansicht am Desktop zum Testen. Der Button Mobile player wird nur auf Handy und Tablet angezeigt."
 }
