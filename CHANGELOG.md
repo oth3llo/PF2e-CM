@@ -1,3 +1,9 @@
+# Unveroeffentlicht: Zustand je Stufe im Zeitstrahl
+
+- Der Zeitstrahl der Entwicklungsansicht markiert geplante Stufen (über der aktuellen): fertig (Haken, gefüllter Kreis), unvollständig (Plus, gestrichelter Kreis und Rand) und nicht regelkonform (Ausrufezeichen, Quadrat, roter Rand). Die Unterscheidung steckt in Zeichen und Form, die Farbe kommt nur dazu. Eine Legende unter dem Zeitstrahl erklärt die Zeichen, das Stufen-Dropdown und das Vorlesen (aria-label) nennen den Zustand.
+- Unvollständig heißt: Talentplatz, Attributssteigerungen, Fertigkeitssteigerung, Intelligenz-Fertigkeiten, Zauberwahl oder Fertigkeitswahl eines geplanten Talents fehlt. Nicht regelkonform: gespeichertes Talent passt nicht mehr (Klassenwechsel, Platz fällt weg), Attribut- oder Fertigkeitswahl unzulässig, Talent-Voraussetzung nicht erfüllt (kommt aus der asynchronen Prüfung, erscheint kurz nach dem Öffnen). Ungültig schlägt unvollständig.
+- Eine völlig unberührte Stufe oberhalb der Zielstufe bleibt unmarkiert, damit nicht der ganze Zeitstrahl bis 20 als offen leuchtet; bis zur Zielstufe zählt sie als unvollständig. Neu: `src/level-status.mjs`, nur lesend.
+
 # 0.7.28
 
 Korrekturen am Level-up-Schreiben (PR 93, Review-Befunde B1 bis B5): Rücknahme nach dem Abschluss-Update, Markerübernahme durch ein zweites Gerät, Löschfehler bei der Rücknahme, eigenes Ledger `levelupLedger`, Sperre bei schrittweisen Boosts und manuellen Attributen. `writeLevelUp` bleibt standardmäßig aus.

@@ -10,7 +10,8 @@ import {setPlayerLanguage} from './language.mjs';
 import {packMayHold,equipmentTypes,bilingualIndexNames,shouldAutoOpen,readablePacks,searchIndex,getChoice,addEquipment,descriptionText,enrichedDescription,readableRuleText,filterChoices,rankFeats,indexDisplayNames,matchesSearch} from './compendium.mjs';
 import {takeSnapshot,listSnapshots,unpack,diffSummary,restoreSnapshot,dailyIfDue,downloadName,canBackup} from './backup.mjs';
 import {createTargetApp} from './target-ui.mjs';
-import {levelsPending} from './target-level.mjs';
+import {levelsPending,readTarget,targetLevelFor} from './target-level.mjs';
+import {timelineStatus} from './level-status.mjs';
 import {checkLevelUp} from './levelup-check.mjs';
 import {applyLevelUp,recoverLevelUp,levelUpEnabled,markerOf} from './levelup.mjs';
 import {backupActors,openBackupWindow,createBackupApp} from './backup-ui.mjs';
@@ -322,8 +323,25 @@ function appendPrerequisiteReport(parent,report){
  if(!report||report.status==='none')return;
  const seen=new Set();for(const c of report.checks??[]){const key=(c.label??c.text)+'|'+c.status;if(seen.has(key))continue;seen.add(key);const r=el('div','mp-prereq-line');r.append(el('span','',(c.label??c.text)+(c.status==='met'?' ✓':c.status==='unmet'?' ✗':' ?')));parent.append(r);}
 }
-async function refreshPlanChecks(a,section,levelSelect){
- try{const engine=await loadLeveler();const rows=await engine.inspectPlanPrerequisites(a);if(!section.isConnected)return;for(const row of rows){if(!row.key)continue;const state=row.eligibility==='met'?'met':'blocked';for(const el of section.querySelectorAll('[data-rule-key]'))if(el.dataset.ruleKey===row.key){el.dataset.eligibility=state;const note=el.querySelector('.mp-auto-rule');if(note){note.className='mp-auto-rule '+(state==='blocked'?'mp-plan-blocked':'mp-plan-review');const unmet=(row.report?.checks??[]).filter(c=>c.status==='unmet').map(c=>c.label??c.text).join('; ');note.textContent=state==='blocked'?(row.eligibility==='blocked'?t('Prerequisites not met.')+(unmet?' '+unmet:''):row.access&&!row.access.granted?t('Access by GM required: {rarity}.',{rarity:t(row.access.rarity)}):unverifiedReason(row.report)):'';}}if(state==='blocked'){const opt=[...levelSelect.options].find(o=>Number(o.value)===row.level);if(opt&&!opt.textContent.endsWith(' ⚠'))opt.textContent+=' ⚠';}}}
+
+// Zeitstrahl: Zustand je Stufe. Drei Zustände, jeweils mit eigenem Zeichen und eigener Randform (nicht nur Farbe).
+const levelMark={done:'✓',open:'+',invalid:'!'};
+const levelMarkLabel=()=>({done:t('Level complete'),open:t('Level incomplete'),invalid:t('Not rule-compliant')});
+function levelMarkText(s){return s&&levelMark[s.status]?' '+(s.status==='invalid'?'⚠':levelMark[s.status]):'';}
+function levelAriaText(s){return s&&levelMark[s.status]?' · '+levelMarkLabel()[s.status]:'';}
+function markNode(node,s){
+ node.querySelector('.mp-level-flag')?.remove();
+ if(!s||!levelMark[s.status]){delete node.dataset.status;return;}
+ node.dataset.status=s.status;const f=el('span','mp-level-flag',levelMark[s.status]);f.setAttribute('aria-hidden','true');node.append(f);
+}
+function statusLegend(status){
+ const used=new Set(Object.values(status).map(s=>s.status).filter(k=>levelMark[k]));if(!used.size)return null;
+ const box=el('div','mp-level-legend');box.setAttribute('aria-hidden','true');const labels=levelMarkLabel();
+ for(const k of ['done','open','invalid']){const i=el('span','mp-level-legend-item');i.dataset.status=k;i.append(el('span','mp-level-flag',levelMark[k]),document.createTextNode(labels[k]));box.append(i);}
+ return box;
+}
+async function refreshPlanChecks(a,section,levelSelect,rail=null){
+ try{const engine=await loadLeveler();const rows=await engine.inspectPlanPrerequisites(a);if(!section.isConnected)return;for(const row of rows){if(!row.key)continue;const state=row.eligibility==='met'?'met':'blocked';for(const el of section.querySelectorAll('[data-rule-key]'))if(el.dataset.ruleKey===row.key){el.dataset.eligibility=state;const note=el.querySelector('.mp-auto-rule');if(note){note.className='mp-auto-rule '+(state==='blocked'?'mp-plan-blocked':'mp-plan-review');const unmet=(row.report?.checks??[]).filter(c=>c.status==='unmet').map(c=>c.label??c.text).join('; ');note.textContent=state==='blocked'?(row.eligibility==='blocked'?t('Prerequisites not met.')+(unmet?' '+unmet:''):row.access&&!row.access.granted?t('Access by GM required: {rarity}.',{rarity:t(row.access.rarity)}):unverifiedReason(row.report)):'';}}if(state==='blocked'){const opt=[...levelSelect.options].find(o=>Number(o.value)===row.level);if(opt)opt.textContent=opt.textContent.replace(/ [✓+]$/,'').replace(/ ⚠$/,'')+' ⚠';const nd=rail?.querySelectorAll('.mp-level-node')[row.level-1];if(nd&&row.level>(currentLevel(a)??20)){markNode(nd,{status:'invalid',invalid:['feat-unmet']});if(!nd.getAttribute('aria-label').includes(t('Not rule-compliant')))nd.setAttribute('aria-label',nd.getAttribute('aria-label')+levelAriaText({status:'invalid'}));}}}}
  catch(e){console.warn(ID,'Automatic rule checks unavailable',e);if(section.isConnected){section.prepend(el('small','mp-plan-blocked',t('Rule checks unavailable. Selection disabled.')));for(const row of section.querySelectorAll('[data-rule-key]'))row.dataset.eligibility='blocked';}}
 }
 const attrAbbr=ab=>({de:{str:'ST',dex:'GE',con:'KO',int:'IN',wis:'WE',cha:'CH'}}[globalThis.game?.i18n?.lang]??{})[ab]??ab.toUpperCase();
@@ -491,7 +509,7 @@ function plannerView(p,a){
  const variantLabels=[];if(variants.fa)variantLabels.push(t('Free archetype'));if(variants.gab)variantLabels.push(t('Gradual ability boosts'));if(variants.abp&&variants.abp!=='noABP')variantLabels.push(t('Automatic bonus progression'));if(variants.paragon)variantLabels.push(t('Ancestry paragon'));if(variants.mythic&&variants.mythic!=='disabled')variantLabels.push(t('Mythic'));if(variantLabels.length)heading.append(el('small','mp-muted',variantLabels.join(' · ')));
  let entries=[];try{entries=readPlan(a);}catch(e){heading.append(el('p','mp-plan-blocked',t(e.message)));}
  if(typeof game.user?.setFlag!=='function'||typeof game.user?.getFlag!=='function')heading.append(el('p','mp-plan-blocked',t('Plan storage unavailable.')));
- const selected=planLevels.get(a.id)??Math.min(20,live+1);const levelBar=el('div','mp-level-bar');levelBar.setAttribute('aria-label',t('Plan level'));const prev=glyphBtn('chevron-left',()=>{planLevels.set(a.id,selected-1);render();});prev.setAttribute('aria-label',t('Previous level'));prev.disabled=selected===1;const sel=el('select');sel.setAttribute('aria-label',t('Plan level'));for(let n=1;n<=20;n++){const o=el('option','',`${t('Character level')} ${n}${n===live?' · '+t('Current level'):''}${entries.some(e=>e.level===n)?' •':''}`);o.value=String(n);o.selected=n===selected;sel.append(o);}sel.addEventListener('change',()=>{planLevels.set(a.id,Number(sel.value));render();});const next=glyphBtn('chevron-right',()=>{planLevels.set(a.id,selected+1);render();});next.setAttribute('aria-label',t('Next level'));next.disabled=selected===20;levelBar.append(prev,sel,next);const rail=el('div','mp-level-rail');rail.setAttribute('role','group');rail.setAttribute('aria-label',t('Plan level'));for(let n=1;n<=20;n++){const planned=entries.some(e=>e.level===n);const node=button(String(n),()=>{planLevels.set(a.id,n);render();},'mp-level-node');node.dataset.state=n===selected?'selected':n===live?'current':n<live?'reached':'ahead';if(planned)node.dataset.planned='true';node.setAttribute('aria-label',`${t('Character level')} ${n}${n===live?' · '+t('Current level'):''}${planned?' •':''}`);if(n===selected)node.setAttribute('aria-current','true');rail.append(node);}heading.append(rail,levelBar);requestAnimationFrame(()=>{const on=rail.querySelector('[aria-current]');if(on&&rail.isConnected)rail.scrollLeft=on.offsetLeft-(rail.clientWidth-on.offsetWidth)/2;});
+ const selected=planLevels.get(a.id)??Math.min(20,live+1);const status=timelineStatus(a,{target:targetLevelFor(readTarget(),a.id,live),plan:advancement(a),entries,spellEntries:(()=>{try{return readSpellPlan(a);}catch{return [];}})(),variants});const levelBar=el('div','mp-level-bar');levelBar.setAttribute('aria-label',t('Plan level'));const prev=glyphBtn('chevron-left',()=>{planLevels.set(a.id,selected-1);render();});prev.setAttribute('aria-label',t('Previous level'));prev.disabled=selected===1;const sel=el('select');sel.setAttribute('aria-label',t('Plan level'));for(let n=1;n<=20;n++){const o=el('option','',`${t('Character level')} ${n}${n===live?' · '+t('Current level'):''}${levelMarkText(status[n])}`);o.value=String(n);o.selected=n===selected;sel.append(o);}sel.addEventListener('change',()=>{planLevels.set(a.id,Number(sel.value));render();});const next=glyphBtn('chevron-right',()=>{planLevels.set(a.id,selected+1);render();});next.setAttribute('aria-label',t('Next level'));next.disabled=selected===20;levelBar.append(prev,sel,next);const rail=el('div','mp-level-rail');rail.setAttribute('role','group');rail.setAttribute('aria-label',t('Plan level'));for(let n=1;n<=20;n++){const planned=entries.some(e=>e.level===n);const node=button(String(n),()=>{planLevels.set(a.id,n);render();},'mp-level-node');node.dataset.state=n===selected?'selected':n===live?'current':n<live?'reached':'ahead';if(planned)node.dataset.planned='true';markNode(node,status[n]);node.setAttribute('aria-label',`${t('Character level')} ${n}${n===live?' · '+t('Current level'):''}${planned?' •':''}${levelAriaText(status[n])}`);if(n===selected)node.setAttribute('aria-current','true');rail.append(node);}heading.append(rail);{const lg=statusLegend(status);if(lg)heading.append(lg);}heading.append(levelBar);requestAnimationFrame(()=>{const on=rail.querySelector('[aria-current]');if(on&&rail.isConnected)rail.scrollLeft=on.offsetLeft-(rail.clientWidth-on.offsetWidth)/2;});
  const plan=advancement(a);if(selected===1)creationView(p,a,plan);
  const slots=levelSlots(a,selected,variants);const section=block(p,`${t('Character level')} ${selected}`);section.classList.add('mp-plan-slots');
  if(selected<=live){
@@ -530,7 +548,7 @@ function plannerView(p,a){
  if(selected>live){const sn=levelSpellState(a,selected,(()=>{try{return readSpellPlan(a);}catch{return [];}})());if(sn)tiles.append(tile(t('Spells'),sn.progress.open+sn.progress.signatureOpen.length,()=>openSheet('spells-'+selected,t('Spells')+` · ${t('Character level')} ${selected}`,(body,a2)=>spellPanel(body,a2,selected))));}
  {const owed=selected>=2?intSkillOwed(a,plan,selected):null;if(owed>0){const n=(plan.intSkills?.[selected]??[]).length;tiles.append(tile(t('Intelligence skills'),Math.max(0,owed-n),()=>openSheet('int-'+selected,t('Intelligence skills')+` · ${t('Character level')} ${selected}`,(body,a2)=>intSkillsPanel(body,a2,advancement(a2),selected))));}}
  if(tiles.childElementCount)section.before(tiles);
- void refreshPlanChecks(a,section,sel);
+ void refreshPlanChecks(a,section,sel,rail);
  suggestionBlock(p,a,plan);
  levelReadyBlock(p,a);
  applyBlock(p,a,plan);
