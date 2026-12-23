@@ -263,3 +263,15 @@
 #pf2e-mobile-player dialog.mp-picker:focus,#pf2e-mobile-player dialog.mp-picker:focus-visible{outline:none}
 /* Sicherungsfenster (Foundry-Fenster) muss ueber der mobilen Ansicht (z-index 10001) liegen und auf ein Handy passen. */
 body.mp-open #pf2e-mobile-player-backup{z-index:10030!important;position:fixed!important;width:min(520px,100vw)!important;max-width:100vw;left:max(0px,calc((100vw - min(520px,100vw))/2))!important;top:6vh!important;max-height:88vh}
+/* Zeitstrahl: Zustand je geplanter Stufe. Unterscheidung über Zeichen und Form, Farbe nur zusätzlich:
+   fertig = gefüllter Kreis mit Haken, offen = gestrichelter Kreis mit Plus, nicht regelkonform = gefülltes Quadrat mit Ausrufezeichen. */
+#pf2e-mobile-player .mp-level-flag{position:absolute;z-index:1;top:2px;right:2px;width:16px;height:16px;display:grid;place-items:center;font-size:var(--mp-fs-label);line-height:1;font-weight:800;border-radius:50%;box-sizing:border-box}
+#pf2e-mobile-player .mp-level-node[data-status=done] .mp-level-flag,#pf2e-mobile-player .mp-level-legend-item[data-status=done] .mp-level-flag{background:var(--mp-ok);color:var(--mp-bg)}
+#pf2e-mobile-player .mp-level-node[data-status=open] .mp-level-flag,#pf2e-mobile-player .mp-level-legend-item[data-status=open] .mp-level-flag{background:var(--mp-bg);color:var(--mp-warn);border:2px dashed var(--mp-warn)}
+#pf2e-mobile-player .mp-level-node[data-status=invalid] .mp-level-flag,#pf2e-mobile-player .mp-level-legend-item[data-status=invalid] .mp-level-flag{background:var(--mp-err);color:var(--mp-bg);border-radius:3px}
+#pf2e-mobile-player .mp-level-node[data-status=open]::before{border-style:dashed;border-color:var(--mp-warn)}
+#pf2e-mobile-player .mp-level-node[data-status=invalid]::before{border:2px solid var(--mp-err)}
+#pf2e-mobile-player .mp-level-node[data-status=open][data-state=selected]::before,#pf2e-mobile-player .mp-level-node[data-status=invalid][data-state=selected]::before{background-clip:padding-box}
+#pf2e-mobile-player .mp-level-legend{display:flex;flex-wrap:wrap;gap:var(--mp-space-1) var(--mp-space-3);margin-top:var(--mp-space-1);font-size:var(--mp-fs-label);color:var(--mp-muted)}
+#pf2e-mobile-player .mp-level-legend-item{display:inline-flex;align-items:center;gap:var(--mp-space-1)}
+#pf2e-mobile-player .mp-level-legend-item .mp-level-flag{position:static}

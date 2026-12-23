@@ -531,7 +531,10 @@ const keys = {
 "Clean up interrupted level up":"PF2EMP.LEVELUP_33",
 "The level up opened a dialog. Nothing was changed.":"PF2EMP.LEVELUP_34",
 "Level up is not ready.":"PF2EMP.LEVELUP_35",
-"Gradual ability boosts are not applied yet.":"PF2EMP.LEVELUP_36"
+"Gradual ability boosts are not applied yet.":"PF2EMP.LEVELUP_36",
+"Level complete":"PF2EMP.LVSTATUS_1",
+"Level incomplete":"PF2EMP.LVSTATUS_2",
+"Not rule-compliant":"PF2EMP.LVSTATUS_3"
 };
 
 export function loc(key) {
