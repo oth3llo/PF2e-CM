@@ -1,5 +1,5 @@
 import {test} from 'node:test';import assert from 'node:assert/strict';
-import {inventoryItems,carryOptions,carryItem,containers,stowItem,unstowItem,consumeItem,investItem,quantityItem,postItem,inventorySummary} from '../src-v0725/inventory.mjs';
+import {inventoryItems,carryOptions,carryItem,containers,stowItem,unstowItem,consumeItem,investItem,quantityItem,postItem,inventorySummary} from '../src-v0726/inventory.mjs';
 function fixture(){const w={id:'w',type:'weapon',system:{equipped:{carryType:'worn'},usage:{type:'held',hands:1},quantity:1},update:async v=>v};const c={id:'c',type:'backpack',system:{}};const d={id:'d',type:'backpack',system:{containerId:'c'}};const p={id:'p',type:'consumable',quantity:2,consume:async()=>42,toMessage:async()=>43};const a={type:'character',isOwner:true,items:{contents:[w,c,d,p,{id:'f',type:'feat'}]},changeCarryType:async(i,o)=>[i.id,o],stowOrUnstow:async(i,c)=>[i.id,c.id],toggleInvested:async id=>id,inventory:{coins:{gp:15},bulk:{value:2,max:8}}};return {a,w,c,d,p};}
 test('physical only and ownership',()=>{const {a}=fixture();assert.equal(inventoryItems(a).length,4);a.isOwner=false;assert.equal(inventoryItems(a).length,0)});
 test('native grip options',async()=>{const {a}=fixture();assert.deepEqual(await carryItem(a,'w','held2'),['w',{carryType:'held',handsHeld:2,inSlot:false}]);});

@@ -1,9 +1,11 @@
-# Unveroeffentlicht: Sicherungsfenster am Handy
+# v0.7.26 Sicherungsfenster am Handy, Rang-Regeln an echten Boegen
 
 - Fehler in 0.7.25: Das Fenster "Charakter-Sicherung" oeffnete sich aus der mobilen Ansicht hinter dieser (nicht klickbar). Es liegt jetzt darueber (z-index) und passt sich der Bildschirmbreite an (`rpg.css`).
+- Rang-Regeln (aus PR 81): Regelluecken bei Fertigkeitsraengen an echten Boegen geschlossen (`historical-state.mjs`, Tests in `v0726-exact.test.mjs`).
 
-# Unveroeffentlicht: Sicherung als Fenster, auch Begleiter
+# v0.7.25 Plan auf den Bogen uebernehmen (hinter Einstellung), Sicherung als Fenster, auch Begleiter
 
+- Plan auf den Bogen uebernehmen (PR 79): Fertigkeitsraenge und freie Attributsplaetze erreichter Stufen werden mit Vorschau, Sicherung vorher und Rueckgaengig geschrieben. Welteinstellung `writeBuild`, standardmaessig aus; nur der GM schaltet sie ein.
 - Die Charakter-Sicherung liegt jetzt in einem eigenen Fenster (`backup-ui.mjs`): Foundry-Moduleinstellungen, Eintrag "Charakter-Sicherung" (Spieler und GM), und in der mobilen Ansicht Menue, Knopf "Charakter-Sicherung", der dasselbe Fenster oeffnet. Der Block im Menue entfaellt.
 - Begleiter sind mitgesichert und zurueckspielbar: Eidolons und Tiergefaehrten (eigene character-Actors), Vertraute (familiar), besessene NPC/Fahrzeuge fuer Spieler. Die Tagessicherung laeuft fuer alle eigenen Actors, nicht nur fuer den geoeffneten. Der GM bekommt keine automatische Tagessicherung.
 

@@ -1,8 +1,8 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {skillCap,expertGrantsPossible,skillBounds} from '../src-v0725/skill-interval.mjs';
-import {staticSkillGrants,exactSkillRanks,replayAbilityChoices} from '../src-v0725/historical-state.mjs';
-import {prerequisiteContext,reviewPrerequisites} from '../src-v0725/leveler-adapter.mjs';
+import {skillCap,expertGrantsPossible,skillBounds} from '../src-v0726/skill-interval.mjs';
+import {staticSkillGrants,exactSkillRanks,replayAbilityChoices} from '../src-v0726/historical-state.mjs';
+import {prerequisiteContext,reviewPrerequisites} from '../src-v0726/leveler-adapter.mjs';
 const keys=['str','dex','con','int','wis','cha'];
 const empty=()=>({boosts:{},skills:{},creation:{items:{},boosts:{},skills:null},retraining:{}});
 const SK=['athletics','stealth','acrobatics','arcana','society','nature'];
@@ -14,27 +14,27 @@ function actor(level=4,{extraItems=[],classSlug='fighter'}={}){
 const feat=req=>({id:'f',_id:'f',name:'f',type:'feat',slug:'f',system:{slug:'f',category:'skill',level:{value:2,taken:null},traits:{value:['general','skill'],rarity:'common'},prerequisites:{value:req.map(value=>({value}))},rules:[]}});
 const grantFeat=(rules,taken=1,category='general')=>({id:'g'+Math.random(),type:'feat',name:'g',system:{category,level:{value:taken,taken},rules},flags:{system:{rulesSelections:{skill:'society'}}}});
 const aelike=(path,value,extra={})=>({key:'ActiveEffectLike',path,value,mode:'upgrade',...extra});
-test('0.7.25-CAP-1 rank ceiling by level: Expert from 3, Master from 7, Legendary from 15; below 3 only when a feat may grant it',()=>{
+test('0.7.26-CAP-1 rank ceiling by level: Expert from 3, Master from 7, Legendary from 15; below 3 only when a feat may grant it',()=>{
  assert.equal(skillCap(1,{expertGrants:false}),1);assert.equal(skillCap(2,{expertGrants:false}),1);assert.equal(skillCap(1),2);
  assert.equal(skillCap(3,{expertGrants:false}),2);assert.equal(skillCap(6,{expertGrants:false}),2);assert.equal(skillCap(7),3);assert.equal(skillCap(15),4);
  assert.equal(skillCap(5,{adept:true}),3);assert.equal(skillCap(4,{adept:true}),2);
  assert.deepEqual(skillBounds({rank:3,level:2,expertGrants:false}),{lo:1,hi:1});
  assert.deepEqual(skillBounds({rank:3,level:2}),{lo:2,hi:2});
 });
-test('0.7.25-CAP-2 expertGrantsPossible: plain trained upgrades do not count, higher ranks do, items above the level do not',()=>{
+test('0.7.26-CAP-2 expertGrantsPossible: plain trained upgrades do not count, higher ranks do, items above the level do not',()=>{
  const trained=grantFeat([aelike('system.skills.society.rank',1)]),expert=grantFeat([aelike('system.skills.arcana.rank',2)],2),later=grantFeat([aelike('system.skills.arcana.rank',2)],5);
  assert.equal(expertGrantsPossible([trained],1),false);assert.equal(expertGrantsPossible([expert],1),false);assert.equal(expertGrantsPossible([expert],2),true);assert.equal(expertGrantsPossible([later],3),false);
  assert.equal(expertGrantsPossible([],1,{planned:true}),true);
  assert.equal(expertGrantsPossible([grantFeat([aelike('system.skills.{item|flags.system.rulesSelections.skill}.rank','ternary(gte(@actor.level,5),2,1)')],1)],1),true);
 });
-test('0.7.25-CAP-3 "expert" before level 3 is unmet, unless a feat on the sheet may grant it',()=>{
+test('0.7.26-CAP-3 "expert" before level 3 is unmet, unless a feat on the sheet may grant it',()=>{
  const a=actor(4),b=actor(4,{extraItems:[grantFeat([aelike('system.skills.arcana.rank',2)],2)]});a.skills.arcana.rank=2;b.skills.arcana.rank=2;
  assert.equal(reviewPrerequisites(feat(['expert in Athletics']),prerequisiteContext(a,1)).checks[0].status,'unmet');
  assert.equal(reviewPrerequisites(feat(['expert in Arcana']),prerequisiteContext(a,2)).checks[0].status,'unmet');
  assert.equal(reviewPrerequisites(feat(['expert in Arcana']),prerequisiteContext(b,2)).checks[0].status,'unknown');
  assert.equal(reviewPrerequisites(feat(['expert in Arcana']),prerequisiteContext(b,1)).checks[0].status,'unmet');
 });
-test('0.7.25-GRANT-1 static grants resolve placeholders and level formulas from the item itself, anything else is unresolved',()=>{
+test('0.7.26-GRANT-1 static grants resolve placeholders and level formulas from the item itself, anything else is unresolved',()=>{
  const a=actor(6,{extraItems:[grantFeat([aelike('system.skills.{item|flags.system.rulesSelections.skill}.rank','ternary(gte(@actor.level,5),2,1)')])]});
  assert.deepEqual(staticSkillGrants(a,6,6),{ranks:{society:2},unresolved:false});assert.deepEqual(staticSkillGrants(a,4,6).ranks,{society:1});
  assert.equal(staticSkillGrants(actor(6,{extraItems:[grantFeat([aelike('system.skills.society.rank',2,{predicate:['x']})])]}),6,6).unresolved,true);
@@ -42,7 +42,7 @@ test('0.7.25-GRANT-1 static grants resolve placeholders and level formulas from 
  const noLevel=grantFeat([aelike('system.skills.society.rank',1)],null);assert.equal(staticSkillGrants(actor(6,{extraItems:[noLevel]}),3,6).unresolved,true);
 });
 function planned(a,{intAt5=false}={}){const p=empty();p.creation.skills=['stealth','acrobatics','arcana'];p.skills[3]=['athletics'];if(intAt5)p.boosts[5]=['str','dex','con','int'];return p;}
-test('0.7.25-EXACT-1 a complete plan makes untrained skills untrained and lets Expert be proven',()=>{
+test('0.7.26-EXACT-1 a complete plan makes untrained skills untrained and lets Expert be proven',()=>{
  const a=actor(4),p=planned(a);
  const r=exactSkillRanks(a,p,4);assert.ok(r);assert.equal(r.society,0);assert.equal(r.stealth,1);assert.equal(r.athletics,2);
  const ctx=prerequisiteContext(a,4,{adv:p,plan:[]});
@@ -50,7 +50,7 @@ test('0.7.25-EXACT-1 a complete plan makes untrained skills untrained and lets E
  assert.equal(reviewPrerequisites(feat(['trained in Stealth']),ctx).checks[0].status,'met');
  assert.equal(reviewPrerequisites(feat(['expert in Athletics']),ctx).checks[0].status,'met');
 });
-test('0.7.25-EXACT-2 a gap stays unknown: missing starting skill, missing increase, Intelligence boost, unresolved rule, planned unknown grants',()=>{
+test('0.7.26-EXACT-2 a gap stays unknown: missing starting skill, missing increase, Intelligence boost, unresolved rule, planned unknown grants',()=>{
  const a=actor(4);let p=planned(a);p.creation.skills=['stealth','acrobatics'];assert.equal(exactSkillRanks(a,p,4),null);
  p=planned(a);p.skills[3]=[];assert.equal(exactSkillRanks(a,p,4),null);
  p=planned(a,{intAt5:true});assert.equal(exactSkillRanks(a,p,6),null);
@@ -60,7 +60,7 @@ test('0.7.25-EXACT-2 a gap stays unknown: missing starting skill, missing increa
  const ctx=prerequisiteContext(a,6,{adv:planned(a,{intAt5:true}),plan:[]});
  assert.equal(reviewPrerequisites(feat(['trained in Society']),ctx).checks[0].status,'unknown');
 });
-test('0.7.25-EXACT-3 a rank rule on the sheet is added to the plan, and nothing is written to the actor',()=>{
+test('0.7.26-EXACT-3 a rank rule on the sheet is added to the plan, and nothing is written to the actor',()=>{
  const a=actor(4,{extraItems:[grantFeat([aelike('system.skills.{item|flags.system.rulesSelections.skill}.rank',1)],1,'classfeature')]});const snap=JSON.stringify(a);
  const r=exactSkillRanks(a,planned(a),4);assert.equal(r.society,1);assert.equal(JSON.stringify(a),snap);
 });

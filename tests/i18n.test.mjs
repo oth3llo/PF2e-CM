@@ -1,9 +1,9 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {t,conditionLabel,statisticLabel,attributeLabel,typeLabel,rankLabel,rankName,iwrLabel,armorClassShort} from '../src-v0725/i18n.mjs';
-const de=JSON.parse(readFileSync(new URL('../lang-v0725/de.json',import.meta.url)));
-const en=JSON.parse(readFileSync(new URL('../lang-v0725/en.json',import.meta.url)));
+import {t,conditionLabel,statisticLabel,attributeLabel,typeLabel,rankLabel,rankName,iwrLabel,armorClassShort} from '../src-v0726/i18n.mjs';
+const de=JSON.parse(readFileSync(new URL('../lang-v0726/de.json',import.meta.url)));
+const en=JSON.parse(readFileSync(new URL('../lang-v0726/en.json',import.meta.url)));
 function setup(lang='de',native={}){
  const dictionary={...(lang==='de'?de:en),...native};
  globalThis.game={i18n:{lang,localize:key=>dictionary[key]??key}};
@@ -23,4 +23,4 @@ test('own adapter errors are localized',()=>{setup();assert.equal(t('Character i
 test('compact armor class uses RK in German and preserves the full label',()=>{setup();assert.equal(armorClassShort(),'RK');assert.equal(t('Armor class'),'Rüstungsklasse');});
 test('compact armor class uses AC in English',()=>{setup('en');assert.equal(armorClassShort(),'AC');assert.equal(t('Armor class'),'Armor class');});
 test('compact label fallback never emits the long source key',()=>{for(const lang of ['de','en']){globalThis.game={i18n:{lang,localize:k=>k}};assert.equal(armorClassShort(),lang==='de'?'RK':'AC');}});
-test('catalog keys in i18n.mjs are unique (a version rename must not make two texts share one key)',()=>{const src=readFileSync(new URL('../src-v0725/i18n.mjs',import.meta.url),'utf8');const keys=[...src.matchAll(/^"(?:[^"\\]|\\.)+"\s*:\s*"(PF2EMP\.[^"]+)"/gm)].map(m=>m[1]);const seen=new Set(),dup=[];for(const k of keys){if(seen.has(k))dup.push(k);seen.add(k);}assert.deepEqual(dup,[]);});
+test('catalog keys in i18n.mjs are unique (a version rename must not make two texts share one key)',()=>{const src=readFileSync(new URL('../src-v0726/i18n.mjs',import.meta.url),'utf8');const keys=[...src.matchAll(/^"(?:[^"\\]|\\.)+"\s*:\s*"(PF2EMP\.[^"]+)"/gm)].map(m=>m[1]);const seen=new Set(),dup=[];for(const k of keys){if(seen.has(k))dup.push(k);seen.add(k);}assert.deepEqual(dup,[]);});
