@@ -4,7 +4,7 @@ import {readFileSync,existsSync} from 'node:fs';
 import {advancement,saveInitialSkills,saveCreationItem} from '../src-v0722/advancement.mjs';
 import {initialSkillBudget,replayAbilityChoices} from '../src-v0722/historical-state.mjs';
 import {skillChoiceSpecs,specAllows,choicesComplete,skillRulesCovered,grantRanksAt,countSkillChoiceSets} from '../src-v0722/feat-choices.mjs';
-import {grantInfo,prerequisiteContext} from '../src-v0722/leveler-adapter.mjs';
+import {grantInfo,prerequisiteContext,reviewPrerequisites} from '../src-v0722/leveler-adapter.mjs';
 import {saveChoice,saveSkillChoice,readPlan,levelSlots} from '../src-v0722/planner.mjs';
 const keys=['str','dex','con','int','wis','cha'];
 const empty=()=>({boosts:{},skills:{},creation:{items:{},boosts:{},skills:null},retraining:{}});
@@ -107,4 +107,21 @@ const packDir=process.env.PF2E_PACK_DIR;
 test('F6 real pack: Skill Training and Natural Skill are detected (needs PF2E_PACK_DIR)',{skip:!packDir||!existsSync(`${packDir}/skill/level-1/skill-training.json`)},()=>{
  const doc=JSON.parse(readFileSync(`${packDir}/skill/level-1/skill-training.json`,'utf8'));
  assert.equal(skillChoiceSpecs(doc).length,1);assert.equal(skillChoiceSpecs(doc)[0].rank,1);
+});
+
+const catFall=(req='trained in Acrobatics')=>({id:'cf',_id:'cf',name:'Cat Fall',type:'feat',slug:'cat-fall',system:{slug:'cat-fall',category:'skill',level:{value:1},traits:{value:['general','skill']},prerequisites:{value:[{value:req}]},rules:[]}});
+test('B1 starting skill draft counts as trained for a prerequisite at an earlier level (history), not "rank unknown"',async()=>{
+ const {a,user}=fixture(5);a.skills.acrobatics.rank=0;
+ await saveInitialSkills(a,['acrobatics'],user);
+ const r=reviewPrerequisites(catFall(),prerequisiteContext(a,2,{user}));
+ assert.equal(r.checks[0].status,'met');
+ // not chosen: stays unknown (cause history), never invented
+ const r2=reviewPrerequisites(catFall('trained in Stealth'),prerequisiteContext(a,2,{user}));assert.equal(r2.checks[0].status,'unknown');
+ // expert is not proven by a starting skill
+ assert.equal(reviewPrerequisites(catFall('expert in Acrobatics'),prerequisiteContext(a,2,{user})).checks[0].status,'unknown');
+});
+test('B2 starting skill draft also counts for a future level',async()=>{
+ const {a,user}=fixture(1);a.skills.acrobatics.rank=0;
+ await saveInitialSkills(a,['acrobatics'],user);
+ assert.equal(reviewPrerequisites(catFall(),prerequisiteContext(a,2,{user})).checks[0].status,'met');
 });

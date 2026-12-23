@@ -1,3 +1,8 @@
+# Unveroeffentlicht: Fertigkeitswahl-Anzeige, Start-Fertigkeit als Voraussetzung
+
+- Slot mit Fertigkeitswahl: Die Zeile waechst jetzt mit ihren drei Textzeilen (Typ, Talent, gewaehlte Fertigkeit), die Fertigkeit ragt nicht mehr aus dem Kasten. Das Screenreader-Label nennt das Talent und die Fertigkeit statt nur der Fertigkeit.
+- Pruefung: Eine gewaehlte Start-Fertigkeit (und eine geplante Fertigkeitswahl eines Talents) zaehlt fuer Voraussetzungen auf frueheren und kuenftigen Stufen als untere Grenze ("geuebt in Akrobatik" ist erfuellt), auch wenn ein Fertigkeits-Entwurf den Bogen-Stand sonst unbestimmt macht. Hoeher (Experte) wird daraus nicht abgeleitet, das bleibt unbestimmt.
+
 # v0.7.22 Start-Fertigkeiten begrenzt, Fertigkeitswahl bei Talenten, Pruefung nach Bereichen
 
 - Start-Fertigkeiten (Stufe 1): Grenze = Klassenfertigkeiten + Intelligenzmodifikator auf Stufe 1 (aus dem Entwurf der Stufe-1-Steigerungen, nicht vom heutigen Bogen) + eigene Fertigkeitswahlen von Klasse, Abstammung, Erbe und Hintergrund. Feste Fertigkeiten werden markiert und zaehlen nicht. Ist ein Teil der Rechnung unbekannt, gilt keine Grenze und das Panel sagt es. Ein bestehender Entwurf ueber der Grenze darf nur noch schrumpfen.
