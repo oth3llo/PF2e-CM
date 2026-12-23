@@ -388,6 +388,9 @@ const keys = {
 "Proficiency rank":"PF2EMP.V0714_1",
 "{count} open":"PF2EMP.V0715_1",
 "Complete":"PF2EMP.V0715_2",
+"Open mobile view (test)":"PF2EMP.V0720_1",
+"Open mobile view":"PF2EMP.V0720_2",
+"Opens the mobile view on this desktop for testing. The Mobile player button is only shown on phones and tablets.":"PF2EMP.V0720_3",
 "Set temporary HP":"PF2EMP.V0713_4",
 "Stamina variant: change HP on the PF2e sheet.":"PF2EMP.V0713_5",
 "At 0 HP check Dying and Wounded on the PF2e sheet.":"PF2EMP.V0713_6"

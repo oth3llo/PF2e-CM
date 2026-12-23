@@ -439,7 +439,12 @@ Hooks.once('init',()=>{
   game.settings.register(ID,'accessSlugs',{name:t('Feat access: allowed names'),hint:t('Feat identifiers (slugs, separated by comma or line break) that players may plan although they are not common. Only the GM can change this.'),scope:'world',config:true,type:String,default:'',restricted:true,onChange});
   game.settings.register(ID,'accessUncommon',{name:t('Feat access: all uncommon feats'),hint:t('Players may plan every uncommon feat. Rare and unique feats still need an entry in the list above.'),scope:'world',config:true,type:Boolean,default:false,restricted:true,onChange});
  }catch(e){console.warn(ID,'access settings unavailable',e);}
+ try{
+  const Base=foundry.applications.api.ApplicationV2;
+  class MobileViewOpener extends Base{async render(){open();return this;}async close(){return this;}}
+  game.settings.registerMenu(ID,'openMobileView',{name:t('Open mobile view (test)'),label:t('Open mobile view'),hint:t('Opens the mobile view on this desktop for testing. The Mobile player button is only shown on phones and tablets.'),icon:'fa-solid fa-mobile-screen',type:MobileViewOpener,restricted:false});
+ }catch(e){console.warn(ID,'mobile view menu unavailable',e);}
 });
 Hooks.once('setup',safeResolutionFilter);
-Hooks.once('ready',()=>{if(game.system.id!=='pf2e')return;const launcher=button(t("Mobile player"),open,'mp-launcher');document.body.append(launcher);game.modules.get(ID).api={open,close};safeResolutionFilter();const mode=new URLSearchParams(location.search).get('mobile-player');exclusive=shouldAutoOpen(game.user,mobileDevice(),mode);if(exclusive||mode==='1')open();});
+Hooks.once('ready',()=>{if(game.system.id!=='pf2e')return;game.modules.get(ID).api={open,close};safeResolutionFilter();const mode=new URLSearchParams(location.search).get('mobile-player');if(mobileDevice()||mode==='1')document.body.append(button(t("Mobile player"),open,'mp-launcher'));exclusive=shouldAutoOpen(game.user,mobileDevice(),mode);if(exclusive||mode==='1')open();});
 for(const hook of ['updateActor','createActor','deleteActor','createItem','updateItem','deleteItem','updateUser'])Hooks.on(hook,schedule);

@@ -61,9 +61,10 @@ with sync_playwright() as p:
         errors=[];page.on('pageerror',lambda e: errors.append(str(e)))
         page.set_content(fixture(mode),wait_until='domcontentloaded')
         page.wait_for_function('window.testReady===true')
-        page.locator('.mp-launcher').wait_for()
+        page.wait_for_function("game.modules.get('pf2e-mobile-player').api")
+        assert page.locator('.mp-launcher').count()==int(mobile)
         assert page.evaluate('window.testEngineEvaluated??0')==0
-        if not mobile: page.locator('.mp-launcher').click()
+        if not mobile: page.evaluate("game.modules.get('pf2e-mobile-player').api.open()")
         page.locator('.mp-root').wait_for()
         tabs=page.locator('.mp-tabs button')
         tabs.nth(2).click(); assert page.locator('.mp-main').inner_text()
