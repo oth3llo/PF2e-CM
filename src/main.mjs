@@ -342,7 +342,7 @@ function creationView(p,a,plan){
   b.append(row);
  }
 }
-const writeReason={draft:'A draft for creation or retraining is open, nothing is written.',manual:'The sheet uses manual attributes.',gradual:'Gradual boosts are not written yet.',int:'An Intelligence change is only written when the plan names every free skill it brings (and all ranks replay exactly).',swap:'These boosts replace chosen ones. Not written yet.',incomplete:'The plan is not complete for this level.',invalid:'The selection is not valid.',deviation:'The sheet has a higher rank than the plan. Not lowered.'};
+const writeReason={draft:'A draft for creation or retraining is open, nothing is written.',manual:'The sheet uses manual attributes.',gradual:'Gradual boosts are not written yet.',int:'An Intelligence change is only written when the plan names every free skill it brings (and all ranks replay exactly).',lore:'A Lore rank cannot be written yet.',swap:'These boosts replace chosen ones. Not written yet.',incomplete:'The plan is not complete for this level.',invalid:'The selection is not valid.',deviation:'The sheet has a higher rank than the plan. Not lowered.'};
 function suggestionBlock(p,a,plan){
  if(!a.isOwner)return;
  const s=suggestFromSheet(a,plan);

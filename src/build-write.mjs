@@ -3,7 +3,7 @@
 // Kern (`planBuildWrites`, `undoUpdate`) ohne Foundry-Aufrufe, Anpassung an Foundry in `applyBuild` und `undoLast`.
 import {ID} from './adapter.mjs';
 import {currentLevel,variantState} from './planner.mjs';
-import {advancement,boostCount,validateBoosts,normalizeBoostBucket} from './advancement.mjs';
+import {advancement,boostCount,validateBoosts,normalizeBoostBucket,boostChoices,sourceBoostChoices} from './advancement.mjs';
 import {exactSkillRanks,intSkillOwed} from './historical-state.mjs';
 import {guardedWrite} from './backup.mjs';
 
@@ -15,7 +15,7 @@ const get = (o, path) => path.split('.').reduce((v, k) => v?.[k], o);
 
 // Was der Plan an erreichten Stufen gegenüber dem Bogen (Quelldaten) noch einzutragen hat.
 // Rückgabe: {writes:[{kind,level|skill,path,before,after}], blocked:[{kind,level|skill,reason}]}.
-// Gründe (reason): manual, gradual, int (Int-Änderung ohne vollständig benannte Gratis-Fertigkeiten), swap, draft, incomplete, invalid, deviation.
+// Gründe (reason): manual, gradual, int (Int-Änderung ohne vollständig benannte Gratis-Fertigkeiten oder Rang eilt dem Bogen voraus), lore (Kenntnis-Rang, nicht schreibbar), swap, draft, incomplete, invalid, deviation.
 export function planBuildWrites(a, plan, {variants = variantState(), live = currentLevel(a)} = {}) {
   const writes = [], blocked = [];
   if (!Number.isInteger(live)) return {writes, blocked};
@@ -39,7 +39,8 @@ export function planBuildWrites(a, plan, {variants = variantState(), live = curr
     if (!count || have.length >= count || !have.every(k => wanted.includes(k))) { fail(have.length >= count ? 'swap' : 'invalid'); continue; }
     // An Intelligence change moves the owed free skills: only when the plan names them all and replays to exact ranks.
     if (wanted.includes('int') !== have.includes('int')) {
-      const complete = exactPlan && [...Array(Math.max(0, live - 1)).keys()].every(i => { const n = i + 2, owed = intSkillOwed(a, plan, n); return owed !== null && (plan.intSkills?.[n] ?? []).length === owed; });
+      // Only basic skills can be written (a Lore needs its own item), so a Lore pick keeps the boost back as well.
+      const complete = exactPlan && [...Array(Math.max(0, live - 1)).keys()].every(i => { const n = i + 2, owed = intSkillOwed(a, plan, n), picks = owed ? (plan.intSkills?.[n] ?? []) : []; return owed !== null && picks.length === owed && picks.every(k => BASIC_SKILLS.includes(k)); });
       if (!complete) { fail('int'); continue; }
     }
     try { validateBoosts(a, plan, level, wanted, variants); } catch { fail('invalid'); continue; }
@@ -50,10 +51,16 @@ export function planBuildWrites(a, plan, {variants = variantState(), live = curr
   // Fertigkeitsränge: nur Anhebungen auf den Rang, den der lückenlose Plan für die aktuelle Stufe ergibt.
   const exact = drafts ? null : exactSkillRanks(a, plan, live, {live});
   const wantsSkills = Object.entries(plan.skills ?? {}).some(([n, v]) => Number(n) <= live && Array.isArray(v) && v.length) || Array.isArray(plan.creation?.skills);
+  // The ranks of the plan rest on its Intelligence boosts. If one of them differs from the sheet and is not written in this
+  // run (swap, gradual level, blocked), the ranks would run ahead of the sheet: then no rank is written.
+  const writtenLevels = new Set(writes.filter(w => w.kind === 'boost').map(w => w.level));
+  const intAhead = exact && [...Array(Math.max(0, live)).keys()].some(i => { const n = i + 1; return !writtenLevels.has(n) && boostChoices(a, plan, n, variants).includes('int') !== sourceBoostChoices(a, n, variants).values.includes('int'); });
   if (!exact) { if (wantsSkills) blocked.push({kind: 'rank', reason: drafts ? 'draft' : 'incomplete'}); }
-  else for (const skill of BASIC_SKILLS) {
+  else if (intAhead) blocked.push({kind: 'rank', reason: 'int'});
+  else for (const skill of Object.keys(exact)) {
     const target = exact[skill], now = a.skills?.[skill]?.rank;
     if (!Number.isInteger(target) || !Number.isInteger(now)) continue;
+    if (!BASIC_SKILLS.includes(skill)) { if (target > now) blocked.push({kind: 'rank', skill, reason: 'lore'}); continue; }
     if (target > now) writes.push({kind: 'rank', skill, path: `system.skills.${skill}.rank`, before: get(src, `system.skills.${skill}.rank`) ?? 0, after: target});
     else if (target < now) blocked.push({kind: 'rank', skill, reason: 'deviation'});
   }

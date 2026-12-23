@@ -76,7 +76,7 @@ export function historicalSkillProjection(a,p,level){
  for(let n=2;n<=level;n++){
   const owed=intSkillOwed(a,p,n),intPicked=p.intSkills?.[n];
   if(owed>0&&!(Array.isArray(intPicked)&&intPicked.length===owed))missing.push(`int-skills-${n}`);
-  for(const k of Array.isArray(intPicked)?intPicked:[]){if(!eligible.has(k)||(ranks[k]??0)>=1){invalid.push({level:n,skill:k});continue;}ranks[k]=1;}
+  for(const k of owed>0&&Array.isArray(intPicked)?intPicked:[]){if(!eligible.has(k)||(ranks[k]??0)>=1){invalid.push({level:n,skill:k});continue;}ranks[k]=1;}
   const count=skillIncreaseCount(a,n);if(count==null){missing.push(`skill-count-${n}`);continue;}if(!count)continue;
   const picks=p.skills?.[n];if(!Array.isArray(picks)||picks.length!==count)missing.push(`skills-${n}`);
   for(const [i,k] of (Array.isArray(picks)?picks:[]).entries()){
@@ -172,7 +172,7 @@ export function exactSkillRanks(a,p,level,{live=currentLevel(a),planned=false,gr
  const budget=initialSkillBudget(a,p);
  if(!Array.isArray(p.creation?.skills)||!budget.known||p.creation.skills.length!==budget.limit)return null;
  const intPicks={};
- for(let n=2;n<=Math.min(level,20);n++){const owed=intSkillOwed(a,p,n);const picks=p.intSkills?.[n]??[];if(owed===null||picks.length!==owed)return null;intPicks[n]=picks;}
+ for(let n=2;n<=Math.min(level,20);n++){const owed=intSkillOwed(a,p,n);const picks=owed?(p.intSkills?.[n]??[]):[];if(owed===null||picks.length!==owed)return null;intPicks[n]=picks;}
  if(historicalSkillProjection(a,p,level).missing.length)return null;
  // Level by level: what a level grants comes before the increase taken on that level (a feat that trains a skill on
  // level 2 and an increase on level 3 give Expert, not Trained).

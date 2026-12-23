@@ -445,5 +445,6 @@
   "PF2EMP.V0727_8": "Plan suggestion unavailable.",
   "PF2EMP.V0728_1": "Intelligence skills",
   "PF2EMP.V0728_2": "Each point of Intelligence gained trains one more skill. Pick skills that are still untrained.",
-  "PF2EMP.V0728_3": "{count} Intelligence skills still open"
+  "PF2EMP.V0728_3": "{count} Intelligence skills still open",
+  "PF2EMP.V0728_4": "A Lore rank cannot be written yet."
 }

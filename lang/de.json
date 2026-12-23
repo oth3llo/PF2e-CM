@@ -445,5 +445,6 @@
   "PF2EMP.V0727_8": "Planvorschlag nicht verfügbar.",
   "PF2EMP.V0728_1": "Intelligenz-Fertigkeiten",
   "PF2EMP.V0728_2": "Jeder gewonnene Punkt Intelligenz übt eine weitere Fertigkeit. Wähle Fertigkeiten, die noch ungeübt sind.",
-  "PF2EMP.V0728_3": "{count} Intelligenz-Fertigkeiten noch offen"
+  "PF2EMP.V0728_3": "{count} Intelligenz-Fertigkeiten noch offen",
+  "PF2EMP.V0728_4": "Ein Kenntnis-Rang (Lore) kann noch nicht geschrieben werden."
 }

@@ -2,7 +2,7 @@
 
 - Planvorschlag aus dem Bogen (aus PR 83): Das Modul zerlegt die Fertigkeitsraenge eines bestehenden Charakters in Startfertigkeiten und Steigerungen je Stufe und schlaegt das als Plan vor. Der Spieler bestaetigt mit "Als Plan uebernehmen". Es wird nichts auf den Bogen geschrieben.
 - Intelligenz nach Stufe 1: Jeder Punkt Intelligenzmodifikator, den eine Steigerung ab Stufe 2 bringt, uebt eine weitere Fertigkeit. Der Plan kennt dafuer `intSkills` je Stufe, in der Entwicklungsansicht gibt es die Kachel "Intelligenz-Fertigkeiten". Der Planvorschlag ordnet ueberzaehlige geuebte Fertigkeiten diesen Plaetzen zu und lässt nicht belegbare offen.
-- Schreiben: Eine Aenderung der Intelligenz wird nur noch geschrieben, wenn der Plan jede dadurch gewonnene freie Fertigkeit benennt und alle Raenge exakt aufgehen. Sprachen werden weiter nicht geschrieben.
+- Schreiben: Eine Aenderung der Intelligenz wird nur noch geschrieben, wenn der Plan jede dadurch gewonnene freie Fertigkeit benennt und alle Raenge exakt aufgehen. Sprachen werden weiter nicht geschrieben. Ist eine Int-Abweichung zwischen Plan und Bogen in diesem Lauf nicht schreibbar (Tausch, Gradual, blockiert), werden auch die davon abhaengigen Raenge nicht geschrieben. Raenge von Kenntnissen (Lore) werden nicht geschrieben und als solche gemeldet.
 
 # Unveroeffentlicht: Ordner ohne Versionsnummer
 
