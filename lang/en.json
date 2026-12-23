@@ -435,6 +435,6 @@
   "PF2EMP.V0726B_30": "Open character backup",
   "PF2EMP.V0726B_31": "Automatic copies of your characters, restore and download. The module saves a character before it changes items.",
   "PF2EMP.V0726B_32": "Character",
-  "PF2EMP.V0727_1": "Feats without a level",
-  "PF2EMP.V0727_2": "The sheet does not record at which level these feats were taken, so no level view lists them."
+  "PF2EMP.V0727_21": "Feats without a level",
+  "PF2EMP.V0727_22": "The sheet does not record at which level these feats were taken, so no level view lists them."
 }
