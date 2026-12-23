@@ -1,3 +1,8 @@
+# Unveroeffentlicht: Sicherung als Fenster, auch Begleiter
+
+- Die Charakter-Sicherung liegt jetzt in einem eigenen Fenster (`backup-ui.mjs`): Foundry-Moduleinstellungen, Eintrag "Charakter-Sicherung" (Spieler und GM), und in der mobilen Ansicht Menue, Knopf "Charakter-Sicherung", der dasselbe Fenster oeffnet. Der Block im Menue entfaellt.
+- Begleiter sind mitgesichert und zurueckspielbar: Eidolons und Tiergefaehrten (eigene character-Actors), Vertraute (familiar), besessene NPC/Fahrzeuge fuer Spieler. Die Tagessicherung laeuft fuer alle eigenen Actors, nicht nur fuer den geoeffneten. Der GM bekommt keine automatische Tagessicherung.
+
 # v0.7.24 Charakter-Sicherung, Fertigkeiten genauer pruefen
 
 ## Fertigkeiten: weniger "nicht bestimmbar"

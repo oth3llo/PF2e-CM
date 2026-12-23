@@ -9,6 +9,7 @@ import {structuredDescription} from './description.mjs';
 import {setPlayerLanguage} from './language.mjs';
 import {packMayHold,equipmentTypes,bilingualIndexNames,shouldAutoOpen,readablePacks,searchIndex,getChoice,addEquipment,descriptionText,enrichedDescription,readableRuleText,filterChoices,rankFeats,indexDisplayNames,matchesSearch} from './compendium.mjs';
 import {takeSnapshot,listSnapshots,unpack,diffSummary,restoreSnapshot,dailyIfDue,downloadName,canBackup} from './backup.mjs';
+import {backupActors,openBackupWindow,createBackupApp} from './backup-ui.mjs';
 import {planBuildWrites,writeEnabled,applyBuild,undoLast,ledgerOf} from './build-write.mjs';
 import {mobileDevice} from './mobile-warning.mjs';
 import {spellEntries,spellRank,canCastRow,castRow} from './spells.mjs';
@@ -193,33 +194,11 @@ async function spellView(p,a){
  };search.addEventListener('input',()=>{spellQuery=search.value;draw();});draw();
 }
 
-function menuView(p){const b=block(p,t('Menu'));b.firstChild.classList.add('mp-with-relief');b.firstChild.prepend(relief('menu'));line(b,t('Version'),game.modules.get(ID)?.version??'0.7.7.1');const lang=el('select');lang.setAttribute('aria-label',t('Language'));for(const [v,label] of [['de','Deutsch'],['en','English']]){const o=el('option','',label);o.value=v;o.selected=game.i18n.lang===v;lang.append(o);}const l=el('label','mp-language');l.append(el('span','',t('Language')),lang);const acts=el('div','mp-menu-actions');b.append(l,acts);acts.append(button(t('Apply language'),async()=>{try{await setPlayerLanguage(lang.value);location.reload();}catch(e){globalThis.ui?.notifications?.error?.(String(e.message??e));}},'mp-primary'));acts.append(button(t('Log out'),()=>{if(confirm(t('Log out?')))game.logOut();},'mp-primary'));if(!exclusive)acts.append(button(t('Return to Foundry'),close,'mp-primary'));const own=actor();if(own)backupBlock(p,own);}
-const backupReason={manual:'Manual backup','add-item':'Before adding an item',quantity:'Before changing a quantity',daily:'Daily backup','before-restore':'Before restoring'};
-function backupBlock(p,a){
- const b=block(p,t('Character backup'));
- if(!canBackup(a)){b.append(el('p','mp-muted',t('Backup unavailable.')));return;}
- b.append(el('p','mp-muted',t('The module saves this character automatically before it changes items. The newest copies are kept.')));
- const acts=el('div','mp-menu-actions');acts.append(button(t('Back up now'),()=>act(()=>takeSnapshot(a,{reason:'manual',kind:'manual'})),'mp-primary'));b.append(acts);
- const list=listSnapshots(a.id);
- if(!list.length)b.append(el('p','mp-muted',t('No backup yet.')));
- for(const e of list){
-  const row=el('div','mp-panel');
-  const when=new Date(e.meta.at).toLocaleString(game.i18n.lang||undefined);
-  row.append(el('strong','',when),el('small','mp-muted',`${t(backupReason[e.meta.reason]??'Backup')} · ${t('Level')} ${e.meta.level??'?'} · ${e.userName}`));
-  const rowActs=el('div','mp-menu-actions');
-  rowActs.append(button(t('Restore'),()=>act(async()=>{
-   const snap=await unpack(e.user.getFlag(ID,e.key).data);const d=diffSummary(a.toObject(),snap);
-   const text=[t('Restore this backup?'),`${t('Items coming back')}: ${d.back.join(', ')||'–'}`,`${t('Items disappearing')}: ${d.gone.join(', ')||'–'}`,`${t('Changed quantities')}: ${d.quantity.map(q=>`${q.name} ${q.from}→${q.to}`).join(', ')||'–'}`,d.levelChanged?`${t('Level')}: ${d.level[0]} → ${d.level[1]}`:''].filter(Boolean).join('\n');
-   if(!confirm(text))return;
-   await restoreSnapshot(a,e);
-  })),button(t('Download'),async()=>{
-   try{const snap=await unpack(e.user.getFlag(ID,e.key).data);const url=URL.createObjectURL(new Blob([JSON.stringify(snap)],{type:'application/json'}));const link=document.createElement('a');link.href=url;link.download=downloadName(e);document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);}catch(err){notice=t(err?.message??'Operation failed.');render();}
-  }));
-  row.append(rowActs);b.append(row);
- }
-}
+function menuView(p){const b=block(p,t('Menu'));b.firstChild.classList.add('mp-with-relief');b.firstChild.prepend(relief('menu'));line(b,t('Version'),game.modules.get(ID)?.version??'0.7.7.1');const lang=el('select');lang.setAttribute('aria-label',t('Language'));for(const [v,label] of [['de','Deutsch'],['en','English']]){const o=el('option','',label);o.value=v;o.selected=game.i18n.lang===v;lang.append(o);}const l=el('label','mp-language');l.append(el('span','',t('Language')),lang);const acts=el('div','mp-menu-actions');b.append(l,acts);acts.append(button(t('Apply language'),async()=>{try{await setPlayerLanguage(lang.value);location.reload();}catch(e){globalThis.ui?.notifications?.error?.(String(e.message??e));}},'mp-primary'));acts.append(button(t('Log out'),()=>{if(confirm(t('Log out?')))game.logOut();},'mp-primary'));if(!exclusive)acts.append(button(t('Return to Foundry'),close,'mp-primary'));acts.append(button(t('Character backup'),()=>openBackupWindow(),'mp-primary'));}
 const dailyChecked=new Set();
-function dailyBackup(a){if(!a||dailyChecked.has(a.id)||!a.isOwner)return;dailyChecked.add(a.id);dailyIfDue(a).catch(e=>console.warn(ID,'daily backup failed',e));}
+// Tagessicherung für alle eigenen Charaktere und Begleiter (Eidolon, Tiergefährte, Vertrauter), einmal je Sitzung, nacheinander.
+let dailyRunning=false;
+async function dailyBackup(){if(dailyRunning||game.user?.isGM)return;dailyRunning=true;try{for(const a of backupActors()){if(dailyChecked.has(a.id)||!a.isOwner)continue;dailyChecked.add(a.id);try{await dailyIfDue(a);}catch(e){console.warn(ID,'daily backup failed',e);}}}finally{dailyRunning=false;}}
 
 // One button group per list row so that one or two buttons always sit on one line with the same size.
 const companionOpen=new Set();
@@ -472,7 +451,7 @@ function plannerView(p,a){
  const allPlans=el('details','mp-panel mp-plan-current');allPlans.append(el('summary','',`${t('Saved plan')} · ${entries.length}`));for(const e of [...entries].sort((a,b)=>a.level-b.level)){const row=line(allPlans,readablePacks().some(x=>x.collection===e.pack)?itemName({name:e.name,sourceId:`Compendium.${e.pack}.Item.${e.id}`}):t('Compendium unavailable.'),`${t('Character level')} ${e.level}`);row.append(iconBtn('trash','Remove',()=>act(()=>removeChoice(a,e.slot))));}p.append(allPlans);
 }
 
-function render(){if(!root)return;if(activeSheet){const o=root.querySelector('dialog.mp-sheet');if(o)sheetScroll=o.scrollTop;}rememberView(root.querySelector('main'));root.replaceChildren();const list=selectable();if(!list.some(a=>a.id===actorId))actorId=list.find(a=>a.id===game.user.character?.id)?.id??list[0]?.id;const a=actor();dailyBackup(a);const nav=el('nav','mp-tabs');nav.setAttribute('aria-label',t("Character sections"));for(const t of tabs){const b=button(translateTab(t),()=>{tab=t;notice='';expanded='';render();},t===tab?'active':'');b.dataset.codexSection=t;b.setAttribute('aria-current',t===tab?'page':'false');b.prepend(sectionIcon(t));nav.append(b);}root.append(nav);nav.querySelector('.active')?.scrollIntoView({block:'nearest',inline:'nearest'});const p=el('main','mp-main');p.dataset.viewKey=JSON.stringify([a?.id,tab]);root.append(p);if(tab==='Menu'||!a){menuView(p);if(!a)p.append(el('p','mp-empty',t("No owned character. Ask your GM to assign ownership.")));return;}const s=a.system;
+function render(){if(!root)return;if(activeSheet){const o=root.querySelector('dialog.mp-sheet');if(o)sheetScroll=o.scrollTop;}rememberView(root.querySelector('main'));root.replaceChildren();const list=selectable();if(!list.some(a=>a.id===actorId))actorId=list.find(a=>a.id===game.user.character?.id)?.id??list[0]?.id;const a=actor();dailyBackup();const nav=el('nav','mp-tabs');nav.setAttribute('aria-label',t("Character sections"));for(const t of tabs){const b=button(translateTab(t),()=>{tab=t;notice='';expanded='';render();},t===tab?'active':'');b.dataset.codexSection=t;b.setAttribute('aria-current',t===tab?'page':'false');b.prepend(sectionIcon(t));nav.append(b);}root.append(nav);nav.querySelector('.active')?.scrollIntoView({block:'nearest',inline:'nearest'});const p=el('main','mp-main');p.dataset.viewKey=JSON.stringify([a?.id,tab]);root.append(p);if(tab==='Menu'||!a){menuView(p);if(!a)p.append(el('p','mp-empty',t("No owned character. Ask your GM to assign ownership.")));return;}const s=a.system;
  switch(tab){case 'About':{const sel=el('select','mp-select');sel.setAttribute('aria-label',t("Character"));for(const c of list){const o=el('option','',c.name);o.value=c.id;o.selected=c.id===a.id;sel.append(o);}sel.addEventListener('change',()=>{actorId=sel.value;gearOpen='';gearQuery='';gearType='';spellQuery='';lastRoll=null;notice='';render();});const hero=el('div','mp-hero');if(a.img){const img=el('img','mp-portrait');img.src=a.img;img.alt='';hero.append(img);}const identity=el('div','mp-identity');identity.append(el('small','mp-gold',t('Level {level} · {class}',{level:a.level??a.system.details.level.value,class:a.class?.name??t('Character')})),sel);hero.append(identity);p.append(hero);const vitals=el('div','mp-vitals');counter(vitals,a,'hp',t("Hit points"));const ac=el('div','mp-counter mp-ac');const acValue=a.system.attributes.ac?.value??'—';const acLabel=el('small','mp-ac-label',armorClassShort());acLabel.title=t('Armor class');ac.setAttribute('role','group');ac.setAttribute('aria-label',`${t('Armor class')}: ${acValue}`);ac.append(acLabel,el('strong','',acValue));vitals.append(ac);counter(vitals,a,'hero',t("Hero points"));p.append(vitals);const b=block(p,t("Attributes"));const grid=el('div','mp-attributes');for(const [k,v] of Object.entries(s.abilities??{})){const x=el('div','mp-attribute');x.append(el('small','',attributeLabel(k)),el('strong','',signed(v.mod)));grid.append(x);}b.append(grid);const d=block(p,t("Character"));line(d,typeLabel("ancestry"),a.ancestry?.name);line(d,typeLabel("background"),a.background?.name);line(d,typeLabel("class"),a.class?.name);line(d,t("XP"),s.details?.xp?.value);line(d,t("Speed"),s.attributes?.speed?.total??s.attributes?.speed?.value).firstChild.prepend(relief('boot'));break;}
  case 'Defense':defense(p,a);break;
  case 'Skills':{const b=block(p,t("Skill checks"));rollPreference(b);const input=el('input','mp-search');input.type='search';input.placeholder=t("Search skills");input.setAttribute('aria-label',t("Search skills"));input.value=skillQuery;const results=el('div');const draw=()=>{results.replaceChildren();const per=a.getStatistic?.('perception');if(per&&statisticLabel('perception',per.label??t('Perception')).toLocaleLowerCase().includes(skillQuery.toLocaleLowerCase()))statRow(results,a,{slug:'perception',label:per.label??t("Perception"),mod:per.mod,rank:per.rank});statRows(results,a,'skills');};input.addEventListener('input',()=>{skillQuery=input.value;draw();});b.append(input,results);draw();break;}
@@ -511,6 +490,9 @@ Hooks.once('init',()=>{
   class MobileViewOpener extends Base{async render(){open();return this;}async close(){return this;}}
   game.settings.registerMenu(ID,'openMobileView',{name:t('Open mobile view (test)'),label:t('Open mobile view'),hint:t('Opens the mobile view on this desktop for testing. The Mobile player button is only shown on phones and tablets.'),icon:'fa-solid fa-mobile-screen',type:MobileViewOpener,restricted:false});
  }catch(e){console.warn(ID,'mobile view menu unavailable',e);}
+ try{
+  game.settings.registerMenu(ID,'characterBackup',{name:t('Character backup'),label:t('Open character backup'),hint:t('Automatic copies of your characters, restore and download. The module saves a character before it changes items.'),icon:'fa-solid fa-floppy-disk',type:createBackupApp(),restricted:false});
+ }catch(e){console.warn(ID,'backup menu unavailable',e);}
 });
 Hooks.once('setup',safeResolutionFilter);
 Hooks.once('ready',()=>{if(game.system.id!=='pf2e')return;game.modules.get(ID).api={open,close};safeResolutionFilter();const mode=new URLSearchParams(location.search).get('mobile-player');if(mobileDevice()||mode==='1')document.body.append(button(t("Mobile player"),open,'mp-launcher'));exclusive=shouldAutoOpen(game.user,mobileDevice(),mode);if(exclusive||mode==='1')open();});
