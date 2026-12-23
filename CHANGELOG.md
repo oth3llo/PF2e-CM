@@ -1,3 +1,18 @@
+# 0.7.27 (Testrelease)
+
+Zusammenfuehrung der Entwuerfe PR 85 (Regelvarianten), 86 (Zauberplanung), 87 (Anzeige Bestandscharaktere), 88 (Planvorschlag, Intelligenz-Fertigkeiten, ersetzt PR 83), 89 (Begleiter-Abgleich) und 90 (Zielstufen, Stufenpruefung, Level-up-Schreiben hinter Einstellung `writeLevelUp`). Alle Schreibeinstellungen stehen standardmaessig aus.
+
+# Unveroeffentlicht: Anzeige bei Bestandscharakteren
+
+- Ein Entwurf fuer Abstammung, Erbe, Hintergrund oder Klasse macht Talent-Voraussetzungen nicht mehr pauschal unbekannt. Unsicher werden nur Talente, die auf der ersetzten Quelle beruhen (von ihr gewaehrt, auch ueber Klassenmerkmale, oder Klassen- bzw. Abstammungstalente der betroffenen Art). Fertigkeits- und Allgemeintalente bleiben sicher. Dass etwas fehlt, ist weiter nicht beweisbar, solange ein Entwurf die Quelle ersetzt.
+- Talente ohne Stufenangabe am Bogen (gewaehrte Talente, von Hand angelegte) stehen jetzt im Block "Talente ohne Stufe" der Entwicklungsansicht, statt in keiner Stufenansicht aufzutauchen (Testwelt: 10 von 19).
+
+# Unveroeffentlicht: Planvorschlag aus dem Bogen, Intelligenz-Fertigkeiten
+
+- Planvorschlag aus dem Bogen (aus PR 83): Das Modul zerlegt die Fertigkeitsraenge eines bestehenden Charakters in Startfertigkeiten und Steigerungen je Stufe und schlaegt das als Plan vor. Der Spieler bestaetigt mit "Als Plan uebernehmen". Es wird nichts auf den Bogen geschrieben.
+- Intelligenz nach Stufe 1: Jeder Punkt Intelligenzmodifikator, den eine Steigerung ab Stufe 2 bringt, uebt eine weitere Fertigkeit. Der Plan kennt dafuer `intSkills` je Stufe, in der Entwicklungsansicht gibt es die Kachel "Intelligenz-Fertigkeiten". Der Planvorschlag ordnet ueberzaehlige geuebte Fertigkeiten diesen Plaetzen zu und lässt nicht belegbare offen.
+- Schreiben: Eine Aenderung der Intelligenz wird nur noch geschrieben, wenn der Plan jede dadurch gewonnene freie Fertigkeit benennt und alle Raenge exakt aufgehen. Sprachen werden weiter nicht geschrieben. Ist eine Int-Abweichung zwischen Plan und Bogen in diesem Lauf nicht schreibbar (Tausch, Gradual, blockiert), werden auch die davon abhaengigen Raenge nicht geschrieben. Raenge von Kenntnissen (Lore) werden nicht geschrieben und als solche gemeldet.
+
 # Unveroeffentlicht: Ordner ohne Versionsnummer
 
 - Die Paketordner heissen jetzt `src`, `styles` und `lang` statt `src-v07xx` usw. Dadurch kollidieren parallele Pull Requests nicht mehr an Umbenennungen. Die Version steckt nur noch in `module.json` und im Release-Build: Einstiegsdatei, Stylesheets und Sprachdateien werden dort mit `-X.Y.Z` im Dateinamen ausgeliefert, alle Importe tragen `?v=X.Y.Z`. Fuer die Spieler aendert sich nichts.

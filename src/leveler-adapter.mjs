@@ -27,6 +27,20 @@ function addAliases(set,item){
  }
 }
 function levelTaken(item){const n=item?.system?.level?.taken;return Number.isInteger(n)&&n>=1&&n<=20?n:null;}
+// Does `feat` rest on a source that a creation draft replaces? (granted by it, or a class/ancestry feat of its kind)
+export function dependsOnReplaced(actor,feat,creation){
+ const roots=new Set(['ancestry','heritage','background','class'].filter(k=>creation?.[k]).map(k=>actor?.[k]?.id).filter(Boolean));
+ // follow the grantedBy chain (feat <- class feature <- class)
+ let node=feat;for(let i=0;i<6&&node;i++){
+  const by=node.flags?.pf2e?.grantedBy?.id??node.flags?.system?.grantedBy?.id??null;
+  if(!by)break;if(roots.has(by))return true;
+  node=actor?.items?.get?.(by)??(actor?.items?.contents??[]).find(x=>x.id===by);
+ }
+ const category=String(feat?.system?.category??'');
+ if(creation?.class&&(category==='class'||category==='classfeature'))return true;
+ if((creation?.ancestry||creation?.heritage)&&(category==='ancestry'||category==='ancestryfeature'))return true;
+ return false;
+}
 function leafTypes(node,map,aliases){if(!node)return;if(node.children){for(const c of node.children)leafTypes(c,map,aliases);}else if(node.child)leafTypes(node.child,map,aliases);else if(typeof node.text==='string'){if(!map.has(node.text))map.set(node.text,new Set());map.get(node.text).add(node.type??'unknown');if(typeof node.slug==='string'){if(!aliases.has(node.text))aliases.set(node.text,new Set());aliases.get(node.text).add(node.slug);}}}
 export function prerequisiteContext(actor,level,{excludeSlot=null,excludeFeat=null,plan=null,adv=null,invalidKeys=new Set(),uncertainKeys=new Set(),catalogue=new Set(),unmodeledGrants=false,grantedFeats=new Set(),skillGrantsUnknown=false,retrainingSkillSafe=false,user=globalThis.game?.user}={}){
  // `user` names whose plan is checked: a GM client reviewing a player's plan must pass the player, not itself.
@@ -50,6 +64,9 @@ export function prerequisiteContext(actor,level,{excludeSlot=null,excludeFeat=nu
   if(taken===null&&historic){addAliases(possibleFeats,feat);continue;}if(taken!==null&&taken>level){addAliases(removedFeats,feat);continue;}
   const replacement=draft.retraining?.[feat.id];
   if(replacement&&replacement.level<=level){addAliases(removedFeats,feat);track(feat.id,replacement);continue;}
+  // A drafted ancestry, heritage, class or background only puts in doubt what depends on the replaced source:
+  // feats it granted and the feats of its own kind. A skill or general feat stays certain.
+  if(dependsOnReplaced(actor,feat,creation)){addAliases(possibleFeats,feat);continue;}
   track(feat.id,feat,String(feat.system?.category??'').includes('feature'));
  }
  for(const e of entries){if(e.slot===excludeSlot||e.level>level||staleChoice(actor,e))continue;track(e.slot,{name:e.name,slug:e.identity?.includes(':')?null:e.identity});}
@@ -133,7 +150,7 @@ export function reviewPrerequisites(item,context){
    const typeSet=types.get(r.text)??[...types].find(([text])=>String(r.text).startsWith(text+' (via '))?.[1]??new Set(['unknown']);
    const type=typeSet.size===1?[...typeSet][0]:'unknown';
    let usable=type==='level'&&Number.isInteger(context.state.level);
-   if(type==='feat'||type==='classFeature'){const ids=aliases.get(r.text)??new Set([slugify(String(r.text??''))]);const exact=[...ids].length===1&&[...ids].every(k=>!context.possibleFeats?.has(k)&&(context.removedFeats?.has(k)||type==='feat'&&context.catalogue?.has(k)&&!context.unmodeledGrants));usable=!context.creationChanged&&(r.met===true||exact);} // Only an explicitly removed known source proves absence
+   if(type==='feat'||type==='classFeature'){const ids=aliases.get(r.text)??new Set([slugify(String(r.text??''))]);const exact=[...ids].length===1&&[...ids].every(k=>!context.possibleFeats?.has(k)&&(context.removedFeats?.has(k)||type==='feat'&&context.catalogue?.has(k)&&!context.unmodeledGrants));usable=r.met===true?![...ids].some(k=>context.possibleFeats?.has(k)):!context.creationChanged&&exact;} // Only an explicitly removed known source proves absence
    if(type==='classIdentity')usable=!!context.state.classSlug;
    if(type==='ancestry')usable=!!context.state.ancestrySlug;
    if(type==='heritage')usable=!!context.state.heritageSlug;

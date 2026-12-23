@@ -74,6 +74,9 @@ export function historicalSkillProjection(a,p,level){
  for(const kind of ['ancestry','heritage','background','class'])for(const k of initialFixed(a,p,kind))train(k);
  const starting=p.creation?.skills;if(Array.isArray(starting))starting.forEach(train);else missing.push('initial-skills');
  for(let n=2;n<=level;n++){
+  const owed=intSkillOwed(a,p,n),intPicked=p.intSkills?.[n];
+  if(owed>0&&!(Array.isArray(intPicked)&&intPicked.length===owed))missing.push(`int-skills-${n}`);
+  for(const k of owed>0&&Array.isArray(intPicked)?intPicked:[]){if(!eligible.has(k)||(ranks[k]??0)>=1){invalid.push({level:n,skill:k});continue;}ranks[k]=1;}
   const count=skillIncreaseCount(a,n);if(count==null){missing.push(`skill-count-${n}`);continue;}if(!count)continue;
   const picks=p.skills?.[n];if(!Array.isArray(picks)||picks.length!==count)missing.push(`skills-${n}`);
   for(const [i,k] of (Array.isArray(picks)?picks:[]).entries()){
@@ -155,12 +158,21 @@ export function staticSkillGrants(a,level,live){
 // Exact ranks at a level, or null. Only when the plan leaves no gap: starting skills complete (budget known and filled),
 // every skill increase up to the level chosen, no Intelligence boost after level 1 (it would add free trainings), no
 // retraining or creation item drafts, and every rank rule on the sheet resolved. Then a skill nobody trained is untrained.
+// Free trainings from Intelligence: every point the modifier gains after level 1 trains one more skill (and one language).
+// Count of such trainings at level n, from the replay of the boosts (drafts included). null when the replay is incomplete.
+export function intSkillOwed(a,p,n,variants=variantState()){
+ if(!Number.isInteger(n)||n<2||n>20)return null;
+ const before=replayAbilityChoices(a,p,n-1,variants),now=replayAbilityChoices(a,p,n,variants);
+ if(!before.complete||!now.complete||!before.raw||!now.raw)return null;
+ return Math.max(0,Math.trunc(now.raw.int)-Math.trunc(before.raw.int));
+}
 export function exactSkillRanks(a,p,level,{live=currentLevel(a),planned=false,grantsAt=null}={}){
  if(planned||!Number.isInteger(level)||level<1)return null;
  if(Object.values(p.creation?.items??{}).some(Boolean)||Object.values(p.retraining??{}).some(Boolean))return null;
  const budget=initialSkillBudget(a,p);
  if(!Array.isArray(p.creation?.skills)||!budget.known||p.creation.skills.length!==budget.limit)return null;
- for(let n=2;n<=Math.min(level,20);n++)if(boostChoices(a,p,n).includes('int'))return null;
+ const intPicks={};
+ for(let n=2;n<=Math.min(level,20);n++){const owed=intSkillOwed(a,p,n);const picks=owed?(p.intSkills?.[n]??[]):[];if(owed===null||picks.length!==owed)return null;intPicks[n]=picks;}
  if(historicalSkillProjection(a,p,level).missing.length)return null;
  // Level by level: what a level grants comes before the increase taken on that level (a feat that trains a skill on
  // level 2 and an increase on level 3 give Expert, not Trained).
@@ -170,6 +182,7 @@ export function exactSkillRanks(a,p,level,{live=currentLevel(a),planned=false,gr
   for(const [k,v] of Object.entries(g.ranks))ranks[k]=Math.max(ranks[k]??0,v);
   grantsAt?.(ranks,n);
   if(n<2)continue;
+  for(const k of intPicks[n]??[]){if(!eligible.has(k)||(ranks[k]??0)>=1)return null;ranks[k]=1;}
   const cap=n>=15?4:n>=7?3:2;
   for(const k of p.skills?.[n]??[]){if(!eligible.has(k)||(ranks[k]??0)>=cap)return null;ranks[k]=(ranks[k]??0)+1;}
  }

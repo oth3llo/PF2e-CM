@@ -71,3 +71,21 @@ test('0.7.26-W8 planning does not touch the actor',()=>{
  const a=actor(4);env(full());const before=JSON.stringify(a._source);planBuildWrites(a,full());assert.equal(JSON.stringify(a._source),before);assert.equal(a.updates.length,0);
  assert.deepEqual(updateOf([{path:'x',after:1}]),{x:1});assert.equal(undoUpdate({changes:[{path:'system.skills.stealth.rank',before:0,after:1}]},a),null);
 });
+const intPlan=(over={})=>{const p=empty();p.creation.skills=['stealth','acrobatics','arcana'];p.skills[3]=['athletics'];p.skills[5]=['acrobatics'];p.boosts[5]=['str','dex','con','int'];p.intSkills={5:['nature']};return {...p,...over};};
+test('0.7.27-W-INT-1 an Int boost in a pot with free slots is written together with the free skill it brings',()=>{
+ const a=actor(5,{boosts5:['str','dex','con']});env(intPlan());
+ const {writes,blocked}=planBuildWrites(a,intPlan(),{live:5});
+ assert.ok(writes.some(w=>w.kind==='boost'&&w.level===5&&w.after.includes('int')),JSON.stringify(blocked));
+ assert.equal(writes.find(w=>w.skill==='nature')?.after,1);
+});
+test('0.7.27-W-INT-2 an Int boost that replaces a chosen one is blocked and the ranks that rest on it are not written either',()=>{
+ const a=actor(5,{boosts5:['str','dex','con','wis']});env(intPlan());
+ const {writes,blocked}=planBuildWrites(a,intPlan(),{live:5});
+ assert.ok(blocked.some(x=>x.kind==='boost'&&x.reason==='swap'));assert.equal(writes.some(w=>w.kind==='rank'),false);assert.ok(blocked.some(x=>x.kind==='rank'&&x.reason==='int'));
+});
+test('0.7.27-W-INT-3 a Lore pick is never written: it holds back the Int boost, a missing pick does too',()=>{
+ const a=actor(5,{boosts5:['str','dex','con']});a.skills['warfare-lore']={rank:0};env(intPlan());
+ const lore=intPlan({intSkills:{5:['warfare-lore']}});
+ const r=planBuildWrites(a,lore,{live:5});assert.ok(r.blocked.some(x=>x.kind==='boost'&&x.reason==='int'));assert.equal(r.writes.some(w=>w.kind==='rank'),false);
+ const none=intPlan({intSkills:{}});const r2=planBuildWrites(a,none,{live:5});assert.ok(r2.blocked.some(x=>x.kind==='boost'&&x.reason==='int'));
+});

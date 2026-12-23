@@ -1,0 +1,36 @@
+# Zauberplanung (Paket Zauber)
+
+Stand 23.12.2026, Entwurf. Plan: `plans/Zauber-plan.md` im Projektordner.
+
+## Dateien
+
+- `src/spell-tables.mjs`: Klassentabellen (Plätze je Rang und Stufe, Art, Tradition) und Unterklassen mit gewährten Zaubern. Erzeugt von `tools/gen_spell_tables.mjs` aus dem Leveler-Port in `archive/` (MIT, `LICENSE-LEVELER.txt`). Nicht von Hand ändern.
+- `src/spell-needs.mjs`: offene Zauberwahlen einer Stufe als Daten (`spellNeeds`) und Fortschritt (`spellProgress`). Kein Foundry-Aufruf.
+- `src/spell-plan.mjs`: Speicherformat im Benutzer-Flag `spells-<actorId>`, Auswahlregeln (`spellVerdict`), Zuordnung zu Plätzen. Schreibt nie auf Actors.
+- Oberfläche: Kachel "Zauber" und `spellPanel` in `src/main.mjs`, Auswahl über den bestehenden Picker (`browse`, Typ `spell`).
+
+## Regeln
+
+- Spontanzauberer (Repertoire): je Rang die Zunahme der Tabelle gegenüber der Vorstufe, minus ein von der Unterklasse gewährter Zauber. Ein Zauber niedrigeren Ranges darf einen höheren Platz füllen.
+- Zauberbuch (Magier, Hexe, Magus, Nekromant, Technomant): zwei Zauber je Stufe (jeder Rang bis zum höchsten), plus zwei Zaubertricks je Cantrip Expansion im Plan der Stufe.
+- Vorbereitende Klassen ohne Zauberbuch (Kleriker, Druide, Animist) wählen beim Aufstieg nichts.
+- Auswahl: Tradition aus dem Zaubereintrag des Bogens, Rang höchstens so hoch wie der Platz, kein Fokuszauber und kein Ritual, nicht schon bekannt oder geplant, Seltenheit nach GM-Freigabe wie bei Talenten.
+
+## Schreiben (Z-C, Datenschritt)
+
+- `src/spell-slots.mjs`: Plätze beim Aufstieg (Differenzregel aus dem alten Z5a): je Rang anheben, nie absenken, Hand-Werte melden. Nur Klassen mit geprüfter Tabelle (`SLOT_TRUSTED_CLASSES`): Magier, Kleriker, Druide, Hexe, Barde, Zauberer, Nekromant, Technomant, Mystiker, Witchwarper, Psychiker sowie Orakel, Magus und Beschwörer in der Remaster-Fassung. Die Tabellen sind Zeile für Zeile gegen PF2e 8.7.2 getestet (`tests/spell-slots-tables.test.mjs`, Fixture aus den Journalen). Nicht geprüft und nur gemeldet (`slots-class-untrusted`): Animist, Magus und Beschwörer vor dem Remaster, Orakel vor dem Remaster.
+- `src/spell-write.mjs`: `prepareSpellStep(actor, level)` liefert `{status, preview, creates, itemUpdates, actorUpdate, expected, journal, notes}`, `verifySpellWrites` prüft danach, `revertSpellWrites` liefert die Rücknahme. Schreibt selbst nichts: der Kern der Stufenübernahme legt die Items an (vorab gesetzte `_id`), setzt das Abschluss-Update und führt den Marker.
+- Sperrgründe (`status: 'blocked'`, dann ohne jede Schreibdaten): offene oder überzählige Wahl, Platz ohne Wahl, fehlender oder mehrdeutiger Zaubereintrag, schon bekannter oder nicht ladbarer Zauber. Rücknahme `revertSpellWrites(actor, journal)` löscht nur noch vorhandene Zauber und stellt Plätze nur zurück, wenn `max` noch dem geschriebenen Wert entspricht. Offen (Opus-Prüfung 23.12.): von der Unterklasse gewährte Zauber werden nur gemeldet, nicht angelegt; Zaubertrick-Plätze (slot0) bleiben unberührt; Rang 10 bei Barde und Orakel ungeprüft; Aufrufer muss `createEmbeddedDocuments` mit `keepId: true` nutzen.
+
+## Signaturzauber (Z-D)
+
+Spontanzauberer wählen ab der Signaturzauber-Stufe je neuem Rang einen Zauber aus dem Repertoire (`signatureCandidates`: Zauber im Hauptzaubereintrag und geplante Zauber bis zur Stufe, Zauberrang höchstens Platzrang, jeder Zauber nur einmal). Gespeichert als Eintrag `{group:'sig'}` im selben Flag. Im Datenschritt setzt `prepareSpellStep` `system.location.signature` (am neuen Item oder per Item-Update am vorhandenen); offene Signaturzauber blockieren den Schritt. Rücknahme setzt das Kennzeichen zurück.
+
+## Grenzen (belegt gegen PF2e 8.7.2)
+
+- Fokuszauber: kommen über Regelelemente (`GrantItem`) der Klassenmerkmale und Talente. [Wahrscheinlich] schreibt PF2e sie selbst; das Modul legt keine an.
+- Archetyp-Zauberei: Die Talente (z. B. Basic Wizard Spellcasting) haben keine Regelelemente, PF2e legt also keinen Zaubereintrag an. Das Modul legt Zaubereinträge nie an (Vorgabe des Übernahme-Strangs); Zauber für solche Einträge bleiben Handarbeit.
+
+## Noch nicht enthalten
+
+Zauberwechsel, Zauber auf Stufe 1 (gehört zu "neue Charaktere"), Blutlinien-Zauber anlegen (nur gemeldet), Anbindung an den Kern der Stufenübernahme (steht aus), Tabelle des Animisten.

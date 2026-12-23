@@ -1,11 +1,12 @@
 import {ID,owned} from './adapter.mjs';
 import {skillChoiceSpecs,specAllows,SKILLS} from './feat-choices.mjs';
+import {ownVariantState,paragonSlots,mythicSlots,mythicCandidateMatches} from './variants.mjs';
 const fields={class:'classFeatLevels',skill:'skillFeatLevels',general:'generalFeatLevels',ancestry:'ancestryFeatLevels'};
 export const currentLevel=a=>Number.isInteger(a?.level)?a.level:Number.isInteger(a?.system?.details?.level?.value)?a.system.details.level.value:null;
 export function variantState(game=globalThis.game){
  const variants=game?.pf2e?.settings?.variants??{};
  const read=(key)=>{try{return game?.settings?.get?.('pf2e',key)}catch{return undefined}};
- return {fa:(variants.fa??read('freeArchetypeVariant'))===true,gab:(variants.gab??read('gradualBoostsVariant'))===true,abp:variants.abp??read('automaticBonusVariant')??null,mythic:game?.pf2e?.settings?.campaign?.mythic??read('mythic')??null};
+ return {fa:(variants.fa??read('freeArchetypeVariant'))===true,gab:(variants.gab??read('gradualBoostsVariant'))===true,abp:variants.abp??read('automaticBonusVariant')??null,mythic:game?.pf2e?.settings?.campaign?.mythic??read('mythic')??null,...ownVariantState(game)};
 }
 export function levelSlots(a,level,variants=variantState()){
  if(!Number.isInteger(level)||level<1||level>20||!a?.class?.system)return [];
@@ -15,6 +16,8 @@ export function levelSlots(a,level,variants=variantState()){
   if(Array.isArray(levels))levels.filter(n=>n===level).forEach((_,i)=>result.push({key:`${level}:${kind}:${i}`,kind,level}));
  }
  if(variants.fa&&level>=2&&level%2===0)result.push({key:`${level}:archetype:0`,kind:'archetype',level});
+ if(variants.paragon)result.push(...paragonSlots(a,level,result));
+ result.push(...mythicSlots(variants.mythic,level));
  return result;
 }
 export function levelFeatures(a,level){return Object.values(a?.class?.system?.items??{}).filter(i=>i?.level===level&&typeof i.name==='string');}
@@ -23,6 +26,7 @@ export function candidateMatches(a,slot,item,{ignoreLevel=false}={}){
  if(item?.type!=='feat')return false;
  const s=item.system??{}, traits=s.traits?.value??[];
  if(!Number.isFinite(s.level?.value)||(!ignoreLevel&&s.level.value>slot.level))return false;
+ if(slot.kind==='mythic'||slot.kind==='mythic-calling')return mythicCandidateMatches(slot,item);
  if(slot.kind==='archetype')return s.category==='class'&&traits.includes('archetype');
  if(slot.kind==='class'){
   if(s.category!=='class')return false;
@@ -73,4 +77,8 @@ export async function saveSkillChoice(a,slotKey,flag,skill,ranks=null,user=globa
  if(skill!==null&&(!SKILLS.includes(skill)||!specAllows(spec,skill,ranks)))throw Error('Invalid skill choice.');
  const choices={...entry.choices};if(skill===null)delete choices[flag];else choices[flag]=skill;
  entry.choices=choices;await user.setFlag(ID,flagKey(a),entries);return entries;
+}
+// Feats on the sheet that no level view lists: PF2e did not record when they were taken (granted feats, manual items).
+export function featsWithoutLevel(a){
+ return (a?.items?.contents??[]).filter(i=>i.type==='feat'&&!(Number.isInteger(i.system?.level?.taken)&&i.system.level.taken>=1&&i.system.level.taken<=20));
 }
