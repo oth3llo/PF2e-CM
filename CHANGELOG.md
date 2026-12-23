@@ -1,3 +1,21 @@
+# 0.7.29
+
+Zusammenfuehrung von PR 92 (Talentwahlen ueber Fertigkeiten hinaus: Waffengruppe, Waffentyp u. a.), PR 98 (Zeitstrahl markiert fertige, unvollstaendige und nicht regelkonforme Stufen) und PR 99 (Handy-Ansicht ohne Foundry-Oberflaeche: Karte aus, Codex-Ladeansicht, Fehleransicht mit Notausgang). Einzelheiten in den folgenden Abschnitten.
+
+# Unveroeffentlicht: Zustand je Stufe im Zeitstrahl
+
+- Der Zeitstrahl der Entwicklungsansicht markiert geplante Stufen (über der aktuellen): fertig (Haken, gefüllter Kreis), unvollständig (Plus, gestrichelter Kreis und Rand) und nicht regelkonform (Ausrufezeichen, Quadrat, roter Rand). Die Unterscheidung steckt in Zeichen und Form, die Farbe kommt nur dazu. Eine Legende unter dem Zeitstrahl erklärt die Zeichen, das Stufen-Dropdown und das Vorlesen (aria-label) nennen den Zustand.
+- Unvollständig heißt: Talentplatz, Attributssteigerungen, Fertigkeitssteigerung, Intelligenz-Fertigkeiten, Zauberwahl oder Fertigkeitswahl eines geplanten Talents fehlt. Nicht regelkonform: gespeichertes Talent passt nicht mehr (Klassenwechsel, Platz fällt weg), Attribut- oder Fertigkeitswahl unzulässig, Talent-Voraussetzung nicht erfüllt (kommt aus der asynchronen Prüfung, erscheint kurz nach dem Öffnen). Ungültig schlägt unvollständig.
+- Eine völlig unberührte Stufe oberhalb der Zielstufe bleibt unmarkiert, damit nicht der ganze Zeitstrahl bis 20 als offen leuchtet; bis zur Zielstufe zählt sie als unvollständig. Neu: `src/level-status.mjs`, nur lesend.
+
+# Unveroeffentlicht: Handy-Ansicht ohne Foundry-Oberflaeche
+
+- Auftrag 1 (Exklusiver Spielermodus): Neue Datei `src/boot.mjs` (zweiter Eintrag in `esmodules`, laeuft vor dem `init`-Hook). Auf Handy/Tablet zeigt sie sofort die Codex-Ladeansicht ("Dein Kodex wird geoeffnet ...") und blendet Foundrys Oberflaeche aus (`html.mp-boot`), bis die Shell steht. Zustaende: init, ready, error, logout. Fehleransicht bei Startfehler (Shell startet nicht) oder nach 150 s ohne Start: "Erneut versuchen" (kontrolliertes Neuladen), "Abmelden", und ab dem zweiten Fehlversuch "Foundry-Oberflaeche oeffnen" (`?mobile-player=0`). Technische Fehler nur in der Konsole. GM wird beim `init`-Hook erkannt, die Ladeansicht verschwindet dann wieder. Nicht umgesetzt: Zielauswahl ohne Karte, Wiederverbindungs-Zustand, Fehlerart "Charakterdaten fehlen" (zeigt weiter die Shell selbst).
+- Spieler auf Handy und Tablet (keine GM, nicht `?mobile-player=0`) sehen nur noch die mobile Ansicht: Seitenleiste, Chat, Karte, Pausenanzeige und Co. von Foundry sind ausgeblendet (`body.mp-clean`), die Karte wird nicht mehr geladen (Client-Einstellung `core.noCanvas`). Das Modul schaltet sie nur ein, wenn sie aus war, merkt sich das in `localStorage` und schaltet sie zurueck (mit einmaligem Neuladen), sobald die Ansicht nicht mehr gilt. Ein von Hand gesetzter Wert bleibt unangetastet. Die erste Seite nach dem Update laedt noch mit Karte, ab dem naechsten Laden ohne.
+- Fenster (Journale, geteilte Bilder, PF2e-Auswahldialoge) werden ueber die Ansicht gehoben, Wuerfeldialoge, Benachrichtigungen und das Sicherungsfenster wie bisher.
+- Client-Einstellung "Handy-Ansicht: Foundry ausblenden, Karte nicht laden" (Standard an) zum Abschalten pro Geraet.
+- Ohne Karte nicht verfuegbar: Ziele setzen, Schablonen/Bereiche aus Zaubern platzieren, Flankierung und Zieleffekte in Wuerfen, Tokenauswahl.
+
 # 0.7.28
 
 Korrekturen am Level-up-Schreiben (PR 93, Review-Befunde B1 bis B5): Rücknahme nach dem Abschluss-Update, Markerübernahme durch ein zweites Gerät, Löschfehler bei der Rücknahme, eigenes Ledger `levelupLedger`, Sperre bei schrittweisen Boosts und manuellen Attributen. `writeLevelUp` bleibt standardmäßig aus.
@@ -5,6 +23,13 @@ Korrekturen am Level-up-Schreiben (PR 93, Review-Befunde B1 bis B5): Rücknahme 
 # 0.7.27 (Testrelease)
 
 Zusammenfuehrung der Entwuerfe PR 85 (Regelvarianten), 86 (Zauberplanung), 87 (Anzeige Bestandscharaktere), 88 (Planvorschlag, Intelligenz-Fertigkeiten, ersetzt PR 83), 89 (Begleiter-Abgleich) und 90 (Zielstufen, Stufenpruefung, Level-up-Schreiben hinter Einstellung `writeLevelUp`). Alle Schreibeinstellungen stehen standardmaessig aus.
+
+# Unveroeffentlicht: Talentwahlen ueber Fertigkeiten hinaus
+
+- Geplante Talente mit einer festen Auswahlliste (z. B. Resistenzart, Sinn, Rettungswurf) fragen jetzt im Plan nach dem Wert (66 der 258 Talente mit Wahl im PF2e-Paket 8.7.2). Die Wahl steht im Plan (`optionSpecs`, `choices`) und wird beim Stufenaufstieg wie die Fertigkeitswahl als vorbelegte Auswahl (`rulesSelections`) uebergeben.
+- Der Stufenaufstieg-Check behandelt eine vollstaendige Wahl als gedeckt, eine offene bleibt blockierend.
+- Waffengruppen und Waffentypen (z. B. Advanced Weapon Training) sind wählbar; die Liste kommt zur Laufzeit aus der PF2e-Konfiguration.
+- Nicht gelesen (bleiben offen und blockieren wie bisher): Wahlen mit Regel-Bedingung, Talent-, Zauber- und Erbelisten.
 
 # Unveroeffentlicht: Anzeige bei Bestandscharakteren
 

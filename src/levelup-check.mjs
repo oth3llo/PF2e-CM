@@ -2,7 +2,7 @@
 // Beantwortet: Darf dieser Charakter jetzt auf Stufe N+1? Was würde geschrieben? Was fehlt?
 import {currentLevel,variantState,levelSlots,skillIncreaseCount,readPlan,classIdentity} from './planner.mjs';
 import {advancement,boostCount,boostChoices,validateBoosts} from './advancement.mjs';
-import {choicesComplete} from './feat-choices.mjs';
+import {choicesComplete,optionsComplete} from './feat-choices.mjs';
 import {skillCap} from './skill-interval.mjs';
 import {levelsPending,readTarget} from './target-level.mjs';
 
@@ -15,7 +15,8 @@ const choiceSetRules=doc=>(Array.isArray(doc?.system?.rules)?doc.system.rules:[]
 // ChoiceSet-Regeln, die weder vorbelegt sind (`selection`) noch durch die gespeicherten Fertigkeitswahlen des Plans gedeckt.
 export function openChoiceSets(doc,entry=null){
  const covered=new Set(Array.isArray(entry?.skillSpecs)&&choicesComplete(entry.skillSpecs,entry.choices??{})?entry.skillSpecs.map(s=>s.flag):[]);
- return choiceSetRules(doc).filter(r=>(r.selection===undefined||r.selection===null)&&!(typeof r.flag==='string'&&covered.has(r.flag)));
+ if(Array.isArray(entry?.optionSpecs))for(const s of entry.optionSpecs)if(optionsComplete([s],entry.choices??{}))covered.add(s.flag);
+ return choiceSetRules(doc).filter(r=>(r.selection===undefined||r.selection===null)&&!(covered.has(typeof r.flag==='string'&&r.flag?r.flag:r.rollOption)));
 }
 
 const abilityMod=(a,k)=>a?.system?.abilities?.[k]?.mod??0;

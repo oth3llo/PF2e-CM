@@ -3,20 +3,22 @@ import {loadLeveler, safeLevelerEvaluator} from './leveler-loader.mjs';
 import {accessVerdict} from './access.mjs';
 import {projectAbilities,historicalSkillProjection,initialSkillBudget,intSkillOwed} from './historical-state.mjs';
 import {abilities,boostCount,boostChoices,sourceBoostChoices,hasHistoricalDrafts,advancement,skillRanks,saveAdvancement,resetAdvancement,creationTypes,creationCandidateMatches,saveCreationItem,resetCreationItem,creationSlotChoices,saveCreationBoost,resetCreationBoosts,saveInitialSkills,saveIntSkills,retrainingMatches,retrainingCandidateMatches,saveRetraining,removeRetraining} from './advancement.mjs';
-import {currentLevel,variantState,levelSlots,levelFeatures,skillIncreaseCount,candidateMatches,validateCandidate,readPlan,saveChoice,removeChoice,staleChoice,saveSkillChoice,featsWithoutLevel} from './planner.mjs';
-import {SKILLS,skillChoiceSpecs,specAllows,choicesComplete,grantRanksAt} from './feat-choices.mjs';
+import {currentLevel,variantState,levelSlots,levelFeatures,skillIncreaseCount,candidateMatches,validateCandidate,readPlan,saveChoice,removeChoice,staleChoice,saveSkillChoice,saveOptionChoice,featsWithoutLevel} from './planner.mjs';
+import {SKILLS,skillChoiceSpecs,specAllows,choicesComplete,optionsComplete,specOptions,grantRanksAt} from './feat-choices.mjs';
 import {structuredDescription} from './description.mjs';
 import {setPlayerLanguage} from './language.mjs';
 import {packMayHold,equipmentTypes,bilingualIndexNames,shouldAutoOpen,readablePacks,searchIndex,getChoice,addEquipment,descriptionText,enrichedDescription,readableRuleText,filterChoices,rankFeats,indexDisplayNames,matchesSearch} from './compendium.mjs';
 import {takeSnapshot,listSnapshots,unpack,diffSummary,restoreSnapshot,dailyIfDue,downloadName,canBackup} from './backup.mjs';
 import {createTargetApp} from './target-ui.mjs';
-import {levelsPending} from './target-level.mjs';
+import {levelsPending,readTarget,targetLevelFor} from './target-level.mjs';
+import {timelineStatus} from './level-status.mjs';
 import {checkLevelUp} from './levelup-check.mjs';
 import {applyLevelUp,recoverLevelUp,levelUpEnabled,markerOf} from './levelup.mjs';
 import {backupActors,openBackupWindow,createBackupApp} from './backup-ui.mjs';
 import {suggestFromSheet,acceptSuggestion} from './plan-suggestion.mjs';
 import {planBuildWrites,writeEnabled,applyBuild,undoLast,ledgerOf} from './build-write.mjs';
 import {mobileDevice} from './mobile-warning.mjs';
+import {cleanupWanted,applyNoCanvas,promotableWindow} from './mobile-cleanup.mjs';
 import {spellEntries,spellRank,canCastRow,castRow} from './spells.mjs';
 import {spellFacts,levelNeeds,levelSlotsFor,spellVerdict,spellContext,saveSpell,removeSpell,readSpellPlan,levelSpellState,spellStale,signatureCandidates,saveSignature} from './spell-plan.mjs';
 import {itemName,itemNames,primeItemNameIndexes} from './item-names.mjs';
@@ -82,10 +84,12 @@ function iconBtn(icon,key,fn,cls='',badge=''){const label=t(key);const b=button(
 function promoteDialog(app,html){
  if(!root)return;
  const node=nativeElement(app,html);
- if(!node||root.contains(node)||!isRollDialog(app,node,nativeBusy))return;
- node.classList.add('mp-native-roll');raised.add(node);
+ if(!node||root.contains(node))return;
+ if(isRollDialog(app,node,nativeBusy)){node.classList.add('mp-native-roll');raised.add(node);return;}
+ // Phone view without Foundry's interface: every other window (journal, shared image, PF2e choice) is brought above the shell too.
+ if(document.body.classList.contains('mp-clean')&&promotableWindow(node,root)){node.classList.add('mp-native-window');raised.add(node);}
 }
-function clearRaised(){for(const node of raised)node.classList.remove('mp-native-roll');raised.clear();}
+function clearRaised(){for(const node of raised)node.classList.remove('mp-native-roll','mp-native-window');raised.clear();}
 function pruneRaised(){for(const node of raised)if(!node.isConnected)raised.delete(node);}
 
 const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=String(text);return n;};
@@ -322,8 +326,25 @@ function appendPrerequisiteReport(parent,report){
  if(!report||report.status==='none')return;
  const seen=new Set();for(const c of report.checks??[]){const key=(c.label??c.text)+'|'+c.status;if(seen.has(key))continue;seen.add(key);const r=el('div','mp-prereq-line');r.append(el('span','',(c.label??c.text)+(c.status==='met'?' ✓':c.status==='unmet'?' ✗':' ?')));parent.append(r);}
 }
-async function refreshPlanChecks(a,section,levelSelect){
- try{const engine=await loadLeveler();const rows=await engine.inspectPlanPrerequisites(a);if(!section.isConnected)return;for(const row of rows){if(!row.key)continue;const state=row.eligibility==='met'?'met':'blocked';for(const el of section.querySelectorAll('[data-rule-key]'))if(el.dataset.ruleKey===row.key){el.dataset.eligibility=state;const note=el.querySelector('.mp-auto-rule');if(note){note.className='mp-auto-rule '+(state==='blocked'?'mp-plan-blocked':'mp-plan-review');const unmet=(row.report?.checks??[]).filter(c=>c.status==='unmet').map(c=>c.label??c.text).join('; ');note.textContent=state==='blocked'?(row.eligibility==='blocked'?t('Prerequisites not met.')+(unmet?' '+unmet:''):row.access&&!row.access.granted?t('Access by GM required: {rarity}.',{rarity:t(row.access.rarity)}):unverifiedReason(row.report)):'';}}if(state==='blocked'){const opt=[...levelSelect.options].find(o=>Number(o.value)===row.level);if(opt&&!opt.textContent.endsWith(' ⚠'))opt.textContent+=' ⚠';}}}
+
+// Zeitstrahl: Zustand je Stufe. Drei Zustände, jeweils mit eigenem Zeichen und eigener Randform (nicht nur Farbe).
+const levelMark={done:'✓',open:'+',invalid:'!'};
+const levelMarkLabel=()=>({done:t('Level complete'),open:t('Level incomplete'),invalid:t('Not rule-compliant')});
+function levelMarkText(s){return s&&levelMark[s.status]?' '+(s.status==='invalid'?'⚠':levelMark[s.status]):'';}
+function levelAriaText(s){return s&&levelMark[s.status]?' · '+levelMarkLabel()[s.status]:'';}
+function markNode(node,s){
+ node.querySelector('.mp-level-flag')?.remove();
+ if(!s||!levelMark[s.status]){delete node.dataset.status;return;}
+ node.dataset.status=s.status;const f=el('span','mp-level-flag',levelMark[s.status]);f.setAttribute('aria-hidden','true');node.append(f);
+}
+function statusLegend(status){
+ const used=new Set(Object.values(status).map(s=>s.status).filter(k=>levelMark[k]));if(!used.size)return null;
+ const box=el('div','mp-level-legend');box.setAttribute('aria-hidden','true');const labels=levelMarkLabel();
+ for(const k of ['done','open','invalid']){const i=el('span','mp-level-legend-item');i.dataset.status=k;i.append(el('span','mp-level-flag',levelMark[k]),document.createTextNode(labels[k]));box.append(i);}
+ return box;
+}
+async function refreshPlanChecks(a,section,levelSelect,rail=null){
+ try{const engine=await loadLeveler();const rows=await engine.inspectPlanPrerequisites(a);if(!section.isConnected)return;for(const row of rows){if(!row.key)continue;const state=row.eligibility==='met'?'met':'blocked';for(const el of section.querySelectorAll('[data-rule-key]'))if(el.dataset.ruleKey===row.key){el.dataset.eligibility=state;const note=el.querySelector('.mp-auto-rule');if(note){note.className='mp-auto-rule '+(state==='blocked'?'mp-plan-blocked':'mp-plan-review');const unmet=(row.report?.checks??[]).filter(c=>c.status==='unmet').map(c=>c.label??c.text).join('; ');note.textContent=state==='blocked'?(row.eligibility==='blocked'?t('Prerequisites not met.')+(unmet?' '+unmet:''):row.access&&!row.access.granted?t('Access by GM required: {rarity}.',{rarity:t(row.access.rarity)}):unverifiedReason(row.report)):'';}}if(state==='blocked'){const opt=[...levelSelect.options].find(o=>Number(o.value)===row.level);if(opt)opt.textContent=opt.textContent.replace(/ [✓+]$/,'').replace(/ ⚠$/,'')+' ⚠';const nd=rail?.querySelectorAll('.mp-level-node')[row.level-1];if(nd&&row.level>(currentLevel(a)??20)){markNode(nd,{status:'invalid',invalid:['feat-unmet']});if(!nd.getAttribute('aria-label').includes(t('Not rule-compliant')))nd.setAttribute('aria-label',nd.getAttribute('aria-label')+levelAriaText({status:'invalid'}));}}}}
  catch(e){console.warn(ID,'Automatic rule checks unavailable',e);if(section.isConnected){section.prepend(el('small','mp-plan-blocked',t('Rule checks unavailable. Selection disabled.')));for(const row of section.querySelectorAll('[data-rule-key]'))row.dataset.eligibility='blocked';}}
 }
 const attrAbbr=ab=>({de:{str:'ST',dex:'GE',con:'KO',int:'IN',wis:'WE',cha:'CH'}}[globalThis.game?.i18n?.lang]??{})[ab]??ab.toUpperCase();
@@ -416,6 +437,19 @@ function skillChoiceSection(body,a,slot,entry){
   body.append(sec);
  }
 }
+function optionLabel(o){const l=globalThis.game?.i18n?.localize?.(o.label);return l&&l!==o.label?l:o.value;}
+// Non-skill choices of a planned feat (resistance type, sense, saving throw ...): one pick row per ChoiceSet.
+function optionChoiceSection(body,a,slot,entry){
+ if(!Array.isArray(entry.optionSpecs)||!entry.optionSpecs.length)return;
+ for(const spec of entry.optionSpecs){
+  const cur=entry.choices?.[spec.flag],sec=el('section','mp-boost-source');
+  sec.append(el('strong','',t('Feat choice')));
+  if(spec.prompt){const p=globalThis.game?.i18n?.localize?.(spec.prompt);if(p&&p!==spec.prompt)sec.append(el('small','mp-muted',p));}
+  if(!cur)sec.append(el('small','mp-plan-review',t('Feat choice open')));
+  sec.append(pickRow(specOptions(spec,globalThis.CONFIG?.PF2E).map(o=>({v:o.value,label:optionLabel(o),on:cur===o.value})),o=>act(()=>saveOptionChoice(a,slot.key,spec.flag,cur===o.v?null:o.v))));
+  body.append(sec);
+ }
+}
 function intSkillsPanel(b,a,plan,level){
  const owed=intSkillOwed(a,plan,level)??0,picks=plan.intSkills?.[level]??[];
  b.append(el('small','mp-muted',t('Selected: {count} of {limit}',{count:picks.length,limit:owed})));
@@ -491,7 +525,7 @@ function plannerView(p,a){
  const variantLabels=[];if(variants.fa)variantLabels.push(t('Free archetype'));if(variants.gab)variantLabels.push(t('Gradual ability boosts'));if(variants.abp&&variants.abp!=='noABP')variantLabels.push(t('Automatic bonus progression'));if(variants.paragon)variantLabels.push(t('Ancestry paragon'));if(variants.mythic&&variants.mythic!=='disabled')variantLabels.push(t('Mythic'));if(variantLabels.length)heading.append(el('small','mp-muted',variantLabels.join(' · ')));
  let entries=[];try{entries=readPlan(a);}catch(e){heading.append(el('p','mp-plan-blocked',t(e.message)));}
  if(typeof game.user?.setFlag!=='function'||typeof game.user?.getFlag!=='function')heading.append(el('p','mp-plan-blocked',t('Plan storage unavailable.')));
- const selected=planLevels.get(a.id)??Math.min(20,live+1);const levelBar=el('div','mp-level-bar');levelBar.setAttribute('aria-label',t('Plan level'));const prev=glyphBtn('chevron-left',()=>{planLevels.set(a.id,selected-1);render();});prev.setAttribute('aria-label',t('Previous level'));prev.disabled=selected===1;const sel=el('select');sel.setAttribute('aria-label',t('Plan level'));for(let n=1;n<=20;n++){const o=el('option','',`${t('Character level')} ${n}${n===live?' · '+t('Current level'):''}${entries.some(e=>e.level===n)?' •':''}`);o.value=String(n);o.selected=n===selected;sel.append(o);}sel.addEventListener('change',()=>{planLevels.set(a.id,Number(sel.value));render();});const next=glyphBtn('chevron-right',()=>{planLevels.set(a.id,selected+1);render();});next.setAttribute('aria-label',t('Next level'));next.disabled=selected===20;levelBar.append(prev,sel,next);const rail=el('div','mp-level-rail');rail.setAttribute('role','group');rail.setAttribute('aria-label',t('Plan level'));for(let n=1;n<=20;n++){const planned=entries.some(e=>e.level===n);const node=button(String(n),()=>{planLevels.set(a.id,n);render();},'mp-level-node');node.dataset.state=n===selected?'selected':n===live?'current':n<live?'reached':'ahead';if(planned)node.dataset.planned='true';node.setAttribute('aria-label',`${t('Character level')} ${n}${n===live?' · '+t('Current level'):''}${planned?' •':''}`);if(n===selected)node.setAttribute('aria-current','true');rail.append(node);}heading.append(rail,levelBar);requestAnimationFrame(()=>{const on=rail.querySelector('[aria-current]');if(on&&rail.isConnected)rail.scrollLeft=on.offsetLeft-(rail.clientWidth-on.offsetWidth)/2;});
+ const selected=planLevels.get(a.id)??Math.min(20,live+1);const status=timelineStatus(a,{target:targetLevelFor(readTarget(),a.id,live),plan:advancement(a),entries,spellEntries:(()=>{try{return readSpellPlan(a);}catch{return [];}})(),variants});const levelBar=el('div','mp-level-bar');levelBar.setAttribute('aria-label',t('Plan level'));const prev=glyphBtn('chevron-left',()=>{planLevels.set(a.id,selected-1);render();});prev.setAttribute('aria-label',t('Previous level'));prev.disabled=selected===1;const sel=el('select');sel.setAttribute('aria-label',t('Plan level'));for(let n=1;n<=20;n++){const o=el('option','',`${t('Character level')} ${n}${n===live?' · '+t('Current level'):''}${levelMarkText(status[n])}`);o.value=String(n);o.selected=n===selected;sel.append(o);}sel.addEventListener('change',()=>{planLevels.set(a.id,Number(sel.value));render();});const next=glyphBtn('chevron-right',()=>{planLevels.set(a.id,selected+1);render();});next.setAttribute('aria-label',t('Next level'));next.disabled=selected===20;levelBar.append(prev,sel,next);const rail=el('div','mp-level-rail');rail.setAttribute('role','group');rail.setAttribute('aria-label',t('Plan level'));for(let n=1;n<=20;n++){const planned=entries.some(e=>e.level===n);const node=button(String(n),()=>{planLevels.set(a.id,n);render();},'mp-level-node');node.dataset.state=n===selected?'selected':n===live?'current':n<live?'reached':'ahead';if(planned)node.dataset.planned='true';markNode(node,status[n]);node.setAttribute('aria-label',`${t('Character level')} ${n}${n===live?' · '+t('Current level'):''}${planned?' •':''}${levelAriaText(status[n])}`);if(n===selected)node.setAttribute('aria-current','true');rail.append(node);}heading.append(rail);{const lg=statusLegend(status);if(lg)heading.append(lg);}heading.append(levelBar);requestAnimationFrame(()=>{const on=rail.querySelector('[aria-current]');if(on&&rail.isConnected)rail.scrollLeft=on.offsetLeft-(rail.clientWidth-on.offsetWidth)/2;});
  const plan=advancement(a);if(selected===1)creationView(p,a,plan);
  const slots=levelSlots(a,selected,variants);const section=block(p,`${t('Character level')} ${selected}`);section.classList.add('mp-plan-slots');
  if(selected<=live){
@@ -510,12 +544,13 @@ function plannerView(p,a){
  }
  else{if(!slots.length)section.append(el('p','mp-muted',t('No feat slots at this level.')));for(const slot of slots){const saved=entries.find(e=>e.slot===slot.key);const row=el('article','mp-plan-slot');row.dataset.state=saved?'filled':'empty';row.dataset.scrollKey=`plan-${slot.key}`;row.dataset.ruleKey=slot.key;
   const pickerOpts=()=>({title:`${t(planKind[slot.kind])} · ${t('Character level')} ${slot.level}`,maxLevel:slot.level,predicate:i=>candidateMatches(a,slot,i,{ignoreLevel:true}),leveler:{level:slot.level,excludeSlot:slot.key},evaluate:i=>validateCandidate(a,slot,i,readPlan(a),i.mpPack),onChoose:async(i,pack)=>{await saveChoice(a,slot,i,pack.collection);if(skillChoiceSpecs(i).length)setTimeout(()=>openSheet('slot-'+slot.key,t(planKind[slot.kind]),sheetBuild),50);}});
-  const sheetBuild=(body,a2)=>{const entry=readPlan(a2).find(e=>e.slot===slot.key);if(!entry){body.append(el('p','mp-muted',t('Not selected')));}else{const pk=readablePacks().find(x=>x.collection===entry.pack);body.append(el('strong','mp-sheet-name',pk?itemName({name:entry.name,sourceId:`Compendium.${entry.pack}.Item.${entry.id}`}):t('Compendium unavailable.')));}const c=el('div','mp-sheet-actions');c.append(button(t('Change feat'),()=>browse(a2,['feat'],false,pickerOpts()),'mp-primary'));if(entry){c.append(iconBtn('info','Description',async()=>{try{const pk=readablePacks().find(x=>x.collection===entry.pack);showDescription(await getChoice(pk,entry.id,['feat']));}catch(e){notice=t(e.message);render();}}),iconBtn('trash','Remove',()=>act(()=>removeChoice(a2,slot.key)),'mp-danger'));}body.append(c);if(entry)skillChoiceSection(body,a2,slot,entry);};
+  const sheetBuild=(body,a2)=>{const entry=readPlan(a2).find(e=>e.slot===slot.key);if(!entry){body.append(el('p','mp-muted',t('Not selected')));}else{const pk=readablePacks().find(x=>x.collection===entry.pack);body.append(el('strong','mp-sheet-name',pk?itemName({name:entry.name,sourceId:`Compendium.${entry.pack}.Item.${entry.id}`}):t('Compendium unavailable.')));}const c=el('div','mp-sheet-actions');c.append(button(t('Change feat'),()=>browse(a2,['feat'],false,pickerOpts()),'mp-primary'));if(entry){c.append(iconBtn('info','Description',async()=>{try{const pk=readablePacks().find(x=>x.collection===entry.pack);showDescription(await getChoice(pk,entry.id,['feat']));}catch(e){notice=t(e.message);render();}}),iconBtn('trash','Remove',()=>act(()=>removeChoice(a2,slot.key)),'mp-danger'));}body.append(c);if(entry){skillChoiceSection(body,a2,slot,entry);optionChoiceSection(body,a2,slot,entry);}};
   const open=button('',()=>{if(!saved){browse(a,['feat'],false,pickerOpts());return;}openSheet('slot-'+slot.key,t(planKind[slot.kind]),sheetBuild);},'mp-slot-row');
   open.disabled=typeof game.user?.setFlag!=='function'||typeof game.user?.getFlag!=='function';
   const txt=el('span','mp-identity-text');txt.append(el('small','mp-slot-kind',t(planKind[slot.kind])));
   if(saved){const pack=readablePacks().find(x=>x.collection===saved.pack);txt.append(el('strong','',pack?itemName({name:saved.name,sourceId:`Compendium.${saved.pack}.Item.${saved.id}`}):t('Compendium unavailable.')));}else txt.append(el('strong','mp-not-selected',t('Not selected')));
   if(saved?.skillSpecs?.length){const done=choicesComplete(saved.skillSpecs,saved.choices);txt.append(el('small',done?'mp-muted':'mp-plan-review',done?saved.skillSpecs.map(sp=>skillName(a,saved.choices[sp.flag])).join(', '):t('Skill choice open')));}
+  if(saved?.optionSpecs?.length){const done=optionsComplete(saved.optionSpecs,saved.choices);txt.append(el('small',done?'mp-muted':'mp-plan-review',done?saved.optionSpecs.map(sp=>optionLabel(specOptions(sp,globalThis.CONFIG?.PF2E).find(o=>o.value===saved.choices[sp.flag])??{value:saved.choices[sp.flag],label:saved.choices[sp.flag]})).join(', '):t('Feat choice open')));}
   open.append(txt,el('span','mp-row-chevron'));open.setAttribute('aria-label',`${t(planKind[slot.kind])}: ${saved?txt.querySelector('strong').textContent:t('Not selected')}${saved?.skillSpecs?.length&&choicesComplete(saved.skillSpecs,saved.choices)?' · '+saved.skillSpecs.map(sp=>skillName(a,saved.choices[sp.flag])).join(', '):''}`);row.append(open);
   if(saved)row.append(el('small','mp-plan-review mp-auto-rule',t(staleChoice(a,saved)?'Stored plan no longer matches an open slot.':'Loading…')));
   section.append(row);}}
@@ -530,7 +565,7 @@ function plannerView(p,a){
  if(selected>live){const sn=levelSpellState(a,selected,(()=>{try{return readSpellPlan(a);}catch{return [];}})());if(sn)tiles.append(tile(t('Spells'),sn.progress.open+sn.progress.signatureOpen.length,()=>openSheet('spells-'+selected,t('Spells')+` · ${t('Character level')} ${selected}`,(body,a2)=>spellPanel(body,a2,selected))));}
  {const owed=selected>=2?intSkillOwed(a,plan,selected):null;if(owed>0){const n=(plan.intSkills?.[selected]??[]).length;tiles.append(tile(t('Intelligence skills'),Math.max(0,owed-n),()=>openSheet('int-'+selected,t('Intelligence skills')+` · ${t('Character level')} ${selected}`,(body,a2)=>intSkillsPanel(body,a2,advancement(a2),selected))));}}
  if(tiles.childElementCount)section.before(tiles);
- void refreshPlanChecks(a,section,sel);
+ void refreshPlanChecks(a,section,sel,rail);
  suggestionBlock(p,a,plan);
  levelReadyBlock(p,a);
  applyBlock(p,a,plan);
@@ -553,7 +588,7 @@ function render(){if(!root)return;if(activeSheet){const o=root.querySelector('di
  case 'Actions':actions(p,a);break;}
 if(tab!=='Spells')restoreView(p);if(activeSheet){showSheet();}const totals=visibleRollTotals(lastRoll,actorId);const foot=el('footer','mp-footer');if(totals.length){const result=el('div','mp-roll-result');result.append(el('span','',t('Last visible roll')),el('strong','',totals.join(' / ')));foot.append(result);}if(notice)foot.append(el('div','',notice));if(!totals.length&&!notice)foot.hidden=true;foot.setAttribute('role','status');root.append(foot);}
 function close(){if(exclusive)return;clearRaised();lastRoll=null;root?.remove();root=null;document.body.classList.remove('mp-open');}
-function open(){if(root)return;try{root=el('div','mp-root');root.id='pf2e-mobile-player';root.lang=game.i18n?.lang??'en';document.body.append(root);document.body.classList.add('mp-open');render();}catch(e){console.error(ID,'Mobile Player startup failed',e);root?.remove();root=null;document.body.classList.remove('mp-open');globalThis.ui?.notifications?.error?.(String(e.message??e));}}
+function open(){if(root)return;try{root=el('div','mp-root');root.id='pf2e-mobile-player';root.lang=game.i18n?.lang??'en';document.body.append(root);document.body.classList.add('mp-open');render();}catch(e){console.error(ID,'Mobile Player startup failed',e);root?.remove();root=null;document.body.classList.remove('mp-open');if(!globalThis.__pf2eMpBoot)globalThis.ui?.notifications?.error?.(String(e.message??e));}}
 Hooks.on('createChatMessage',message=>{if(root&&ownActorRoll(message,actorId)){lastRoll=message;schedule();}});
 Hooks.on('updateChatMessage',message=>{if(lastRoll?.id===message.id){lastRoll=message;schedule();}});
 Hooks.on('deleteChatMessage',message=>{if(lastRoll?.id===message.id){lastRoll=null;schedule();}});
@@ -581,6 +616,7 @@ Hooks.once('init',()=>{
   game.settings.registerMenu(ID,'openMobileView',{name:t('Open mobile view (test)'),label:t('Open mobile view'),hint:t('Opens the mobile view on this desktop for testing. The Mobile player button is only shown on phones and tablets.'),icon:'fa-solid fa-mobile-screen',type:MobileViewOpener,restricted:false});
  }catch(e){console.warn(ID,'mobile view menu unavailable',e);}
  try{
+  game.settings.register(ID,'mobileCleanup',{name:t('Phone view: hide Foundry and skip the map'),hint:t('On phones and tablets players see only the mobile view: the Foundry interface is hidden and the map is not loaded (browser setting Disable canvas). Takes effect after reloading. Turn it off to get the normal Foundry view back on this device.'),scope:'client',config:true,type:Boolean,default:true,onChange:()=>{}});
   game.settings.register(ID,'writeLevelUp',{name:t('Write level up to the character sheet'),hint:t('Players can apply a completed level up to their character: level, feats, ability boosts and skill increases. A backup is made first. Only the GM can change this.'),scope:'world',config:true,type:Boolean,default:false,restricted:true,onChange:()=>schedule()});
   game.settings.register(ID,'levelTarget',{scope:'world',config:false,type:Object,default:{mode:'group',groupLevel:null,perActor:{}},onChange:()=>schedule()});
   game.settings.registerMenu(ID,'levelTarget',{name:t('Target levels'),label:t('Open target levels'),hint:t('The GM sets up to which level characters may advance. The module never lowers a level.'),icon:'fa-solid fa-stairs',type:createTargetApp(),restricted:true});
@@ -588,5 +624,15 @@ Hooks.once('init',()=>{
  }catch(e){console.warn(ID,'backup menu unavailable',e);}
 });
 Hooks.once('setup',safeResolutionFilter);
-Hooks.once('ready',()=>{if(game.system.id!=='pf2e')return;game.modules.get(ID).api={open,close};safeResolutionFilter();const mode=new URLSearchParams(location.search).get('mobile-player');if(mobileDevice()||mode==='1')document.body.append(button(t("Mobile player"),open,'mp-launcher'));exclusive=shouldAutoOpen(game.user,mobileDevice(),mode);if(exclusive||mode==='1')open();});
+function onReady(){if(game.system.id!=='pf2e')return;game.modules.get(ID).api={open,close};safeResolutionFilter();const mode=new URLSearchParams(location.search).get('mobile-player');if(mobileDevice()||mode==='1')document.body.append(button(t("Mobile player"),open,'mp-launcher'));exclusive=shouldAutoOpen(game.user,mobileDevice(),mode);startCleanup(mode);if(exclusive||mode==='1')open();}
+// Outcome goes to the early boot layer (src/boot.mjs): ready removes the loading view, a failed start keeps Foundry hidden and shows the error view.
+Hooks.once('ready',()=>{let ok=true;try{onReady();ok=!exclusive||!!root;}catch(e){console.error(ID,'ready failed',e);ok=false;}const boot=globalThis.__pf2eMpBoot;if(!boot)return;if(ok)boot.ready();else boot.fail(new Error('Mobile view did not start'));});
+function cleanupOptIn(){try{return game.settings.get(ID,'mobileCleanup')!==false;}catch{return true;}}
+function startCleanup(mode){
+ try{
+  const optIn=cleanupOptIn();
+  if(optIn&&(exclusive||mode==='1'))document.body.classList.add('mp-clean');
+  applyNoCanvas({get:()=>game.settings.get('core','noCanvas'),set:v=>game.settings.set('core','noCanvas',v),storage:localStorage,session:sessionStorage,reload:()=>location.reload()},{mobile:mobileDevice(),isGM:game.user?.isGM,mode,optIn}).catch(e=>console.warn(ID,'noCanvas switch failed',e));
+ }catch(e){console.warn(ID,'phone cleanup failed',e);}
+}
 for(const hook of ['updateActor','createActor','deleteActor','createItem','updateItem','deleteItem','updateUser'])Hooks.on(hook,schedule);
