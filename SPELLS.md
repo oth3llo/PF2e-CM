@@ -20,7 +20,7 @@ Stand 23.12.2026, Entwurf. Plan: `plans/Zauber-plan.md` im Projektordner.
 
 - `src/spell-slots.mjs`: Plätze beim Aufstieg (Differenzregel aus dem alten Z5a): je Rang anheben, nie absenken, Hand-Werte melden. Nur Klassen mit geprüfter Tabelle (`SLOT_TRUSTED_CLASSES`: Magier, Kleriker, Druide, Hexe, Barde, Zauberer, Orakel); die übrigen Klassen werden gemeldet (`slots-class-untrusted`), bis ihre Tabelle geprüft ist.
 - `src/spell-write.mjs`: `prepareSpellStep(actor, level)` liefert `{status, preview, creates, itemUpdates, actorUpdate, expected, journal, notes}`, `verifySpellWrites` prüft danach, `revertSpellWrites` liefert die Rücknahme. Schreibt selbst nichts: der Kern der Stufenübernahme legt die Items an (vorab gesetzte `_id`), setzt das Abschluss-Update und führt den Marker.
-- Offene oder überzählige Zauberwahl, fehlender oder mehrdeutiger Zaubereintrag und ein schon bekannter Zauber geben `status: 'blocked'`.
+- Sperrgründe (`status: 'blocked'`, dann ohne jede Schreibdaten): offene oder überzählige Wahl, Platz ohne Wahl, fehlender oder mehrdeutiger Zaubereintrag, schon bekannter oder nicht ladbarer Zauber. Rücknahme `revertSpellWrites(actor, journal)` löscht nur noch vorhandene Zauber und stellt Plätze nur zurück, wenn `max` noch dem geschriebenen Wert entspricht. Offen (Opus-Prüfung 23.12.): von der Unterklasse gewährte Zauber werden nur gemeldet, nicht angelegt; Zaubertrick-Plätze (slot0) bleiben unberührt; Rang 10 bei Barde und Orakel ungeprüft; Aufrufer muss `createEmbeddedDocuments` mit `keepId: true` nutzen.
 
 ## Noch nicht enthalten
 

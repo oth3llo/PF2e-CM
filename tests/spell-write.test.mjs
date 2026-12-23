@@ -20,7 +20,31 @@ test('Z-C Zauberer 2 auf 3: Plätze Rang 2 von 0 auf 3 angehoben, Rang 1 bleibt'
  assert.equal(r.creates[0].system.location.value,'E1');
  assert.deepEqual(r.itemUpdates[0],{_id:'E1','system.slots.slot2.max':3,'system.slots.slot2.value':3});
  assert.deepEqual(r.journal.createdSpells,['ID1','ID2','ID3']);assert.equal(r.journal.spellSlots.entryId,'E1');
- assert.deepEqual(revertSpellWrites(r.journal),{itemUpdates:[{_id:'E1','system.slots.slot2.max':0,'system.slots.slot2.value':0}],deleteIds:['ID1','ID2','ID3']});});
+ // Rücknahme: nur vorhandene Zauber löschen, Plätze nur zurück, wenn max noch dem geschriebenen Wert entspricht.
+ a.items.contents.push({id:'ID1',type:'spell'});
+ assert.deepEqual(revertSpellWrites(a,r.journal),{itemUpdates:[],deleteIds:['ID1'],conflicts:['slot2-changed']},'Bogen steht noch auf alten Plätzen (max 0): Konflikt, nichts zurückschreiben');
+ a.items.get('E1')._source.system.slots.slot2={max:3,value:2};
+ assert.deepEqual(revertSpellWrites(a,r.journal).itemUpdates,[{_id:'E1','system.slots.slot2.max':0,'system.slots.slot2.value':0}]);
+ a.items.get('E1')._source.system.slots.slot2={max:5,value:5};assert.deepEqual(revertSpellWrites(a,r.journal).conflicts,['slot2-changed']);});
+test('Z-C jeder Sperrgrund liefert keine Schreibdaten',async()=>{
+ const full=[planEntry('3:rank-2:0','rank-2',2,'A'),planEntry('3:rank-2:1','rank-2',2,'B'),planEntry('3:rank-2:2','rank-2',2,'C')];
+ const check=r=>{assert.equal(r.status,'blocked');assert.deepEqual([r.creates,r.itemUpdates,r.preview],[[],[],[]]);assert.deepEqual(r.journal,{});assert.deepEqual(r.expected,{});};
+ let a=actor({plan:full.slice(0,2)});check(await prepareSpellStep(a,3,{user:a.user,load,makeId:ids()}));
+ a=actor({plan:[...full,planEntry('3:rank-2:3','rank-2',2,'D')]});check(await prepareSpellStep(a,3,{user:a.user,load,makeId:ids()}));
+ a=actor({plan:full.map((e,i)=>i===0?{...e,key:'3:rank-2:9'}:e)});const r=await prepareSpellStep(a,3,{user:a.user,load,makeId:ids()});check(r);
+ a=actor({plan:full,items:[sp('B',2)]});check(await prepareSpellStep(a,3,{user:a.user,load,makeId:ids()}));
+ a=actor({plan:full});check(await prepareSpellStep(a,3,{user:a.user,load:async e=>e.name==='C'?null:sp(e.name,2),makeId:ids()}));});
+test('Z-C Zauberer Stufe 19: Rang 10 verlangt zwei Zauber (Tabellenkorrektur)',async()=>{
+ const {spellNeeds}=await import('../src/spell-needs.mjs');assert.equal(spellNeeds({classSlug:'sorcerer',level:19}).groups.find(g=>g.rank===10).need,2);});
+test('Z-C Orakel vor dem Remaster: Plätze nur gemeldet; Bonusplatz ohne Änderung wird gemeldet',()=>{
+ const e=[{id:'E',preparedType:'spontaneous',tradition:'divine',slots:{slot1:{max:3,value:3}}}];
+ assert.equal(planSlotChange({classSlug:'oracle',remaster:false,level:3,entries:e}).skip,SLOT_REASON.UNTRUSTED);
+ const w=planSlotChange({classSlug:'wizard',level:4,entries:[{id:'E',preparedType:'prepared',tradition:'arcane',slots:{slot1:{max:3,value:3},slot2:{max:3,value:3}}}]});
+ assert.equal(w.warnings.find(x=>x.code==='slot-ambiguous').rank,2);});
+test('Z-C zwei Einträge: der, dessen Plätze zur Vorstufe passen, wird gewählt',()=>{
+ const slots={slot1:{max:3,value:3}},other={slot1:{max:1,value:1}};
+ const r=planSlotChange({classSlug:'wizard',level:3,entries:[{id:'ARCH',preparedType:'prepared',tradition:'arcane',slots:other},{id:'MAIN',preparedType:'prepared',tradition:'arcane',slots}]});
+ assert.equal(r.entryId,'MAIN');});
 test('Z-C offene Zauberwahl blockiert, nichts wird angelegt',async()=>{
  const a=actor({plan:[planEntry('3:rank-2:0','rank-2',2,'Mirror Image')]});
  const r=await prepareSpellStep(a,3,{user:a.user,load,makeId:ids()});assert.equal(r.status,'blocked');assert.equal(r.reason,'spells-open');assert.equal(r.creates.length,0);});

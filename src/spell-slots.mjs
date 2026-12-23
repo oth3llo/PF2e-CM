@@ -19,13 +19,19 @@ const rankCounts=row=>{const out={};for(const [k,v] of Object.entries(row??{})){
 
 // Der Eintrag der Klasse: gleiche Art (vorbereitet/spontan), bei fester Tradition gleiche Tradition. Fokus, angeboren, Gegenstände nie.
 // entries: [{id,preparedType,tradition,flexible,slots}]. Rückgabe {entry} oder {reason}.
-export function findSlotEntry(entries,def){
+export function findSlotEntry(entries,def,level=null){
  const type=def?.type;if(!type||!def?.slots)return {reason:SLOT_REASON.NO_CLASS};
  const want=type==='dual'?def.animistType:type;
  const fixed=TRADITIONS.includes(def.tradition)?def.tradition:null;
  const list=(entries??[]).filter(e=>e.preparedType===want&&(!fixed||e.tradition===fixed));
  if(!list.length)return {reason:SLOT_REASON.ENTRY_MISSING};
- if(list.length>1)return {reason:SLOT_REASON.ENTRY_AMBIGUOUS};
+ if(list.length>1){
+  // Mehrere Einträge gleicher Art (Archetyp-Zauberei, Kurrikulum): nur der, dessen Plätze der Tabelle der Vorstufe entsprechen, ist eindeutig.
+  const prev=level&&def.slots?.[level-1]?rankCounts(def.slots[level-1]):null;
+  const fits=prev?list.filter(e=>Object.entries(prev).every(([r,n])=>Number(e.slots?.[slotKey(r)]?.max??0)===n)):[];
+  if(fits.length===1)return {entry:fits[0]};
+  return {reason:SLOT_REASON.ENTRY_AMBIGUOUS};
+ }
  return {entry:list[0]};
 }
 
@@ -33,16 +39,16 @@ export function findSlotEntry(entries,def){
 export function planSlotChange({classSlug,remaster=false,battleCreed=false,level,entries,featSlugs=[],trusted=SLOT_TRUSTED_CLASSES}){
  const def=classSpellcasting(classSlug,{remaster,battleCreed});if(!def?.slots)return {skip:SLOT_REASON.NO_CLASS};
  const table=def.slots;if(!table[level-1]||!table[level])return {entryId:null,writes:[],warnings:[]};
- if(!trusted.includes(classSlug))return {skip:SLOT_REASON.UNTRUSTED};
+ if(!trusted.includes(classSlug)||(classSlug==='oracle'&&!remaster))return {skip:SLOT_REASON.UNTRUSTED};
  if(featSlugs.some(s=>SLOT_BLOCKING_FEATS.includes(s)))return {skip:SLOT_REASON.BLOCKED};
- const found=findSlotEntry(entries,def);if(!found.entry)return {skip:found.reason};
+ const found=findSlotEntry(entries,def,level);if(!found.entry)return {skip:found.reason};
  const entry=found.entry;if(entry.flexible===true)return {skip:SLOT_REASON.FLEXIBLE};
  const now=rankCounts(table[level]),before=rankCounts(table[level-1]);
  const ranks=[...new Set([...Object.keys(now),...Object.keys(before)].map(Number))].sort((a,b)=>a-b);
  const writes=[],warnings=[];
  for(const rank of ranks){
   const slot=entry.slots?.[slotKey(rank)]??{max:0,value:0},max=Number(slot.max??0),value=Number(slot.value??0),from=before[rank]??0,to=now[rank]??0;
-  if(max===to)continue;
+  if(max===to){if(from!==to&&max!==from)warnings.push({rank,code:'slot-ambiguous',max,table:to});continue;}
   if(max>to){if(to<from&&max===from)writes.push({rank,key:slotKey(rank),kind:'step',before:{max,value},after:{max:to,value:Math.min(to,value)}});else warnings.push({rank,code:'slot-above',max,table:to});continue;}
   const kind=from!==to&&max===from?'step':'catchup';
   writes.push({rank,key:slotKey(rank),kind,before:{max,value},after:{max:to,value:Math.min(to,Math.max(0,value+(to-max)))}});
@@ -55,15 +61,26 @@ export function planSlotChange({classSlug,remaster=false,battleCreed=false,level
 // Item-Update des Eintrags: max und value jedes geänderten Rangs zusammen (PF2e kappt value sonst am alten max).
 export function slotUpdate(entryId,writes){const u={_id:entryId};for(const w of writes){u[`system.slots.${w.key}.max`]=w.after.max;u[`system.slots.${w.key}.value`]=w.after.value;}return u;}
 export const slotUndoPart=(entryId,writes)=>({v:1,entryId,before:Object.fromEntries(writes.map(w=>[w.key,{max:w.before.max,value:w.before.value}])),after:Object.fromEntries(writes.map(w=>[w.key,{max:w.after.max,value:w.after.value,kind:w.kind}]))});
+// Rücknahme gegen den aktuellen Bogen: nur wenn max noch dem geschriebenen Wert entspricht; value um die Differenz zurück, in [0, alt].
+export function slotRestoreChecked(part,entry){
+ if(!part?.entryId)return {update:null,conflicts:[]};
+ if(!entry)return {update:null,conflicts:['entry-missing']};
+ const u={_id:part.entryId},conflicts=[];
+ for(const [k,b] of Object.entries(part.before??{})){
+  const a=part.after?.[k],now=entry.slots?.[k]??{};
+  if(Number(now.max??0)!==a.max){conflicts.push(`${k}-changed`);continue;}
+  u[`system.slots.${k}.max`]=b.max;u[`system.slots.${k}.value`]=Math.min(b.max,Math.max(0,Number(now.value??0)-(a.max-b.max)));
+ }
+ return {update:Object.keys(u).length>1?u:null,conflicts};
+}
 export function slotRestore(part){const keys=Object.keys(part?.before??{});if(!part?.entryId||!keys.length)return null;const u={_id:part.entryId};for(const k of keys){u[`system.slots.${k}.max`]=part.before[k].max;u[`system.slots.${k}.value`]=part.before[k].value;}return u;}
 
 // Nachprüfung: Plätze der geschriebenen Ränge wie erwartet, kein anderer Rang verändert, genau ein Kandidat.
-export function verifySlots({classSlug,remaster=false,battleCreed=false,entryId,writes,entries,allBefore}){
- const def=classSpellcasting(classSlug,{remaster,battleCreed}),problems=[],found=findSlotEntry(entries,def);
- if(!found.entry)return {ok:false,problems:[found.reason]};
- if(found.entry.id!==entryId)problems.push('entry-changed');
+export function verifySlots({classSlug,remaster=false,battleCreed=false,entryId,writes,entries,allBefore,level=null}){
+ const def=classSpellcasting(classSlug,{remaster,battleCreed}),problems=[],found={entry:entries.find(e=>e.id===entryId)};
+ if(!found.entry)return {ok:false,problems:['entry-missing']};
  const slots=found.entry.slots??{},written=new Set(writes.map(w=>w.key));
- for(const w of writes){const s=slots[w.key]??{};if(Number(s.max)!==w.after.max)problems.push(`${w.key}-max`);if(Number(s.value)!==w.after.value)problems.push(`${w.key}-value`);}
- for(const [k,was] of Object.entries(allBefore??{})){if(written.has(k))continue;const s=slots[k]??{};if(Number(s.max)!==Number(was.max)||Number(s.value)!==Number(was.value))problems.push(`${k}-changed`);}
+ for(const w of writes){const s=slots[w.key]??{};if(Number(s.max??0)!==w.after.max)problems.push(`${w.key}-max`);if(Number(s.value??0)!==w.after.value)problems.push(`${w.key}-value`);}
+ for(const [k,was] of Object.entries(allBefore??{})){if(written.has(k))continue;const s=slots[k]??{};if(Number(s.max??0)!==Number(was.max??0))problems.push(`${k}-changed`);}
  return {ok:!problems.length,problems};
 }

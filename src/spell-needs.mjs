@@ -58,7 +58,7 @@ export function spellNeeds({classSlug,level,subclass=null,remaster=false,battleC
   const prev=def.slots[level-1]??known??{},granted=new Set(subclass?.slug?grantedRanks(subclass.slug,subclass.choice):[]);
   for(const key of Object.keys(row).map(Number).sort((a,b)=>a-b)){
    const gain=Math.max(0,row[key]-(prev[key]??0));if(!gain)continue;
-   const need=Math.max(0,gain-(granted.has(key)?1:0));if(!need)continue;
+   const need=Math.max(0,gain-(granted.has(key)?1:0)+(def.adjust?.[level]?.[key]??0));if(!need)continue;
    groups.push({id:key===0?'cantrip':`rank-${key}`,rank:key,cantrip:key===0,need,source:'repertoire'});
   }
  }else return null;
