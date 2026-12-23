@@ -592,7 +592,9 @@ Hooks.once('init',()=>{
  }catch(e){console.warn(ID,'backup menu unavailable',e);}
 });
 Hooks.once('setup',safeResolutionFilter);
-Hooks.once('ready',()=>{if(game.system.id!=='pf2e')return;game.modules.get(ID).api={open,close};safeResolutionFilter();const mode=new URLSearchParams(location.search).get('mobile-player');if(mobileDevice()||mode==='1')document.body.append(button(t("Mobile player"),open,'mp-launcher'));exclusive=shouldAutoOpen(game.user,mobileDevice(),mode);startCleanup(mode);if(exclusive||mode==='1')open();});
+function onReady(){if(game.system.id!=='pf2e')return;game.modules.get(ID).api={open,close};safeResolutionFilter();const mode=new URLSearchParams(location.search).get('mobile-player');if(mobileDevice()||mode==='1')document.body.append(button(t("Mobile player"),open,'mp-launcher'));exclusive=shouldAutoOpen(game.user,mobileDevice(),mode);startCleanup(mode);if(exclusive||mode==='1')open();}
+// Outcome goes to the early boot layer (src/boot.mjs): ready removes the loading view, a failed start keeps Foundry hidden and shows the error view.
+Hooks.once('ready',()=>{let ok=true;try{onReady();ok=!exclusive||!!root;}catch(e){console.error(ID,'ready failed',e);ok=false;}const boot=globalThis.__pf2eMpBoot;if(!boot)return;if(ok)boot.ready();else boot.fail(new Error('Mobile view did not start'));});
 function cleanupOptIn(){try{return game.settings.get(ID,'mobileCleanup')!==false;}catch{return true;}}
 function startCleanup(mode){
  try{
