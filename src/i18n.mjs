@@ -1,6 +1,11 @@
 // UI copy belongs to this module. PF2e rule labels are resolved via Foundry's
 // merged localization dictionary, which includes active translation modules.
 const keys = {
+"Mythic feat":"PF2EMP.VAR_1",
+"Mythic calling":"PF2EMP.VAR_2",
+"Ancestry paragon":"PF2EMP.VAR_3",
+"Variant: ancestry paragon":"PF2EMP.VAR_4",
+"Characters get two ancestry feats at level 1 and another at every odd level. The PF2e system has no setting for this, so the planner uses this one. The character sheet shows the extra feats as bonus feats. Only the GM can change this.":"PF2EMP.VAR_5",
 "No companion assigned.":"PF2EMP.V078_1",
 "Choose companions":"PF2EMP.V078_2",
 "Tick the companions that belong to this character.":"PF2EMP.V078_3",

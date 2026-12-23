@@ -434,5 +434,10 @@
   "PF2EMP.V0726_19": "The character changed since this entry.",
   "PF2EMP.V0726B_30": "Open character backup",
   "PF2EMP.V0726B_31": "Automatic copies of your characters, restore and download. The module saves a character before it changes items.",
-  "PF2EMP.V0726B_32": "Character"
+  "PF2EMP.V0726B_32": "Character",
+  "PF2EMP.VAR_1": "Mythic feat",
+  "PF2EMP.VAR_2": "Mythic calling",
+  "PF2EMP.VAR_3": "Ancestry paragon",
+  "PF2EMP.VAR_4": "Variant: ancestry paragon",
+  "PF2EMP.VAR_5": "Characters get two ancestry feats at level 1 and another at every odd level. The PF2e system has no setting for this, so the planner uses this one. The character sheet shows the extra feats as bonus feats. Only the GM can change this."
 }

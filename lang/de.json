@@ -434,5 +434,10 @@
   "PF2EMP.V0726_19": "Der Charakter wurde seit diesem Eintrag geändert.",
   "PF2EMP.V0726B_30": "Charakter-Sicherung öffnen",
   "PF2EMP.V0726B_31": "Automatische Kopien deiner Charaktere, Zurückspielen und Herunterladen. Das Modul sichert einen Charakter, bevor es Gegenstände ändert.",
-  "PF2EMP.V0726B_32": "Charakter"
+  "PF2EMP.V0726B_32": "Charakter",
+  "PF2EMP.VAR_1": "Mythisches Talent",
+  "PF2EMP.VAR_2": "Mythische Berufung",
+  "PF2EMP.VAR_3": "Abstammungs-Paragon",
+  "PF2EMP.VAR_4": "Variante: Abstammungs-Paragon",
+  "PF2EMP.VAR_5": "Charaktere erhalten zwei Abstammungstalente auf Stufe 1 und ein weiteres auf jeder ungeraden Stufe. Das PF2e-System hat dafür keine Einstellung, deshalb nutzt der Planer diese. Der Charakterbogen zeigt die zusätzlichen Talente als Bonustalente. Nur der SL kann das ändern."
 }
