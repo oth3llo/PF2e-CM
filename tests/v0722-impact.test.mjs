@@ -1,8 +1,8 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {draftImpact} from '../src-v0721/advancement.mjs';
-import {prerequisiteContext,reviewPrerequisites} from '../src-v0721/leveler-adapter.mjs';
-import {replayAbilityChoices} from '../src-v0721/historical-state.mjs';
+import {draftImpact} from '../src-v0722/advancement.mjs';
+import {prerequisiteContext,reviewPrerequisites} from '../src-v0722/leveler-adapter.mjs';
+import {replayAbilityChoices} from '../src-v0722/historical-state.mjs';
 const keys=['str','dex','con','int','wis','cha'];
 const empty=()=>({boosts:{},skills:{},creation:{items:{},boosts:{},skills:null},retraining:{}});
 function actor(level=6){
