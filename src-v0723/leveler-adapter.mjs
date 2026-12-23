@@ -10,8 +10,8 @@ import {currentLevel,readPlan,staleChoice,variantState} from './planner.mjs';
 import {advancement,abilities,boostChoices,boostCount,hasHistoricalDrafts,draftImpact,skillRanks} from './advancement.mjs';
 import {englishPrerequisiteView} from './english-prerequisites.mjs';
 import {accessVerdict} from './access.mjs';
-import {boundsFor} from './skill-interval.mjs';
-import {projectAbilities,historicalSkillProjection} from './historical-state.mjs';
+import {boundsFor,skillCap,expertGrantsPossible} from './skill-interval.mjs';
+import {projectAbilities,historicalSkillProjection,exactSkillRanks} from './historical-state.mjs';
 import {skillRulesCovered,grantRanksAt} from './feat-choices.mjs';
 import {readablePacks,getChoice,packMayHold,packRows} from './compendium.mjs';
 import {whenBabeleReady,translatePackIndex} from './babele.mjs';
@@ -83,16 +83,24 @@ export function prerequisiteContext(actor,level,{excludeSlot=null,excludeFeat=nu
  if(historic&&!impact.skills&&Number.isInteger(live)){
   const fixed=new Set();for(const doc of [actor.class,actor.ancestry,actor.background])for(const k of doc?.system?.trainedSkills?.value??[])if(typeof k==='string')fixed.add(k);
   const gab=variantState().gab,boostLevels=[];for(let n=2;n<=20;n++)if(boostCount(n,gab)>0)boostLevels.push(n);
-  const b=boundsFor(actor,level,live,{fixedTrained:fixed,increaseLevels:actor.class?.system?.skillIncreaseLevels?.value??[],boostLevels});
+  const b=boundsFor(actor,level,live,{fixedTrained:fixed,increaseLevels:actor.class?.system?.skillIncreaseLevels?.value??[],boostLevels,plannedGrants:skillGrantsUnknown||unmodeledGrants});
   const norm=o=>Object.fromEntries(Object.entries(o).map(([k,v])=>[normalizeSkillSlug(k),v]));
   if(Object.keys(b.lo).length)skillBounds={lo:norm(b.lo),hi:norm(b.hi)};
  }
  // A skill draft (starting skills, earlier increases) or a past level without sheet bounds: the choices the draft
  // names are a lower bound (they were trained), the rank cap of the level is the upper bound. Never invented beyond that.
  if(!skillBounds&&Number.isInteger(live)&&(historic||impact.skills)){
-  const proj=historicalSkillProjection(actor,draft,level),lo={},hi={},cap=level>=15?4:level>=7?3:2;
-  for(let n=1;n<=level;n++)grantRanksAt(proj.ranks,entries,n,e=>e.slot===excludeSlot||invalidKeys.has(e.slot)||uncertainKeys.has(e.slot)||staleChoice(actor,e));
-  for(const k of Object.keys(actor.skills??{})){const slug=normalizeSkillSlug(k),rank=Math.min(proj.ranks[k]??0,cap);lo[slug]=rank;hi[slug]=Math.max(cap,rank);}
+  const proj=historicalSkillProjection(actor,draft,level),lo={},hi={};
+  const skipEntry=e=>e.slot===excludeSlot||invalidKeys.has(e.slot)||uncertainKeys.has(e.slot)||staleChoice(actor,e);
+  const items=actor.items?.contents??actor.items;
+  const cap=skillCap(level,{expertGrants:expertGrantsPossible(items,level,{planned:skillGrantsUnknown||unmodeledGrants}),adept:slug(actor.class)==='thaumaturge'});
+  // A complete plan (see exactSkillRanks) states every rank: what nobody trained is untrained.
+  const exact=exactSkillRanks(actor,draft,level,{live,planned:skillGrantsUnknown||unmodeledGrants,afterGrants:r=>{for(let n=1;n<=level;n++)grantRanksAt(r,entries,n,skipEntry);return r;}});
+  if(exact){for(const [k,rank] of Object.entries(exact)){const sl=normalizeSkillSlug(k);lo[sl]=rank;hi[sl]=rank;}}
+  else{
+   for(let n=1;n<=level;n++)grantRanksAt(proj.ranks,entries,n,skipEntry);
+   for(const k of Object.keys(actor.skills??{})){const sl=normalizeSkillSlug(k),rank=Math.min(proj.ranks[k]??0,cap);lo[sl]=rank;hi[sl]=Math.max(cap,rank);}
+  }
   if(Object.keys(lo).length)skillBounds={lo,hi};
  }
  if(replay.known)for(const k of abilities)attributes[k]=Math.trunc(replay.raw[k]);

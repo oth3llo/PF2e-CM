@@ -3,6 +3,7 @@
 import {currentLevel,skillIncreaseCount,variantState} from './planner.mjs';
 import {abilities,boostCount,boostChoices,sourceBoostChoices,creationSlotChoices,normalizeBoostBucket} from './advancement.mjs';
 import {countSkillChoiceSets} from './feat-choices.mjs';
+import {skillCap} from './skill-interval.mjs';
 const emptyDraft=()=>({boosts:{},skills:{},creation:{items:{},boosts:{},skills:null},retraining:{}});
 const base=()=>Object.fromEntries(abilities.map(k=>[k,0]));
 const bump=(n)=>n>=4?n+.5:n+1;
@@ -97,4 +98,51 @@ export function initialSkillBudget(a,p,variants=variantState()){
  const choices=parts.some(x=>x.choices===null)?null:parts.reduce((n,x)=>n+x.choices,0);
  const known=cls.additional!==null&&int!==null&&choices!==null;
  return {fixed:[...fixed],additional:cls.additional,int,choices,known,limit:known?Math.max(0,cls.additional+int)+choices:null};
+}
+
+// Skill ranks that the items on the sheet grant through rank rules (class features, heritage, background, feats),
+// read from the documents themselves. Placeholders such as {item|flags.system.rulesSelections.skill} are resolved from the
+// item's own stored selection. Anything that cannot be resolved with certainty (predicates, unknown value formulas, a
+// feat without a known acquisition level at a past level) sets `unresolved`: then no exact claim may rest on it.
+const ternary=/^ternary\(gte\(@actor\.level,\s*(\d+)\),\s*(\d+),\s*(\d+)\)$/;
+export function staticSkillGrants(a,level,live){
+ const ranks={},names=new Set(Object.keys(a?.skills??{}));let unresolved=false;
+ for(const i of (a?.items?.contents??a?.items??[])){
+  if(!Array.isArray(i?.system?.rules))continue;
+  const taken=i.system?.level?.taken,v=i.system?.level?.value,feature=String(i.system?.category??'').includes('feature');
+  const at=Number.isInteger(taken)?taken:feature&&Number.isInteger(v)?v:null;
+  const rules=i.system.rules.filter(r=>r?.key==='ActiveEffectLike'&&/^system\.skills\./.test(String(r.path??'')));
+  if(!rules.length)continue;
+  if(at!==null&&at>level)continue;
+  if(at===null&&Number.isInteger(live)&&level<live){unresolved=true;continue;}
+  for(const r of rules){
+   const m=/^system\.skills\.(.+)\.rank$/.exec(String(r.path));
+   if(!m||r.mode!=='upgrade'||(Array.isArray(r.predicate)?r.predicate.length>0:!!r.predicate)){unresolved=true;continue;}
+   let skill=m[1];
+   const ph=/^\{item\|flags\.system\.rulesSelections\.(.+)\}$/.exec(skill);
+   if(ph){const sel=ph[1].split('.').reduce((o,k)=>o?.[k],i.flags?.system?.rulesSelections);skill=typeof sel==='string'?sel:null;}
+   let rank=r.value;
+   if(typeof rank==='string'){const t=ternary.exec(rank.trim());rank=t?(level>=Number(t[1])?Number(t[2]):Number(t[3])):null;}
+   if(!skill||!names.has(skill)||!Number.isInteger(rank)){unresolved=true;continue;}
+   ranks[skill]=Math.max(ranks[skill]??0,rank);
+  }
+ }
+ return {ranks,unresolved};
+}
+// Exact ranks at a level, or null. Only when the plan leaves no gap: starting skills complete (budget known and filled),
+// every skill increase up to the level chosen, no Intelligence boost after level 1 (it would add free trainings), no
+// retraining or creation item drafts, and every rank rule on the sheet resolved. Then a skill nobody trained is untrained.
+export function exactSkillRanks(a,p,level,{live=currentLevel(a),planned=false,afterGrants=r=>r}={}){
+ if(planned||!Number.isInteger(level)||level<1)return null;
+ if(Object.values(p.creation?.items??{}).some(Boolean)||Object.values(p.retraining??{}).some(Boolean))return null;
+ const budget=initialSkillBudget(a,p);
+ if(!Array.isArray(p.creation?.skills)||!budget.known||p.creation.skills.length!==budget.limit)return null;
+ for(let n=2;n<=Math.min(level,20);n++)if(boostChoices(a,p,n).includes('int'))return null;
+ const proj=historicalSkillProjection(a,p,level);
+ if(proj.missing.length||proj.invalid.length)return null;
+ const grants=staticSkillGrants(a,level,live);if(grants.unresolved)return null;
+ const ranks=afterGrants({...proj.ranks});
+ for(const [k,v] of Object.entries(grants.ranks))ranks[k]=Math.max(ranks[k]??0,v);
+ const out={};for(const k of Object.keys(a?.skills??{}))out[k]=Math.min(ranks[k]??0,skillCap(level));
+ return out;
 }
