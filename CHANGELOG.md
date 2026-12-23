@@ -1,3 +1,7 @@
+# Unveroeffentlicht: Sicherungsfenster am Handy
+
+- Fehler in 0.7.25: Das Fenster "Charakter-Sicherung" oeffnete sich aus der mobilen Ansicht hinter dieser (nicht klickbar). Es liegt jetzt darueber (z-index) und passt sich der Bildschirmbreite an (`rpg.css`).
+
 # Unveroeffentlicht: Sicherung als Fenster, auch Begleiter
 
 - Die Charakter-Sicherung liegt jetzt in einem eigenen Fenster (`backup-ui.mjs`): Foundry-Moduleinstellungen, Eintrag "Charakter-Sicherung" (Spieler und GM), und in der mobilen Ansicht Menue, Knopf "Charakter-Sicherung", der dasselbe Fenster oeffnet. Der Block im Menue entfaellt.
