@@ -131,17 +131,32 @@ export function createBoot(env) {
   return api;
 }
 
-// Players without a map: decide as early as possible. Unknown GM status counts as player, main.mjs corrects it.
+// Role of the logged-in user from the world data. Not known when this file runs (game is only a stub then),
+// but available in the init hook and later.
+export function userIsGM(g) {
+  try {
+    const id = g.game?.userId ?? g.game?.data?.userId;
+    const users = g.game?.data?.users ?? g.game?.users?.contents ?? [];
+    const me = [...users].find(u => (u._id ?? u.id) === id);
+    if (!me) return null;
+    return (me.role ?? 0) >= 4;
+  } catch { return null; }
+}
+
+// Players without a map: decide as early as possible. Until the role is known (init hook) a phone counts as a
+// player's; a GM on a phone sees the loading view only until init, then it is dismissed.
 export function startBoot(g = globalThis) {
   if (g.__pf2eMpBoot || typeof g.document === 'undefined') return g.__pf2eMpBoot ?? null;
   let optIn = true; try { optIn = g.localStorage.getItem('pf2e-mobile-player.mobileCleanup') !== 'false'; } catch { /* default on */ }
-  let isGM = false;
-  try { const me = g.game?.data?.users?.find(u => (u._id ?? u.id) === g.game.userId); isGM = (me?.role ?? 0) >= 4; } catch { /* unknown = player */ }
   const mode = (() => { try { return new URLSearchParams(g.location.search).get('mobile-player'); } catch { return null; } })();
-  if (!cleanupWanted({ mobile: mobileDevice(g.navigator, g.screen), isGM: isGM ? true : false, mode, optIn })) return null;
+  const mobile = mobileDevice(g.navigator, g.screen);
+  if (!cleanupWanted({ mobile, isGM: false, mode, optIn })) return null;
   const boot = createBoot({ doc: g.document, local: g.localStorage, session: g.sessionStorage, nav: g.navigator, loc: g.location, setTimeout: g.setTimeout.bind(g), clearTimeout: g.clearTimeout.bind(g), getGame: () => g.game });
   g.__pf2eMpBoot = boot;
   boot.start();
+  try {
+    g.Hooks?.once?.('init', () => { if (userIsGM(g) === true) boot.ready(); });
+  } catch { /* main.mjs corrects at ready */ }
   return boot;
 }
 try { startBoot(); } catch (e) { console.warn('pf2e-mobile-player boot layer unavailable', e); try { globalThis.document?.documentElement.classList.remove('mp-boot'); } catch { /* ignore */ } }

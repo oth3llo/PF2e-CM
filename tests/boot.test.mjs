@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {nextState,failureKind,emergencyVisible,emergencyUrl,joinPath,pickLanguage,createBoot,startBoot,STORE_FAILS} from '../src/boot.mjs';
+import {userIsGM,nextState,failureKind,emergencyVisible,emergencyUrl,joinPath,pickLanguage,createBoot,startBoot,STORE_FAILS} from '../src/boot.mjs';
 
 // Minimal DOM double: enough for createBoot (elements, append, remove, classList, dataset, querySelector).
 function el(tag){const n={tag,className:'',children:[],textContent:'',dataset:{},hidden:false,listeners:{},isConnected:false,
@@ -83,9 +83,19 @@ test('BOOT-7 repeated start never doubles the view or the timers of one boot',()
  g.setTimeout=g.setTimeout.bind(g);
  const first=startBoot(g);const second=startBoot(g);assert.ok(first);assert.equal(first,second);
 });
+test('BOOT-9 GM detection from world data, dismissal in the init hook',()=>{
+ assert.equal(userIsGM({game:{userId:'u',data:{users:[{_id:'u',role:4}]}}}),true);
+ assert.equal(userIsGM({game:{userId:'u',data:{users:[{_id:'u',role:1}]}}}),false);
+ assert.equal(userIsGM({game:{}}),null);
+ const e=env();let initCb=null;
+ const g={document:e.doc,navigator:{userAgent:'iPhone'},localStorage:{getItem:()=>null},sessionStorage:e.env.session,location:{search:'',href:'https://x.test/game',pathname:'/game'},game:{},setTimeout:()=>1,clearTimeout(){},Hooks:{once:(n,f)=>{if(n==='init')initCb=f;}}};
+ const boot=startBoot(g);assert.ok(boot);assert.equal(boot.state,'init');
+ g.game={userId:'u',data:{users:[{_id:'u',role:4}]}};initCb();assert.equal(boot.state,'ready');
+ const e2=env();let cb2=null;const g2={...g,__pf2eMpBoot:undefined,document:e2.doc,sessionStorage:e2.env.session,Hooks:{once:(n,f)=>{cb2=f;}},game:{}};
+ const b2=startBoot(g2);g2.game={userId:'u',data:{users:[{_id:'u',role:1}]}};cb2();assert.equal(b2.state,'init');
+});
 test('BOOT-8 no boot layer for GM, desktop, opt-out or the emergency URL',()=>{
  const mk=(over)=>{const e=env();return {document:e.doc,navigator:{userAgent:'iPhone'},localStorage:{getItem:()=>null},sessionStorage:e.env.session,location:{search:'',href:'https://x.test/game',pathname:'/game'},game:{userId:'u',data:{users:[{_id:'u',role:1}]}},setTimeout:()=>1,clearTimeout(){},...over};};
- assert.equal(startBoot(mk({game:{userId:'u',data:{users:[{_id:'u',role:4}]}}})),null);
  assert.equal(startBoot(mk({navigator:{userAgent:'Windows NT'}})),null);
  assert.equal(startBoot(mk({localStorage:{getItem:()=> 'false'}})),null);
  assert.equal(startBoot(mk({location:{search:'?mobile-player=0',href:'x',pathname:'/game'}})),null);
