@@ -59,6 +59,34 @@ export function hasHistoricalDrafts(a,plan){
  const live=currentLevel(a)??0;
  return Object.entries(plan.boosts??{}).some(([n,v])=>Number(n)<=live&&Array.isArray(v))||Object.entries(plan.skills??{}).some(([n,v])=>Number(n)<=live&&Array.isArray(v))||Object.values(plan.retraining??{}).some(Boolean)||Object.values(plan.creation?.items??{}).some(Boolean)||Object.values(plan.creation?.boosts??{}).some(v=>v&&Object.keys(v).length>0)||Array.isArray(plan.creation?.skills);
 }
+// Which areas of the sheet-based baseline a stored draft actually puts in doubt. A draft must not make a result
+// unknown that is known without it: a Constitution boost says nothing about skill ranks, a skill draft nothing about
+// proficiencies. Areas: attributes (today's modifiers), skills (today's ranks), languages, proficiencies (class state
+// such as saves and perception), feats (grants of what was swapped). Pure and read-only.
+// `retrainingSkillSafe` is the caller's proof that retrained feats carry no skill or proficiency rules.
+export function draftImpact(a,plan,{retrainingSkillSafe=false,variants=variantState()}={}){
+ const live=currentLevel(a)??0,items=plan.creation?.items??{},creationBoosts=plan.creation?.boosts??{};
+ const creationItems=Object.values(items).some(Boolean),classDraft=!!items.class;
+ const creationBoostDraft=Object.values(creationBoosts).some(v=>v&&Object.keys(v).length>0);
+ const strings=v=>typeof v==='string'?[v]:Array.isArray(v)?v.flatMap(strings):v&&typeof v==='object'?Object.values(v).flatMap(strings):[];
+ let intChanged=creationBoostDraft&&strings(creationBoosts).includes('int'),boostDraft=creationBoostDraft;
+ for(const [n,v] of Object.entries(plan.boosts??{})){
+  const level=Number(n);if(!(level<=live)||!Array.isArray(v))continue;
+  boostDraft=true;const src=sourceBoostChoices(a,level,variants);
+  // An unknown source cannot prove that Intelligence stayed untouched.
+  if(!src.known||v.includes('int')!==src.values.includes('int'))intChanged=true;
+ }
+ const skillDraft=Object.entries(plan.skills??{}).some(([n,v])=>Number(n)<=live&&Array.isArray(v))||Array.isArray(plan.creation?.skills);
+ const retraining=Object.values(plan.retraining??{}).some(Boolean),retrainingUnsafe=retraining&&!retrainingSkillSafe;
+ return {
+  attributes:boostDraft||creationItems,
+  skills:skillDraft||creationItems||intChanged||retrainingUnsafe,
+  languages:creationItems||intChanged||retrainingUnsafe,
+  proficiencies:classDraft||retrainingUnsafe,
+  feats:creationItems||retraining,
+  any:boostDraft||skillDraft||creationItems||retraining
+ };
+}
 export function validateBoosts(a,plan,level,values,variants=variantState()){
  const live=currentLevel(a),count=boostCount(level,variants.gab);
  if(!owned(a)||live===null||!Number.isInteger(level)||level<1||level>20||!count||!Array.isArray(values)||values.length>count||new Set(values).size!==values.length||values.some(v=>!abilities.includes(v)))throw Error('Invalid boost selection.');
