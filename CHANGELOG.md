@@ -1,3 +1,10 @@
+# Unveroeffentlicht: Adaptives Tablet-Layout (Entwurf)
+
+- Neue Datei `styles/tablet.css` (zuletzt geladen). Alle Regeln liegen hinter `min-width`-Abfragen, das Handy-Layout bleibt unveraendert (Handy-Screenshots der Entwicklungsansicht vorher/nachher pixelgleich).
+- Ab 768 px: Entwicklungsansicht zweispaltig (Talentplaetze links, automatische Klassenmerkmale rechts). Zeitstrahl, Kacheln und alle weiteren Bloecke bleiben ueber die volle Breite.
+- Ab 1024 px im Querformat: feste linke Seitenleiste (224 px) mit Charakterkopf (Bild, Name, Stufe und Klasse) und allen elf Bereichen, unabhaengig scrollbar. Hochformat behaelt die obere Leiste.
+- Kein neuer Zustand, keine neue Textstelle: Drehen laedt nichts neu (reines CSS). Klassenmerkmale tragen die Klasse `mp-class-features`.
+
 # 0.7.28
 
 Korrekturen am Level-up-Schreiben (PR 93, Review-Befunde B1 bis B5): Rücknahme nach dem Abschluss-Update, Markerübernahme durch ein zweites Gerät, Löschfehler bei der Rücknahme, eigenes Ledger `levelupLedger`, Sperre bei schrittweisen Boosts und manuellen Attributen. `writeLevelUp` bleibt standardmäßig aus.

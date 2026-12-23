@@ -32,7 +32,8 @@
     "styles/design-system.css",
     "styles/compact.css",
     "styles/rpg.css",
-    "styles/codex.css"
+    "styles/codex.css",
+    "styles/tablet.css"
   ],
   "languages": [
     {
