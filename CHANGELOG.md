@@ -1,4 +1,11 @@
-# Unreleased: Charakter-Sicherung (Entwurf, ADR-005 Ebene 1)
+# v0.7.24 Charakter-Sicherung, Fertigkeiten genauer pruefen
+
+## Fertigkeiten: weniger "nicht bestimmbar"
+
+- Rang-Obergrenze nach Stufe: Experte ist erst ab Stufe 3 moeglich (Meister ab 7, Legendaer ab 15), davor nur ueber ein Talent mit Rangregel auf dem Bogen oder im Plan. Eine Voraussetzung "Experte in ..." vor Stufe 3 ist damit "nein" statt "nicht bestimmbar". Gegen die Rangregeln der PF2e-Pakete 8.7.2 geprueft (Klassenmerkmale, Abstammung, Erbe, Hintergrund, Talente); Ausnahme Thaumaturg (Meister ab Stufe 5).
+- Vollstaendiger Plan: Sind die Start-Fertigkeiten vollstaendig gewaehlt, alle Fertigkeitssteigerungen bis zur Stufe gewaehlt, keine Intelligenz-Steigerung nach Stufe 1 geplant, kein Umlernen und kein Erstellungsentwurf, und sind alle Rangregeln auf dem Bogen eindeutig lesbar, dann gilt eine nicht gewaehlte Fertigkeit als ungeuebt ("nein"). Sonst bleibt es "nicht bestimmbar". Schreibt nichts auf den Bogen.
+
+## Charakter-Sicherung (ADR-005 Ebene 1)
 
 - Neue Datei `src-v0723/backup.mjs`: komprimierte Snapshots (`actor.toObject()`, gzip, base64) als Flag des schreibenden Benutzers, je Charakter sechs Plaetze (3 vor Aenderung, 2 taeglich, 1 manuell), Obergrenze 150 KB je Snapshot. Nichts liegt am Actor.
 - Ausloeser: vor dem Anlegen eines Gegenstands und vor einer Mengenaenderung (hoechstens alle 30 Minuten; scheitert die Sicherung, wird trotzdem geschrieben), taeglich beim Oeffnen des Bogens (nur wenn aelter als 24 h und Inhalt geaendert, ohne TP und Ressourcen), manuell per Knopf. Schreibvorgaenge mit Risiko (`risk:'risky'`, fuer spaetere Pakete) sichern immer und brechen ab, wenn die Sicherung scheitert. TP, Ressourcen, Tragen und Verbrauchen sichern nie.
