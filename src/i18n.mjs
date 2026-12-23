@@ -528,7 +528,8 @@ const keys = {
 "A level up is already running or was interrupted.":"PF2EMP.LEVELUP_32",
 "Clean up interrupted level up":"PF2EMP.LEVELUP_33",
 "The level up opened a dialog. Nothing was changed.":"PF2EMP.LEVELUP_34",
-"Level up is not ready.":"PF2EMP.LEVELUP_35"
+"Level up is not ready.":"PF2EMP.LEVELUP_35",
+"Gradual ability boosts are not applied yet.":"PF2EMP.LEVELUP_36"
 };
 
 export function loc(key) {
