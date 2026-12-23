@@ -1,4 +1,4 @@
-// Erzeugt src-v0726/spell-tables.mjs aus dem archivierten Leveler-Port (MIT, siehe LICENSE-LEVELER.txt).
+// Erzeugt src/spell-tables.mjs aus dem archivierten Leveler-Port (MIT, siehe LICENSE-LEVELER.txt).
 // Aufruf: node tools/gen_spell_tables.mjs   (einmalig, Ergebnis ist eingecheckt)
 import {writeFileSync,readdirSync} from 'node:fs';
 import {pathToFileURL} from 'node:url';
@@ -30,5 +30,5 @@ const lines=['// Erzeugt von tools/gen_spell_tables.mjs aus dem Leveler-Port (MI
  `export const CLASS_SPELLCASTING=${JSON.stringify(classes)};`,
  '// Unterklassen mit festen Zaubern: Ränge (0 = Zaubertrick), die die Unterklasse selbst gewährt.',
  `export const SUBCLASS_GRANTED=${JSON.stringify(granted)};`,''];
-writeFileSync('src-v0726/spell-tables.mjs',lines.join('\n'));
+writeFileSync('src/spell-tables.mjs',lines.join('\n'));
 console.log(Object.keys(classes).join(' '),Object.keys(granted).length);

@@ -1,5 +1,5 @@
 import {test} from 'node:test';import assert from 'node:assert/strict';
-import {spellNeeds,spellProgress,classSpellcasting,grantedRanks,signatureRanks,spellKind} from '../src-v0726/spell-needs.mjs';
+import {spellNeeds,spellProgress,classSpellcasting,grantedRanks,signatureRanks,spellKind} from '../src/spell-needs.mjs';
 const ids=n=>n.groups.map(g=>`${g.id}:${g.need}`).join(',');
 test('Z-A Zauberer Stufe 2: ein neuer Platz Rang 1',()=>{const n=spellNeeds({classSlug:'sorcerer',level:2});assert.equal(n.kind,'repertoire');assert.equal(ids(n),'rank-1:1');assert.equal(n.total,1);});
 test('Z-A Zauberer Stufe 3: neuer Rang 2 mit 3 Plätzen, einer aus der Blutlinie',()=>{

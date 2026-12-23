@@ -1,9 +1,8 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {readdirSync} from 'node:fs';
 import {pathToFileURL} from 'node:url';
 import {join} from 'node:path';
-const dir=readdirSync('.').find(d=>/^src-v\d+$/.test(d));
+const dir='src';
 const {hpDelta}=await import(pathToFileURL(join(process.cwd(),dir,'adapter.mjs')).href);
 const V='system.attributes.hp.value',T='system.attributes.hp.temp';
 test('HP-1 damage drains temporary HP first',()=>{
