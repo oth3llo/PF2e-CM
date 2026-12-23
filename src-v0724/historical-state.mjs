@@ -132,17 +132,24 @@ export function staticSkillGrants(a,level,live){
 // Exact ranks at a level, or null. Only when the plan leaves no gap: starting skills complete (budget known and filled),
 // every skill increase up to the level chosen, no Intelligence boost after level 1 (it would add free trainings), no
 // retraining or creation item drafts, and every rank rule on the sheet resolved. Then a skill nobody trained is untrained.
-export function exactSkillRanks(a,p,level,{live=currentLevel(a),planned=false,afterGrants=r=>r}={}){
+export function exactSkillRanks(a,p,level,{live=currentLevel(a),planned=false,grantsAt=null}={}){
  if(planned||!Number.isInteger(level)||level<1)return null;
  if(Object.values(p.creation?.items??{}).some(Boolean)||Object.values(p.retraining??{}).some(Boolean))return null;
  const budget=initialSkillBudget(a,p);
  if(!Array.isArray(p.creation?.skills)||!budget.known||p.creation.skills.length!==budget.limit)return null;
  for(let n=2;n<=Math.min(level,20);n++)if(boostChoices(a,p,n).includes('int'))return null;
- const proj=historicalSkillProjection(a,p,level);
- if(proj.missing.length||proj.invalid.length)return null;
- const grants=staticSkillGrants(a,level,live);if(grants.unresolved)return null;
- const ranks=afterGrants({...proj.ranks});
- for(const [k,v] of Object.entries(grants.ranks))ranks[k]=Math.max(ranks[k]??0,v);
+ if(historicalSkillProjection(a,p,level).missing.length)return null;
+ // Level by level: what a level grants comes before the increase taken on that level (a feat that trains a skill on
+ // level 2 and an increase on level 3 give Expert, not Trained).
+ const ranks={...historicalSkillProjection(a,p,1).ranks},eligible=new Set(Object.keys(a?.skills??{}));
+ for(let n=1;n<=Math.min(level,20);n++){
+  const g=staticSkillGrants(a,n,live);if(g.unresolved)return null;
+  for(const [k,v] of Object.entries(g.ranks))ranks[k]=Math.max(ranks[k]??0,v);
+  grantsAt?.(ranks,n);
+  if(n<2)continue;
+  const cap=n>=15?4:n>=7?3:2;
+  for(const k of p.skills?.[n]??[]){if(!eligible.has(k)||(ranks[k]??0)>=cap)return null;ranks[k]=(ranks[k]??0)+1;}
+ }
  const out={};for(const k of Object.keys(a?.skills??{}))out[k]=Math.min(ranks[k]??0,skillCap(level));
  return out;
 }

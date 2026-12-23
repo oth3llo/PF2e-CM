@@ -9,6 +9,7 @@ import {structuredDescription} from './description.mjs';
 import {setPlayerLanguage} from './language.mjs';
 import {packMayHold,equipmentTypes,bilingualIndexNames,shouldAutoOpen,readablePacks,searchIndex,getChoice,addEquipment,descriptionText,enrichedDescription,readableRuleText,filterChoices,rankFeats,indexDisplayNames,matchesSearch} from './compendium.mjs';
 import {takeSnapshot,listSnapshots,unpack,diffSummary,restoreSnapshot,dailyIfDue,downloadName,canBackup} from './backup.mjs';
+import {planBuildWrites,writeEnabled,applyBuild,undoLast,ledgerOf} from './build-write.mjs';
 import {mobileDevice} from './mobile-warning.mjs';
 import {spellEntries,spellRank,canCastRow,castRow} from './spells.mjs';
 import {itemName,itemNames,primeItemNameIndexes} from './item-names.mjs';
@@ -361,6 +362,18 @@ function creationView(p,a,plan){
   b.append(row);
  }
 }
+const writeReason={draft:'A draft for creation or retraining is open, nothing is written.',manual:'The sheet uses manual attributes.',gradual:'Gradual boosts are not written yet.',int:'Intelligence boosts are not written yet.',swap:'These boosts replace chosen ones. Not written yet.',incomplete:'The plan is not complete for this level.',invalid:'The selection is not valid.',deviation:'The sheet has a higher rank than the plan. Not lowered.'};
+function applyBlock(p,a,plan){
+ if(!writeEnabled()||!a.isOwner)return;
+ const {writes,blocked}=planBuildWrites(a,plan);const ledger=ledgerOf(a);
+ if(!writes.length&&!blocked.length&&!ledger.length)return;
+ const b=block(p,t('Apply to character'));
+ for(const w of writes)line(b,w.kind==='rank'?skillName(a,w.skill):`${t('Ability boosts')} · ${t('Character level')} ${w.level}`,w.kind==='rank'?`${rankName(w.before)} → ${rankName(w.after)}`:w.after.map(k=>attributeLabel(k)).join(', '));
+ for(const x of blocked)line(b,x.kind==='rank'?(x.skill?skillName(a,x.skill):t('Skill increases')):`${t('Ability boosts')} · ${t('Character level')} ${x.level}`,t(writeReason[x.reason]??'Operation failed.'));
+ if(writes.length)b.append(button(t('Apply'),()=>{if(!globalThis.confirm(t('Apply these changes to the character sheet? A backup is made first.')))return;return act(()=>applyBuild(a,{label:k=>skillName(a,k)}));},'mp-primary'));
+ if(ledger.length)b.append(button(t('Undo last change'),()=>act(()=>undoLast(a))));
+}
+
 function skillName(a,slug){const stat=statistics(a,'skills').find(x=>x.slug===slug);return statisticLabel(slug,stat?.label??slug);}
 // Skill ranks at the feat's level: current sheet, planned skill increases, rank grants of other planned feats.
 function featSkillRanks(a,entry){const entries=readPlan(a);return skillRanks(a,advancement(a),entry.level,(r,n)=>grantRanksAt(r,entries,n,e=>e.slot===entry.slot||staleChoice(a,e))).ranks;}
@@ -453,6 +466,7 @@ function plannerView(p,a){
  if(skill>0&&selected>1){const chosenN=(plan.skills[selected]??[]).length;tiles.append(tile(t('Skill increases'),Math.max(0,skill-chosenN),()=>openSheet('skills-'+selected,t('Skill increases')+` · ${t('Character level')} ${selected}`,(body,a2)=>skillPanel(body,a2,advancement(a2),selected,currentLevel(a2),skillIncreaseCount(a2,selected)))));}
  if(tiles.childElementCount)section.before(tiles);
  void refreshPlanChecks(a,section,sel);
+ applyBlock(p,a,plan);
  const current=el('details','mp-panel mp-plan-current');current.append(el('summary','',t('Current build')));for(const k of ['ancestry','heritage','background','class'])line(current,typeLabel(k),a[k]?itemName(a[k]):'—');p.append(current);
  const all=el('details','mp-panel mp-plan-current');all.append(el('summary','',t('Acquired feats')));items(all,a,['feat']);p.append(all);
  const allPlans=el('details','mp-panel mp-plan-current');allPlans.append(el('summary','',`${t('Saved plan')} · ${entries.length}`));for(const e of [...entries].sort((a,b)=>a.level-b.level)){const row=line(allPlans,readablePacks().some(x=>x.collection===e.pack)?itemName({name:e.name,sourceId:`Compendium.${e.pack}.Item.${e.id}`}):t('Compendium unavailable.'),`${t('Character level')} ${e.level}`);row.append(iconBtn('trash','Remove',()=>act(()=>removeChoice(a,e.slot))));}p.append(allPlans);
@@ -488,6 +502,7 @@ Hooks.once('init',()=>{
  // GM-only feat access (world scope: players cannot write it). Registration must never block startup.
  try{
   const onChange=()=>schedule();
+  game.settings.register(ID,'writeBuild',{name:t('Write plan to the character sheet'),hint:t('Players can apply planned skill ranks and free ability boosts of reached levels to their character. Only the GM can change this.'),scope:'world',config:true,type:Boolean,default:false,restricted:true,onChange});
   game.settings.register(ID,'accessSlugs',{name:t('Feat access: allowed names'),hint:t('Feat identifiers (slugs, separated by comma or line break) that players may plan although they are not common. Only the GM can change this.'),scope:'world',config:true,type:String,default:'',restricted:true,onChange});
   game.settings.register(ID,'accessUncommon',{name:t('Feat access: all uncommon feats'),hint:t('Players may plan every uncommon feat. Rare and unique feats still need an entry in the list above.'),scope:'world',config:true,type:Boolean,default:false,restricted:true,onChange});
  }catch(e){console.warn(ID,'access settings unavailable',e);}
