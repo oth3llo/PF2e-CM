@@ -29,7 +29,7 @@ export function spellFacts(a){
  const main=entries.filter(e=>wantedType.includes(e.system?.prepared?.value));
  const traditions=new Set(main.map(e=>lower(e.system?.tradition?.value)).filter(Boolean));
  const known=new Set(items.filter(i=>i.type==='spell').map(slug));
- return {classSlug,remaster:pub?.remaster===true,battleCreed:items.some(i=>slug(i)==='battle-creed'),subclass,traditions,known,entryCount:main.length,kind};
+ return {entryId:main.length===1?main[0].id:null,classSlug,remaster:pub?.remaster===true,battleCreed:items.some(i=>slug(i)==='battle-creed'),subclass,traditions,known,entryCount:main.length,kind};
 }
 
 // Offene Zauberwahlen der Stufe, mit den Talenten, die der Plan auf dieser Stufe schon hat (Cantrip Expansion).
@@ -47,7 +47,7 @@ export function levelSlotsFor(needs,entries,level){
   const mine=entries.filter(e=>e.level===level&&e.group===g.id);
   for(let i=0;i<g.need;i++){const key=`${level}:${g.id}:${i}`;const entry=mine.find(e=>e.key===key)??null;if(entry)used.add(entry.key);slots.push({key,level,group:g.id,groupRank:g.rank,cantrip:g.cantrip,source:g.source,entry});}
  }
- const orphans=entries.filter(e=>e.level===level&&!used.has(e.key));
+ const orphans=entries.filter(e=>e.level===level&&e.group!=='sig'&&!used.has(e.key));
  return {slots,orphans};
 }
 
@@ -103,7 +103,37 @@ export async function removeSpell(a,key,user=globalThis.game?.user){
 export function levelSpellState(a,level,entries,opts={}){
  const needs=levelNeeds(a,level,opts);if(!needs)return null;
  const mine=entries.filter(e=>e.level===level&&e.classKey===classIdentity(a));
- const progress=spellProgress(needs,mine.map(e=>({slotRank:e.slotRank,cantrip:e.cantrip,signature:e.signature})));
+ const progress=spellProgress(needs,mine.map(e=>e.group==='sig'?{slotRank:e.slotRank,signature:true,signatureOnly:true}:{slotRank:e.slotRank,cantrip:e.cantrip}));
  return {needs,progress};
 }
 export const spellStale=(a,e)=>e.classKey!=null&&e.classKey!==classIdentity(a)||e.level<=(currentLevel(a)??20);
+
+// Signaturzauber (Spontanzauberer): je neuem Rang ein Zauber aus dem Repertoire, höchstens vom Rang des Platzes, jeder Zauber nur einmal.
+// Kandidaten: Zauber am Bogen (im Hauptzaubereintrag) und geplante Zauber bis zu dieser Stufe. Gespeichert als Eintrag {group:'sig'}.
+export function signatureCandidates(a,level,rank,entries,facts=spellFacts(a)){
+ const taken=new Set(entries.filter(e=>e.group==='sig'&&e.key!==`${level}:sig:${rank}`).map(e=>e.slug));
+ const out=[];
+ for(const i of a?.items?.contents??[]){
+  if(i.type!=='spell'||!facts.entryId||(i._source??i).system?.location?.value!==facts.entryId)continue;
+  const src=i._source??i;if((src.system?.traits?.value??[]).includes('cantrip'))continue;
+  const slug=slugOf(i),r=Number(src.system?.level?.value??0);
+  if(r<1||r>rank||src.system?.location?.signature===true||taken.has(slug))continue;
+  out.push({slug,name:String(i.name??''),spellRank:r,source:'actor',itemId:i.id});
+ }
+ for(const e of entries){
+  if(e.group==='sig'||e.cantrip||e.level>level||e.spellRank>rank||taken.has(e.slug))continue;
+  out.push({slug:e.slug,name:e.name,spellRank:e.spellRank,source:'plan',pack:e.pack,id:e.id,planKey:e.key});
+ }
+ const seen=new Set();return out.filter(c=>!seen.has(c.slug)&&seen.add(c.slug)).sort((x,y)=>x.spellRank-y.spellRank||x.name.localeCompare(y.name));
+}
+export async function saveSignature(a,level,rank,slug,user=globalThis.game?.user){
+ if(typeof user?.setFlag!=='function')throw Error('Plan storage unavailable.');
+ const live=currentLevel(a);if(!owned(a)||!Number.isInteger(live)||level<=live)throw Error('Slot unavailable.');
+ const facts=spellFacts(a),needs=levelNeeds(a,level,{facts});
+ if(!needs?.signature.includes(rank))throw Error('Slot unavailable.');
+ const entries=readSpellPlan(a,user),cand=signatureCandidates(a,level,rank,entries,facts).find(c=>c.slug===slug);
+ if(!cand)throw Error('Spell does not fit this slot.');
+ const key=`${level}:sig:${rank}`,value=entries.filter(e=>e.key!==key);
+ value.push({key,level,group:'sig',slotRank:rank,spellRank:cand.spellRank,cantrip:false,slug:cand.slug,name:cand.name,pack:cand.pack??'',id:cand.id??cand.itemId??'sig',source:cand.source,...(cand.itemId?{itemId:cand.itemId}:{}),classKey:classIdentity(a)});
+ await user.setFlag(ID,spellFlagKey(a),value);return value;
+}

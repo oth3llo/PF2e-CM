@@ -39,6 +39,7 @@ export async function prepareSpellStep(actor,level,{user=globalThis.game?.user,l
   const state=levelSpellState(actor,level,plan,{facts,needs});
   if(state.progress.open>0)return blocked('spells-open',{open:state.progress.open});
   if(state.progress.groups.some(g=>g.extra>0))return blocked('spells-extra');
+  if(state.progress.signatureOpen.length)return blocked('signature-open',{ranks:state.progress.signatureOpen});
   const target=findSlotEntry(entries,def,level);
   if(!target.entry)return blocked(target.reason);
   if(facts.subclass){const gr=grantedRanks(facts.subclass.slug,facts.subclass.choice);for(const g of needs.groups)if(g.rank!=null&&g.rank>=0&&gr.includes(g.rank)&&g.source==='repertoire')notes.push({code:'granted-spell-missing',rank:g.rank});}
@@ -55,6 +56,16 @@ export async function prepareSpellStep(actor,level,{user=globalThis.game?.user,l
    result.creates.push(item);ids.push(item._id);known.add(e.slug);
    result.preview.push({kind:'spell',name:e.name,rank:e.slotRank,cantrip:!!e.cantrip,group:e.group});
   }
+  // Signaturzauber: Kennzeichen am Item (angelegter Zauber oder vorhandenes Item).
+  const sigs=plan.filter(e=>e.level===level&&e.group==='sig'),signed=[];
+  for(const g of sigs){
+   const created=result.creates.find(c=>(c.system?.slug??slugOf(c))===g.slug);
+   if(created){created.system.location.signature=true;result.preview.push({kind:'signature',name:g.name,rank:g.slotRank});continue;}
+   const have=(actor.items?.contents??[]).find(i=>i.type==='spell'&&slugOf(i)===g.slug&&(i._source??i).system?.location?.value===target.entry.id);
+   if(!have||(have._source??have).system?.location?.signature===true)return blocked('signature-unresolved',{spell:g.name});
+   result.itemUpdates.push({_id:have.id,'system.location.signature':true});signed.push(have.id);result.preview.push({kind:'signature',name:g.name,rank:g.slotRank});
+  }
+  if(signed.length)result.journal.signatureItems=signed;
   if(ids.length){result.journal.createdSpells=ids;result.expected.spells={entryId:target.entry.id,ids,slugs:result.creates.map(c=>c.system?.slug??slugOf(c))};}
  }
  result.level=level;result.status=result.creates.length||result.itemUpdates.length?'ok':'none';
@@ -77,6 +88,7 @@ export function revertSpellWrites(actor,journal){
  const entry=entrySnapshots(actor).find(e=>e.id===journal?.spellSlots?.entryId);
  if(journal?.spellSlots){const r=slotRestoreChecked(journal.spellSlots,entry);if(r.update)itemUpdates.push(r.update);conflicts.push(...r.conflicts);}
  const deleteIds=(journal?.createdSpells??[]).filter(id=>items.some(i=>i.id===id&&i.type==='spell'));
+ for(const id of journal?.signatureItems??[])if(items.some(i=>i.id===id&&!(deleteIds.includes(id))))itemUpdates.push({_id:id,'system.location.signature':false});
  return {itemUpdates,deleteIds,conflicts};
 }
 export {SLOT_REASON};

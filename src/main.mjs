@@ -13,7 +13,7 @@ import {backupActors,openBackupWindow,createBackupApp} from './backup-ui.mjs';
 import {planBuildWrites,writeEnabled,applyBuild,undoLast,ledgerOf} from './build-write.mjs';
 import {mobileDevice} from './mobile-warning.mjs';
 import {spellEntries,spellRank,canCastRow,castRow} from './spells.mjs';
-import {spellFacts,levelNeeds,levelSlotsFor,spellVerdict,spellContext,saveSpell,removeSpell,readSpellPlan,levelSpellState,spellStale} from './spell-plan.mjs';
+import {spellFacts,levelNeeds,levelSlotsFor,spellVerdict,spellContext,saveSpell,removeSpell,readSpellPlan,levelSpellState,spellStale,signatureCandidates,saveSignature} from './spell-plan.mjs';
 import {itemName,itemNames,primeItemNameIndexes} from './item-names.mjs';
 import {installResolutionFilter} from './mobile-warning.mjs';
 import {inventoryItems,carryOptions,carryItem,containers,stowItem,unstowItem,consumeItem,canInvest,investItem,quantityItem,postItem,inventorySummary} from './inventory.mjs';
@@ -420,9 +420,16 @@ function spellPanel(body,a,selected){
   if(s.entry)row.append(iconBtn('trash','Remove',()=>act(()=>removeSpell(a,s.key)),'mp-danger'));
   body.append(row);
  }
- for(const e of orphans){const row=el('div','mp-plan-slot');row.append(el('small','mp-plan-review',t(spellStale(a,e)?'Stored plan no longer matches an open slot.':'{count} spell(s) more than needed are planned.',{count:1})),el('strong','',itemName({name:e.name,sourceId:`Compendium.${e.pack}.Item.${e.id}`})),iconBtn('trash','Remove',()=>act(()=>removeSpell(a,e.key))));body.append(row);}
- const st=levelSpellState(a,selected,entries,{facts,needs});
- if(st?.progress.signatureOpen.length)body.append(el('p','mp-muted',t('Signature spells for rank {ranks} are not planned yet.',{ranks:st.progress.signatureOpen.join(', ')})));
+ for(const e of orphans.filter(x=>x.group!=='sig')){const row=el('div','mp-plan-slot');row.append(el('small','mp-plan-review',t(spellStale(a,e)?'Stored plan no longer matches an open slot.':'{count} spell(s) more than needed are planned.',{count:1})),el('strong','',itemName({name:e.name,sourceId:`Compendium.${e.pack}.Item.${e.id}`})),iconBtn('trash','Remove',()=>act(()=>removeSpell(a,e.key))));body.append(row);}
+ for(const rank of needs.signature){
+  const key=`${selected}:sig:${rank}`,cur=entries.find(e=>e.key===key),row=el('article','mp-plan-slot');row.dataset.state=cur?'filled':'empty';row.dataset.ruleKey=key;
+  const choose=button('',()=>{const d=dialog(`${t('Signature spell')} · ${t('Rank {rank}',{rank})}`);const list=signatureCandidates(a,selected,rank,readSpellPlan(a),facts);
+   if(!list.length)d.append(el('p','mp-muted',t('No spell available for this slot.')));
+   for(const c of list){const b=button('',()=>{d.close();act(()=>saveSignature(a,selected,rank,c.slug));},'mp-slot-row');const txt=el('span','mp-identity-text');txt.append(el('small','mp-slot-kind',t('Rank {rank}',{rank:c.spellRank})),el('strong','',c.name));b.append(txt);d.append(b);}},'mp-slot-row');
+  choose.disabled=typeof game.user?.setFlag!=='function';
+  const txt=el('span','mp-identity-text');txt.append(el('small','mp-slot-kind',`${t('Signature spell')} · ${t('Rank {rank}',{rank})}`),cur?el('strong','',cur.name):el('strong','mp-not-selected',t('Not selected')));
+  choose.append(txt,el('span','mp-row-chevron'));row.append(choose);if(cur)row.append(iconBtn('trash','Remove',()=>act(()=>removeSpell(a,key)),'mp-danger'));body.append(row);
+ }
 }
 function plannerView(p,a){
  p.classList.add('mp-planner');const live=currentLevel(a),variants=variantState();
@@ -467,7 +474,7 @@ function plannerView(p,a){
   tiles.append(tile(t('Ability boosts'),open,()=>openSheet('boosts-'+selected,t('Ability boosts')+` · ${t('Character level')} ${selected}`,(body,a2)=>{const pl=advancement(a2);boostPanel(body,a2,pl,selected,currentLevel(a2),variantState(),boostCount(selected,variantState().gab));})));}
  if(selected===1)tiles.append(tile(t('Initial skill training'),0,()=>openSheet('skills-1',t('Initial skill training'),(body,a2)=>initialSkillsPanel(body,a2,advancement(a2))),'',(()=>{const n=(plan.creation.skills??[]).length,lim=initialSkillBudget(a,plan).limit;return lim!==null?`${n} / ${lim}`:n;})()));
  if(skill>0&&selected>1){const chosenN=(plan.skills[selected]??[]).length;tiles.append(tile(t('Skill increases'),Math.max(0,skill-chosenN),()=>openSheet('skills-'+selected,t('Skill increases')+` · ${t('Character level')} ${selected}`,(body,a2)=>skillPanel(body,a2,advancement(a2),selected,currentLevel(a2),skillIncreaseCount(a2,selected)))));}
- if(selected>live){const sn=levelSpellState(a,selected,(()=>{try{return readSpellPlan(a);}catch{return [];}})());if(sn)tiles.append(tile(t('Spells'),sn.progress.open,()=>openSheet('spells-'+selected,t('Spells')+` · ${t('Character level')} ${selected}`,(body,a2)=>spellPanel(body,a2,selected))));}
+ if(selected>live){const sn=levelSpellState(a,selected,(()=>{try{return readSpellPlan(a);}catch{return [];}})());if(sn)tiles.append(tile(t('Spells'),sn.progress.open+sn.progress.signatureOpen.length,()=>openSheet('spells-'+selected,t('Spells')+` · ${t('Character level')} ${selected}`,(body,a2)=>spellPanel(body,a2,selected))));}
  if(tiles.childElementCount)section.before(tiles);
  void refreshPlanChecks(a,section,sel);
  applyBlock(p,a,plan);
