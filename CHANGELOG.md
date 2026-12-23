@@ -1,3 +1,10 @@
+# Unreleased: Charakter-Sicherung (Entwurf, ADR-005 Ebene 1)
+
+- Neue Datei `src-v0723/backup.mjs`: komprimierte Snapshots (`actor.toObject()`, gzip, base64) als Flag des schreibenden Benutzers, je Charakter sechs Plaetze (3 vor Aenderung, 2 taeglich, 1 manuell), Obergrenze 150 KB je Snapshot. Nichts liegt am Actor.
+- Ausloeser: vor dem Anlegen eines Gegenstands und vor einer Mengenaenderung (hoechstens alle 30 Minuten; scheitert die Sicherung, wird trotzdem geschrieben), taeglich beim Oeffnen des Bogens (nur wenn aelter als 24 h und Inhalt geaendert, ohne TP und Ressourcen), manuell per Knopf. Schreibvorgaenge mit Risiko (`risk:'risky'`, fuer spaetere Pakete) sichern immer und brechen ab, wenn die Sicherung scheitert. TP, Ressourcen, Tragen und Verbrauchen sichern nie.
+- Menue: Block "Charakter-Sicherung" mit "Jetzt sichern", Liste (auch die Snapshots anderer Benutzer, so sieht der GM die der Spieler), "Zurueckspielen" (Vorschau: Gegenstaende zurueck/weg, Mengen, Stufe) und "Herunterladen".
+- Zurueckspielen: erst Sicherung des Ist-Zustands, dann Vollersatz ueber `actor.importFromJSON` (Item-Ids bleiben), Name, Bild, Token, Rechte und aktuelle TP/Ressourcen bleiben, danach Pruefung der Item-Ids. Noch nicht an einem echten Foundry-Actor erprobt (siehe Testliste).
+
 # v0.7.23 Fertigkeitswahl-Anzeige, Start-Fertigkeit als Voraussetzung
 
 - Slot mit Fertigkeitswahl: Die Zeile waechst jetzt mit ihren drei Textzeilen (Typ, Talent, gewaehlte Fertigkeit), die Fertigkeit ragt nicht mehr aus dem Kasten. Das Screenreader-Label nennt das Talent und die Fertigkeit statt nur der Fertigkeit.
