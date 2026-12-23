@@ -5,10 +5,10 @@ base=Path(__file__).resolve().parents[1]
 # This tests the real source behavior in a synthetic DOM, not Foundry itself.
 fixture=(base/"tests/demo.html").read_text()
 fixture=fixture.replace('const lang=new URLSearchParams(location.search).get(\'lang\')===\'de\'?\'de\':\'en\';', 'const lang="de";')
-fixture=fixture.replace("const dictionary=await fetch('../lang-v0720/'+lang+'.json').then(r=>r.json());", "const dictionary="+(base/"lang-v0720/de.json").read_text()+";")
-code="\n".join(re.sub(r"^import .*?;\s*$", "", (base/"src-v0720"/name).read_text(),flags=re.M).replace("export ","") for name in ("roll-ui.mjs","i18n.mjs","adapter.mjs","inventory.mjs","item-names.mjs","mobile-warning.mjs","spells.mjs","compendium.mjs","planner.mjs","description.mjs","main.mjs"))
-fixture=fixture.replace("await import('../src-v0720/main.mjs');",code+"\n")
-fixture=fixture.replace('<link rel="stylesheet" href="../styles-v0720/mobile.css">',"<style>"+'\n'.join((base/'styles-v0720'/n).read_text() for n in ('tokens.css','mobile.css','design-system.css','compact.css','rpg.css','codex.css'))+"</style>")
+fixture=fixture.replace("const dictionary=await fetch('../lang-v0721/'+lang+'.json').then(r=>r.json());", "const dictionary="+(base/"lang-v0721/de.json").read_text()+";")
+code="\n".join(re.sub(r"^import .*?;\s*$", "", (base/"src-v0721"/name).read_text(),flags=re.M).replace("export ","") for name in ("roll-ui.mjs","i18n.mjs","adapter.mjs","inventory.mjs","item-names.mjs","mobile-warning.mjs","spells.mjs","compendium.mjs","planner.mjs","description.mjs","main.mjs"))
+fixture=fixture.replace("await import('../src-v0721/main.mjs');",code+"\n")
+fixture=fixture.replace('<link rel="stylesheet" href="../styles-v0721/mobile.css">',"<style>"+'\n'.join((base/'styles-v0721'/n).read_text() for n in ('tokens.css','mobile.css','design-system.css','compact.css','rpg.css','codex.css'))+"</style>")
 from playwright.sync_api import sync_playwright
 with sync_playwright() as p:
     browser=p.chromium.launch(headless=True, executable_path='/usr/bin/chromium', args=['--no-sandbox','--allow-file-access-from-files'])
