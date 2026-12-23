@@ -9,6 +9,10 @@ import {structuredDescription} from './description.mjs';
 import {setPlayerLanguage} from './language.mjs';
 import {packMayHold,equipmentTypes,bilingualIndexNames,shouldAutoOpen,readablePacks,searchIndex,getChoice,addEquipment,descriptionText,enrichedDescription,readableRuleText,filterChoices,rankFeats,indexDisplayNames,matchesSearch} from './compendium.mjs';
 import {takeSnapshot,listSnapshots,unpack,diffSummary,restoreSnapshot,dailyIfDue,downloadName,canBackup} from './backup.mjs';
+import {createTargetApp} from './target-ui.mjs';
+import {levelsPending} from './target-level.mjs';
+import {checkLevelUp} from './levelup-check.mjs';
+import {applyLevelUp,recoverLevelUp,levelUpEnabled,markerOf} from './levelup.mjs';
 import {backupActors,openBackupWindow,createBackupApp} from './backup-ui.mjs';
 import {suggestFromSheet,acceptSuggestion} from './plan-suggestion.mjs';
 import {planBuildWrites,writeEnabled,applyBuild,undoLast,ledgerOf} from './build-write.mjs';
@@ -371,6 +375,19 @@ function suggestionBlock(p,a,plan){
  const open=s.openIncreases.reduce((n,x)=>n+x.count,0);if(open)b.append(el('small','mp-plan-review',t('{count} skill increases still open',{count:open})));
  b.append(button(t('Use as plan'),()=>act(()=>acceptSuggestion(a,plan)),'mp-primary'));
 }
+const levelUpReason={'boosts-open':'Ability boosts are not chosen yet.','boosts-invalid':'The ability boost selection is not valid.','boosts-int':'Intelligence boosts are not applied yet.','skills-open':'Skill increase is not chosen yet.','skills-invalid':'The skill increase is not allowed.','feat-open':'A feat is not chosen yet.','feat-stale':'A stored feat does not fit this level any more.','feat-unmet':'A prerequisite of a chosen feat is not met.','feat-unknown':'A prerequisite of a chosen feat cannot be checked.','feat-unreadable':'A chosen feat cannot be read.','feat-choice':'A chosen feat has a choice that is still open.','class-choice':'A class feature has a choice that is still open.','class-unreadable':'The class features of this level cannot be read.'};
+function levelReadyBlock(p,a){
+ const n=levelsPending(a);if(!a.isOwner||(!n&&!markerOf(a)))return;
+ const b=block(p,t('Level up ready'));
+ b.append(el('p','',t('The GM raised the target level. Next level: {level}.',{level:(currentLevel(a)??0)+1})));
+ const out=el('div');b.append(out);
+ if(markerOf(a))b.append(el('p','mp-plan-review',t('A level up is already running or was interrupted.')),button(t('Clean up interrupted level up'),()=>act(()=>recoverLevelUp(a))));
+ void checkLevelUp(a).then(r=>{
+  if(r.status==='ready'){out.append(el('p','mp-muted',t(levelUpEnabled()?'The plan for this level is complete.':'The plan for this level is complete. Nothing is written yet.')));if(Number.isInteger(r.preview.hpGain))line(out,t('Hit points'),`+${r.preview.hpGain}`);
+   if(levelUpEnabled())out.append(button(t('Apply level'),()=>{if(!globalThis.confirm(t('Apply this level to the character sheet? A backup is made first.',{}))) return;return act(()=>applyLevelUp(a));},'mp-primary'));}
+  else for(const x of r.blocked)line(out,x.name??x.featKind??'—',t(levelUpReason[x.reason]??'Operation failed.'));
+ }).catch(e=>{console.warn(ID,'level up check',e);out.append(el('p','mp-muted',t('Operation failed.')));});
+}
 function applyBlock(p,a,plan){
  if(!writeEnabled()||!a.isOwner)return;
  const {writes,blocked}=planBuildWrites(a,plan);const ledger=ledgerOf(a);
@@ -515,6 +532,7 @@ function plannerView(p,a){
  if(tiles.childElementCount)section.before(tiles);
  void refreshPlanChecks(a,section,sel);
  suggestionBlock(p,a,plan);
+ levelReadyBlock(p,a);
  applyBlock(p,a,plan);
  const noLevel=featsWithoutLevel(a);if(noLevel.length){const box=el('details','mp-panel mp-plan-current');box.append(el('summary','',`${t('Feats without a level')} · ${noLevel.length}`),el('p','mp-muted',t('The sheet does not record at which level these feats were taken, so no level view lists them.')));for(const i of noLevel){const r=line(box,itemName(i),typeLabel(i.type));r.classList.add('mp-document-row');r.append(descriptionButton(i));}p.append(box);}
  const current=el('details','mp-panel mp-plan-current');current.append(el('summary','',t('Current build')));for(const k of ['ancestry','heritage','background','class'])line(current,typeLabel(k),a[k]?itemName(a[k]):'—');p.append(current);
@@ -563,6 +581,9 @@ Hooks.once('init',()=>{
   game.settings.registerMenu(ID,'openMobileView',{name:t('Open mobile view (test)'),label:t('Open mobile view'),hint:t('Opens the mobile view on this desktop for testing. The Mobile player button is only shown on phones and tablets.'),icon:'fa-solid fa-mobile-screen',type:MobileViewOpener,restricted:false});
  }catch(e){console.warn(ID,'mobile view menu unavailable',e);}
  try{
+  game.settings.register(ID,'writeLevelUp',{name:t('Write level up to the character sheet'),hint:t('Players can apply a completed level up to their character: level, feats, ability boosts and skill increases. A backup is made first. Only the GM can change this.'),scope:'world',config:true,type:Boolean,default:false,restricted:true,onChange:()=>schedule()});
+  game.settings.register(ID,'levelTarget',{scope:'world',config:false,type:Object,default:{mode:'group',groupLevel:null,perActor:{}},onChange:()=>schedule()});
+  game.settings.registerMenu(ID,'levelTarget',{name:t('Target levels'),label:t('Open target levels'),hint:t('The GM sets up to which level characters may advance. The module never lowers a level.'),icon:'fa-solid fa-stairs',type:createTargetApp(),restricted:true});
   game.settings.registerMenu(ID,'characterBackup',{name:t('Character backup'),label:t('Open character backup'),hint:t('Automatic copies of your characters, restore and download. The module saves a character before it changes items.'),icon:'fa-solid fa-floppy-disk',type:createBackupApp(),restricted:false});
  }catch(e){console.warn(ID,'backup menu unavailable',e);}
 });
