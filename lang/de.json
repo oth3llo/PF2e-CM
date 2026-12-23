@@ -469,5 +469,6 @@
   "PF2EMP.LEVELUP_32": "Ein Stufenaufstieg läuft bereits oder wurde unterbrochen.",
   "PF2EMP.LEVELUP_33": "Unterbrochenen Stufenaufstieg aufräumen",
   "PF2EMP.LEVELUP_34": "Der Stufenaufstieg hat einen Dialog geöffnet. Es wurde nichts geändert.",
-  "PF2EMP.LEVELUP_35": "Der Stufenaufstieg ist noch nicht bereit."
+  "PF2EMP.LEVELUP_35": "Der Stufenaufstieg ist noch nicht bereit.",
+  "PF2EMP.LEVELUP_36": "Schrittweise Attributssteigerungen werden noch nicht übernommen."
 }

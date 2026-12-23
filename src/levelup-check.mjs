@@ -37,7 +37,9 @@ export async function checkLevelUp(actor,{user=globalThis.game?.user,target=read
  const count=boostCount(level,variants.gab);
  if(count){
   const picks=boostChoices(actor,plan,level,variants);preview.boosts=picks;
-  if(picks.length!==count)blocked.push({kind:'boosts',reason:'boosts-open',open:count-picks.length});
+  if(variants.gab)blocked.push({kind:'boosts',reason:'boosts-gradual'});
+  else if(Object.keys(actor?._source?.system?.abilities??{}).length>0)blocked.push({kind:'boosts',reason:'boosts-manual'});
+  else if(picks.length!==count)blocked.push({kind:'boosts',reason:'boosts-open',open:count-picks.length});
   else if(picks.includes('int'))blocked.push({kind:'boosts',reason:'boosts-int'});
   else { try{validateBoosts(actor,plan,level,picks,variants);}catch{blocked.push({kind:'boosts',reason:'boosts-invalid'});} }
  }
@@ -73,7 +75,7 @@ export async function checkLevelUp(actor,{user=globalThis.game?.user,target=read
  let features=[];
  try{features=await (deps.pendingFeatures??defaultPending)(actor,level);}catch{blocked.push({kind:'class',reason:'class-unreadable'});}
  for(const f of features){
-  preview.classFeatures.push({name:f.name});
+  preview.classFeatures.push({name:f.name,sourceId:f.sourceId??f._stats?.compendiumSource??null});
   if(openChoiceSets(f).length)blocked.push({kind:'class',reason:'class-choice',name:f.name});
  }
  preview.hpGain=hpGainPreview(actor,preview.boosts??[]);
