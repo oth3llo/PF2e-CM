@@ -434,5 +434,16 @@
   "PF2EMP.V0726_19": "Der Charakter wurde seit diesem Eintrag geändert.",
   "PF2EMP.V0726B_30": "Charakter-Sicherung öffnen",
   "PF2EMP.V0726B_31": "Automatische Kopien deiner Charaktere, Zurückspielen und Herunterladen. Das Modul sichert einen Charakter, bevor es Gegenstände ändert.",
-  "PF2EMP.V0726B_32": "Charakter"
+  "PF2EMP.V0726B_32": "Charakter",
+  "PF2EMP.LEVELUP_1": "Zielstufen",
+  "PF2EMP.LEVELUP_2": "Zielstufen öffnen",
+  "PF2EMP.LEVELUP_3": "Der GM legt fest, bis zu welcher Stufe Charaktere aufsteigen dürfen. Das Modul senkt nie eine Stufe.",
+  "PF2EMP.LEVELUP_4": "Das kann nur der GM ändern.",
+  "PF2EMP.LEVELUP_5": "Charaktere dürfen bis zur Zielstufe aufsteigen. Das Modul senkt nie eine Stufe. Die Spieler übernehmen die Stufe selbst.",
+  "PF2EMP.LEVELUP_6": "Modus",
+  "PF2EMP.LEVELUP_7": "Gruppenstufe",
+  "PF2EMP.LEVELUP_8": "Stufe je Charakter",
+  "PF2EMP.LEVELUP_9": "Stufenaufstieg bereit",
+  "PF2EMP.LEVELUP_10": "Der GM hat die Zielstufe angehoben. Nächste Stufe: {level}.",
+  "PF2EMP.LEVELUP_11": "Vervollständige den Plan für diese Stufe. Das Übernehmen auf den Charakter kommt in einer späteren Version."
 }

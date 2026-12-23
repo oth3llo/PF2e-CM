@@ -9,6 +9,8 @@ import {structuredDescription} from './description.mjs';
 import {setPlayerLanguage} from './language.mjs';
 import {packMayHold,equipmentTypes,bilingualIndexNames,shouldAutoOpen,readablePacks,searchIndex,getChoice,addEquipment,descriptionText,enrichedDescription,readableRuleText,filterChoices,rankFeats,indexDisplayNames,matchesSearch} from './compendium.mjs';
 import {takeSnapshot,listSnapshots,unpack,diffSummary,restoreSnapshot,dailyIfDue,downloadName,canBackup} from './backup.mjs';
+import {createTargetApp} from './target-ui.mjs';
+import {levelsPending} from './target-level.mjs';
 import {backupActors,openBackupWindow,createBackupApp} from './backup-ui.mjs';
 import {planBuildWrites,writeEnabled,applyBuild,undoLast,ledgerOf} from './build-write.mjs';
 import {mobileDevice} from './mobile-warning.mjs';
@@ -342,6 +344,12 @@ function creationView(p,a,plan){
  }
 }
 const writeReason={draft:'A draft for creation or retraining is open, nothing is written.',manual:'The sheet uses manual attributes.',gradual:'Gradual boosts are not written yet.',int:'Intelligence boosts are not written yet.',swap:'These boosts replace chosen ones. Not written yet.',incomplete:'The plan is not complete for this level.',invalid:'The selection is not valid.',deviation:'The sheet has a higher rank than the plan. Not lowered.'};
+function levelReadyBlock(p,a){
+ const n=levelsPending(a);if(!n||!a.isOwner)return;
+ const b=block(p,t('Level up ready'));
+ b.append(el('p','',t('The GM raised the target level. Next level: {level}.',{level:(currentLevel(a)??0)+1})));
+ b.append(el('small','mp-muted',t('Complete the plan for this level. Applying it to the character comes in a later version.')));
+}
 function applyBlock(p,a,plan){
  if(!writeEnabled()||!a.isOwner)return;
  const {writes,blocked}=planBuildWrites(a,plan);const ledger=ledgerOf(a);
@@ -445,6 +453,7 @@ function plannerView(p,a){
  if(skill>0&&selected>1){const chosenN=(plan.skills[selected]??[]).length;tiles.append(tile(t('Skill increases'),Math.max(0,skill-chosenN),()=>openSheet('skills-'+selected,t('Skill increases')+` · ${t('Character level')} ${selected}`,(body,a2)=>skillPanel(body,a2,advancement(a2),selected,currentLevel(a2),skillIncreaseCount(a2,selected)))));}
  if(tiles.childElementCount)section.before(tiles);
  void refreshPlanChecks(a,section,sel);
+ levelReadyBlock(p,a);
  applyBlock(p,a,plan);
  const current=el('details','mp-panel mp-plan-current');current.append(el('summary','',t('Current build')));for(const k of ['ancestry','heritage','background','class'])line(current,typeLabel(k),a[k]?itemName(a[k]):'—');p.append(current);
  const all=el('details','mp-panel mp-plan-current');all.append(el('summary','',t('Acquired feats')));items(all,a,['feat']);p.append(all);
@@ -491,6 +500,8 @@ Hooks.once('init',()=>{
   game.settings.registerMenu(ID,'openMobileView',{name:t('Open mobile view (test)'),label:t('Open mobile view'),hint:t('Opens the mobile view on this desktop for testing. The Mobile player button is only shown on phones and tablets.'),icon:'fa-solid fa-mobile-screen',type:MobileViewOpener,restricted:false});
  }catch(e){console.warn(ID,'mobile view menu unavailable',e);}
  try{
+  game.settings.register(ID,'levelTarget',{scope:'world',config:false,type:Object,default:{mode:'group',groupLevel:null,perActor:{}},onChange:()=>schedule()});
+  game.settings.registerMenu(ID,'levelTarget',{name:t('Target levels'),label:t('Open target levels'),hint:t('The GM sets up to which level characters may advance. The module never lowers a level.'),icon:'fa-solid fa-stairs',type:createTargetApp(),restricted:true});
   game.settings.registerMenu(ID,'characterBackup',{name:t('Character backup'),label:t('Open character backup'),hint:t('Automatic copies of your characters, restore and download. The module saves a character before it changes items.'),icon:'fa-solid fa-floppy-disk',type:createBackupApp(),restricted:false});
  }catch(e){console.warn(ID,'backup menu unavailable',e);}
 });

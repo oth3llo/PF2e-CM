@@ -447,7 +447,18 @@ const keys = {
 "The character changed since this entry.":"PF2EMP.V0726_19",
 "Open character backup":"PF2EMP.V0726B_30",
 "Automatic copies of your characters, restore and download. The module saves a character before it changes items.":"PF2EMP.V0726B_31",
-"Character":"PF2EMP.V0726B_32"
+"Character":"PF2EMP.V0726B_32",
+"Target levels":"PF2EMP.LEVELUP_1",
+"Open target levels":"PF2EMP.LEVELUP_2",
+"The GM sets up to which level characters may advance. The module never lowers a level.":"PF2EMP.LEVELUP_3",
+"Only the GM can change this.":"PF2EMP.LEVELUP_4",
+"Characters may advance up to the target level. The module never lowers a level. Players apply the level themselves.":"PF2EMP.LEVELUP_5",
+"Mode":"PF2EMP.LEVELUP_6",
+"Group level":"PF2EMP.LEVELUP_7",
+"Level per character":"PF2EMP.LEVELUP_8",
+"Level up ready":"PF2EMP.LEVELUP_9",
+"The GM raised the target level. Next level: {level}.":"PF2EMP.LEVELUP_10",
+"Complete the plan for this level. Applying it to the character comes in a later version.":"PF2EMP.LEVELUP_11"
 };
 
 export function loc(key) {
