@@ -2,6 +2,7 @@
 // Ablauf: Prüfung (levelup-check) → Sicherung → Marker (Schritt A) → Talente anlegen unter dem Dialogwächter (B1)
 // → ein Abschluss-Update mit Stufe, Boosts, Rängen, Ledger und ohne Marker (B2) → Nachlesen. Fehler: Rücknahme.
 // Hinter der Welteinstellung `writeLevelUp` (Standard aus). Schreibt nie hp.value, PF2e passt TP beim Stufenwechsel selbst an.
+import {classFeatureSource} from './class-choices.mjs';
 import {ID} from './adapter.mjs';
 import {currentLevel,variantState,readPlan} from './planner.mjs';
 import {advancement,boostCount,boostChoices} from './advancement.mjs';
@@ -121,6 +122,10 @@ export async function applyLevelUp(actor, {user = globalThis.game?.user, now = c
     const docs = {};
     for (const e of entries) docs[e.slot] = await (deps.resolveDoc ?? defaultResolve)(e);
     step = buildStep(actor, level, plan, entries, docs, deps.newId);
+    for (const {feature, stored} of check.featureCreates ?? []) {
+      const src = classFeatureSource(feature, stored, deps.newId ?? (() => randomId()));
+      step.creates.push(src); step.createdIds.push(src._id);
+    }
     const hp = actor.system?.attributes?.hp;
     marker = {id: `${now.toString(36)}-${randomId().slice(0, 4)}`, attempt: randomId(), from: step.before.level, to: level, userId: user?.id ?? null, startedAt: now, heartbeat: now, phase: 'A',
       createdItemIds: step.createdIds, featureSources: (check.preview.classFeatures ?? []).map(f => f.sourceId).filter(Boolean), preIds: (actor.items?.contents ?? []).map(i => i.id),
