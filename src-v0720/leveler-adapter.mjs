@@ -12,7 +12,7 @@ import {englishPrerequisiteView} from './english-prerequisites.mjs';
 import {accessVerdict} from './access.mjs';
 import {boundsFor} from './skill-interval.mjs';
 import {projectAbilities} from './historical-state.mjs';
-import {readablePacks,getChoice} from './compendium.mjs';
+import {readablePacks,getChoice,packMayHold,packRows} from './compendium.mjs';
 import {whenBabeleReady,translatePackIndex} from './babele.mjs';
 const slug=o=>typeof o?.slug==='string'?o.slug:typeof o?.system?.slug==='string'?o.system.slug:null;
 // Subclass choices are named "Enigma" in the pack but required as "enigma muse" in prerequisite texts.
@@ -150,8 +150,8 @@ const catalogueCache=new WeakMap();
 const selectable=new Set(['class','general','skill','ancestry','classfeature']);
 export async function knownFeatCatalogue(){
  await whenBabeleReady();
- const result=new Set();await Promise.all(readablePacks().map(async pack=>{
-  try{let pending=catalogueCache.get(pack);if(!pending){pending=(async()=>{const index=await translatePackIndex(pack,await pack.getIndex({fields:['name','type','system.slug','system.category','flags.babele.originalName','originalName','system.identification.status']}));const names=new Set();for(const item of Array.from(index.contents??index.values()))if((item.type==='feat'&&selectable.has(item.system?.category)||item.type==='action'||item.type==='heritage')&&item.isIdentified!==false&&(!item.system?.identification?.status||item.system.identification.status==='identified'))addAliases(names,item);return names;})();catalogueCache.set(pack,pending);}
+ const result=new Set();await Promise.all(readablePacks().filter(pack=>packMayHold(pack,['feat','action','heritage'])).map(async pack=>{
+  try{let pending=catalogueCache.get(pack);if(!pending){pending=(async()=>{const rows=await packRows(pack);const names=new Set();for(const item of rows)if((item.type==='feat'&&selectable.has(item.system?.category)||item.type==='action'||item.type==='heritage')&&item.isIdentified!==false&&(!item.system?.identification?.status||item.system.identification.status==='identified'))addAliases(names,item);return names;})();catalogueCache.set(pack,pending);}
    const names=await pending;if(readablePacks().includes(pack))for(const k of names)result.add(k);
   }catch{catalogueCache.delete(pack);}
  }));return result;

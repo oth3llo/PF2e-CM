@@ -1,14 +1,34 @@
 import {itemNames} from './item-names.mjs';
 import {owned} from './adapter.mjs';
 import {whenBabeleReady,translatePackIndex} from './babele.mjs';
+import {cacheStamp,readRows,writeRows} from './index-cache.mjs';
 export const equipmentTypes=['weapon','armor','shield','equipment','consumable','treasure','backpack','book','ammo'];
 export function shouldAutoOpen(user,mobile,override){return user?.isGM===false&&mobile&&override!=='0';}
 export function readablePacks(packs=globalThis.game?.packs){return Array.from(packs?.contents??packs?.values?.()??[]).filter(p=>p.visible===true&&p.documentName==='Item');}
 const hiddenIdentity=item=>item?.isIdentified===false||(item?.system?.identification?.status&&item.system.identification.status!=='identified');
 export function bilingualIndexNames(item){const names=itemNames(item);if(hiddenIdentity(item))return names.display;return [...new Set([String(item.name??''),names.search,item.flags?.babele?.originalName,item['flags.babele.originalName'],item.originalName].filter(v=>typeof v==='string'&&v.trim()))].join(' ' );}
 export function searchText(value){return String(value??'').normalize('NFKC').toLocaleLowerCase().replace(/\s*[/|]\s*/g,' ').replace(/\s+/g,' ').trim();}
-export function matchesSearch(item,query){return searchText(bilingualIndexNames(item)).includes(searchText(query));}
-export async function searchIndex(pack,types,query){if(!readablePacks().includes(pack))throw Error('Compendium unavailable.');await whenBabeleReady();if(!readablePacks().includes(pack))throw Error('Compendium unavailable.');const index=await translatePackIndex(pack,await pack.getIndex({fields:['name','type','img','flags.babele.originalName','originalName','system.level.value','system.slug','system.maxTakable','system.prerequisites.value','system.ancestry.slug','system.category','system.traits.rarity','system.traits.value','system.traits.traditions','system.identification.status']}));const q=query.trim().toLocaleLowerCase();return Array.from(index.contents??index.values()).filter(i=>types.includes(i.type)&&matchesSearch(i,q));}
+const haystacks=new WeakMap();
+export function matchesSearch(item,query){let h=haystacks.get(item);if(h===undefined){h=searchText(bilingualIndexNames(item));if(item&&typeof item==='object')haystacks.set(item,h);}return h.includes(searchText(query));}
+// The default index (name, type, img) is already loaded at startup. Asking for more fields costs a server round trip per pack, so skip packs that cannot hold the wanted types.
+export function packMayHold(pack,types){const index=pack?.index;if(!index||typeof index.values!=='function'||!index.size)return true;for(const i of index.values())if(types.includes(i.type))return true;return false;}
+const INDEX_FIELDS=['name','type','img','flags.babele.originalName','originalName','system.level.value','system.slug','system.maxTakable','system.prerequisites.value','system.ancestry.slug','system.category','system.traits.rarity','system.traits.value','system.traits.traditions','system.identification.status'];
+const rowRequests=new Map();
+// Translated slim rows of one pack: from the persistent copy when it is current, otherwise from Foundry (then stored).
+export function packRows(pack){
+ const stamp=cacheStamp(pack),known=rowRequests.get(pack);if(known?.stamp===stamp)return known.promise;
+ const promise=(async()=>{
+  await whenBabeleReady();
+  const cached=await readRows(pack,stamp).catch(()=>null);if(cached)return cached;
+  const index=await translatePackIndex(pack,await pack.getIndex({fields:INDEX_FIELDS}));
+  const rows=Array.from(index.contents??index.values());
+  writeRows(pack,stamp,rows).catch(()=>{});
+  return rows;
+ })();
+ rowRequests.set(pack,{stamp,promise});promise.catch(()=>{if(rowRequests.get(pack)?.promise===promise)rowRequests.delete(pack);});
+ return promise;
+}
+export async function searchIndex(pack,types,query){if(!readablePacks().includes(pack))throw Error('Compendium unavailable.');if(!packMayHold(pack,types))return [];await whenBabeleReady();if(!readablePacks().includes(pack))throw Error('Compendium unavailable.');const rows=await packRows(pack);const q=query.trim().toLocaleLowerCase();return rows.filter(i=>types.includes(i.type)&&matchesSearch(i,q));}
 export async function getChoice(pack,id,types){if(!readablePacks().includes(pack))throw Error('Compendium unavailable.');const doc=await pack.getDocument(id);if(!doc||!types.includes(doc.type)||!readablePacks().includes(pack))throw Error('Compendium unavailable.');return doc;}
 export async function addEquipment(actor,pack,id,types=equipmentTypes){if(!owned(actor))throw Error('Character is not editable.');const doc=await getChoice(pack,id,types.filter(t=>equipmentTypes.includes(t)));if(!owned(actor))throw Error('Character is not editable.');const data=doc.toObject();delete data._id;return actor.createEmbeddedDocuments('Item',[data]);}
 // Actor items translated by Babele keep the English description in flags.babele.originalPayload; in an English module language show it.
