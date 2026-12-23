@@ -16,6 +16,8 @@ for(const f of readdirSync(dir)){
   classes[def.slug]={tradition:sc.tradition,type:sc.type,...(sc.bounded?{bounded:true}:{}),...(sc.animistType?{animistType:sc.animistType,apparitionType:sc.apparitionType}:{}),...(sc.selectionAdjustmentsByLevel?{adjust:sc.selectionAdjustmentsByLevel}:{}),...(sig?{signature:{key:sig.key,level:sig.level}}:{}),slots};
  }
 }
+// Korrektur gegen PF2e 8.7.2 (journals/classes.json, Psychiker): Unendlicher Geist gibt auf Stufe 20 zwei Plätze Rang 10.
+classes.psychic.slots[20][10]=2;
 const {SUBCLASS_SPELLS,resolveSubclassSpells}=await import(pathToFileURL(path.join(base,'data/subclass-spells.js')));
 const granted={};
 for(const [slug,data] of Object.entries(SUBCLASS_SPELLS)){

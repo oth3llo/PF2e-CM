@@ -10,8 +10,11 @@
 import {classSpellcasting} from './spell-needs.mjs';
 
 export const SLOT_REASON=Object.freeze({NO_CLASS:'no-spellcasting',ENTRY_MISSING:'spell-entry-missing',ENTRY_AMBIGUOUS:'spell-entry-ambiguous',DEVIATES:'slots-deviate',UNTRUSTED:'slots-class-untrusted',BLOCKED:'slots-feat-blocked',FLEXIBLE:'slots-flexible'});
-// Tabellen, die mit Player Core übereinstimmen (Prüfung des Beraters am 19.12.2026). Alle anderen werden nur gemeldet, bis jemand sie geprüft hat.
-export const SLOT_TRUSTED_CLASSES=Object.freeze(['wizard','cleric','druid','witch','bard','sorcerer','oracle']);
+// Tabellen, die Zeile für Zeile mit PF2e 8.7.2 übereinstimmen (Journale und Klassenmerkmale, siehe tests/spell-slots-tables.test.mjs).
+// Oracle, Magus und Beschwörer nur in der Remaster-Fassung (das ältere Orakel und die gebundenen Plätze weichen ab).
+// Nicht aufgenommen: Animist (Tabelle des Leveler-Ports addiert vorbereitete und Erscheinungs-Plätze).
+export const SLOT_TRUSTED_CLASSES=Object.freeze(['wizard','cleric','druid','witch','bard','sorcerer','oracle','psychic','magus','summoner','necromancer','technomancer','mystic','witchwarper']);
+export const SLOT_REMASTER_ONLY=Object.freeze(['oracle','magus','summoner']);
 export const SLOT_BLOCKING_FEATS=Object.freeze(['wellspring-magic','spell-blending','flexible-spellcaster']);
 const TRADITIONS=['arcane','divine','occult','primal'];
 export const slotKey=rank=>`slot${rank}`;
@@ -39,7 +42,7 @@ export function findSlotEntry(entries,def,level=null){
 export function planSlotChange({classSlug,remaster=false,battleCreed=false,level,entries,featSlugs=[],trusted=SLOT_TRUSTED_CLASSES}){
  const def=classSpellcasting(classSlug,{remaster,battleCreed});if(!def?.slots)return {skip:SLOT_REASON.NO_CLASS};
  const table=def.slots;if(!table[level-1]||!table[level])return {entryId:null,writes:[],warnings:[]};
- if(!trusted.includes(classSlug)||(classSlug==='oracle'&&!remaster))return {skip:SLOT_REASON.UNTRUSTED};
+ if(!trusted.includes(classSlug)||(SLOT_REMASTER_ONLY.includes(classSlug)&&!remaster))return {skip:SLOT_REASON.UNTRUSTED};
  if(featSlugs.some(s=>SLOT_BLOCKING_FEATS.includes(s)))return {skip:SLOT_REASON.BLOCKED};
  const found=findSlotEntry(entries,def,level);if(!found.entry)return {skip:found.reason};
  const entry=found.entry;if(entry.flexible===true)return {skip:SLOT_REASON.FLEXIBLE};

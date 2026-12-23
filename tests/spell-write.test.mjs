@@ -56,9 +56,9 @@ test('Z-C Zauberbuch (Magier): Zauber in den vorbereitenden Eintrag, kein height
   {...planEntry('5:book:0','book',2,'Fly',3),level:5,classKey:'wizard'},{...planEntry('5:book:1','book',1,'Shield',1),level:5,classKey:'wizard'}]});
  const r=await prepareSpellStep(a,5,{user:a.user,load,makeId:ids()});
  assert.equal(r.status,'ok');assert.equal(r.creates.length,2);assert.equal(r.creates[0].system.location.heightenedLevel,undefined);assert.equal(r.itemUpdates[0]['system.slots.slot3.max'],2);});
-test('Z-C Klasse mit ungeprüfter Tabelle: Plätze nur gemeldet, Zauber trotzdem',async()=>{
+test('Z-C Magus vor dem Remaster: Plätze nur gemeldet, Zauber trotzdem',async()=>{
  const a=actor({cls:'magus',level:4,entries:[entry('B','prepared','arcane',{})],plan:[{...planEntry('5:book:0','book',1,'Shield'),level:5,classKey:'magus'},{...planEntry('5:book:1','book',1,'Fly',3),level:5,classKey:'magus'}]});
- const r=await prepareSpellStep(a,5,{user:a.user,load,makeId:ids()});assert.equal(r.notes[0].code,SLOT_REASON.UNTRUSTED);assert.equal(r.itemUpdates.length,0);assert.equal(r.creates.length,2);});
+ a.class.system.publication.remaster=false;const r=await prepareSpellStep(a,5,{user:a.user,load,makeId:ids()});assert.equal(r.notes[0].code,SLOT_REASON.UNTRUSTED);assert.equal(r.itemUpdates.length,0);assert.equal(r.creates.length,2);});
 test('Z-C zwei passende Einträge: Zauber werden nicht geschrieben',async()=>{
  const a=actor({entries:[entry('E1','spontaneous','arcane'),entry('E2','spontaneous','arcane')],plan:[planEntry('3:rank-2:0','rank-2',2,'A'),planEntry('3:rank-2:1','rank-2',2,'B'),planEntry('3:rank-2:2','rank-2',2,'C')]});
  const r=await prepareSpellStep(a,3,{user:a.user,load,makeId:ids()});assert.equal(r.status,'blocked');assert.equal(r.reason,SLOT_REASON.ENTRY_AMBIGUOUS);});
