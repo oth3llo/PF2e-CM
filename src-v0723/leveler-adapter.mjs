@@ -11,7 +11,7 @@ import {advancement,abilities,boostChoices,boostCount,hasHistoricalDrafts,draftI
 import {englishPrerequisiteView} from './english-prerequisites.mjs';
 import {accessVerdict} from './access.mjs';
 import {boundsFor} from './skill-interval.mjs';
-import {projectAbilities} from './historical-state.mjs';
+import {projectAbilities,historicalSkillProjection} from './historical-state.mjs';
 import {skillRulesCovered,grantRanksAt} from './feat-choices.mjs';
 import {readablePacks,getChoice,packMayHold,packRows} from './compendium.mjs';
 import {whenBabeleReady,translatePackIndex} from './babele.mjs';
@@ -86,6 +86,14 @@ export function prerequisiteContext(actor,level,{excludeSlot=null,excludeFeat=nu
   const b=boundsFor(actor,level,live,{fixedTrained:fixed,increaseLevels:actor.class?.system?.skillIncreaseLevels?.value??[],boostLevels});
   const norm=o=>Object.fromEntries(Object.entries(o).map(([k,v])=>[normalizeSkillSlug(k),v]));
   if(Object.keys(b.lo).length)skillBounds={lo:norm(b.lo),hi:norm(b.hi)};
+ }
+ // A skill draft (starting skills, earlier increases) or a past level without sheet bounds: the choices the draft
+ // names are a lower bound (they were trained), the rank cap of the level is the upper bound. Never invented beyond that.
+ if(!skillBounds&&Number.isInteger(live)&&(historic||impact.skills)){
+  const proj=historicalSkillProjection(actor,draft,level),lo={},hi={},cap=level>=15?4:level>=7?3:2;
+  for(let n=1;n<=level;n++)grantRanksAt(proj.ranks,entries,n,e=>e.slot===excludeSlot||invalidKeys.has(e.slot)||uncertainKeys.has(e.slot)||staleChoice(actor,e));
+  for(const k of Object.keys(actor.skills??{})){const slug=normalizeSkillSlug(k),rank=Math.min(proj.ranks[k]??0,cap);lo[slug]=rank;hi[slug]=Math.max(cap,rank);}
+  if(Object.keys(lo).length)skillBounds={lo,hi};
  }
  if(replay.known)for(const k of abilities)attributes[k]=Math.trunc(replay.raw[k]);
  const attributesKnown=replay.known||(known.attributes&&level===live&&Object.keys(attributes).length===abilities.length);
