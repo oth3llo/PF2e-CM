@@ -438,7 +438,7 @@
   "PF2EMP.V0726_7": "A draft for creation or retraining is open, nothing is written.",
   "PF2EMP.V0726_8": "The sheet uses manual attributes.",
   "PF2EMP.V0726_9": "Gradual boosts are not written yet.",
-  "PF2EMP.V0726_10": "Intelligence boosts are not written yet.",
+  "PF2EMP.V0726_10": "An Intelligence change is only written when the plan names every free skill it brings (and all ranks replay exactly).",
   "PF2EMP.V0726_11": "These boosts replace chosen ones. Not written yet.",
   "PF2EMP.V0726_12": "The plan is not complete for this level.",
   "PF2EMP.V0726_13": "The selection is not valid.",
@@ -457,5 +457,17 @@
   "PF2EMP.VAR_4": "Variant: ancestry paragon",
   "PF2EMP.VAR_5": "Characters get two ancestry feats at level 1 and another at every odd level. The PF2e system has no setting for this, so the planner uses this one. The character sheet shows the extra feats as bonus feats. Only the GM can change this.",
   "PF2EMP.V0727_21": "Feats without a level",
-  "PF2EMP.V0727_22": "The sheet does not record at which level these feats were taken, so no level view lists them."
+  "PF2EMP.V0727_22": "The sheet does not record at which level these feats were taken, so no level view lists them.",
+  "PF2EMP.V0727_1": "Plan suggestion from the sheet",
+  "PF2EMP.V0727_2": "This is a suggestion derived from the ranks on the sheet. It is not your plan yet. Nothing is written to the character.",
+  "PF2EMP.V0727_3": "Starting skills",
+  "PF2EMP.V0727_4": "{count} starting skills still open",
+  "PF2EMP.V0727_5": "{count} skill increases still open",
+  "PF2EMP.V0727_6": "Use as plan",
+  "PF2EMP.V0727_7": "No suggestion possible: the ranks on the sheet cannot be fully traced back.",
+  "PF2EMP.V0727_8": "Plan suggestion unavailable.",
+  "PF2EMP.V0728_1": "Intelligence skills",
+  "PF2EMP.V0728_2": "Each point of Intelligence gained trains one more skill. Pick skills that are still untrained.",
+  "PF2EMP.V0728_3": "{count} Intelligence skills still open",
+  "PF2EMP.V0728_4": "A Lore rank cannot be written yet."
 }

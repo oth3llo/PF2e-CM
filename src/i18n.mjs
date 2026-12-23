@@ -458,7 +458,11 @@ const keys = {
 "A draft for creation or retraining is open, nothing is written.":"PF2EMP.V0726_7",
 "The sheet uses manual attributes.":"PF2EMP.V0726_8",
 "Gradual boosts are not written yet.":"PF2EMP.V0726_9",
-"Intelligence boosts are not written yet.":"PF2EMP.V0726_10",
+"An Intelligence change is only written when the plan names every free skill it brings (and all ranks replay exactly).":"PF2EMP.V0726_10",
+"Intelligence skills":"PF2EMP.V0728_1",
+"Each point of Intelligence gained trains one more skill. Pick skills that are still untrained.":"PF2EMP.V0728_2",
+"{count} Intelligence skills still open":"PF2EMP.V0728_3",
+"A Lore rank cannot be written yet.":"PF2EMP.V0728_4",
 "These boosts replace chosen ones. Not written yet.":"PF2EMP.V0726_11",
 "The plan is not complete for this level.":"PF2EMP.V0726_12",
 "The selection is not valid.":"PF2EMP.V0726_13",
@@ -470,7 +474,15 @@ const keys = {
 "The character changed since this entry.":"PF2EMP.V0726_19",
 "Open character backup":"PF2EMP.V0726B_30",
 "Automatic copies of your characters, restore and download. The module saves a character before it changes items.":"PF2EMP.V0726B_31",
-"Character":"PF2EMP.V0726B_32"
+"Character":"PF2EMP.V0726B_32",
+"Plan suggestion from the sheet":"PF2EMP.V0727_1",
+"This is a suggestion derived from the ranks on the sheet. It is not your plan yet. Nothing is written to the character.":"PF2EMP.V0727_2",
+"Starting skills":"PF2EMP.V0727_3",
+"{count} starting skills still open":"PF2EMP.V0727_4",
+"{count} skill increases still open":"PF2EMP.V0727_5",
+"Use as plan":"PF2EMP.V0727_6",
+"No suggestion possible: the ranks on the sheet cannot be fully traced back.":"PF2EMP.V0727_7",
+"Plan suggestion unavailable.":"PF2EMP.V0727_8"
 };
 
 export function loc(key) {

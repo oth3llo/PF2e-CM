@@ -438,7 +438,7 @@
   "PF2EMP.V0726_7": "Ein Entwurf für Erstellung oder Umlernen ist offen, es wird nichts geschrieben.",
   "PF2EMP.V0726_8": "Der Bogen nutzt manuelle Attribute.",
   "PF2EMP.V0726_9": "Gradual Boosts werden noch nicht geschrieben.",
-  "PF2EMP.V0726_10": "Intelligenz-Steigerungen werden noch nicht geschrieben.",
+  "PF2EMP.V0726_10": "Eine Änderung der Intelligenz wird nur geschrieben, wenn der Plan jede dadurch gewonnene freie Fertigkeit benennt (und alle Ränge exakt aufgehen).",
   "PF2EMP.V0726_11": "Diese Steigerungen ersetzen schon gewählte. Wird noch nicht geschrieben.",
   "PF2EMP.V0726_12": "Der Plan ist für diese Stufe nicht vollständig.",
   "PF2EMP.V0726_13": "Die Auswahl ist nicht gültig.",
@@ -457,5 +457,17 @@
   "PF2EMP.VAR_4": "Variante: Abstammungs-Paragon",
   "PF2EMP.VAR_5": "Charaktere erhalten zwei Abstammungstalente auf Stufe 1 und ein weiteres auf jeder ungeraden Stufe. Das PF2e-System hat dafür keine Einstellung, deshalb nutzt der Planer diese. Der Charakterbogen zeigt die zusätzlichen Talente als Bonustalente. Nur der SL kann das ändern.",
   "PF2EMP.V0727_21": "Talente ohne Stufe",
-  "PF2EMP.V0727_22": "Der Bogen hält nicht fest, auf welcher Stufe diese Talente gewählt wurden, deshalb zeigt keine Stufenansicht sie."
+  "PF2EMP.V0727_22": "Der Bogen hält nicht fest, auf welcher Stufe diese Talente gewählt wurden, deshalb zeigt keine Stufenansicht sie.",
+  "PF2EMP.V0727_1": "Planvorschlag aus dem Bogen",
+  "PF2EMP.V0727_2": "Das ist ein Vorschlag, abgeleitet aus den Rängen auf dem Bogen. Er ist noch nicht dein Plan. Auf den Charakter wird nichts geschrieben.",
+  "PF2EMP.V0727_3": "Startfertigkeiten",
+  "PF2EMP.V0727_4": "{count} Startfertigkeiten noch offen",
+  "PF2EMP.V0727_5": "{count} Fertigkeitssteigerungen noch offen",
+  "PF2EMP.V0727_6": "Als Plan übernehmen",
+  "PF2EMP.V0727_7": "Kein Vorschlag möglich: Die Ränge auf dem Bogen lassen sich nicht vollständig zurückverfolgen.",
+  "PF2EMP.V0727_8": "Planvorschlag nicht verfügbar.",
+  "PF2EMP.V0728_1": "Intelligenz-Fertigkeiten",
+  "PF2EMP.V0728_2": "Jeder gewonnene Punkt Intelligenz übt eine weitere Fertigkeit. Wähle Fertigkeiten, die noch ungeübt sind.",
+  "PF2EMP.V0728_3": "{count} Intelligenz-Fertigkeiten noch offen",
+  "PF2EMP.V0728_4": "Ein Kenntnis-Rang (Lore) kann noch nicht geschrieben werden."
 }
