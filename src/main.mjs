@@ -3,8 +3,8 @@ import {loadLeveler, safeLevelerEvaluator} from './leveler-loader.mjs';
 import {accessVerdict} from './access.mjs';
 import {projectAbilities,historicalSkillProjection,initialSkillBudget,intSkillOwed} from './historical-state.mjs';
 import {abilities,boostCount,boostChoices,sourceBoostChoices,hasHistoricalDrafts,advancement,skillRanks,saveAdvancement,resetAdvancement,creationTypes,creationCandidateMatches,saveCreationItem,resetCreationItem,creationSlotChoices,saveCreationBoost,resetCreationBoosts,saveInitialSkills,saveIntSkills,retrainingMatches,retrainingCandidateMatches,saveRetraining,removeRetraining} from './advancement.mjs';
-import {currentLevel,variantState,levelSlots,levelFeatures,skillIncreaseCount,candidateMatches,validateCandidate,readPlan,saveChoice,removeChoice,staleChoice,saveSkillChoice,featsWithoutLevel} from './planner.mjs';
-import {SKILLS,skillChoiceSpecs,specAllows,choicesComplete,grantRanksAt} from './feat-choices.mjs';
+import {currentLevel,variantState,levelSlots,levelFeatures,skillIncreaseCount,candidateMatches,validateCandidate,readPlan,saveChoice,removeChoice,staleChoice,saveSkillChoice,saveOptionChoice,featsWithoutLevel} from './planner.mjs';
+import {SKILLS,skillChoiceSpecs,specAllows,choicesComplete,optionsComplete,specOptions,grantRanksAt} from './feat-choices.mjs';
 import {structuredDescription} from './description.mjs';
 import {setPlayerLanguage} from './language.mjs';
 import {packMayHold,equipmentTypes,bilingualIndexNames,shouldAutoOpen,readablePacks,searchIndex,getChoice,addEquipment,descriptionText,enrichedDescription,readableRuleText,filterChoices,rankFeats,indexDisplayNames,matchesSearch} from './compendium.mjs';
@@ -416,6 +416,19 @@ function skillChoiceSection(body,a,slot,entry){
   body.append(sec);
  }
 }
+function optionLabel(o){const l=globalThis.game?.i18n?.localize?.(o.label);return l&&l!==o.label?l:o.value;}
+// Non-skill choices of a planned feat (resistance type, sense, saving throw ...): one pick row per ChoiceSet.
+function optionChoiceSection(body,a,slot,entry){
+ if(!Array.isArray(entry.optionSpecs)||!entry.optionSpecs.length)return;
+ for(const spec of entry.optionSpecs){
+  const cur=entry.choices?.[spec.flag],sec=el('section','mp-boost-source');
+  sec.append(el('strong','',t('Feat choice')));
+  if(spec.prompt){const p=globalThis.game?.i18n?.localize?.(spec.prompt);if(p&&p!==spec.prompt)sec.append(el('small','mp-muted',p));}
+  if(!cur)sec.append(el('small','mp-plan-review',t('Feat choice open')));
+  sec.append(pickRow(specOptions(spec,globalThis.CONFIG?.PF2E).map(o=>({v:o.value,label:optionLabel(o),on:cur===o.value})),o=>act(()=>saveOptionChoice(a,slot.key,spec.flag,cur===o.v?null:o.v))));
+  body.append(sec);
+ }
+}
 function intSkillsPanel(b,a,plan,level){
  const owed=intSkillOwed(a,plan,level)??0,picks=plan.intSkills?.[level]??[];
  b.append(el('small','mp-muted',t('Selected: {count} of {limit}',{count:picks.length,limit:owed})));
@@ -510,12 +523,13 @@ function plannerView(p,a){
  }
  else{if(!slots.length)section.append(el('p','mp-muted',t('No feat slots at this level.')));for(const slot of slots){const saved=entries.find(e=>e.slot===slot.key);const row=el('article','mp-plan-slot');row.dataset.state=saved?'filled':'empty';row.dataset.scrollKey=`plan-${slot.key}`;row.dataset.ruleKey=slot.key;
   const pickerOpts=()=>({title:`${t(planKind[slot.kind])} · ${t('Character level')} ${slot.level}`,maxLevel:slot.level,predicate:i=>candidateMatches(a,slot,i,{ignoreLevel:true}),leveler:{level:slot.level,excludeSlot:slot.key},evaluate:i=>validateCandidate(a,slot,i,readPlan(a),i.mpPack),onChoose:async(i,pack)=>{await saveChoice(a,slot,i,pack.collection);if(skillChoiceSpecs(i).length)setTimeout(()=>openSheet('slot-'+slot.key,t(planKind[slot.kind]),sheetBuild),50);}});
-  const sheetBuild=(body,a2)=>{const entry=readPlan(a2).find(e=>e.slot===slot.key);if(!entry){body.append(el('p','mp-muted',t('Not selected')));}else{const pk=readablePacks().find(x=>x.collection===entry.pack);body.append(el('strong','mp-sheet-name',pk?itemName({name:entry.name,sourceId:`Compendium.${entry.pack}.Item.${entry.id}`}):t('Compendium unavailable.')));}const c=el('div','mp-sheet-actions');c.append(button(t('Change feat'),()=>browse(a2,['feat'],false,pickerOpts()),'mp-primary'));if(entry){c.append(iconBtn('info','Description',async()=>{try{const pk=readablePacks().find(x=>x.collection===entry.pack);showDescription(await getChoice(pk,entry.id,['feat']));}catch(e){notice=t(e.message);render();}}),iconBtn('trash','Remove',()=>act(()=>removeChoice(a2,slot.key)),'mp-danger'));}body.append(c);if(entry)skillChoiceSection(body,a2,slot,entry);};
+  const sheetBuild=(body,a2)=>{const entry=readPlan(a2).find(e=>e.slot===slot.key);if(!entry){body.append(el('p','mp-muted',t('Not selected')));}else{const pk=readablePacks().find(x=>x.collection===entry.pack);body.append(el('strong','mp-sheet-name',pk?itemName({name:entry.name,sourceId:`Compendium.${entry.pack}.Item.${entry.id}`}):t('Compendium unavailable.')));}const c=el('div','mp-sheet-actions');c.append(button(t('Change feat'),()=>browse(a2,['feat'],false,pickerOpts()),'mp-primary'));if(entry){c.append(iconBtn('info','Description',async()=>{try{const pk=readablePacks().find(x=>x.collection===entry.pack);showDescription(await getChoice(pk,entry.id,['feat']));}catch(e){notice=t(e.message);render();}}),iconBtn('trash','Remove',()=>act(()=>removeChoice(a2,slot.key)),'mp-danger'));}body.append(c);if(entry){skillChoiceSection(body,a2,slot,entry);optionChoiceSection(body,a2,slot,entry);}};
   const open=button('',()=>{if(!saved){browse(a,['feat'],false,pickerOpts());return;}openSheet('slot-'+slot.key,t(planKind[slot.kind]),sheetBuild);},'mp-slot-row');
   open.disabled=typeof game.user?.setFlag!=='function'||typeof game.user?.getFlag!=='function';
   const txt=el('span','mp-identity-text');txt.append(el('small','mp-slot-kind',t(planKind[slot.kind])));
   if(saved){const pack=readablePacks().find(x=>x.collection===saved.pack);txt.append(el('strong','',pack?itemName({name:saved.name,sourceId:`Compendium.${saved.pack}.Item.${saved.id}`}):t('Compendium unavailable.')));}else txt.append(el('strong','mp-not-selected',t('Not selected')));
   if(saved?.skillSpecs?.length){const done=choicesComplete(saved.skillSpecs,saved.choices);txt.append(el('small',done?'mp-muted':'mp-plan-review',done?saved.skillSpecs.map(sp=>skillName(a,saved.choices[sp.flag])).join(', '):t('Skill choice open')));}
+  if(saved?.optionSpecs?.length){const done=optionsComplete(saved.optionSpecs,saved.choices);txt.append(el('small',done?'mp-muted':'mp-plan-review',done?saved.optionSpecs.map(sp=>optionLabel(specOptions(sp,globalThis.CONFIG?.PF2E).find(o=>o.value===saved.choices[sp.flag])??{value:saved.choices[sp.flag],label:saved.choices[sp.flag]})).join(', '):t('Feat choice open')));}
   open.append(txt,el('span','mp-row-chevron'));open.setAttribute('aria-label',`${t(planKind[slot.kind])}: ${saved?txt.querySelector('strong').textContent:t('Not selected')}${saved?.skillSpecs?.length&&choicesComplete(saved.skillSpecs,saved.choices)?' · '+saved.skillSpecs.map(sp=>skillName(a,saved.choices[sp.flag])).join(', '):''}`);row.append(open);
   if(saved)row.append(el('small','mp-plan-review mp-auto-rule',t(staleChoice(a,saved)?'Stored plan no longer matches an open slot.':'Loading…')));
   section.append(row);}}

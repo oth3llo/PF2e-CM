@@ -6,6 +6,13 @@ Korrekturen am Level-up-Schreiben (PR 93, Review-Befunde B1 bis B5): Rücknahme 
 
 Zusammenfuehrung der Entwuerfe PR 85 (Regelvarianten), 86 (Zauberplanung), 87 (Anzeige Bestandscharaktere), 88 (Planvorschlag, Intelligenz-Fertigkeiten, ersetzt PR 83), 89 (Begleiter-Abgleich) und 90 (Zielstufen, Stufenpruefung, Level-up-Schreiben hinter Einstellung `writeLevelUp`). Alle Schreibeinstellungen stehen standardmaessig aus.
 
+# Unveroeffentlicht: Talentwahlen ueber Fertigkeiten hinaus
+
+- Geplante Talente mit einer festen Auswahlliste (z. B. Resistenzart, Sinn, Rettungswurf) fragen jetzt im Plan nach dem Wert (66 der 258 Talente mit Wahl im PF2e-Paket 8.7.2). Die Wahl steht im Plan (`optionSpecs`, `choices`) und wird beim Stufenaufstieg wie die Fertigkeitswahl als vorbelegte Auswahl (`rulesSelections`) uebergeben.
+- Der Stufenaufstieg-Check behandelt eine vollstaendige Wahl als gedeckt, eine offene bleibt blockierend.
+- Waffengruppen und Waffentypen (z. B. Advanced Weapon Training) sind wählbar; die Liste kommt zur Laufzeit aus der PF2e-Konfiguration.
+- Nicht gelesen (bleiben offen und blockieren wie bisher): Wahlen mit Regel-Bedingung, Talent-, Zauber- und Erbelisten.
+
 # Unveroeffentlicht: Anzeige bei Bestandscharakteren
 
 - Ein Entwurf fuer Abstammung, Erbe, Hintergrund oder Klasse macht Talent-Voraussetzungen nicht mehr pauschal unbekannt. Unsicher werden nur Talente, die auf der ersetzten Quelle beruhen (von ihr gewaehrt, auch ueber Klassenmerkmale, oder Klassen- bzw. Abstammungstalente der betroffenen Art). Fertigkeits- und Allgemeintalente bleiben sicher. Dass etwas fehlt, ist weiter nicht beweisbar, solange ein Entwurf die Quelle ersetzt.
