@@ -434,5 +434,13 @@
   "PF2EMP.V0726_19": "Der Charakter wurde seit diesem Eintrag geändert.",
   "PF2EMP.V0726B_30": "Charakter-Sicherung öffnen",
   "PF2EMP.V0726B_31": "Automatische Kopien deiner Charaktere, Zurückspielen und Herunterladen. Das Modul sichert einen Charakter, bevor es Gegenstände ändert.",
-  "PF2EMP.V0726B_32": "Charakter"
+  "PF2EMP.V0726B_32": "Charakter",
+  "PF2EMP.V0727_1": "Planvorschlag aus dem Bogen",
+  "PF2EMP.V0727_2": "Das ist ein Vorschlag, abgeleitet aus den Rängen auf dem Bogen. Er ist noch nicht dein Plan. Auf den Charakter wird nichts geschrieben.",
+  "PF2EMP.V0727_3": "Startfertigkeiten",
+  "PF2EMP.V0727_4": "{count} Startfertigkeiten noch offen",
+  "PF2EMP.V0727_5": "{count} Fertigkeitssteigerungen noch offen",
+  "PF2EMP.V0727_6": "Als Plan übernehmen",
+  "PF2EMP.V0727_7": "Kein Vorschlag möglich: Die Ränge auf dem Bogen lassen sich nicht vollständig zurückverfolgen.",
+  "PF2EMP.V0727_8": "Planvorschlag nicht verfügbar."
 }
