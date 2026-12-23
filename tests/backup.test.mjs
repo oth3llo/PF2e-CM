@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {pack,unpack,hashData,takeSnapshot,guardedWrite,dailyIfDue,listSnapshots,diffSummary,restoreData,restoreSnapshot,slotNames,MAX_BYTES,ROUTINE_GAP_MS,DAILY_GAP_MS,SLOTS} from '../src-v0723/backup.mjs';
+import {pack,unpack,hashData,takeSnapshot,guardedWrite,dailyIfDue,listSnapshots,diffSummary,restoreData,restoreSnapshot,slotNames,MAX_BYTES,ROUTINE_GAP_MS,DAILY_GAP_MS,SLOTS} from '../src-v0724/backup.mjs';
 const ID='pf2e-mobile-player';
 function user(id='u1'){const flags={};return {id,name:id,flags,getFlag:(m,k)=>flags[k],setFlag:async(m,k,v)=>{assert.equal(m,ID);flags[k]=JSON.parse(JSON.stringify(v));}};}
 function actorData(over={}){return {_id:'a1',name:'Hero',img:'x.png',type:'character',ownership:{u1:3},folder:null,sort:1,prototypeToken:{name:'Hero'},_stats:{modifiedTime:1},

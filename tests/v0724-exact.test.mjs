@@ -1,8 +1,8 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {skillCap,expertGrantsPossible,skillBounds} from '../src-v0723/skill-interval.mjs';
-import {staticSkillGrants,exactSkillRanks,replayAbilityChoices} from '../src-v0723/historical-state.mjs';
-import {prerequisiteContext,reviewPrerequisites} from '../src-v0723/leveler-adapter.mjs';
+import {skillCap,expertGrantsPossible,skillBounds} from '../src-v0724/skill-interval.mjs';
+import {staticSkillGrants,exactSkillRanks,replayAbilityChoices} from '../src-v0724/historical-state.mjs';
+import {prerequisiteContext,reviewPrerequisites} from '../src-v0724/leveler-adapter.mjs';
 const keys=['str','dex','con','int','wis','cha'];
 const empty=()=>({boosts:{},skills:{},creation:{items:{},boosts:{},skills:null},retraining:{}});
 const SK=['athletics','stealth','acrobatics','arcana','society','nature'];
