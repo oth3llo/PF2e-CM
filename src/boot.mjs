@@ -6,7 +6,7 @@ import {mobileDevice} from './mobile-warning.mjs';
 import {cleanupWanted} from './mobile-cleanup.mjs';
 
 export const STORE_FAILS = 'pf2e-mp-boot-failures';
-export const WATCHDOG_MS = 150000;
+export const WATCHDOG_MS = 60000;
 export const EMERGENCY_AFTER = 2;
 
 // init: page is loading. ready: shell is up (Foundry's interface stays hidden by body.mp-clean).

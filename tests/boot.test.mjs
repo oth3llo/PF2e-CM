@@ -48,7 +48,7 @@ test('BOOT-3 start shows one loading view, ready removes it and the failure coun
  assert.equal(e.classes.has('mp-boot'),true);
  const root=e.doc.getElementById('pf2e-mp-boot');assert.ok(root);assert.equal(root.dataset.state,'init');
  assert.equal(walk(root).find(x=>x.className==='mp-boot-status').textContent,'Dein Kodex wird geöffnet …');
- assert.equal(e.timers.length,1);assert.equal(e.timers[0].ms,150000);
+ assert.equal(e.timers.length,1);assert.equal(e.timers[0].ms,60000);
  boot.ready();
  assert.equal(boot.state,'ready');assert.equal(e.classes.has('mp-boot'),false);assert.equal(e.doc.getElementById('pf2e-mp-boot'),null);
  assert.equal(e.store.has(STORE_FAILS),false);assert.equal(e.timers[0].cleared,true);
@@ -64,7 +64,7 @@ test('BOOT-4 error view: counts the failure, emergency exit only from the second
  const e3=env({online:false});const b3=createBoot(e3.env);b3.start();b3.fail(new Error('x'));
  assert.equal(walk(e3.doc.getElementById('pf2e-mp-boot')).find(x=>x.className==='mp-boot-detail').textContent,'Überprüfe deine Verbindung und versuche es erneut.');
 });
-test('BOOT-5 watchdog moves init to error, a late ready recovers',()=>{
+test('BOOT-5 watchdog (60 s) moves init to error, a late ready recovers',()=>{
  const e=env();const boot=createBoot(e.env);boot.start();e.timers[0].f();
  assert.equal(boot.state,'error');assert.equal(e.doc.getElementById('pf2e-mp-boot').dataset.state,'error');
  boot.ready();assert.equal(boot.state,'ready');assert.equal(e.doc.getElementById('pf2e-mp-boot'),null);
