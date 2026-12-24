@@ -1,3 +1,11 @@
+# 0.7.30
+
+Zusammenfuehrung von PR 100 (adaptives Tablet-Layout: Seitenleiste im Querformat, zweispaltige Entwicklungsansicht; auf echtem iPad noch nicht getestet) und PR 101 (Fehleransicht nach 60 s statt 150 s). Einzelheiten in den folgenden Abschnitten.
+
+# Unveroeffentlicht: Startzeitgrenze 60 s
+
+- Die Fehleransicht beim haengenden Start erscheint nach 60 s statt nach 150 s (`WATCHDOG_MS` in `src/boot.mjs`). Ein spaeter doch erfolgreicher Start nimmt die Fehleransicht wieder zurueck.
+
 # 0.7.29
 
 Zusammenfuehrung von PR 92 (Talentwahlen ueber Fertigkeiten hinaus: Waffengruppe, Waffentyp u. a.), PR 98 (Zeitstrahl markiert fertige, unvollstaendige und nicht regelkonforme Stufen) und PR 99 (Handy-Ansicht ohne Foundry-Oberflaeche: Karte aus, Codex-Ladeansicht, Fehleransicht mit Notausgang). Einzelheiten in den folgenden Abschnitten.
@@ -10,11 +18,18 @@ Zusammenfuehrung von PR 92 (Talentwahlen ueber Fertigkeiten hinaus: Waffengruppe
 
 # Unveroeffentlicht: Handy-Ansicht ohne Foundry-Oberflaeche
 
-- Auftrag 1 (Exklusiver Spielermodus): Neue Datei `src/boot.mjs` (zweiter Eintrag in `esmodules`, laeuft vor dem `init`-Hook). Auf Handy/Tablet zeigt sie sofort die Codex-Ladeansicht ("Dein Kodex wird geoeffnet ...") und blendet Foundrys Oberflaeche aus (`html.mp-boot`), bis die Shell steht. Zustaende: init, ready, error, logout. Fehleransicht bei Startfehler (Shell startet nicht) oder nach 150 s ohne Start: "Erneut versuchen" (kontrolliertes Neuladen), "Abmelden", und ab dem zweiten Fehlversuch "Foundry-Oberflaeche oeffnen" (`?mobile-player=0`). Technische Fehler nur in der Konsole. GM wird beim `init`-Hook erkannt, die Ladeansicht verschwindet dann wieder. Nicht umgesetzt: Zielauswahl ohne Karte, Wiederverbindungs-Zustand, Fehlerart "Charakterdaten fehlen" (zeigt weiter die Shell selbst).
+- Auftrag 1 (Exklusiver Spielermodus): Neue Datei `src/boot.mjs` (zweiter Eintrag in `esmodules`, laeuft vor dem `init`-Hook). Auf Handy/Tablet zeigt sie sofort die Codex-Ladeansicht ("Dein Kodex wird geoeffnet ...") und blendet Foundrys Oberflaeche aus (`html.mp-boot`), bis die Shell steht. Zustaende: init, ready, error, logout. Fehleransicht bei Startfehler (Shell startet nicht) oder nach 60 s ohne Start: "Erneut versuchen" (kontrolliertes Neuladen), "Abmelden", und ab dem zweiten Fehlversuch "Foundry-Oberflaeche oeffnen" (`?mobile-player=0`). Technische Fehler nur in der Konsole. GM wird beim `init`-Hook erkannt, die Ladeansicht verschwindet dann wieder. Nicht umgesetzt: Zielauswahl ohne Karte, Wiederverbindungs-Zustand, Fehlerart "Charakterdaten fehlen" (zeigt weiter die Shell selbst).
 - Spieler auf Handy und Tablet (keine GM, nicht `?mobile-player=0`) sehen nur noch die mobile Ansicht: Seitenleiste, Chat, Karte, Pausenanzeige und Co. von Foundry sind ausgeblendet (`body.mp-clean`), die Karte wird nicht mehr geladen (Client-Einstellung `core.noCanvas`). Das Modul schaltet sie nur ein, wenn sie aus war, merkt sich das in `localStorage` und schaltet sie zurueck (mit einmaligem Neuladen), sobald die Ansicht nicht mehr gilt. Ein von Hand gesetzter Wert bleibt unangetastet. Die erste Seite nach dem Update laedt noch mit Karte, ab dem naechsten Laden ohne.
 - Fenster (Journale, geteilte Bilder, PF2e-Auswahldialoge) werden ueber die Ansicht gehoben, Wuerfeldialoge, Benachrichtigungen und das Sicherungsfenster wie bisher.
 - Client-Einstellung "Handy-Ansicht: Foundry ausblenden, Karte nicht laden" (Standard an) zum Abschalten pro Geraet.
 - Ohne Karte nicht verfuegbar: Ziele setzen, Schablonen/Bereiche aus Zaubern platzieren, Flankierung und Zieleffekte in Wuerfen, Tokenauswahl.
+
+# Unveroeffentlicht: Adaptives Tablet-Layout (Entwurf)
+
+- Neue Datei `styles/tablet.css` (zuletzt geladen). Alle Regeln liegen hinter `min-width`-Abfragen, das Handy-Layout bleibt unveraendert (Handy-Screenshots der Entwicklungsansicht vorher/nachher pixelgleich).
+- Ab 768 px: Entwicklungsansicht zweispaltig (Talentplaetze links, automatische Klassenmerkmale rechts). Zeitstrahl, Kacheln und alle weiteren Bloecke bleiben ueber die volle Breite.
+- Ab 1024 px im Querformat: feste linke Seitenleiste (224 px) mit Charakterkopf (Bild, Name, Stufe und Klasse) und allen elf Bereichen, unabhaengig scrollbar. Hochformat behaelt die obere Leiste.
+- Kein neuer Zustand, keine neue Textstelle: Drehen laedt nichts neu (reines CSS). Klassenmerkmale tragen die Klasse `mp-class-features`.
 
 # 0.7.28
 
