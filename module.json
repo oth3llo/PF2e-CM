@@ -2,7 +2,7 @@
   "id": "pf2e-mobile-player",
   "title": "PF2e Mobile Player",
   "description": "Mobile character companion for PF2e (experimental).",
-  "version": "0.7.29",
+  "version": "0.7.30",
   "authors": [
     {
       "name": "oth3llo"
@@ -33,7 +33,8 @@
     "styles/design-system.css",
     "styles/compact.css",
     "styles/rpg.css",
-    "styles/codex.css"
+    "styles/codex.css",
+    "styles/tablet.css"
   ],
   "languages": [
     {

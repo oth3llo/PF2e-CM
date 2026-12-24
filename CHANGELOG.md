@@ -1,3 +1,7 @@
+# 0.7.30
+
+Zusammenfuehrung von PR 100 (adaptives Tablet-Layout: Seitenleiste im Querformat, zweispaltige Entwicklungsansicht; auf echtem iPad noch nicht getestet) und PR 101 (Fehleransicht nach 60 s statt 150 s). Einzelheiten in den folgenden Abschnitten.
+
 # Unveroeffentlicht: Startzeitgrenze 60 s
 
 - Die Fehleransicht beim haengenden Start erscheint nach 60 s statt nach 150 s (`WATCHDOG_MS` in `src/boot.mjs`). Ein spaeter doch erfolgreicher Start nimmt die Fehleransicht wieder zurueck.
@@ -19,6 +23,13 @@ Zusammenfuehrung von PR 92 (Talentwahlen ueber Fertigkeiten hinaus: Waffengruppe
 - Fenster (Journale, geteilte Bilder, PF2e-Auswahldialoge) werden ueber die Ansicht gehoben, Wuerfeldialoge, Benachrichtigungen und das Sicherungsfenster wie bisher.
 - Client-Einstellung "Handy-Ansicht: Foundry ausblenden, Karte nicht laden" (Standard an) zum Abschalten pro Geraet.
 - Ohne Karte nicht verfuegbar: Ziele setzen, Schablonen/Bereiche aus Zaubern platzieren, Flankierung und Zieleffekte in Wuerfen, Tokenauswahl.
+
+# Unveroeffentlicht: Adaptives Tablet-Layout (Entwurf)
+
+- Neue Datei `styles/tablet.css` (zuletzt geladen). Alle Regeln liegen hinter `min-width`-Abfragen, das Handy-Layout bleibt unveraendert (Handy-Screenshots der Entwicklungsansicht vorher/nachher pixelgleich).
+- Ab 768 px: Entwicklungsansicht zweispaltig (Talentplaetze links, automatische Klassenmerkmale rechts). Zeitstrahl, Kacheln und alle weiteren Bloecke bleiben ueber die volle Breite.
+- Ab 1024 px im Querformat: feste linke Seitenleiste (224 px) mit Charakterkopf (Bild, Name, Stufe und Klasse) und allen elf Bereichen, unabhaengig scrollbar. Hochformat behaelt die obere Leiste.
+- Kein neuer Zustand, keine neue Textstelle: Drehen laedt nichts neu (reines CSS). Klassenmerkmale tragen die Klasse `mp-class-features`.
 
 # 0.7.28
 
