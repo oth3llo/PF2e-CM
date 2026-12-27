@@ -1,3 +1,7 @@
+# Unveroeffentlicht: Sprachwahl durch Intelligenz (Entwurf)
+
+- Jeder Punkt Intelligenz, den eine Stufe bringt, gibt eine Sprache. Im Plan (Kachel "Intelligenz-Fertigkeiten", jetzt mit Abschnitt "Sprachen") waehlt der Spieler sie aus Dropdown-Listen: uebliche und ungewoehnliche Sprachen der Kampagne (PF2e-Einstellung `homebrew.languageRarities`), ohne schon bekannte, bei der Kampagne nicht verfuegbare oder anderswo geplante. Der Stufenaufstieg verlangt die Wahl, schreibt `system.details.languages.value` und nimmt sie bei Abbruch zurueck. Der Zeitstrahl zaehlt offene Sprachen als unvollstaendig. Neu: `src/languages.mjs`. Nicht enthalten: Sprachen bei Erstellung (Abstammung, Stufe 1), Talente die Sprachen geben, seltene Sprachen.
+
 # 0.9.0
 
 Stufenaufstieg auf den Bogen schreiben (PR 97, Einstellung `writeLevelUp`, standardmaessig aus): Klassenmerkmal-Wahlen vorab (Kaempfer-Waffenmeisterschaft), Zauberschritt (Zauber, Plaetze, Signaturzauber), Intelligenz-Fertigkeiten, Ruecknahme bei Abbruch. Am Testserver per Klick auf iPhone-, iPad- und Android-Groesse geprueft. Weiter gesperrt: Gradual Boosts und manuelle Attribute; Sprachen aus Intelligenz bleiben Handarbeit. Einzelheiten in den folgenden Abschnitten.

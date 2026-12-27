@@ -20,7 +20,7 @@ export function dropSettledBoostDrafts(a,boosts,variants=variantState()){
  }
  return result;
 }
-export function advancement(a,user=globalThis.game?.user){const v=user?.getFlag?.(ID,key(a));return {boosts:dropSettledBoostDrafts(a,{...v?.boosts}),skills:{...v?.skills},intSkills:{...v?.intSkills},retraining:{...v?.retraining},creation:{items:{...v?.creation?.items},boosts:{...v?.creation?.boosts},skills:Array.isArray(v?.creation?.skills)?[...v.creation.skills]:null}};}
+export function advancement(a,user=globalThis.game?.user){const v=user?.getFlag?.(ID,key(a));return {boosts:dropSettledBoostDrafts(a,{...v?.boosts}),skills:{...v?.skills},intSkills:{...v?.intSkills},intLanguages:{...v?.intLanguages},retraining:{...v?.retraining},creation:{items:{...v?.creation?.items},boosts:{...v?.creation?.boosts},skills:Array.isArray(v?.creation?.skills)?[...v.creation.skills]:null}};}
 // `grantsAt(ranks,n)` (optional) adds rank grants of planned feats of level n in place, before that level's increases.
 export function skillRanks(a,plan,level,grantsAt=null){const ranks=Object.fromEntries(Object.entries(a.skills??{}).filter(([,v])=>Number.isInteger(v.rank)&&v.rank>=0&&v.rank<=4).map(([k,v])=>[k,v.rank]));const invalid=[];for(let n=(currentLevel(a)??20)+1;n<=level;n++){if(grantsAt)grantsAt(ranks,n);for(const k of plan.intSkills?.[n]??[])if(k in ranks&&ranks[k]<1)ranks[k]=1;const selections=plan.skills[n]??[];for(const [i,s] of selections.entries()){const cap=n>=15?4:n>=7?3:2;if(i>=(skillIncreaseCount(a,n)??0)||!(s in ranks)||ranks[s]>=cap){invalid.push({level:n,skill:s});continue;}ranks[s]++;}}return {ranks,invalid};}
 // PF2e stores the creation and level-based choices on its build object. Never infer
@@ -159,6 +159,14 @@ export function retrainingMatches(original,item,{ignoreLevel=false}={}){const le
 export function retrainingCandidateMatches(a,plan,original,item,options={}){if(!retrainingMatches(original,item,options))return false;if(original.system.category==='class'){const cls=plan.creation?.items?.class?plan.creation.items.class.slug:(a.class?.slug??a.class?.system?.slug);const traits=item.system?.traits?.value;if(cls&&Array.isArray(traits)&&traits.length&&!traits.includes(cls)&&!traits.includes('archetype'))return false;}return true;}
 export async function saveRetraining(a,original,item,pack,user=globalThis.game?.user){const actual=(a.items?.contents??[]).find(i=>i.id===original.id);const p=advancement(a,user);if(!actual||!retrainingCandidateMatches(a,p,actual,item)||actual.system.level.taken>(currentLevel(a)??0)||typeof pack!=='string'||!pack||typeof item.id!=='string')throw Error('Invalid retraining selection.');p.retraining[actual.id]={original:actual.name,name:item.name,slug:item.slug??item.system?.slug??null,id:item.id,pack,level:actual.system.level.taken};await user.setFlag(ID,key(a),p);return p;}
 export async function removeRetraining(a,id,user=globalThis.game?.user){const p=advancement(a,user);delete p.retraining[id];await user.setFlag(ID,key(a),p);}
+// Free languages from Intelligence at level n (same count as the skills). `options` = allowed slugs, `others` = slugs planned on other levels or already known.
+export async function saveIntLanguages(a,level,values,owed,{options=[],others=[]}={},user=globalThis.game?.user){
+ const p=advancement(a,user);
+ if(!Number.isInteger(level)||level<2||level>20||!Number.isInteger(owed)||owed<1)throw Error('Invalid language selection.');
+ if(values!==null&&(!Array.isArray(values)||values.length>owed||new Set(values).size!==values.length||values.some(v=>!options.includes(v)||others.includes(v))))throw Error('Invalid language selection.');
+ p.intLanguages[level]=values===null?[]:[...values]; // leere Liste statt delete: Foundry führt Objekte beim Speichern zusammen, ein gelöschter Schlüssel bliebe stehen
+ await user.setFlag(ID,key(a),p);return p;
+}
 // Free skills from Intelligence at level n. `owed` is intSkillOwed(...); the picks must be skills of the character, no duplicates.
 export async function saveIntSkills(a,level,values,owed,user=globalThis.game?.user){
  const p=advancement(a,user);

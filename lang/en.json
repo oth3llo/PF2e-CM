@@ -589,5 +589,10 @@
   "PF2EMP.LUINT_1": "The Intelligence skills of this level cannot be determined.",
   "PF2EMP.LUINT_2": "The skills gained through Intelligence are not chosen yet.",
   "PF2EMP.LUINT_3": "The skills gained through Intelligence are not allowed (already trained or chosen twice).",
-  "PF2EMP.LUINT_4": "Intelligence gives more languages ({count}). Add them by hand on the PF2e sheet."
+  "PF2EMP.LUINT_4": "Intelligence gives more languages ({count}). Add them by hand on the PF2e sheet.",
+  "PF2EMP.LANG_1": "Each point of Intelligence gained adds one language. Pick from the languages your campaign allows.",
+  "PF2EMP.LANG_2": "The language list cannot be read.",
+  "PF2EMP.LANG_3": "The languages gained through Intelligence are not chosen yet.",
+  "PF2EMP.LANG_4": "The languages gained through Intelligence are not allowed (already known or chosen twice).",
+  "PF2EMP.LANG_5": "Invalid language selection."
 }

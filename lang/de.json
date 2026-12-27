@@ -589,5 +589,10 @@
   "PF2EMP.LUINT_1": "Die Intelligence-Fertigkeiten dieser Stufe lassen sich nicht bestimmen.",
   "PF2EMP.LUINT_2": "Die durch Intelligenz gewonnenen Fertigkeiten sind noch nicht gewählt.",
   "PF2EMP.LUINT_3": "Die durch Intelligenz gewonnenen Fertigkeiten sind nicht zulässig (schon geübt oder doppelt gewählt).",
-  "PF2EMP.LUINT_4": "Intelligenz gibt weitere Sprachen ({count}). Bitte am PF2e-Bogen von Hand ergänzen."
+  "PF2EMP.LUINT_4": "Intelligenz gibt weitere Sprachen ({count}). Bitte am PF2e-Bogen von Hand ergänzen.",
+  "PF2EMP.LANG_1": "Jeder gewonnene Punkt Intelligenz bringt eine Sprache. Wähle aus den Sprachen, die deine Kampagne erlaubt.",
+  "PF2EMP.LANG_2": "Die Sprachliste lässt sich nicht lesen.",
+  "PF2EMP.LANG_3": "Die durch Intelligenz gewonnenen Sprachen sind noch nicht gewählt.",
+  "PF2EMP.LANG_4": "Die durch Intelligenz gewonnenen Sprachen sind nicht zulässig (schon bekannt oder doppelt gewählt).",
+  "PF2EMP.LANG_5": "Ungültige Sprachwahl."
 }
