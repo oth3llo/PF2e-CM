@@ -1,3 +1,7 @@
+# Unveroeffentlicht: Voraussetzungen D1, Korrektur
+
+- Fehler aus PR 104 behoben: Die eigenen Voraussetzungs-Phrasen (Sprachanzahl, Geschwindigkeit, Groesse, Zauberplatz-Grad, Waffen- und Rettungswurfrang, Haltungen) und Sprachen kamen im Adapter (`leveler-adapter.mjs`) nie als Ja/Nein an, sondern immer als "?". Auf der aktuellen Stufe sind sie jetzt entschieden. Auf geplanten Stufen gilt nur "erfuellt" fuer Sprachen als bewiesen, alles andere bleibt "?" bis der Zustand pro Planstufe vorausberechnet wird.
+
 # 0.8.1
 
 Korrektur zu 0.8.0 (PR 105): Begleiter im Pets-Tab und Anlegen nur mit gewaehrendem Talent. Einzelheiten im folgenden Abschnitt.
