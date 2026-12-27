@@ -170,6 +170,10 @@ export function reviewPrerequisites(item,context){
    if(['proficiency','weaponFamilyProficiency','lore','deityState','sanctificationState','sense','divineFont','subclassSpell','companionState'].includes(type))usable=!!context.buildKnown;
    if(type==='spellcastingState')usable=!!context.buildKnown&&!/innate|ancestry/i.test(String(r.text??''));
    if(type==='classHp')usable=!!context.buildKnown&&Number.isFinite(context.state.class?.hp);
+   // Own phrasings (prerequisite-extensions.mjs) read the build state of today: decided at the current level, and a
+   // met result stays proven later (ranks, speeds, languages and slots only grow in a plan). Never refuted for a future level.
+   if(type==='extension'){const ext=types.get(r.text)&&nodeExt(nodes,r.text);usable=ext==='languageCount'?!!context.known.languages&&(r.met===true||context.state.level===currentLevel(context.actor)):!!context.buildKnown;}
+   if(type==='language')usable=!!context.known.languages&&(r.met===true||context.state.level===currentLevel(context.actor));
    if(type==='ability')usable=context.attributesKnown&&Object.keys(context.state.attributes).length===abilities.length;
    // Missing data, historical attributes/skills, subclass/equipment/spellcasting etc.
    // cannot be treated as false just because a default was used by an upstream matcher.
@@ -260,6 +264,7 @@ export async function timelineOptions(actor,level,options={}){
  return {...options,invalidKeys,uncertainKeys,catalogue,unmodeledGrants,grantedFeats,skillGrantsUnknown,retrainingSkillSafe};
 }
 
+function nodeExt(nodes,text){let found=null;const walk=n=>{if(!n||found)return;if(n.children)n.children.forEach(walk);else if(n.child)walk(n.child);else if((n.result?.text??n.text)===text&&n.ext)found=n.ext;};nodes.forEach(walk);return found;}
 export function requirementVerdict(tree,checks){
  const visit=n=>{if(!n)return null;if(n.kind==='leaf'){const matching=checks.filter(c=>c.text===(n.result?.text??n.text));return matching.length&&matching.every(c=>c.status==='met')?true:matching.length&&matching.every(c=>c.status==='unmet')?false:null;}if(n.kind==='not'){const x=visit(n.child);return x===null?null:!x;}const vals=(n.children??[]).map(visit);if(!vals.length)return null;if(n.kind==='all')return vals.includes(false)?false:vals.every(x=>x===true)?true:null;if(n.kind==='any')return vals.includes(true)?true:vals.every(x=>x===false)?false:null;return null;};
  const result=visit(tree);return result===false?'blocked':result===true?'met':'unknown';

@@ -1,6 +1,12 @@
-# Unveroeffentlicht: Sprachwahl durch Intelligenz (Entwurf)
+# 0.9.1
+
+## Sprachwahl durch Intelligenz
 
 - Jeder Punkt Intelligenz, den eine Stufe bringt, gibt eine Sprache. Im Plan (Kachel "Intelligenz-Fertigkeiten", jetzt mit Abschnitt "Sprachen") waehlt der Spieler sie aus Dropdown-Listen: uebliche und ungewoehnliche Sprachen der Kampagne (PF2e-Einstellung `homebrew.languageRarities`), ohne schon bekannte, bei der Kampagne nicht verfuegbare oder anderswo geplante. Der Stufenaufstieg verlangt die Wahl, schreibt `system.details.languages.value` und nimmt sie bei Abbruch zurueck. Der Zeitstrahl zaehlt offene Sprachen als unvollstaendig. Neu: `src/languages.mjs`. Nicht enthalten: Sprachen bei Erstellung (Abstammung, Stufe 1), Talente die Sprachen geben, seltene Sprachen.
+
+## Voraussetzungen D1, Korrektur
+
+- Fehler aus PR 104 behoben: Die eigenen Voraussetzungs-Phrasen (Sprachanzahl, Geschwindigkeit, Groesse, Zauberplatz-Grad, Waffen- und Rettungswurfrang, Haltungen) und Sprachen kamen im Adapter (`leveler-adapter.mjs`) nie als Ja/Nein an, sondern immer als "?". Auf der aktuellen Stufe sind sie jetzt entschieden. Auf geplanten Stufen gilt nur "erfuellt" fuer Sprachen als bewiesen, alles andere bleibt "?" bis der Zustand pro Planstufe vorausberechnet wird.
 
 # 0.9.0
 
