@@ -1,3 +1,7 @@
+# 0.8.1
+
+Korrektur zu 0.8.0 (PR 105): Begleiter im Pets-Tab und Anlegen nur mit gewaehrendem Talent. Einzelheiten im folgenden Abschnitt.
+
 # Unveroeffentlicht: Begleiter im Pets-Tab (Fehler aus 0.8.0)
 
 - Im Modul angelegte Begleiter (z. B. ein gezähmter Bär bei einem Kämpfer) erschienen nicht im Pets-Tab, weil die Zuordnung nur nach Klasse oder Talent des Charakters suchte, das die Begleiter erlaubt. Jetzt zählt zuerst die Meister-Kennung, die beim Anlegen am Begleiter gespeichert wird (`companions.mjs`, Quelle "created"). Begleiter ohne diese Kennung werden wie bisher zugeordnet.
