@@ -12,6 +12,7 @@ import {takeSnapshot,listSnapshots,unpack,diffSummary,restoreSnapshot,dailyIfDue
 import {createTargetApp} from './target-ui.mjs';
 import {abpTiles} from './abp-ui.mjs';
 import {readSecondClass,saveSecondClass} from './dual-plan.mjs';
+import {createGmOverviewApp,showOverviewOnLogin} from './gm-overview-ui.mjs';
 import {levelsPending,readTarget,targetLevelFor} from './target-level.mjs';
 import {timelineStatus} from './level-status.mjs';
 import {checkLevelUp} from './levelup-check.mjs';
@@ -645,6 +646,8 @@ Hooks.once('init',()=>{
   game.settings.register(ID,'mobileCleanup',{name:t('Phone view: hide Foundry and skip the map'),hint:t('On phones and tablets players see only the mobile view: the Foundry interface is hidden and the map is not loaded (browser setting Disable canvas). Takes effect after reloading. Turn it off to get the normal Foundry view back on this device.'),scope:'client',config:true,type:Boolean,default:true,onChange:()=>{}});
   game.settings.register(ID,'writeLevelUp',{name:t('Write level up to the character sheet'),hint:t('Players can apply a completed level up to their character: level, feats, ability boosts and skill increases. A backup is made first. Only the GM can change this.'),scope:'world',config:true,type:Boolean,default:false,restricted:true,onChange:()=>schedule()});
   game.settings.register(ID,'levelTarget',{scope:'world',config:false,type:Object,default:{mode:'group',groupLevel:null,perActor:{}},onChange:()=>schedule()});
+  game.settings.register(ID,'gmSeen',{scope:'world',config:false,type:Object,default:{}});
+  game.settings.registerMenu(ID,'gmOverview',{name:t('Changes since the last login'),label:t('Open overview of changes'),hint:t('Shows what players changed on their characters since the GM last saw them, and what looks inconsistent. Closing the window marks the shown state as seen.'),icon:'fa-solid fa-clipboard-list',type:createGmOverviewApp(),restricted:true});
   game.settings.registerMenu(ID,'levelTarget',{name:t('Target levels'),label:t('Open target levels'),hint:t('The GM sets up to which level characters may advance. The module never lowers a level.'),icon:'fa-solid fa-stairs',type:createTargetApp(),restricted:true});
   game.settings.registerMenu(ID,'characterBackup',{name:t('Character backup'),label:t('Open character backup'),hint:t('Automatic copies of your characters, restore and download. The module saves a character before it changes items.'),icon:'fa-solid fa-floppy-disk',type:createBackupApp(),restricted:false});
  }catch(e){console.warn(ID,'backup menu unavailable',e);}
@@ -652,7 +655,7 @@ Hooks.once('init',()=>{
 Hooks.once('setup',safeResolutionFilter);
 function onReady(){if(game.system.id!=='pf2e')return;game.modules.get(ID).api={open,close};registerGmWorker();safeResolutionFilter();const mode=new URLSearchParams(location.search).get('mobile-player');if(mobileDevice()||mode==='1')document.body.append(button(t("Mobile player"),open,'mp-launcher'));exclusive=shouldAutoOpen(game.user,mobileDevice(),mode);startCleanup(mode);if(exclusive||mode==='1')open();}
 // Outcome goes to the early boot layer (src/boot.mjs): ready removes the loading view, a failed start keeps Foundry hidden and shows the error view.
-Hooks.once('ready',()=>{let ok=true;try{onReady();ok=!exclusive||!!root;}catch(e){console.error(ID,'ready failed',e);ok=false;}const boot=globalThis.__pf2eMpBoot;if(!boot)return;if(ok)boot.ready();else boot.fail(new Error('Mobile view did not start'));});
+Hooks.once('ready',()=>{if(game.system.id==='pf2e'&&game.user?.isGM)showOverviewOnLogin(createGmOverviewApp()).catch(e=>console.warn(ID,'gm overview failed',e));let ok=true;try{onReady();ok=!exclusive||!!root;}catch(e){console.error(ID,'ready failed',e);ok=false;}const boot=globalThis.__pf2eMpBoot;if(!boot)return;if(ok)boot.ready();else boot.fail(new Error('Mobile view did not start'));});
 function cleanupOptIn(){try{return game.settings.get(ID,'mobileCleanup')!==false;}catch{return true;}}
 function startCleanup(mode){
  try{

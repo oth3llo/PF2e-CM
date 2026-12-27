@@ -1,3 +1,9 @@
+# Unveroeffentlicht: GM-Uebersicht beim Login (Entwurf, ADR-005 Paket 4)
+
+- Neu: `src/gm-overview.mjs` (Kern) und `src/gm-overview-ui.mjs` (Fenster). Beim Login des GM vergleicht das Modul je Spielerfigur eine Faktenliste aus dem Bogen (Stufe, Klasse, Abstammung, Erbe, Hintergrund, Attributssteigerungen, Fertigkeitsraenge, Kenntnisse, Sprachen, Talente mit Platz, Zaubereintraege, Plan der Besitzer) mit dem zuletzt gezeigten Stand (Welteinstellung `gmSeen`) und zeigt nur Unterschiede und Unstimmigkeiten. Der erste Lauf je Charakter speichert still. Das Schliessen des Fensters setzt den gezeigten Stand als gesehen.
+- Unstimmigkeiten: unterbrochener Stufenaufstieg (Marker offen), Bogen weicht vom letzten Modul-Eintrag (Ledger) ab, Stufe ueber der Zielstufe, PF2e-Version gewechselt.
+- Auch ueber Moduleinstellungen, Menue "Aenderungen seit dem letzten Login" aufrufbar. Schreibt nie auf einen Actor. Nicht enthalten: gebrochene Talent-Voraussetzungen (asynchrone Pruefung), "Plan gilt".
+
 # 0.7.30
 
 Zusammenfuehrung von PR 100 (adaptives Tablet-Layout: Seitenleiste im Querformat, zweispaltige Entwicklungsansicht; auf echtem iPad noch nicht getestet) und PR 101 (Fehleransicht nach 60 s statt 150 s). Einzelheiten in den folgenden Abschnitten.
