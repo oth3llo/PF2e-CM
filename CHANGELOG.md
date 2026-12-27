@@ -1,3 +1,10 @@
+# Unveroeffentlicht: Voraussetzungen D1
+
+- Neu gemessen (PF2e 8.7.2, 4024 Talente mit Voraussetzung, englische Tabelle): vor der Aenderung blieb bei 294 Talenten (262 verschiedene Texte) mindestens eine Voraussetzung ungelesen, danach bei 256 Talenten (230 Texte). Der Rest sind fast nur Kampagnen- und Geschichtstexte (Mitgliedschaft, Tod, Gesinnung, Tiergestalt), die absichtlich "nein" bleiben.
+- Neue Datei `src/prerequisite-extensions.mjs` liest zusaetzlich: beliebiger Waffen- oder Rettungswurfrang ("expert in any kind of weapon", "expert in at least one saving throw"), Zauberplatz-Grad ("can cast 3rd rank spells"), Fokuspool mit Punkt ("You have a focus pool."), Zauber im Repertoire, Zaubermerkmal, Gottheiten mit Namen ("worshipper of Torag or Angradd"), beliebige Gottheit, Geschwindigkeiten (swim, fly, auch verneint), Groesse, Sprachanzahl ("You speak at least three languages."), Zahl von Haltungstalenten (stance) oder Talenten mit Merkmal, Konstrukt-Begleiter. Neuer Zustand in `build-state.mjs`: `speeds`, `size`, `featTraits`, `spellcasting.maxSlotRank`.
+- Nicht lesbarer Zustand bleibt strikt "nein" (`met: null`), z. B. eine Verneinung ohne bekannte Geschwindigkeiten.
+- "Medium Size" wurde bisher als Talent `medium-size` gelesen und war nie erfuellt, jetzt ist es eine Groessenpruefung.
+
 # 0.7.30
 
 Zusammenfuehrung von PR 100 (adaptives Tablet-Layout: Seitenleiste im Querformat, zweispaltige Entwicklungsansicht; auf echtem iPad noch nicht getestet) und PR 101 (Fehleransicht nach 60 s statt 150 s). Einzelheiten in den folgenden Abschnitten.

@@ -33,17 +33,34 @@ export function senseState(actor){
  const set=new Set();for(const sense of actor?.system?.perception?.senses??actor?.system?.attributes?.senses??[]){const t=typeof sense==='string'?sense:sense?.type;if(t)set.add(slugify(t));}
  return set;
 }
+// Highest spell rank with at least one slot in a class entry (system.slots.slotN.max). Innate and focus entries have none.
+function maxSlotRank(entries){let top=0;for(const e of entries)for(let n=1;n<=10;n++)if(Number(e.system?.slots?.['slot'+n]?.max)>0)top=Math.max(top,n);return top;}
 export function spellcastingState(actor){
  const items=actor?.items?.contents??actor?.items??[];
  const entries=items.filter(i=>i?.type==='spellcastingEntry'),spells=items.filter(i=>i?.type==='spell');
  const traditions=new Set(),spellNames=new Set(),spellTraits=new Set();
  for(const e of entries){const t=e.system?.tradition?.value;if(t)traditions.add(t);}
  for(const sp of spells){const slug=sp.slug??slugify(sp.name);if(slug)spellNames.add(slug);for(const t of sp.system?.traits?.value??[])spellTraits.add(t);for(const t of sp.system?.traits?.traditions??[])void t;}
- return {hasSpellcastingEntry:entries.length>0,hasClassSpellcasting:entries.some(e=>['prepared','spontaneous','flexible'].includes(e.system?.prepared?.value)),hasSpellSlots:entries.some(e=>['prepared','spontaneous','flexible'].includes(e.system?.prepared?.value)),focusPool:Number(actor?.system?.resources?.focus?.max)>0,traditions,spellNames,spellTraits,innateAncestrySpellSourceTraits:new Set()};
+ return {hasSpellcastingEntry:entries.length>0,hasClassSpellcasting:entries.some(e=>['prepared','spontaneous','flexible'].includes(e.system?.prepared?.value)),hasSpellSlots:entries.some(e=>['prepared','spontaneous','flexible'].includes(e.system?.prepared?.value)),focusPool:Number(actor?.system?.resources?.focus?.max)>0,maxSlotRank:maxSlotRank(entries),traditions,spellNames,spellTraits,innateAncestrySpellSourceTraits:new Set()};
 }
 export function divineFontState(actor,classFeatures){
  const items=actor?.items?.contents??actor?.items??[];const slugs=new Set([...(classFeatures??[]),...items.map(i=>i?.slug).filter(Boolean)]);
  if(slugs.has('healing-font'))return 'healing';if(slugs.has('harmful-font'))return 'harmful';return null;
+}
+// Speeds other than land (system.movement.speeds, e.g. swim, fly) with their value in feet.
+export function speedState(actor){
+ const map=new Map(),speeds=actor?.system?.movement?.speeds??{};
+ for(const [k,v] of Object.entries(speeds)){const n=Number(v?.value);if(k!=='land'&&Number.isFinite(n)&&n>0)map.set(slugify(k),n);}
+ for(const o of actor?.system?.attributes?.speed?.otherSpeeds??[]){const n=Number(o?.value),k=slugify(o?.type);if(k&&Number.isFinite(n)&&n>0)map.set(k,Math.max(map.get(k)??0,n));}
+ return map;
+}
+// Size as PF2e writes it: tiny, sm, med, lg, huge, grg.
+export function sizeState(actor){const v=actor?.system?.traits?.size?.value??actor?.size;return typeof v==='string'&&v?v:null;}
+// Number of owned feats per trait (stance, oath, ...), for texts like "at least two stances".
+export function featTraitState(actor){
+ const out={};
+ for(const i of actor?.items?.contents??actor?.items??[]){if(i?.type!=='feat')continue;for(const t of new Set(i.system?.traits?.value??[]))out[t]=(out[t]??0)+1;}
+ return out;
 }
 export function companionState(actor){
  const slugs=new Set((actor?.items?.contents??actor?.items??[]).map(i=>i?.slug??slugify(i?.name)));
@@ -52,7 +69,7 @@ export function companionState(actor){
 }
 export function currentBuildState(actor,classFeatures){
  const p=proficiencyState(actor);
- return {...p,lores:loreState(actor),deity:deityState(actor),senses:senseState(actor),spellcasting:spellcastingState(actor),divineFont:divineFontState(actor,classFeatures),companions:companionState(actor)};
+ return {...p,lores:loreState(actor),deity:deityState(actor),senses:senseState(actor),spellcasting:spellcastingState(actor),divineFont:divineFontState(actor,classFeatures),companions:companionState(actor),speeds:speedState(actor),size:sizeState(actor),featTraits:featTraitState(actor)};
 }
 
 // Chronological model of proficiency ranks (Opus advice 21.12.2026). Lower bound = class item ranks plus
