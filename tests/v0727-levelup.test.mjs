@@ -122,3 +122,78 @@ test('0.7.27-LU-13 gradual boosts and manual attributes are blocked before anyth
  r=await checkLevelUp(a,{user,target:{mode:'group',groupLevel:9},deps:deps([{key:'5:class:0',eligibility:'met'}]).check});assert.ok(r.blocked.some(b=>b.reason==='boosts-manual'));
  assert.equal(a.calls.length,0);
 });
+
+// Zauberschritt (PR 97 + Zauberanbindung): Daten kommen von prepareSpellStep, der Kern schreibt, prüft und nimmt zurück.
+const casterEntry=()=>({_id:'E1',id:'E1',type:'spellcastingEntry',_source:{system:{slots:{slot3:{max:2,value:2}}}}});
+async function casterActor(){
+ const a=actor(4);await a.createEmbeddedDocuments('Item',[casterEntry()]);a.calls.length=0;
+ a.updateEmbeddedDocuments=async(t,ups)=>{a.calls.push(['embedded',ups]);for(const u of ups){const it=a.items.get(u._id);for(const [p,v] of Object.entries(u))if(p!=='_id')setPath(it._source,p,v);}};
+ return a;}
+const spellStep=(over={})=>async()=>({status:'ok',level:5,preview:[{kind:'slots',rank:3,from:2,to:3,change:'raise'},{kind:'spell',name:'Fireball'}],
+ creates:[{_id:'sp1',id:'sp1',type:'spell',name:'Fireball',system:{}}],itemUpdates:[{_id:'E1','system.slots.slot3.max':3,'system.slots.slot3.value':3}],actorUpdate:{},expected:{},
+ journal:{createdSpells:['sp1'],spellSlots:{v:1,entryId:'E1',before:{slot3:{max:2,value:2}},after:{slot3:{max:3,value:3,kind:'raise'}}}},notes:[],...over});
+test('0.7.27-LU-14 spell step: spell created with the feats, slots raised before the level, preview in the ledger',async()=>{
+ const a=await casterActor(),user=env(plan5(),[entry]);
+ const d={...deps([{key:'5:class:0',eligibility:'met'}]),prepareSpell:spellStep()};d.check={...d.check,prepareSpell:spellStep()};
+ await applyLevelUp(a,{user,now:1000,wait:async()=>{},deps:d});
+ assert.ok(a.items.get('sp1'));assert.equal(a.items.get('E1')._source.system.slots.slot3.max,3);
+ assert.equal(a._source.system.details.level.value,5);assert.equal(markerOf(a),null);
+ assert.ok(levelUpLedgerOf(a)[0].createdItemIds.includes('sp1'));assert.equal(levelUpLedgerOf(a)[0].spells[1].name,'Fireball');
+ const order=a.calls.map(c=>c[0]);assert.ok(order.indexOf('embedded')>order.indexOf('create'));
+});
+test('0.7.27-LU-15 a blocked spell step stops before anything is written',async()=>{
+ const a=await casterActor(),user=env(plan5(),[entry]);
+ const blocked=async()=>({status:'blocked',reason:'spells-open',open:1});
+ const d={...deps([{key:'5:class:0',eligibility:'met'}]),prepareSpell:blocked};d.check={...d.check,prepareSpell:blocked};
+ const c=await checkLevelUp(a,{user,target:{mode:'group',groupLevel:9},deps:d.check});
+ assert.ok(c.blocked.some(b=>b.kind==='spells'&&b.reason==='spells-open'));
+ await assert.rejects(applyLevelUp(a,{user,wait:async()=>{},deps:d}),/not ready/);assert.equal(a.calls.length,0);
+});
+test('0.7.27-LU-16 final update fails: spell deleted, slots restored from the marker journal',async()=>{
+ const a=await casterActor(),user=env(plan5(),[entry]);const real=a.update.bind(a);let n=0;
+ a.update=async u=>{n++;if(n===3)throw Error('veto');return real(u);};
+ const d={...deps([{key:'5:class:0',eligibility:'met'}]),prepareSpell:spellStep()};d.check={...d.check,prepareSpell:spellStep()};
+ await assert.rejects(applyLevelUp(a,{user,now:1000,wait:async()=>{},deps:d}),/veto/);
+ assert.equal(a.items.get('sp1'),undefined);assert.equal(a.items.get('E1')._source.system.slots.slot3.max,2);assert.equal(a.items.get('E1')._source.system.slots.slot3.value,2);
+ assert.equal(a._source.system.details.level.value,4);assert.equal(markerOf(a),null);
+});
+test('0.7.27-LU-17 slots changed by someone else since the level up are not touched on rollback',async()=>{
+ const a=await casterActor(),user=env(plan5(),[entry]);const real=a.update.bind(a);let n=0;
+ a.update=async u=>{n++;if(n===3){a.items.get('E1')._source.system.slots.slot3.max=5;throw Error('veto');}return real(u);};
+ const d={...deps([{key:'5:class:0',eligibility:'met'}]),prepareSpell:spellStep()};d.check={...d.check,prepareSpell:spellStep()};
+ await assert.rejects(applyLevelUp(a,{user,now:1000,wait:async()=>{},deps:d}),/veto/);
+ assert.equal(a.items.get('E1')._source.system.slots.slot3.max,5);assert.equal(a.items.get('sp1'),undefined);
+});
+test('0.7.27-LU-18 rollback that dies halfway leaves phase R: recover finishes it instead of keeping the new level',async()=>{
+ const a=await casterActor(),user=env(plan5(),[entry]);const real=a.update.bind(a);let n=0;
+ a.update=async u=>{n++;if(n===3)throw Error('veto');return real(u);};
+ const del=a.deleteEmbeddedDocuments.bind(a);let failDelete=true;
+ a.deleteEmbeddedDocuments=async(t,ids)=>{if(failDelete)throw Error('delete failed');return del(t,ids);};
+ const d={...deps([{key:'5:class:0',eligibility:'met'}]),prepareSpell:spellStep()};d.check={...d.check,prepareSpell:spellStep()};
+ await assert.rejects(applyLevelUp(a,{user,now:1000,wait:async()=>{},deps:d}),/partially/);
+ assert.equal(markerOf(a).phase,'R');
+ failDelete=false;
+ const r=await recoverLevelUp(a,{user,now:Date.now()+120000});
+ assert.equal(r.recovered,'rolled-back');assert.equal(a.items.get('sp1'),undefined);assert.equal(a._source.system.details.level.value,4);assert.equal(markerOf(a),null);
+});
+test('0.7.27-LU-19 a late slot update after another device cleaned up is reverted',async()=>{
+ const a=await casterActor(),user=env(plan5(),[entry]);
+ const d={...deps([{key:'5:class:0',eligibility:'met'}]),prepareSpell:spellStep()};d.check={...d.check,prepareSpell:spellStep()};
+ const real=a.updateEmbeddedDocuments;
+ a.updateEmbeddedDocuments=async(t,ups)=>{await real(t,ups);if(ups[0]?._id==='E1'&&ups[0]['system.slots.slot3.max']===3){a._source.flags['pf2e-mobile-player'].levelup=null;await a.deleteEmbeddedDocuments('Item',['sp1']);}};
+ await assert.rejects(applyLevelUp(a,{user,now:1000,wait:async()=>{},deps:d}));
+ assert.equal(a.items.get('E1')._source.system.slots.slot3.max,2);assert.equal(a._source.system.details.level.value,4);
+});
+
+test('0.7.27-LU-20 Int boost: the chosen skill is trained with the level, rollback restores it',async()=>{
+ const a=actor(4),p=plan5();p.boosts[5]=['str','dex','con','int'];p.intSkills={5:['arcana']};a.skills.arcana={rank:0};
+ const user=env(p,[entry]);
+ const r=await applyLevelUp(a,{user,now:1000,wait:async()=>{},deps:deps([{key:'5:class:0',eligibility:'met'}])});
+ assert.equal(r.level,5);assert.equal(a._source.system.skills.arcana.rank,1);assert.equal(a._source.system.skills.stealth.rank,1);
+ assert.deepEqual(a._source.system.build.attributes.boosts[5],['str','dex','con','int']);
+});
+test('0.7.27-LU-21 Int boost with the skills missing writes nothing',async()=>{
+ const a=actor(4),p=plan5();p.boosts[5]=['str','dex','con','int'];
+ const user=env(p,[entry]);
+ await assert.rejects(applyLevelUp(a,{user,now:1000,wait:async()=>{},deps:deps([{key:'5:class:0',eligibility:'met'}])}),/not ready/);assert.equal(a.calls.length,0);
+});

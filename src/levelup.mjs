@@ -2,8 +2,11 @@
 // Ablauf: Prüfung (levelup-check) → Sicherung → Marker (Schritt A) → Talente anlegen unter dem Dialogwächter (B1)
 // → ein Abschluss-Update mit Stufe, Boosts, Rängen, Ledger und ohne Marker (B2) → Nachlesen. Fehler: Rücknahme.
 // Hinter der Welteinstellung `writeLevelUp` (Standard aus). Schreibt nie hp.value, PF2e passt TP beim Stufenwechsel selbst an.
+import {classFeatureSource} from './class-choices.mjs';
+import {prepareSpellStep,verifySpellWrites,revertSpellWrites} from './spell-write.mjs';
 import {ID} from './adapter.mjs';
 import {currentLevel,variantState,readPlan} from './planner.mjs';
+import {intSkillOwed} from './historical-state.mjs';
 import {advancement,boostCount,boostChoices} from './advancement.mjs';
 import {guardedWrite} from './backup.mjs';
 import {checkLevelUp} from './levelup-check.mjs';
@@ -45,6 +48,14 @@ export function buildStep(actor, level, plan, entries, docs, newId = randomId) {
     before.boosts = get(src, path) ?? null;
     update[path] = boostChoices(actor, plan, level, variants);
   }
+  // Intelligence-Fertigkeiten (vom Check geprüft: genau so viele wie geschuldet, ungeübt, nicht zugleich gesteigert).
+  if (boostCount(level, variants.gab) && boostChoices(actor, plan, level, variants).includes('int') && (intSkillOwed(actor, plan, level, variants) ?? 0) > 0) {
+    for (const k of plan.intSkills?.[level] ?? []) {
+      const path = `system.skills.${k}.rank`;
+      before.ranks[k] = get(src, path) ?? null;
+      update[path] = 1;
+    }
+  }
   for (const k of plan.skills?.[level] ?? []) {
     const path = `system.skills.${k}.rank`, now = actor.skills?.[k]?.rank ?? 0;
     before.ranks[k] = get(src, path) ?? null;
@@ -82,10 +93,20 @@ const clock = () => globalThis.game?.time?.serverTime ?? Date.now();
 
 // Rücknahme über den Marker. Löscht zuerst die Items (scheitert das, bleibt der Marker, damit aufgeräumt werden kann),
 // stellt dann Stufe, Boosts und Ränge her, nimmt den Protokolleintrag zurück und löscht den Marker zuletzt.
+async function revertSpells(actor, journal, skipIds = new Set()) {
+  const rev = revertSpellWrites(actor, journal);
+  const keep = rev.itemUpdates.filter(u => actor.items?.get?.(u._id) && !skipIds.has(u._id));
+  if (rev.conflicts.length) console.warn(ID, 'spell slots changed since the level up, not restored', rev.conflicts);
+  if (keep.length) { try { await actor.updateEmbeddedDocuments('Item', keep); } catch (e) { console.warn(ID, 'level up rollback spells', e); throw Error('Written partially. Check the character.'); } }
+}
 async function rollBack(actor, marker, {restoreLevel}) {
+  // Phase R: die Rücknahme läuft. Bricht sie ab, setzt recoverLevelUp sie fort, statt "Stufe behalten" anzunehmen.
+  if (marker.phase !== 'R') { marker = {...marker, phase: 'R', heartbeat: clock()}; try { await actor.update({[`flags.${ID}.levelup`]: marker}); } catch (e) { console.warn(ID, 'level up rollback marker', e); } }
   const pre = new Set(marker.preIds ?? []);
   const sources = new Set(marker.featureSources ?? []);
   const ids = new Set((marker.createdItemIds ?? []).filter(id => actor.items?.get?.(id)));
+  // Zauberplätze und Signaturzauber zuerst zurück (nur wenn der Bogen noch dem geschriebenen Wert entspricht), dann die Items löschen.
+  if (marker.spell) await revertSpells(actor, marker.spell, ids);
   // Klassenmerkmale, die PF2e in seinem eigenen Stufen-Update angelegt hat (Id unbekannt): nur bekannte Quellen, nur neue Items.
   if (restoreLevel) for (const item of actor.items?.contents ?? []) if (!pre.has(item.id) && sources.has(item.sourceId ?? item._stats?.compendiumSource)) ids.add(item.id);
   if (ids.size) {
@@ -121,10 +142,18 @@ export async function applyLevelUp(actor, {user = globalThis.game?.user, now = c
     const docs = {};
     for (const e of entries) docs[e.slot] = await (deps.resolveDoc ?? defaultResolve)(e);
     step = buildStep(actor, level, plan, entries, docs, deps.newId);
+    // Zauberschritt (Plätze, gewählte Zauber, Signaturzauber): liefert nur Daten, der Kern schreibt.
+    const spell = await (deps.prepareSpell ?? prepareSpellStep)(actor, level, {user});
+    if (spell.status === 'blocked') throw Error('Level up is not ready.');
+    step.creates.push(...(spell.creates ?? [])); step.createdIds.push(...(spell.creates ?? []).map(c => c._id));
+    for (const {feature, stored} of check.featureCreates ?? []) {
+      const src = classFeatureSource(feature, stored, deps.newId ?? (() => randomId()));
+      step.creates.push(src); step.createdIds.push(src._id);
+    }
     const hp = actor.system?.attributes?.hp;
     marker = {id: `${now.toString(36)}-${randomId().slice(0, 4)}`, attempt: randomId(), from: step.before.level, to: level, userId: user?.id ?? null, startedAt: now, heartbeat: now, phase: 'A',
       createdItemIds: step.createdIds, featureSources: (check.preview.classFeatures ?? []).map(f => f.sourceId).filter(Boolean), preIds: (actor.items?.contents ?? []).map(i => i.id),
-      snapshot: {level: step.before.level, boosts: step.before.boosts, touchedBoosts: `system.build.attributes.boosts.${level}` in step.update, ranks: step.before.ranks, hp: hp ? {value: hp.value, max: hp.max} : null}};
+      spell: spell.status === 'ok' ? spell.journal : null, snapshot: {level: step.before.level, boosts: step.before.boosts, touchedBoosts: `system.build.attributes.boosts.${level}` in step.update, ranks: step.before.ranks, hp: hp ? {value: hp.value, max: hp.max} : null}};
     await guardedWrite(actor, {reason: 'levelup', risk: 'risky', now}, async () => {
       await actor.update({[`flags.${ID}.levelup`]: marker});
       await wait(300);
@@ -139,15 +168,19 @@ export async function applyLevelUp(actor, {user = globalThis.game?.user, now = c
       marker = {...marker, phase: 'B1', heartbeat: clock()};
       await actor.update({[`flags.${ID}.levelup`]: marker});
       if (!mine()) lost();
+      if (spell.itemUpdates?.length) {
+        await actor.updateEmbeddedDocuments('Item', spell.itemUpdates);
+        if (!mine()) lost();
+      }
       // B2: ein Abschluss-Update. Der Marker bleibt stehen (Phase B2), damit bei einem Fehler danach noch zurückgenommen werden kann.
       marker = {...marker, phase: 'B2', heartbeat: clock()};
-      const entry = {id: marker.id, kind: 'levelup', at: now, by: user?.id ?? null, level, from: marker.from, hp: marker.snapshot.hp, createdItemIds: step.createdIds, changes: Object.entries(step.update).map(([path, after]) => ({path, after}))};
+      const entry = {id: marker.id, kind: 'levelup', at: now, by: user?.id ?? null, level, from: marker.from, hp: marker.snapshot.hp, createdItemIds: step.createdIds, changes: Object.entries(step.update).map(([path, after]) => ({path, after})), spells: spell.preview ?? [], notes: spell.notes ?? []};
       const {prompts} = await withPromptGuard(() => actor.update({...step.update, [`flags.${ID}.levelup`]: marker, [`flags.${ID}.${LEDGER2}`]: [entry, ...levelUpLedgerOf(actor)].slice(0, LEDGER_MAX)}));
       if (prompts.length) throw Error('The level up opened a dialog. Nothing was changed.');
       const src = sourceOf(actor);
       const ok = get(src, 'system.details.level.value') === level && step.createdIds.every(id => actor.items?.get?.(id)) && (marker.preIds ?? []).every(id => actor.items?.get?.(id))
         && Object.entries(step.update).every(([p, v]) => JSON.stringify(get(src, p)) === JSON.stringify(v));
-      if (!ok) throw Error('Written partially. Check the character.');
+      if (!ok || (spell.status === 'ok' && !verifySpellWrites(actor, spell).ok)) throw Error('Written partially. Check the character.');
       await actor.update(clearMarker);
       if (markerOf(actor)) throw Error('Written partially. Check the character.');
     });
@@ -155,8 +188,10 @@ export async function applyLevelUp(actor, {user = globalThis.game?.user, now = c
     return {level, createdItemIds: step.createdIds};
   } catch (e) {
     if (marker && mine()) { await rollBack(actor, markerOf(actor), {restoreLevel: currentLevel(actor) !== marker.from}); }
-    else if (marker && step?.createdIds?.length) {
+    else if (marker && (step?.createdIds?.length || marker.spell)) {
       // Ein anderes Gerät hat den Marker übernommen: nur die eigenen Talente entfernen, fremden Marker nie anfassen.
+      // Ohne Marker und auf der alten Stufe hat ein anderes Gerät aufgeräumt, unser verspätetes Platz-Update gehört zurück.
+      if (marker.spell && !markerOf(actor) && currentLevel(actor) === marker.from) { try { await revertSpells(actor, marker.spell); } catch (e2) { console.warn(ID, 'late spell cleanup', e2); } }
       const own = step.createdIds.filter(id => actor.items?.get?.(id));
       if (own.length) { try { await actor.deleteEmbeddedDocuments('Item', own); } catch (e2) { console.warn(ID, 'level up cleanup', e2); } }
     }
@@ -179,7 +214,7 @@ export async function recoverLevelUp(actor, {user = globalThis.game?.user, now =
       if (markerOf(actor)) throw Error('Written partially. Check the character.');
       return {recovered: 'level-kept'};
     }
-    await rollBack(actor, m, {restoreLevel: false});
+    await rollBack(actor, m, {restoreLevel: m.phase === 'R' && currentLevel(actor) !== m.from});
     return {recovered: 'rolled-back'};
   } finally { busy.delete(actor.id); }
 }

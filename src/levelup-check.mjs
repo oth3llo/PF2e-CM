@@ -4,7 +4,9 @@ import {currentLevel,variantState,levelSlots,skillIncreaseCount,readPlan,classId
 import {advancement,boostCount,boostChoices,validateBoosts} from './advancement.mjs';
 import {choicesComplete,optionsComplete} from './feat-choices.mjs';
 import {skillCap} from './skill-interval.mjs';
+import {intSkillOwed} from './historical-state.mjs';
 import {levelsPending,readTarget} from './target-level.mjs';
+import {readClassChoices,classFeatureStatus} from './class-choices.mjs';
 
 // Gründe (reason) je blockierendem Punkt:
 //   target      keine offene Zielstufe          boosts-open / boosts-invalid / boosts-int / boosts-gradual
@@ -41,8 +43,21 @@ export async function checkLevelUp(actor,{user=globalThis.game?.user,target=read
   if(variants.gab)blocked.push({kind:'boosts',reason:'boosts-gradual'});
   else if(Object.keys(actor?._source?.system?.abilities??{}).length>0)blocked.push({kind:'boosts',reason:'boosts-manual'});
   else if(picks.length!==count)blocked.push({kind:'boosts',reason:'boosts-open',open:count-picks.length});
-  else if(picks.includes('int'))blocked.push({kind:'boosts',reason:'boosts-int'});
-  else { try{validateBoosts(actor,plan,level,picks,variants);}catch{blocked.push({kind:'boosts',reason:'boosts-invalid'});} }
+  else {
+   let valid=true;
+   try{validateBoosts(actor,plan,level,picks,variants);}catch{valid=false;blocked.push({kind:'boosts',reason:'boosts-invalid'});}
+   // Intelligence: jeder gewonnene Modifikatorpunkt übt eine weitere Fertigkeit, die der Plan benennen muss. Sprachen gibt PF2e ebenfalls, sie bleiben Handarbeit (Hinweis).
+   if(valid&&picks.includes('int')){
+    const owed=intSkillOwed(actor,plan,level,variants);
+    if(owed===null)blocked.push({kind:'boosts',reason:'boosts-int'});
+    else if(owed>0){
+     const chosen=Array.isArray(plan.intSkills?.[level])?plan.intSkills[level]:[];preview.intSkills=[...chosen];preview.languages=owed;
+     const increased=new Set(plan.skills?.[level]??[]);
+     if(chosen.length!==owed)blocked.push({kind:'intskills',reason:'intskills-open',open:Math.max(0,owed-chosen.length)});
+     else if(new Set(chosen).size!==chosen.length||chosen.some(k=>!Number.isInteger(actor.skills?.[k]?.rank)||actor.skills[k].rank!==0||increased.has(k)))blocked.push({kind:'intskills',reason:'intskills-invalid'});
+    }
+   }
+  }
  }
  // Fertigkeitssteigerungen
  const need=skillIncreaseCount(actor,level)??0;
@@ -75,12 +90,32 @@ export async function checkLevelUp(actor,{user=globalThis.game?.user,target=read
  // Klassenmerkmale der Stufe: ohne Wahl legt PF2e sie selbst an, mit offener Wahl brauchen wir sie vorab (S2), sonst gesperrt.
  let features=[];
  try{features=await (deps.pendingFeatures??defaultPending)(actor,level);}catch{blocked.push({kind:'class',reason:'class-unreadable'});}
+ const stored=deps.classChoices??(()=>{try{return readClassChoices(actor,user);}catch{return {};}})();
+ const creates=[];
  for(const f of features){
-  preview.classFeatures.push({name:f.name,sourceId:f.sourceId??f._stats?.compendiumSource??null});
-  if(openChoiceSets(f).length)blocked.push({kind:'class',reason:'class-choice',name:f.name});
+  const sourceId=f.sourceId??f._stats?.compendiumSource??null;
+  preview.classFeatures.push({name:f.name,sourceId});
+  if(!sourceId||(!deps.classify&&!globalThis.fromUuid&&!deps.classFeatureStatus)){
+   // ohne Quelle nur die Regeln des Merkmals selbst lesen
+   if(openChoiceSets(f).length)blocked.push({kind:'class',reason:'class-choice',name:f.name});
+   continue;
+  }
+  let st;
+  try{st=await (deps.classFeatureStatus??((a,u)=>classFeatureStatus(a,u,{classify:deps.classify??defaultClassify,valid:deps.valid??defaultValid,stored:stored[u]??null})))(actor,sourceId);}
+  catch{blocked.push({kind:'class',reason:'class-unreadable',name:f.name});continue;}
+  if(st.status==='desktop')blocked.push({kind:'class',reason:'class-desktop',name:f.name});
+  else if(st.status==='open')blocked.push({kind:'class',reason:'class-choice',name:f.name,uuid:sourceId});
+  else if(st.status==='stale')blocked.push({kind:'class',reason:'class-stale',name:f.name,uuid:sourceId});
+  else if(st.status==='ready')creates.push({feature:f,stored:st.stored??stored[sourceId]});
  }
+ try{
+  const sp=await (deps.prepareSpell??defaultSpell)(actor,level,{user});
+  if(sp.status==='blocked')blocked.push({kind:'spells',reason:sp.reason??'spells-open',...(sp.open!=null?{open:sp.open}:{}),...(sp.spell?{name:sp.spell}:{})});
+  else if(sp.status==='ok')preview.spells=sp.preview;
+  if(sp.notes?.length)preview.spellNotes=sp.notes;
+ }catch{blocked.push({kind:'spells',reason:'spells-unreadable'});}
  preview.hpGain=hpGainPreview(actor,preview.boosts??[]);
- return {status:blocked.length?'blocked':'ready',level,blocked,preview};
+ return {status:blocked.length?'blocked':'ready',level,blocked,preview,featureCreates:creates};
 }
 
 async function defaultInspect(actor){const {inspectPlanPrerequisites}=await import('./leveler-adapter.mjs');return inspectPlanPrerequisites(actor);}
@@ -92,3 +127,6 @@ async function defaultPending(actor,level){
  const granted=await actor.class.createGrantedItems({level});
  return granted.filter(f=>Number(f.system?.level?.value)>level-1&&!have.some(h=>h.sourceId===f.sourceId));
 }
+async function defaultClassify(actor,uuid){const {inspectFeatChoices}=await import('./choice-options.mjs');return inspectFeatChoices(actor,uuid);}
+async function defaultValid(actor,uuid,stored){const {storedChoicesStillValid}=await import('./choice-options.mjs');return storedChoicesStillValid(actor,uuid,stored);}
+async function defaultSpell(actor,level,opts){const {prepareSpellStep}=await import('./spell-write.mjs');return prepareSpellStep(actor,level,opts);}

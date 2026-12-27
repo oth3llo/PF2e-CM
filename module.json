@@ -2,7 +2,7 @@
   "id": "pf2e-mobile-player",
   "title": "PF2e Mobile Player",
   "description": "Mobile character companion for PF2e (experimental).",
-  "version": "0.8.2",
+  "version": "0.9.0",
   "authors": [
     {
       "name": "oth3llo"

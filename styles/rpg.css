@@ -244,6 +244,8 @@
 #pf2e-mobile-player .mp-boost-slot{display:grid;gap:var(--mp-space-1)}
 #pf2e-mobile-player .mp-pick-row{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:var(--mp-space-1)}
 #pf2e-mobile-player .mp-pick-row.is-wide{grid-template-columns:repeat(2,minmax(0,1fr))}
+#pf2e-mobile-player .mp-class-choice .mp-pick-row{grid-template-columns:repeat(auto-fill,minmax(104px,1fr))}
+#pf2e-mobile-player .mp-class-choice button.mp-pick{overflow-wrap:normal}
 #pf2e-mobile-player button.mp-pick{min-height:44px;padding:0 var(--mp-space-1);font-size:13px;font-weight:600;background:var(--mp-inset);border:var(--mp-hairline) solid var(--mp-edge);border-radius:var(--mp-radius);color:var(--mp-text);overflow-wrap:anywhere}
 #pf2e-mobile-player button.mp-pick.is-on{background:var(--mp-gold);border-color:var(--mp-gold);color:var(--mp-on-gold)}
 #pf2e-mobile-player button.mp-pick:disabled:not(.is-on){opacity:.4}
