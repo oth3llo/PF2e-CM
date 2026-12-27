@@ -1,3 +1,8 @@
+# Unveroeffentlicht: Stufenaufstieg getestet (PR 97) und GM-Uebersicht korrigiert
+
+- Test auf Kopien im Testserver (27.12.2026): Kaempfer 4 auf 5 (Waffenmeisterschaft vorab gewaehlt, kein PF2e-Dialog, Merkmal einmal, Wahl gesetzt), Abbruch im Stufen-Update (alles zurueck, Marker weg), Magier 4 auf 5 (zwei Zauber im Zaubereintrag, Plaetze wegen Talent "Zauber verbinden" bewusst nicht geaendert und gemeldet). Dabei gefunden und behoben: Klassenwahlen standen als Objekt mit UUID-Schluesseln im Benutzer-Flag, Foundry zerlegt die Punkte, die Wahl kam leer zurueck. Jetzt Liste.
+- GM-Uebersicht: "Stufe ueber der Zielstufe" ist keine Unstimmigkeit mehr (eine Gruppenzielstufe unter einem Charakter ist normal, das Modul senkt nie eine Stufe).
+
 # Unveroeffentlicht: Zauber im Stufenaufstieg (Entwurf, PR 97)
 
 - `applyLevelUp` fuehrt den Zauberschritt (`prepareSpellStep`) aus: gewaehlte Zauber werden mit den Talenten angelegt, Zauberplaetze nach dem Anlegen und vor dem Stufen-Update angehoben, Signaturzauber markiert, danach `verifySpellWrites`. Der Marker traegt das Journal; die Ruecknahme stellt Plaetze nur zurueck, wenn sie noch dem geschriebenen Wert entsprechen, und loescht die angelegten Zauber. Die Pruefung (`checkLevelUp`) meldet offene Zauberwahlen, fehlenden oder mehrdeutigen Zaubereintrag als Sperrgrund. Hinter `writeLevelUp`, nicht in Foundry getestet.

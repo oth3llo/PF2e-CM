@@ -2,7 +2,6 @@
 // Zwei Stände: `base` (zuletzt vom Modul geschrieben, steht im Ledger am Actor) und `gmSeen` (zuletzt dem GM gezeigt,
 // Welteinstellung). Dieser Kern rechnet aus dem Bogen eine flache Faktenliste, vergleicht sie mit `gmSeen` und
 // sucht Unstimmigkeiten. Erster Lauf je Charakter: still anlegen, nur Unstimmigkeiten zeigen.
-import {normalizeTarget,TARGET_MODE} from './target-level.mjs';
 
 export const ID = 'pf2e-mobile-player';
 export const SCHEMA = 1;
@@ -56,7 +55,7 @@ export function diffFacts(prev = {}, now = {}) {
   return out;
 }
 
-// Unstimmigkeiten eines Charakters: [{code, ...}]. Gründe: marker-open, ledger-base-differs, above-target.
+// Unstimmigkeiten eines Charakters: [{code, ...}]. Gründe: marker-open, ledger-base-differs. (Stufe über Zielstufe ist keine Unstimmigkeit: das Modul senkt nie eine Stufe, eine Gruppenzielstufe unter einem Charakter ist normal.)
 export function sheetAnomalies(actor, {target = null} = {}) {
   const src = sourceOf(actor), out = [];
   if (src.flags?.[ID]?.levelup && typeof src.flags[ID].levelup === 'object') out.push({code: 'marker-open'});
@@ -65,9 +64,6 @@ export function sheetAnomalies(actor, {target = null} = {}) {
     const off = last.changes.filter(c => typeof c?.path === 'string' && c.after !== undefined && JSON.stringify(get(src, c.path)) !== JSON.stringify(c.after));
     if (off.length) out.push({code: 'ledger-base-differs', count: off.length, paths: off.map(c => c.path)});
   }
-  const t = normalizeTarget(target), wanted = t.mode === TARGET_MODE.GROUP ? t.groupLevel : t.perActor[actor?.id] ?? null;
-  const level = Number(src.system?.details?.level?.value);
-  if (wanted && Number.isInteger(level) && level > wanted) out.push({code: 'above-target', level, target: wanted});
   return out;
 }
 

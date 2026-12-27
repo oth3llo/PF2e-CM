@@ -19,7 +19,6 @@ export function anomalyLine(a) {
   switch (a.code) {
     case 'marker-open': return t('A level up was interrupted and is still marked open.');
     case 'ledger-base-differs': return t('The sheet differs from what the module wrote last ({count} fields).', {count: a.count});
-    case 'above-target': return t('The level {level} is above the target level {target}.', {level: a.level, target: a.target});
     default: return t('Operation failed.');
   }
 }

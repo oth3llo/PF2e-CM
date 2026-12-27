@@ -57,10 +57,8 @@ test('GMO-8 sheet differing from the last module write is reported', () => {
   const an = sheetAnomalies(a);
   assert.equal(an[0].code, 'ledger-base-differs'); assert.equal(an[0].count, 1);
 });
-test('GMO-9 level above the target level is reported, never lowered', () => {
-  assert.deepEqual(sheetAnomalies(actor(), {target: {mode: 'group', groupLevel: 3}}).map(x => x.code), ['above-target']);
-  assert.deepEqual(sheetAnomalies(actor(), {target: {mode: 'group', groupLevel: 6}}), []);
-  assert.deepEqual(sheetAnomalies(actor(), {target: {mode: 'character', perActor: {a1: 2}}}).map(x => x.code), ['above-target']);
+test('GMO-9 a level above the group target is not an anomaly (the module never lowers a level)', () => {
+  assert.deepEqual(sheetAnomalies(actor(), {target: {mode: 'group', groupLevel: 3}}), []);
 });
 test('GMO-10 a changed PF2e version adds one note', () => {
   const first = buildOverview({actors: [actor(), {...actor(), id: 'a2'}], sys: '8.7.2'});
