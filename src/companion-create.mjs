@@ -24,8 +24,8 @@ export function validateRequest(req,ctx,now=Date.now()){
  const no=reason=>({ok:false,reason});
  if(!req||typeof req!=='object')return no('format');
  if(!KINDS.includes(req.kind))return no('kind');
- // Eidolon anlegen ist gesperrt: PF2e öffnet beim Hinzufügen fünf ChoiceSet-Dialoge, der Actor bliebe halbfertig. Aufheben, sobald die Auswahl vorbelegt wird.
- if(req.kind==='eidolon'&&!ctx.allowEidolon)return no('eidolon-unavailable');
+ // Ein Eidolon braucht die Wahlen des Spielers (Schlüssel je ChoiceSet); die Prüfung gegen die Optionen läuft beim Ausführen (prepare).
+ if(req.kind==='eidolon'&&!(req.choices&&typeof req.choices==='object'&&Object.keys(req.choices).length))return no('choices-missing');
  if(!TRIGGERS.includes(req.trigger))return no('trigger');
  if(now-req.ts>EXPIRE_MS)return no('expired');
  const m=ctx.master;
@@ -60,10 +60,13 @@ export function buildActorData(req,master,ownerUserId,{classItemName}){
 // deps: findByRequest(id)->actor|null, createActor(data)->actor, embed(actor,uuid,choices)->Promise, setState(actor,state), log(entry)
 export async function execute(req,master,ownerUserId,deps){
  let actor=deps.findByRequest(req.id);
+ // prepare prüft Wahlen und lädt Quellen, bevor ein Actor entsteht; schlägt es fehl, bleibt nichts zurück.
+ let prepared=null;
+ try{if(deps.prepare)prepared=await deps.prepare(req);}catch(e){return {ok:false,actor,reason:String(e?.message??e)};}
  if(!actor)actor=await deps.createActor(buildActorData(req,master,ownerUserId,{classItemName:req.kind==='eidolon'?'Eidolon':'Companion'}));
  if(actor.flags?.[ID]?.companion?.state==='ready')return {ok:true,actor,resumed:true};
  try{
-  await deps.embed(actor,req.sourceUuid,req.choices);
+  await deps.embed(actor,req.sourceUuid,prepared);
   await deps.setState(actor,'ready');
   deps.log?.({requestId:req.id,actorId:actor.id,masterId:master.id,kind:req.kind});
   return {ok:true,actor,resumed:false};

@@ -2,7 +2,7 @@
 import {loadLeveler, safeLevelerEvaluator} from './leveler-loader.mjs';
 import {accessVerdict} from './access.mjs';
 import {projectAbilities,historicalSkillProjection,initialSkillBudget,intSkillOwed} from './historical-state.mjs';
-import {abilities,boostCount,boostChoices,sourceBoostChoices,hasHistoricalDrafts,advancement,skillRanks,saveAdvancement,resetAdvancement,creationTypes,creationCandidateMatches,saveCreationItem,resetCreationItem,creationSlotChoices,saveCreationBoost,resetCreationBoosts,saveInitialSkills,saveIntSkills,retrainingMatches,retrainingCandidateMatches,saveRetraining,removeRetraining} from './advancement.mjs';
+import {saveIntLanguages,abilities,boostCount,boostChoices,sourceBoostChoices,hasHistoricalDrafts,advancement,skillRanks,saveAdvancement,resetAdvancement,creationTypes,creationCandidateMatches,saveCreationItem,resetCreationItem,creationSlotChoices,saveCreationBoost,resetCreationBoosts,saveInitialSkills,saveIntSkills,retrainingMatches,retrainingCandidateMatches,saveRetraining,removeRetraining} from './advancement.mjs';
 import {currentLevel,variantState,levelSlots,levelFeatures,skillIncreaseCount,candidateMatches,validateCandidate,readPlan,saveChoice,removeChoice,staleChoice,saveSkillChoice,saveOptionChoice,featsWithoutLevel} from './planner.mjs';
 import {SKILLS,skillChoiceSpecs,specAllows,choicesComplete,optionsComplete,specOptions,grantRanksAt} from './feat-choices.mjs';
 import {structuredDescription} from './description.mjs';
@@ -17,6 +17,7 @@ import {levelsPending,readTarget,targetLevelFor} from './target-level.mjs';
 import {timelineStatus} from './level-status.mjs';
 import {checkLevelUp} from './levelup-check.mjs';
 import {mountClassChoice} from './class-choice-ui.mjs';
+import {languageOptions,languageContext,knownLanguages,plannedLanguages} from './languages.mjs';
 import {applyLevelUp,recoverLevelUp,levelUpEnabled,markerOf} from './levelup.mjs';
 import {backupActors,openBackupWindow,createBackupApp} from './backup-ui.mjs';
 import {suggestFromSheet,acceptSuggestion} from './plan-suggestion.mjs';
@@ -31,7 +32,7 @@ import {inventoryItems,carryOptions,carryItem,containers,stowItem,unstowItem,con
 import {compactAttackLabel,isRollDialog,nativeElement,ownActorRoll,visibleRollTotals} from './roll-ui.mjs';
 import {t,loc,conditionLabel,typeLabel,attributeLabel,rankLabel,rankName,statisticLabel,iwrLabel,armorClassShort} from './i18n.mjs';
 import {pairCompanions,companionKind} from './companions.mjs';
-import {requestCompanion,sourceChoices,registerGmWorker} from './companion-create-wire.mjs';
+import {requestCompanion,sourceChoices,registerGmWorker,eidolonForm} from './companion-create-wire.mjs';
 import {FLAG as REQ_FLAG} from './companion-create.mjs';
 import {masterFits as masterFitsKind} from './companions.mjs';
 import {companionDevRows,devSummary,devItemName} from './companion-dev.mjs';
@@ -223,22 +224,37 @@ async function dailyBackup(){if(dailyRunning||game.user?.isGM)return;dailyRunnin
 // One button group per list row so that one or two buttons always sit on one line with the same size.
 const companionOpen=new Set();
 const companionKindLabel={eidolon:'Eidolon',animal:'Animal companion',minion:'Companion'};
+const createDraft=new Map();
 function createBlock(p,a){
  const flag=game.user?.getFlag?.(ID,REQ_FLAG)??{};const pending=Object.values(flag).some(r=>r.state==='open');
  const b=block(p,t('Create companion'));
  if(pending){b.append(el('p','mp-muted',t('Companion request is waiting for a GM.')));return;}
- const kinds=masterFitsKind('animal',a)?[['animal','Animal companion']]:[];
- if(!kinds.length&&masterFitsKind('eidolon',a)){b.append(el('p','mp-muted',t('Creating an eidolon is not available yet. PF2e asks several questions that the module cannot answer for you.')));return;}
+ const kinds=[...(masterFitsKind('animal',a)?[['animal','Animal companion']]:[]),...(masterFitsKind('eidolon',a)?[['eidolon','Eidolon']]:[])];
  if(!kinds.length){b.append(el('p','mp-muted',t('This character has no class feature or feat that grants a companion, so none can be created.')));return;}
- const kindSel=el('select','mp-select');for(const [v,l] of kinds){const o=el('option','',t(l));o.value=v;kindSel.append(o);}
- const speciesSel=el('select','mp-select');const nameIn=el('input','mp-input');nameIn.placeholder=t('Name');nameIn.maxLength=60;
- const fill=async()=>{speciesSel.replaceChildren();for(const c of await sourceChoices(kindSel.value)){const o=el('option','',c.name);o.value=c.uuid;speciesSel.append(o);}};
- kindSel.addEventListener('change',fill);fill();
+ const draft=createDraft.get(a.id)??{kind:kinds[0][0],species:'',name:'',picks:{}};createDraft.set(a.id,draft);
+ if(!kinds.some(([v])=>v===draft.kind))draft.kind=kinds[0][0];
+ const kindSel=el('select','mp-select');for(const [v,l] of kinds){const o=el('option','',t(l));o.value=v;o.selected=v===draft.kind;kindSel.append(o);}
+ const speciesSel=el('select','mp-select');const nameIn=el('input','mp-input');nameIn.placeholder=t('Name');nameIn.maxLength=60;nameIn.value=draft.name;
+ nameIn.addEventListener('input',()=>{draft.name=nameIn.value;});
+ const form=el('div','mp-eidolon-form');let specs=[];
  const go=button(t('Create companion'),()=>act(async()=>{
-  const r=await requestCompanion(a,{kind:kindSel.value,trigger:kindSel.value==='animal'?'tame':'grant',sourceUuid:speciesSel.value,name:nameIn.value});
+  const eid=draft.kind==='eidolon';
+  const r=await requestCompanion(a,{kind:draft.kind,trigger:eid?'grant':'grant',sourceUuid:speciesSel.value,name:nameIn.value,choices:eid?visiblePicks():{}});
   if(!r.ok)throw new Error(r.reason==='pending'?'Companion request is waiting for a GM.':r.reason==='prerequisite'?'This character has no class feature or feat that grants a companion, so none can be created.':'Companion could not be created.');
+  createDraft.delete(a.id);
   notice=t(r.direct?'Companion created.':'Companion request sent. A GM will create it when online.');}));
- go.disabled=busy;b.append(kindSel,speciesSel,nameIn,go);
+ const visible=sp=>!sp.requires||draft.picks[sp.requires.flag]===sp.requires.key;
+ const visiblePicks=()=>Object.fromEntries(specs.filter(visible).map(sp=>[sp.flag,draft.picks[sp.flag]]));
+ const refreshGo=()=>{go.disabled=busy||(draft.kind==='eidolon'&&(!specs.length||specs.some(sp=>visible(sp)&&!draft.picks[sp.flag])));};
+ const drawForm=()=>{form.replaceChildren();if(draft.kind!=='eidolon')return;for(const sp of specs){if(!visible(sp))continue;const row=el('label','mp-filter');row.append(el('span','',t(sp.label)));const sel=el('select','mp-select');const none=el('option','',t('Choose…'));none.value='';sel.append(none);for(const o of sp.options){if(o.trait&&o.trait!==draft.picks.dragonTradition)continue;const op=el('option','',o.text);op.value=o.key;op.selected=draft.picks[sp.flag]===o.key;sel.append(op);}sel.addEventListener('change',()=>{if(sel.value)draft.picks[sp.flag]=sel.value;else delete draft.picks[sp.flag];for(const q of specs){const cur=q.options.find(o=>o.key===draft.picks[q.flag]);if(cur?.trait&&cur.trait!==draft.picks.dragonTradition)delete draft.picks[q.flag];}drawForm();refreshGo();});row.append(sel);form.append(row);}
+  form.append(el('p','mp-muted',t('The eidolon is created at level 1. Its level is raised to the summoner level afterwards.')));};
+ const loadSpecs=async()=>{specs=[];form.replaceChildren();refreshGo();if(draft.kind!=='eidolon')return;
+  try{specs=(await eidolonForm(speciesSel.value)).specs;}catch(e){console.warn(ID,'eidolon form',e);form.append(el('p','mp-plan-blocked',t('Companion could not be created.')));return;}
+  for(const k of Object.keys(draft.picks))if(!specs.some(sp=>sp.flag===k))delete draft.picks[k];drawForm();refreshGo();};
+ const fill=async()=>{speciesSel.replaceChildren();for(const c of await sourceChoices(draft.kind)){const o=el('option','',c.name);o.value=c.uuid;o.selected=c.uuid===draft.species;speciesSel.append(o);}draft.species=speciesSel.value;await loadSpecs();};
+ kindSel.addEventListener('change',()=>{draft.kind=kindSel.value;draft.species='';draft.picks={};fill();});
+ speciesSel.addEventListener('change',()=>{draft.species=speciesSel.value;draft.picks={};loadSpecs();});
+ fill();refreshGo();b.append(kindSel,speciesSel,form,nameIn,go);
 }
 function petsView(p,a){
  const pr=pairing();const own=companionKind(a);
@@ -423,7 +439,7 @@ function suggestionBlock(p,a,plan){
  const open=s.openIncreases.reduce((n,x)=>n+x.count,0);if(open)b.append(el('small','mp-plan-review',t('{count} skill increases still open',{count:open})));
  b.append(button(t('Use as plan'),()=>act(()=>acceptSuggestion(a,plan)),'mp-primary'));
 }
-const levelUpReason={'boosts-open':'Ability boosts are not chosen yet.','boosts-invalid':'The ability boost selection is not valid.','boosts-int':'The Intelligence skills of this level cannot be determined.','intskills-open':'The skills gained through Intelligence are not chosen yet.','intskills-invalid':'The skills gained through Intelligence are not allowed (already trained or chosen twice).','boosts-gradual':'Gradual ability boosts are not applied yet.','boosts-manual':'The sheet uses manual attributes.','skills-open':'Skill increase is not chosen yet.','skills-invalid':'The skill increase is not allowed.','feat-open':'A feat is not chosen yet.','feat-stale':'A stored feat does not fit this level any more.','feat-unmet':'A prerequisite of a chosen feat is not met.','feat-unknown':'A prerequisite of a chosen feat cannot be checked.','feat-unreadable':'A chosen feat cannot be read.','feat-choice':'A chosen feat has a choice that is still open.','class-choice':'A class feature has a choice that is still open.','class-unreadable':'The class features of this level cannot be read.','class-desktop':'A class feature has a choice that must be made on the desktop sheet.','class-stale':'A stored class feature choice no longer fits. Choose again.','spells-open':'Spell choices for this level are not complete yet.','spells-extra':'More spells are planned than this level allows.','signature-open':'A signature spell is not chosen yet.','spells-mismatch':'The planned spells do not fit the spell slots of this level.','spell-known':'A planned spell is already known.','spell-missing':'A planned spell cannot be read.','signature-unresolved':'A signature spell is not in the spell list of the character.','spells-unreadable':'The spells of this level cannot be read.','spell-entry-missing':'The character has no matching spellcasting entry. Add spells by hand on the PF2e sheet.','spell-entry-ambiguous':'Several spellcasting entries fit. Add spells by hand on the PF2e sheet.'};
+const levelUpReason={'boosts-open':'Ability boosts are not chosen yet.','boosts-invalid':'The ability boost selection is not valid.','boosts-int':'The Intelligence skills of this level cannot be determined.','languages-open':'The languages gained through Intelligence are not chosen yet.','languages-invalid':'The languages gained through Intelligence are not allowed (already known or chosen twice).','languages-unreadable':'The language list cannot be read.','intskills-open':'The skills gained through Intelligence are not chosen yet.','intskills-invalid':'The skills gained through Intelligence are not allowed (already trained or chosen twice).','boosts-gradual':'Gradual ability boosts are not applied yet.','boosts-manual':'The sheet uses manual attributes.','skills-open':'Skill increase is not chosen yet.','skills-invalid':'The skill increase is not allowed.','feat-open':'A feat is not chosen yet.','feat-stale':'A stored feat does not fit this level any more.','feat-unmet':'A prerequisite of a chosen feat is not met.','feat-unknown':'A prerequisite of a chosen feat cannot be checked.','feat-unreadable':'A chosen feat cannot be read.','feat-choice':'A chosen feat has a choice that is still open.','class-choice':'A class feature has a choice that is still open.','class-unreadable':'The class features of this level cannot be read.','class-desktop':'A class feature has a choice that must be made on the desktop sheet.','class-stale':'A stored class feature choice no longer fits. Choose again.','spells-open':'Spell choices for this level are not complete yet.','spells-extra':'More spells are planned than this level allows.','signature-open':'A signature spell is not chosen yet.','spells-mismatch':'The planned spells do not fit the spell slots of this level.','spell-known':'A planned spell is already known.','spell-missing':'A planned spell cannot be read.','signature-unresolved':'A signature spell is not in the spell list of the character.','spells-unreadable':'The spells of this level cannot be read.','spell-entry-missing':'The character has no matching spellcasting entry. Add spells by hand on the PF2e sheet.','spell-entry-ambiguous':'Several spellcasting entries fit. Add spells by hand on the PF2e sheet.'};
 function levelReadyBlock(p,a){
  const n=levelsPending(a);if(!a.isOwner||(!n&&!markerOf(a)))return;
  const b=block(p,t('Level up ready'));
@@ -431,9 +447,9 @@ function levelReadyBlock(p,a){
  const out=el('div');b.append(out);
  if(markerOf(a))b.append(el('p','mp-plan-review',t('A level up is already running or was interrupted.')),button(t('Clean up interrupted level up'),()=>act(()=>recoverLevelUp(a))));
  void checkLevelUp(a).then(r=>{
-  if(r.status==='ready'){out.append(el('p','mp-muted',t(levelUpEnabled()?'The plan for this level is complete.':'The plan for this level is complete. Nothing is written yet.')));if(Number.isInteger(r.preview.hpGain))line(out,t('Hit points'),`+${r.preview.hpGain}`);if(r.preview.languages)out.append(el('p','mp-plan-review',t('Intelligence gives more languages ({count}). Add them by hand on the PF2e sheet.',{count:r.preview.languages})));for(const n of r.preview.spellNotes??[])out.append(el('p','mp-plan-review',t('Spell slots are not changed automatically ({code}). Check them on the PF2e sheet.',{code:n.code})));
+  if(r.status==='ready'){out.append(el('p','mp-muted',t(levelUpEnabled()?'The plan for this level is complete.':'The plan for this level is complete. Nothing is written yet.')));if(Number.isInteger(r.preview.hpGain))line(out,t('Hit points'),`+${r.preview.hpGain}`);for(const n of r.preview.spellNotes??[])out.append(el('p','mp-plan-review',t('Spell slots are not changed automatically ({code}). Check them on the PF2e sheet.',{code:n.code})));
    if(levelUpEnabled())out.append(button(t('Apply level'),()=>{if(!globalThis.confirm(t('Apply this level to the character sheet? A backup is made first.',{}))) return;return act(()=>applyLevelUp(a));},'mp-primary'));}
-  else for(const x of r.blocked){line(out,x.name??x.featKind??t({boosts:'Ability boosts',skills:'Skill increases',intskills:'Intelligence skills'}[x.kind]??'—'),t(levelUpReason[x.reason]??'Operation failed.'));if(x.kind==='class'&&x.uuid&&(x.reason==='class-choice'||x.reason==='class-stale'))mountClassChoice(out,a,{uuid:x.uuid,name:x.name},{el,pickRow,act});}
+  else for(const x of r.blocked){line(out,x.name??x.featKind??t({boosts:'Ability boosts',skills:'Skill increases',intskills:'Intelligence skills',languages:'Languages'}[x.kind]??'—'),t(levelUpReason[x.reason]??'Operation failed.'));if(x.kind==='class'&&x.uuid&&(x.reason==='class-choice'||x.reason==='class-stale'))mountClassChoice(out,a,{uuid:x.uuid,name:x.name},{el,pickRow,act});}
  }).catch(e=>{console.warn(ID,'level up check',e);out.append(el('p','mp-muted',t('Operation failed.')));});
 }
 function applyBlock(p,a,plan){
@@ -484,6 +500,20 @@ function intSkillsPanel(b,a,plan,level){
  const trained=new Set(Object.entries(historicalSkillProjection(a,plan,level-1).ranks).filter(([,v])=>v>=1).map(([k])=>k));
  const list=statistics(a,'skills').filter(x=>Object.hasOwn(a.skills??{},x.slug));
  const row=pickRow(list.map(stat=>{const on=picks.includes(stat.slug);return {v:stat.slug,label:statisticLabel(stat.slug,stat.label),on,disabled:!on&&(trained.has(stat.slug)||picks.length>=owed)};}),o=>act(()=>saveIntSkills(a,level,picks.includes(o.v)?picks.filter(x=>x!==o.v):[...picks,o.v],owed)));row.classList.add('is-wide');b.append(row);
+ // Sprachen: je Punkt eine, als Dropdown aus den wählbaren Sprachen der Kampagne.
+ {const ctx=languageContext(),picksL=plan.intLanguages?.[level]??[],known=knownLanguages(a),others=plannedLanguages(plan,level);
+  const sec=el('section','mp-boost-source');sec.append(el('strong','',t('Languages')));
+  sec.append(el('small','mp-muted',t('Each point of Intelligence gained adds one language. Pick from the languages your campaign allows.')));
+  if(!ctx.rarities)sec.append(el('p','mp-plan-blocked',t('The language list cannot be read.')));
+  else for(let i=0;i<owed;i++){
+   const cur=picksL[i]??'',sel=el('select');sel.setAttribute('aria-label',`${t('Language')} ${i+1}`);
+   const none=el('option','','–');none.value='';sel.append(none);
+   const opts=languageOptions({rarities:ctx.rarities,labels:ctx.labels,known,planned:[...others,...picksL.filter((x,k)=>k!==i)],keep:cur?[cur]:[]});
+   for(const o of opts){const op=el('option','',o.label);op.value=o.value;op.selected=o.value===cur;sel.append(op);}
+   sel.addEventListener('change',()=>{const next=[...picksL];if(sel.value)next[i]=sel.value;else next.splice(i,1);act(()=>saveIntLanguages(a,level,next.filter(Boolean),owed,{options:languageOptions({rarities:ctx.rarities,labels:ctx.labels,known,planned:others,keep:next}).map(o=>o.value),others:[...known,...others]}));});
+   sec.append(sel);
+  }
+  b.append(sec);}
 }
 function initialSkillsPanel(b,a,plan){
  const budget=initialSkillBudget(a,plan),limit=budget.limit,selected=plan.creation.skills??[];
@@ -590,7 +620,7 @@ function plannerView(p,a){
  if(selected===1)tiles.append(tile(t('Initial skill training'),0,()=>openSheet('skills-1',t('Initial skill training'),(body,a2)=>initialSkillsPanel(body,a2,advancement(a2))),'',(()=>{const n=(plan.creation.skills??[]).length,lim=initialSkillBudget(a,plan).limit;return lim!==null?`${n} / ${lim}`:n;})()));
  if(skill>0&&selected>1){const chosenN=(plan.skills[selected]??[]).length;tiles.append(tile(t('Skill increases'),Math.max(0,skill-chosenN),()=>openSheet('skills-'+selected,t('Skill increases')+` · ${t('Character level')} ${selected}`,(body,a2)=>skillPanel(body,a2,advancement(a2),selected,currentLevel(a2),skillIncreaseCount(a2,selected)))));}
  if(selected>live){const sn=levelSpellState(a,selected,(()=>{try{return readSpellPlan(a);}catch{return [];}})());if(sn)tiles.append(tile(t('Spells'),sn.progress.open+sn.progress.signatureOpen.length,()=>openSheet('spells-'+selected,t('Spells')+` · ${t('Character level')} ${selected}`,(body,a2)=>spellPanel(body,a2,selected))));}
- {const owed=selected>=2?intSkillOwed(a,plan,selected):null;if(owed>0){const n=(plan.intSkills?.[selected]??[]).length;tiles.append(tile(t('Intelligence skills'),Math.max(0,owed-n),()=>openSheet('int-'+selected,t('Intelligence skills')+` · ${t('Character level')} ${selected}`,(body,a2)=>intSkillsPanel(body,a2,advancement(a2),selected))));}}
+ {const owed=selected>=2?intSkillOwed(a,plan,selected):null;if(owed>0){const n=(plan.intSkills?.[selected]??[]).length,nl=(plan.intLanguages?.[selected]??[]).length;tiles.append(tile(t('Intelligence skills'),Math.max(0,owed-n)+Math.max(0,owed-nl),()=>openSheet('int-'+selected,t('Intelligence skills')+` · ${t('Character level')} ${selected}`,(body,a2)=>intSkillsPanel(body,a2,advancement(a2),selected))));}}
  if(variants.dual&&selected===1){const second=readSecondClass(a);tiles.append(tile(t('Second class'),second?0:1,()=>openSheet('dual-class',t('Second class'),(body,a2)=>{const sc=readSecondClass(a2);body.append(el('small','mp-muted',t('Dual class: both classes grant their class feats. Ability boosts, general feats, skill feats and skill increases come once per level. These rules are not yet checked against the book.')));line(body,t('Second class'),sc?sc.name:t('Not selected'));const c=el('div','mp-sheet-actions');c.append(button(t('Choose second class'),()=>browse(a2,['class'],false,{title:t('Second class'),chooseLabel:'Choose second class',predicate:i=>i.type==='class'&&!String(i.mpPack??'').startsWith('pf2e-animal-companions.')&&(i.slug??i.system?.slug)!==(a2.class?.slug??a2.class?.system?.slug),evaluate:()=>({state:'review',reason:''}),onChoose:(i,pack)=>saveSecondClass(a2,i,pack.collection)}),'mp-primary'));if(sc)c.append(iconBtn('trash','Remove',()=>act(()=>saveSecondClass(a2,null)),'mp-danger'));body.append(c);}),second?second.name:''));}
  if(variants.abp&&variants.abp!=='noABP')for(const x of abpTiles({el,button,line,act,t,skillName,attributeLabel,skills:SKILLS.filter(k=>Object.hasOwn(a.skills??{},k)),mod:k=>a.system?.abilities?.[k]?.mod??null},a,selected,tile,openSheet))tiles.append(x);
  if(tiles.childElementCount)section.before(tiles);

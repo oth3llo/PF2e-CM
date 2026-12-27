@@ -7,6 +7,7 @@ import {prepareSpellStep,verifySpellWrites,revertSpellWrites} from './spell-writ
 import {ID} from './adapter.mjs';
 import {currentLevel,variantState,readPlan} from './planner.mjs';
 import {intSkillOwed} from './historical-state.mjs';
+import {knownLanguages} from './languages.mjs';
 import {advancement,boostCount,boostChoices} from './advancement.mjs';
 import {guardedWrite} from './backup.mjs';
 import {checkLevelUp} from './levelup-check.mjs';
@@ -54,6 +55,12 @@ export function buildStep(actor, level, plan, entries, docs, newId = randomId) {
       const path = `system.skills.${k}.rank`;
       before.ranks[k] = get(src, path) ?? null;
       update[path] = 1;
+    }
+    const langs = plan.intLanguages?.[level] ?? [];
+    if (langs.length) {
+      const have = knownLanguages(actor);
+      before.languages = [...have];
+      update['system.details.languages.value'] = [...have, ...langs.filter(l => !have.includes(l))];
     }
   }
   for (const k of plan.skills?.[level] ?? []) {
@@ -119,6 +126,7 @@ async function rollBack(actor, marker, {restoreLevel}) {
     back['system.details.level.value'] = marker.snapshot.level;
     if (marker.snapshot.touchedBoosts) back[`system.build.attributes.boosts.${marker.to}`] = marker.snapshot.boosts ?? [];
     for (const [k, v] of Object.entries(marker.snapshot.ranks ?? {})) back[`system.skills.${k}.rank`] = v ?? 0;
+    if (Array.isArray(marker.snapshot.languages)) back['system.details.languages.value'] = marker.snapshot.languages;
   }
   back[`flags.${ID}.${LEDGER2}`] = levelUpLedgerOf(actor).filter(e => e.id !== marker.id);
   try { await actor.update({...back, ...clearMarker}); } catch (e) { console.warn(ID, 'level up rollback update', e); throw Error('Written partially. Check the character.'); }
@@ -153,7 +161,7 @@ export async function applyLevelUp(actor, {user = globalThis.game?.user, now = c
     const hp = actor.system?.attributes?.hp;
     marker = {id: `${now.toString(36)}-${randomId().slice(0, 4)}`, attempt: randomId(), from: step.before.level, to: level, userId: user?.id ?? null, startedAt: now, heartbeat: now, phase: 'A',
       createdItemIds: step.createdIds, featureSources: (check.preview.classFeatures ?? []).map(f => f.sourceId).filter(Boolean), preIds: (actor.items?.contents ?? []).map(i => i.id),
-      spell: spell.status === 'ok' ? spell.journal : null, snapshot: {level: step.before.level, boosts: step.before.boosts, touchedBoosts: `system.build.attributes.boosts.${level}` in step.update, ranks: step.before.ranks, hp: hp ? {value: hp.value, max: hp.max} : null}};
+      spell: spell.status === 'ok' ? spell.journal : null, snapshot: {languages: step.before.languages ?? null, level: step.before.level, boosts: step.before.boosts, touchedBoosts: `system.build.attributes.boosts.${level}` in step.update, ranks: step.before.ranks, hp: hp ? {value: hp.value, max: hp.max} : null}};
     await guardedWrite(actor, {reason: 'levelup', risk: 'risky', now}, async () => {
       await actor.update({[`flags.${ID}.levelup`]: marker});
       await wait(300);

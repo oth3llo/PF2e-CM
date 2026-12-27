@@ -5,6 +5,7 @@ import {advancement,boostCount,boostChoices,validateBoosts} from './advancement.
 import {choicesComplete,optionsComplete} from './feat-choices.mjs';
 import {skillCap} from './skill-interval.mjs';
 import {intSkillOwed} from './historical-state.mjs';
+import {languageOptions,languagePicksProblem,languageContext,knownLanguages,plannedLanguages} from './languages.mjs';
 import {levelsPending,readTarget} from './target-level.mjs';
 import {readClassChoices,classFeatureStatus} from './class-choices.mjs';
 
@@ -55,6 +56,16 @@ export async function checkLevelUp(actor,{user=globalThis.game?.user,target=read
      const increased=new Set(plan.skills?.[level]??[]);
      if(chosen.length!==owed)blocked.push({kind:'intskills',reason:'intskills-open',open:Math.max(0,owed-chosen.length)});
      else if(new Set(chosen).size!==chosen.length||chosen.some(k=>!Number.isInteger(actor.skills?.[k]?.rank)||actor.skills[k].rank!==0||increased.has(k)))blocked.push({kind:'intskills',reason:'intskills-invalid'});
+     // Sprachen: so viele wie Fertigkeiten, aus den wählbaren der Kampagne, keine schon bekannte, keine doppelte.
+     const langs=Array.isArray(plan.intLanguages?.[level])?plan.intLanguages[level]:[];preview.intLanguages=[...langs];
+     const ctx=(deps.languageContext??languageContext)();
+     if(ctx.rarities){
+      const known=knownLanguages(actor),others=plannedLanguages(plan,level);
+      const opts=languageOptions({rarities:ctx.rarities,labels:ctx.labels,known,planned:others});
+      const problem=languagePicksProblem({picks:langs,owed,options:opts,known,others});
+      if(problem==='languages-open')blocked.push({kind:'languages',reason:'languages-open',open:owed-langs.length});
+      else if(problem)blocked.push({kind:'languages',reason:'languages-invalid'});
+     } else blocked.push({kind:'languages',reason:'languages-unreadable'});
     }
    }
   }
