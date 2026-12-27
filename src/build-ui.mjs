@@ -284,9 +284,12 @@ export function openLevelOne(actor, deps, {onDone} = {}) {
       body.append(el('h3', '', t(cant ? 'Cantrips' : '1st-rank spells')));
       const row = el('div', 'mp-menu-actions');
       if (i > 0) row.append(button(t('Back'), () => go(i - 1)));
-      const nx = button(t('Next'), () => go(i + 1), 'mp-primary'); nx.disabled = picked.size !== need; row.append(nx);
+      const must = !cant && setup.mustHave ? setup.mustHave : null;
+      const ready = () => picked.size === need && (!must || [...picked.values()].some(n => String(n).toLowerCase() === must));
+      const nx = button(t('Next'), () => go(i + 1), 'mp-primary'); nx.disabled = !ready(); row.append(nx);
       const ownedSpells = new Set(actor.items.filter(x => x.type === 'spell').map(x => x.slug ?? x.name));
-      multiPicker(body, 'spell', deps, {filter: r => spellFits(r, {tradition: spells.tradition, cantrip: cant, owned: ownedSpells}), picked, limit: need, onChange: () => { nx.disabled = picked.size !== need; }});
+      if (must) body.append(el('p', 'mp-muted', t('This class always has Harm in its list. Pick it as one of the spells.')));
+      multiPicker(body, 'spell', deps, {filter: r => spellFits(r, {tradition: spells.tradition, cantrip: cant, owned: ownedSpells, also: must}), picked, limit: need, onChange: () => { nx.disabled = !ready(); }});
       body.append(row);
     } else {
       body.append(el('h3', '', t('Summary')));

@@ -671,5 +671,6 @@
   "PF2EMP.LANG_2": "The language list cannot be read.",
   "PF2EMP.LANG_3": "The languages gained through Intelligence are not chosen yet.",
   "PF2EMP.LANG_4": "The languages gained through Intelligence are not allowed (already known or chosen twice).",
-  "PF2EMP.LANG_5": "Invalid language selection."
+  "PF2EMP.LANG_5": "Invalid language selection.",
+  "PF2EMP.SPL2_1": "This class always has Harm in its list. Pick it as one of the spells."
 }

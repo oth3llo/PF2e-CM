@@ -163,25 +163,30 @@ export function levelOneFeatData(source, kind) {
 
 // ---- Zauber der Stufe 1 (rein) ----
 export const TRADITIONS = ['arcane', 'divine', 'occult', 'primal'];
-const NO_L1_SPELLS = new Set(['animist', 'summoner']); // Doppel- bzw. Eidolon-gebundene Zaubereinträge: nicht in diesem Schritt
+const NO_L1_SPELLS = new Set(['technomancer']); // nicht im PF2e-System 8.7.2
+// Zauberbuch, Vertrautenwissen oder Dirge einer Stufe-1-Klasse (PF2e 8.7.2, Klassenmerkmal "Spellcasting"): Zaubertricks, Zauber des 1. Grades, feste Zauber.
+const BOOKS = {wizard: {cantrips: 10, rank1: 5}, witch: {cantrips: 10, rank1: 5}, magus: {cantrips: 8, rank1: 5}, necromancer: {cantrips: 8, rank1: 5, mustHave: 'harm'}};
 // Zaubereintrag und Zahl der Zauberwahlen für eine neue Stufe-1-Figur. null: Klasse ohne (unterstützten) Zaubereintrag.
 // tradition: aus der Klassentabelle; bei Unterklassen-Traditionen (Blutlinie, Patron ...) muss der Spieler wählen (needsTradition).
 export function spellSetup({classSlug, subclass = null, tradition = null} = {}) {
   const def = classSpellcasting(classSlug);
-  if (!def || NO_L1_SPELLS.has(classSlug) || SPELLBOOK_CLASSES.includes(classSlug) || def.type === 'dual') return null;
+  if (!def || NO_L1_SPELLS.has(classSlug)) return null;
   const fixed = TRADITIONS.includes(def.tradition) ? def.tradition : null;
   const chosen = fixed ?? (TRADITIONS.includes(tradition) ? tradition : null);
   const row = def.slots?.[1] ?? {};
   const slots = {};
   for (const [rank, n] of Object.entries(row)) slots[Number(rank)] = n;
   const needs = def.type === 'spontaneous' ? spellNeeds({classSlug, level: 1, subclass}) : null;
-  const cantrips = needs?.groups.find(g => g.cantrip)?.need ?? 0, rank1 = needs?.groups.find(g => g.rank === 1)?.need ?? 0;
-  return {classSlug, kind: def.type === 'spontaneous' ? 'spontaneous' : 'prepared', needsTradition: !fixed, tradition: chosen, slots, cantrips, rank1};
+  const book = BOOKS[classSlug] ?? null;
+  const cantrips = book?.cantrips ?? needs?.groups.find(g => g.cantrip)?.need ?? 0, rank1 = book?.rank1 ?? needs?.groups.find(g => g.rank === 1)?.need ?? 0;
+  const setup = {classSlug, kind: def.type === 'spontaneous' ? 'spontaneous' : 'prepared', needsTradition: !fixed, tradition: chosen, slots, cantrips, rank1};
+  if (book?.mustHave) setup.mustHave = book.mustHave;
+  return setup;
 }
-export function spellFits(row, {tradition, cantrip, owned = new Set()}) {
+export function spellFits(row, {tradition, cantrip, owned = new Set(), also = null}) {
   const s = row?.system ?? {}, traits = s.traits?.value ?? [];
   if ((s.traits?.rarity ?? 'common') !== 'common' || (s.category ?? 'spell') !== 'spell') return false;
-  if (!tradition || !(s.traits?.traditions ?? []).includes(tradition)) return false;
+  if (!tradition || !((s.traits?.traditions ?? []).includes(tradition) || (also && !cantrip && (s.slug ?? row?.name?.toLowerCase()) === also))) return false;
   if (owned.has(s.slug ?? row?.name)) return false;
   return cantrip ? traits.includes('cantrip') : (s.level?.value === 1 && !traits.includes('cantrip'));
 }

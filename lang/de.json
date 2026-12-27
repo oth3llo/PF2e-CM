@@ -671,5 +671,6 @@
   "PF2EMP.LANG_2": "Die Sprachliste lässt sich nicht lesen.",
   "PF2EMP.LANG_3": "Die durch Intelligenz gewonnenen Sprachen sind noch nicht gewählt.",
   "PF2EMP.LANG_4": "Die durch Intelligenz gewonnenen Sprachen sind nicht zulässig (schon bekannt oder doppelt gewählt).",
-  "PF2EMP.LANG_5": "Ungültige Sprachwahl."
+  "PF2EMP.LANG_5": "Ungültige Sprachwahl.",
+  "PF2EMP.SPL2_1": "Diese Klasse hat Harm immer in ihrer Liste. Wähle den Zauber als einen der Zauber."
 }

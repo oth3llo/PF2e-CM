@@ -1,6 +1,7 @@
 // UI copy belongs to this module. PF2e rule labels are resolved via Foundry's
 // merged localization dictionary, which includes active translation modules.
 const keys = {
+"This class always has Harm in its list. Pick it as one of the spells.":"PF2EMP.SPL2_1",
 "Magic tradition":"PF2EMP.SPL1_1",
 "Your bloodline, patron or similar choice sets the tradition. Choose the one it names.":"PF2EMP.SPL1_2",
 "arcane":"PF2EMP.SPL1_3",

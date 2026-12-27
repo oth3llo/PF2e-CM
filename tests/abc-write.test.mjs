@@ -134,8 +134,16 @@ test('SPL-01 spellSetup: bard is spontaneous occult with cantrips and rank 1 spe
 test('SPL-02 spellSetup: cleric is prepared, nothing to choose; sorcerer needs a tradition',()=>{
  const c=spellSetup({classSlug:'cleric'});assert.equal(c.kind,'prepared');assert.equal(c.cantrips,0);assert.equal(c.tradition,'divine');
  const so=spellSetup({classSlug:'sorcerer'});assert.equal(so.needsTradition,true);assert.equal(so.tradition,null);assert.equal(spellSetup({classSlug:'sorcerer',tradition:'primal'}).tradition,'primal');assert.equal(spellSetup({classSlug:'sorcerer',tradition:'bogus'}).tradition,null);});
-test('SPL-03 spellSetup: no entry for non casters, spellbook classes, dual and summoner',()=>{
- for(const c of ['fighter','wizard','animist','summoner','witch','nonsense'])assert.equal(spellSetup({classSlug:c}),null,c);});
+test('SPL-03 spellSetup: no entry for non casters, unknown classes and technomancer',()=>{
+ for(const c of ['fighter','technomancer','nonsense'])assert.equal(spellSetup({classSlug:c}),null,c);});
+test('SPL-08 spellbook classes: book sizes and prepared slots',()=>{
+ const w=spellSetup({classSlug:'wizard'});assert.deepEqual([w.kind,w.tradition,w.cantrips,w.rank1],['prepared','arcane',10,5]);assert.deepEqual(w.slots,{0:5,1:2});
+ const m=spellSetup({classSlug:'magus'});assert.deepEqual([m.cantrips,m.rank1],[8,5]);assert.equal(m.slots[1],1);
+ const n=spellSetup({classSlug:'necromancer'});assert.deepEqual([n.tradition,n.cantrips,n.rank1,n.mustHave],['occult',8,5,'harm']);
+ const wi=spellSetup({classSlug:'witch'});assert.equal(wi.needsTradition,true);assert.deepEqual([wi.cantrips,wi.rank1],[10,5]);});
+test('SPL-09 animist gets an empty prepared divine entry, summoner a spontaneous one',()=>{
+ const a=spellSetup({classSlug:'animist'});assert.deepEqual([a.kind,a.tradition,a.cantrips,a.rank1],['prepared','divine',0,0]);
+ const s=spellSetup({classSlug:'summoner'});assert.deepEqual([s.kind,s.needsTradition,s.cantrips,s.rank1],['spontaneous',true,5,1]);});
 const sp=(o={})=>({name:'Zauber',system:{slug:'z',level:{value:1},category:'spell',traits:{value:[],rarity:'common',traditions:['occult']},...o}});
 test('SPL-04 spellFits: tradition, cantrip vs rank 1, rarity, category, owned',()=>{
  assert.equal(spellFits(sp(),{tradition:'occult',cantrip:false}),true);
@@ -155,3 +163,5 @@ test('SPL-06 spellItemData points at the entry and drops ownership',()=>{const d
 test('SPL-07 writeLevelOne refuses a second entry of the same kind',async()=>{
  const a=fakeActor({items:[{id:'x',type:'class'}]});a.items.push({id:'e',type:'spellcastingEntry',system:{prepared:{value:'spontaneous'}}});
  await assert.rejects(writeLevelOne(a,{spell:{setup:spellSetup({classSlug:'bard'}),uuids:[],name:'X',ability:'cha'},snapshot:async()=>({key:'k'}),restore:async()=>{}}),/not valid/);});
+
+test('SPL-10 spellFits lets a fixed extra spell through outside the tradition',()=>{const h={name:'Harm',system:{slug:'harm',level:{value:1},category:'spell',traits:{value:[],rarity:'common',traditions:['divine']}}};assert.equal(spellFits(h,{tradition:'occult',cantrip:false}),false);assert.equal(spellFits(h,{tradition:'occult',cantrip:false,also:'harm'}),true);});
