@@ -1,5 +1,6 @@
 import { PROFICIENCY_RANK_NAMES } from './leveler-constants.mjs';
 import { slugify } from './leveler-utils-pf2e-api.mjs';
+import { parseExtensionPrerequisite } from './prerequisite-extensions.mjs';
 import {
   getActiveSkillConfigEntry,
   getActiveSkillSlugs,
@@ -337,6 +338,9 @@ export function parsePrerequisite(text) {
   const trimmed = text.trim();
   const baseText = stripTrailingParenthetical(trimmed);
 
+  const extension = parseExtensionPrerequisite(trimmed);
+  if (extension) return extension;
+
   const companionMatch = baseText.match(COMPANION_STATE_PATTERN);
   if (companionMatch) return { type: 'companionState', kind: companionMatch[1].toLowerCase().split(' ')[0], text: trimmed };
 
@@ -442,6 +446,9 @@ export function parsePrerequisiteNode(text) {
     String(text ?? '').replace(/\s+/g, ' ').trim().replace(DEPENDING_ON_BLOODLINE_PATTERN, ''),
   );
   if (!normalized) return { kind: 'unknown', type: 'unknown', text: normalized };
+
+  const extensionLeaf = parseExtensionPrerequisite(normalized);
+  if (extensionLeaf) return { kind: 'leaf', ...extensionLeaf };
 
   if (UNCHECKABLE_LINE_PATTERN.test(normalized)) return { kind: 'leaf', type: 'unknown', text: normalized };
 

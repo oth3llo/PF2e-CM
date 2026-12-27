@@ -20,7 +20,7 @@ export const MYTHIC_DESTINY_LEVEL=12;
 // Module-owned variants (world scope). `mythic` and the PF2e variants are read by variantState in planner.mjs.
 export function ownVariantState(game=globalThis.game){
  const read=key=>{try{return game?.settings?.get?.(ID,key)}catch{return undefined}};
- return {paragon:read('ancestryParagon')===true};
+ return {paragon:read('ancestryParagon')===true,dual:read('dualClass')===true};
 }
 
 // ---- Ancestry Paragon ----------------------------------------------------------------------------------------------
