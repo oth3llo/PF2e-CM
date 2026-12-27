@@ -402,6 +402,7 @@
   "PF2EMP.CCR_7": "Companion could not be created.",
   "PF2EMP.CCR_8": "Tamed animal",
   "PF2EMP.CCR_9": "Granted by your class or feat",
+  "PF2EMP.CCR_10": "This character has no class feature or feat that grants a companion, so none can be created.",
   "PF2EMP.V0712_1": "New temporary hit points",
   "PF2EMP.V0712_2": "Set",
   "PF2EMP.V0712_3": "Temp. HP",
