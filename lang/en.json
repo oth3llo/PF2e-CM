@@ -642,5 +642,6 @@
   "PF2EMP.LVL1_4": "Choose {count} skills.",
   "PF2EMP.LVL1_5": "Prerequisites of feats are not checked here. A backup is made first. If you cancel, everything is undone.",
   "PF2EMP.LVL1_6": "Finish character",
-  "PF2EMP.LVL1_7": "Feats and skills of level 1 are still to choose."
+  "PF2EMP.LVL1_7": "Feats and skills of level 1 are still to choose.",
+  "PF2EMP.LEFT_1": "Stays on the character, not deleted"
 }

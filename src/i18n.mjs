@@ -1,6 +1,7 @@
 // UI copy belongs to this module. PF2e rule labels are resolved via Foundry's
 // merged localization dictionary, which includes active translation modules.
 const keys = {
+"Stays on the character, not deleted":"PF2EMP.LEFT_1",
 "Level 1 choices":"PF2EMP.LVL1_1",
 "{kind} feat":"PF2EMP.LVL1_2",
 "Additional trained skills":"PF2EMP.LVL1_3",

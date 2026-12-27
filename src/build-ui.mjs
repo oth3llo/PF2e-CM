@@ -192,6 +192,7 @@ export function changeNotice(kind, items, level, {el}) {
     ul.append(el('li', '', `${t(CHOOSE[key])}${names.length ? ` (${names.join(', ')})` : ''}`));
   }
   box.append(ul);
+  if (impact.leftover.length) box.append(el('p', 'mp-muted', `${t('Stays on the character, not deleted')}: ${impact.leftover.join(', ')}`));
   return box;
 }
 

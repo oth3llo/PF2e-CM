@@ -642,5 +642,6 @@
   "PF2EMP.LVL1_4": "Wähle {count} Fertigkeiten.",
   "PF2EMP.LVL1_5": "Voraussetzungen der Talente werden hier nicht geprüft. Vorher wird eine Sicherung gemacht. Bei Abbruch wird alles rückgängig gemacht.",
   "PF2EMP.LVL1_6": "Charakter fertigstellen",
-  "PF2EMP.LVL1_7": "Talente und Fertigkeiten der Stufe 1 sind noch zu wählen."
+  "PF2EMP.LVL1_7": "Talente und Fertigkeiten der Stufe 1 sind noch zu wählen.",
+  "PF2EMP.LEFT_1": "Bleibt am Charakter, wird nicht gelöscht"
 }

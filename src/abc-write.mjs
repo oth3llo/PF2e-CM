@@ -102,7 +102,7 @@ export function changeImpact(kind, items = [], level = 1) {
   const feats = list.filter(i => i?.type === 'feat');
   const loc = i => String(i?.system?.location ?? '');
   const named = arr => arr.map(i => i.name);
-  const out = {kind, remove: [], review: [], choose: []};
+  const out = {kind, remove: [], review: [], choose: [], leftover: []};
   if (kind === 'class') {
     out.remove = named(feats.filter(i => i.system?.category === 'classfeature' && !i.flags?.pf2e?.grantedBy));
     out.review = named(feats.filter(i => /^class-\d+$/.test(loc(i))));
@@ -120,6 +120,9 @@ export function changeImpact(kind, items = [], level = 1) {
     out.remove = [];
     out.choose = ['backgroundBoosts', 'backgroundSkill'];
   }
+  // Gegenstände, die ein wegfallendes Merkmal vergeben hat (z. B. Clan-Dolch): PF2e löst sie nur, sie bleiben liegen.
+  const gone = new Set(feats.filter(i => out.remove.includes(i.name) && i._id).map(i => i._id));
+  out.leftover = list.filter(i => i?.type !== 'feat' && gone.has(i?.flags?.pf2e?.grantedBy?.id)).map(i => i.name);
   return out;
 }
 

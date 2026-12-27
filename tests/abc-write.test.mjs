@@ -122,3 +122,8 @@ test('L1-06 writeLevelOne: failure restores from snapshot and clears the marker;
  const b=fakeActor({items:[{id:'x',type:'class'}]});b.skills={stealth:{rank:0},thievery:{rank:0}};
  const r=await writeLevelOne(b,{skills:['stealth','thievery'],snapshot:async()=>({key:'k2'}),restore:async()=>{},extraUpdate:{'flags.pf2e-mobile-player.created.state':'ready'}});
  assert.equal(r.ok,true);const last=b._updates.at(-1);assert.equal(last['system.skills.stealth.rank'],1);assert.equal(last['system.skills.thievery.rank'],1);assert.equal(last['flags.pf2e-mobile-player.created.state'],'ready');});
+
+test('ABC-16 leftover: items granted by a feature that PF2e removes are reported, not deleted',()=>{
+ const items=[{_id:'f1',type:'feat',name:'Clan Dagger',system:{category:'ancestryfeature',location:'a1'},flags:{pf2e:{}}},{_id:'w1',type:'weapon',name:'Clan Dagger',flags:{pf2e:{grantedBy:{id:'f1'}}}},{_id:'w2',type:'weapon',name:'Schwert',flags:{pf2e:{}}}];
+ assert.deepEqual(changeImpact('ancestry',items,1).leftover,['Clan Dagger']);
+ assert.deepEqual(changeImpact('background',items,1).leftover,[]);});
