@@ -1,6 +1,12 @@
 // UI copy belongs to this module. PF2e rule labels are resolved via Foundry's
 // merged localization dictionary, which includes active translation modules.
 const keys = {
+"Welcome":"PF2EMP.LOGIN_1",
+"No character is assigned to you yet. Create a new one or let your GM know.":"PF2EMP.LOGIN_2",
+"Inform GM":"PF2EMP.LOGIN_3",
+"has no character yet and asks for one to be assigned.":"PF2EMP.LOGIN_4",
+"The GM has been informed already.":"PF2EMP.LOGIN_5",
+"No GM found.":"PF2EMP.LOGIN_6",
 "Second class":"PF2EMP.VAR_20",
 "Choose second class":"PF2EMP.VAR_21",
 "Dual class":"PF2EMP.VAR_22",

@@ -589,5 +589,11 @@
   "PF2EMP.LUINT_1": "The Intelligence skills of this level cannot be determined.",
   "PF2EMP.LUINT_2": "The skills gained through Intelligence are not chosen yet.",
   "PF2EMP.LUINT_3": "The skills gained through Intelligence are not allowed (already trained or chosen twice).",
-  "PF2EMP.LUINT_4": "Intelligence gives more languages ({count}). Add them by hand on the PF2e sheet."
+  "PF2EMP.LUINT_4": "Intelligence gives more languages ({count}). Add them by hand on the PF2e sheet.",
+  "PF2EMP.LOGIN_1": "Welcome",
+  "PF2EMP.LOGIN_2": "No character is assigned to you yet. Create a new one or let your GM know.",
+  "PF2EMP.LOGIN_3": "Inform GM",
+  "PF2EMP.LOGIN_4": "has no character yet and asks for one to be assigned.",
+  "PF2EMP.LOGIN_5": "The GM has been informed already.",
+  "PF2EMP.LOGIN_6": "No GM found."
 }

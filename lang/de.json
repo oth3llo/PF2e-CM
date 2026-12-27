@@ -589,5 +589,11 @@
   "PF2EMP.LUINT_1": "Die Intelligence-Fertigkeiten dieser Stufe lassen sich nicht bestimmen.",
   "PF2EMP.LUINT_2": "Die durch Intelligenz gewonnenen Fertigkeiten sind noch nicht gewählt.",
   "PF2EMP.LUINT_3": "Die durch Intelligenz gewonnenen Fertigkeiten sind nicht zulässig (schon geübt oder doppelt gewählt).",
-  "PF2EMP.LUINT_4": "Intelligenz gibt weitere Sprachen ({count}). Bitte am PF2e-Bogen von Hand ergänzen."
+  "PF2EMP.LUINT_4": "Intelligenz gibt weitere Sprachen ({count}). Bitte am PF2e-Bogen von Hand ergänzen.",
+  "PF2EMP.LOGIN_1": "Willkommen",
+  "PF2EMP.LOGIN_2": "Dir ist noch kein Charakter zugeordnet. Lege einen neuen an oder sag deinem GM Bescheid.",
+  "PF2EMP.LOGIN_3": "GM informieren",
+  "PF2EMP.LOGIN_4": "hat noch keinen Charakter und bittet um Zuordnung.",
+  "PF2EMP.LOGIN_5": "Der GM wurde schon informiert.",
+  "PF2EMP.LOGIN_6": "Kein GM gefunden."
 }
