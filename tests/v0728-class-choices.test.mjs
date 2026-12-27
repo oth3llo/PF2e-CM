@@ -38,3 +38,16 @@ test('0.7.28-S2UI-1 class choice picker asks rule by rule and saves once at the 
  await new Promise(r=>setImmediate(r));await new Promise(r=>setImmediate(r));
  assert.equal(saved.u,'U');assert.deepEqual(saved.s[1],{flag:'f',value:'sword',label:'Sword'});
 });
+
+import {readClassChoices,saveClassChoice,removeClassChoice} from '../src/class-choices.mjs';
+test('0.7.28-S2-flag UUID keys with dots survive a Foundry-style flag store (arrays, not objects)',async()=>{
+ const store={};
+ // Foundry zerlegt Punkte in Schlüsseln von Objekten zu verschachtelten Objekten; Arrays bleiben unberührt.
+ const expand=o=>Array.isArray(o)?o.map(expand):o&&typeof o==='object'?Object.entries(o).reduce((acc,[k,v])=>{const ks=k.split('.');let c=acc;for(const x of ks.slice(0,-1))c=c[x]??={};c[ks.at(-1)]=expand(v);return acc;},{}):o;
+ const user={getFlag:(m,k)=>store[k],setFlag:async(m,k,v)=>{store[k]=expand(JSON.parse(JSON.stringify(v)));}};
+ const a={id:'a1',isOwner:true},uuid='Compendium.pf2e.classfeatures.Item.gApJtAdNb9ST4Ms9';
+ await saveClassChoice(a,uuid,'WM',{0:{flag:'f',value:'axe',label:'Axe'}},user);
+ const back=readClassChoices(a,user);
+ assert.equal(back[uuid].choiceSelections[0].value,'axe');
+ await removeClassChoice(a,uuid,user);assert.deepEqual(readClassChoices(a,user),{});
+});

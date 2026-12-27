@@ -1,30 +1,33 @@
 // Wahlen in Klassenmerkmalen (ADR-005 Paket 6, S2). PF2e legt die Klassenmerkmale einer neuen Stufe selbst an und
 // fragt dabei per ChoiceSet (Kämpfer: Waffenmeisterschaft). Der Plan trägt diese Wahlen vorab, der Aufstieg legt
 // das Merkmal mit vorbelegter Auswahl an, PF2e findet es dann per sourceId und fragt nicht mehr.
-// Speicher: Benutzer-Flag `classchoices-<actorId>` = { [sourceUuid]: {uuid, name, choiceSelections, choices} }.
+// Speicher: Benutzer-Flag `classchoices-<actorId>` = [ {uuid, name, choiceSelections, choices} ].
 import {ID} from './adapter.mjs';
 import {CHOICE_MODE,choiceData,choiceSetComplete,presetChoiceSelections} from './choice-sets.mjs';
 
 const safeId = s => typeof s === 'string' && /^[a-zA-Z0-9_-]+$/.test(s);
 const flagKey = a => { if (!a?.isOwner || !safeId(a.id)) throw Error('Character is not editable.'); return `classchoices-${a.id}`; };
 
+// Als Liste gespeichert: UUIDs enthalten Punkte, und Foundry zerlegt Punkte in Flag-Schlüsseln zu verschachtelten Objekten
+// (im Test am 27.12.2026 als leere Wahl zurückgekommen). Die Rückgabe ist eine Zuordnung {uuid: Eintrag}.
 export function readClassChoices(actor, user = globalThis.game?.user) {
   const v = user?.getFlag?.(ID, flagKey(actor));
   const out = {};
-  if (v && typeof v === 'object') for (const [uuid, e] of Object.entries(v)) if (e && typeof e === 'object' && e.choiceSelections) out[uuid] = e;
+  if (Array.isArray(v)) for (const e of v) if (e && typeof e === 'object' && typeof e.uuid === 'string' && e.choiceSelections) out[e.uuid] = e;
   return out;
 }
+const asList = all => Object.values(all);
 export async function saveClassChoice(actor, uuid, name, selections, user = globalThis.game?.user) {
   if (typeof uuid !== 'string' || !uuid) throw Error('Invalid selection.');
   const all = readClassChoices(actor, user);
   all[uuid] = {uuid, name: name ?? null, ...choiceData(selections)};
-  await user.setFlag(ID, flagKey(actor), all);
+  await user.setFlag(ID, flagKey(actor), asList(all));
   return all;
 }
 export async function removeClassChoice(actor, uuid, user = globalThis.game?.user) {
   const all = readClassChoices(actor, user);
   delete all[uuid];
-  await user.setFlag(ID, flagKey(actor), all);
+  await user.setFlag(ID, flagKey(actor), asList(all));
   return all;
 }
 
