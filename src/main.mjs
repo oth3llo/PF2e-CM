@@ -10,6 +10,9 @@ import {setPlayerLanguage} from './language.mjs';
 import {packMayHold,equipmentTypes,bilingualIndexNames,shouldAutoOpen,readablePacks,searchIndex,getChoice,addEquipment,descriptionText,enrichedDescription,readableRuleText,filterChoices,rankFeats,indexDisplayNames,matchesSearch} from './compendium.mjs';
 import {takeSnapshot,listSnapshots,unpack,diffSummary,restoreSnapshot,dailyIfDue,downloadName,canBackup} from './backup.mjs';
 import {createTargetApp} from './target-ui.mjs';
+import {abpTiles} from './abp-ui.mjs';
+import {readSecondClass,saveSecondClass} from './dual-plan.mjs';
+import {createGmOverviewApp,showOverviewOnLogin} from './gm-overview-ui.mjs';
 import {levelsPending,readTarget,targetLevelFor} from './target-level.mjs';
 import {timelineStatus} from './level-status.mjs';
 import {checkLevelUp} from './levelup-check.mjs';
@@ -27,6 +30,9 @@ import {inventoryItems,carryOptions,carryItem,containers,stowItem,unstowItem,con
 import {compactAttackLabel,isRollDialog,nativeElement,ownActorRoll,visibleRollTotals} from './roll-ui.mjs';
 import {t,loc,conditionLabel,typeLabel,attributeLabel,rankLabel,rankName,statisticLabel,iwrLabel,armorClassShort} from './i18n.mjs';
 import {pairCompanions,companionKind} from './companions.mjs';
+import {requestCompanion,sourceChoices,registerGmWorker} from './companion-create-wire.mjs';
+import {FLAG as REQ_FLAG} from './companion-create.mjs';
+import {masterFits as masterFitsKind} from './companions.mjs';
 import {companionDevRows,devSummary,devItemName} from './companion-dev.mjs';
 import {ID,characters,resource,changeResource,changeTempHP,setTempHP,tempHP,applyHpChange,staminaOn,statistics,roll,conditionChoices,adjustCondition,modifiers,setHP,strikes,executeStrike,postAction,useBasicAction,basicActions} from './adapter.mjs';
 const translateTab=key=>game.i18n?.lang?.startsWith('de')&&key==='Gear'?'Ausrüstung':t(key);
@@ -216,6 +222,21 @@ async function dailyBackup(){if(dailyRunning||game.user?.isGM)return;dailyRunnin
 // One button group per list row so that one or two buttons always sit on one line with the same size.
 const companionOpen=new Set();
 const companionKindLabel={eidolon:'Eidolon',animal:'Animal companion',minion:'Companion'};
+function createBlock(p,a){
+ const flag=game.user?.getFlag?.(ID,REQ_FLAG)??{};const pending=Object.values(flag).some(r=>r.state==='open');
+ const b=block(p,t('Create companion'));
+ if(pending){b.append(el('p','mp-muted',t('Companion request is waiting for a GM.')));return;}
+ const kinds=[['animal','Tamed animal'],...(masterFitsKind('eidolon',a)?[['eidolon','Granted by your class or feat']]:[])];
+ const kindSel=el('select','mp-select');for(const [v,l] of kinds){const o=el('option','',t(l));o.value=v;kindSel.append(o);}
+ const speciesSel=el('select','mp-select');const nameIn=el('input','mp-input');nameIn.placeholder=t('Name');nameIn.maxLength=60;
+ const fill=async()=>{speciesSel.replaceChildren();for(const c of await sourceChoices(kindSel.value)){const o=el('option','',c.name);o.value=c.uuid;speciesSel.append(o);}};
+ kindSel.addEventListener('change',fill);fill();
+ const go=button(t('Create companion'),()=>act(async()=>{
+  const r=await requestCompanion(a,{kind:kindSel.value,trigger:kindSel.value==='animal'?'tame':'grant',sourceUuid:speciesSel.value,name:nameIn.value});
+  if(!r.ok)throw new Error(r.reason==='pending'?'Companion request is waiting for a GM.':'Companion could not be created.');
+  notice=t(r.direct?'Companion created.':'Companion request sent. A GM will create it when online.');}));
+ go.disabled=busy;b.append(kindSel,speciesSel,nameIn,go);
+}
 function petsView(p,a){
  const pr=pairing();const own=companionKind(a);
  if(own){const b=block(p,t('Companions'));const ch=pr.choose.find(x=>x.actor.id===a.id);
@@ -228,6 +249,7 @@ function petsView(p,a){
  line(b,t('Familiar'),a.familiar?.name??t('None'));
  if(!mine.length)b.append(el('p','mp-muted',t('No companion assigned.')));
  for(const c of mine)companionPanel(p,a,c.actor,c.source,mine.length===1);
+ createBlock(p,a);
 }
 function devBlock(card,master,c){
  const rows=companionDevRows(master,c);if(!rows.length)return;const sum=devSummary(rows);
@@ -524,7 +546,7 @@ function plannerView(p,a){
  p.classList.add('mp-planner');const live=currentLevel(a),variants=variantState();
  const heading=block(p,t('Character planner'));heading.classList.add('mp-plan-heading');line(heading,t('Current level'),live??'—');
  if(!Number.isInteger(live)||live<1||live>20||!a.class?.system){heading.append(el('p','mp-muted',t('Class progression unavailable.')));browserButton(heading,a,['ancestry','heritage','background','class','feat']);const b=block(p,t('Current build'));for(const k of ['ancestry','heritage','background','class'])line(b,typeLabel(k),a[k]?itemName(a[k]):'—');items(block(p,t('Acquired feats')),a,['feat']);return;}
- const variantLabels=[];if(variants.fa)variantLabels.push(t('Free archetype'));if(variants.gab)variantLabels.push(t('Gradual ability boosts'));if(variants.abp&&variants.abp!=='noABP')variantLabels.push(t('Automatic bonus progression'));if(variants.paragon)variantLabels.push(t('Ancestry paragon'));if(variants.mythic&&variants.mythic!=='disabled')variantLabels.push(t('Mythic'));if(variantLabels.length)heading.append(el('small','mp-muted',variantLabels.join(' · ')));
+ const variantLabels=[];if(variants.fa)variantLabels.push(t('Free archetype'));if(variants.gab)variantLabels.push(t('Gradual ability boosts'));if(variants.abp&&variants.abp!=='noABP')variantLabels.push(t('Automatic bonus progression'));if(variants.paragon)variantLabels.push(t('Ancestry paragon'));if(variants.dual)variantLabels.push(t('Dual class'));if(variants.mythic&&variants.mythic!=='disabled')variantLabels.push(t('Mythic'));if(variantLabels.length)heading.append(el('small','mp-muted',variantLabels.join(' · ')));
  let entries=[];try{entries=readPlan(a);}catch(e){heading.append(el('p','mp-plan-blocked',t(e.message)));}
  if(typeof game.user?.setFlag!=='function'||typeof game.user?.getFlag!=='function')heading.append(el('p','mp-plan-blocked',t('Plan storage unavailable.')));
  const selected=planLevels.get(a.id)??Math.min(20,live+1);const status=timelineStatus(a,{target:targetLevelFor(readTarget(),a.id,live),plan:advancement(a),entries,spellEntries:(()=>{try{return readSpellPlan(a);}catch{return [];}})(),variants});const levelBar=el('div','mp-level-bar');levelBar.setAttribute('aria-label',t('Plan level'));const prev=glyphBtn('chevron-left',()=>{planLevels.set(a.id,selected-1);render();});prev.setAttribute('aria-label',t('Previous level'));prev.disabled=selected===1;const sel=el('select');sel.setAttribute('aria-label',t('Plan level'));for(let n=1;n<=20;n++){const o=el('option','',`${t('Character level')} ${n}${n===live?' · '+t('Current level'):''}${levelMarkText(status[n])}`);o.value=String(n);o.selected=n===selected;sel.append(o);}sel.addEventListener('change',()=>{planLevels.set(a.id,Number(sel.value));render();});const next=glyphBtn('chevron-right',()=>{planLevels.set(a.id,selected+1);render();});next.setAttribute('aria-label',t('Next level'));next.disabled=selected===20;levelBar.append(prev,sel,next);const rail=el('div','mp-level-rail');rail.setAttribute('role','group');rail.setAttribute('aria-label',t('Plan level'));for(let n=1;n<=20;n++){const planned=entries.some(e=>e.level===n);const node=button(String(n),()=>{planLevels.set(a.id,n);render();},'mp-level-node');node.dataset.state=n===selected?'selected':n===live?'current':n<live?'reached':'ahead';if(planned)node.dataset.planned='true';markNode(node,status[n]);node.setAttribute('aria-label',`${t('Character level')} ${n}${n===live?' · '+t('Current level'):''}${planned?' •':''}${levelAriaText(status[n])}`);if(n===selected)node.setAttribute('aria-current','true');rail.append(node);}heading.append(rail);{const lg=statusLegend(status);if(lg)heading.append(lg);}heading.append(levelBar);requestAnimationFrame(()=>{const on=rail.querySelector('[aria-current]');if(on&&rail.isConnected)rail.scrollLeft=on.offsetLeft-(rail.clientWidth-on.offsetWidth)/2;});
@@ -566,6 +588,8 @@ function plannerView(p,a){
  if(skill>0&&selected>1){const chosenN=(plan.skills[selected]??[]).length;tiles.append(tile(t('Skill increases'),Math.max(0,skill-chosenN),()=>openSheet('skills-'+selected,t('Skill increases')+` · ${t('Character level')} ${selected}`,(body,a2)=>skillPanel(body,a2,advancement(a2),selected,currentLevel(a2),skillIncreaseCount(a2,selected)))));}
  if(selected>live){const sn=levelSpellState(a,selected,(()=>{try{return readSpellPlan(a);}catch{return [];}})());if(sn)tiles.append(tile(t('Spells'),sn.progress.open+sn.progress.signatureOpen.length,()=>openSheet('spells-'+selected,t('Spells')+` · ${t('Character level')} ${selected}`,(body,a2)=>spellPanel(body,a2,selected))));}
  {const owed=selected>=2?intSkillOwed(a,plan,selected):null;if(owed>0){const n=(plan.intSkills?.[selected]??[]).length;tiles.append(tile(t('Intelligence skills'),Math.max(0,owed-n),()=>openSheet('int-'+selected,t('Intelligence skills')+` · ${t('Character level')} ${selected}`,(body,a2)=>intSkillsPanel(body,a2,advancement(a2),selected))));}}
+ if(variants.dual&&selected===1){const second=readSecondClass(a);tiles.append(tile(t('Second class'),second?0:1,()=>openSheet('dual-class',t('Second class'),(body,a2)=>{const sc=readSecondClass(a2);body.append(el('small','mp-muted',t('Dual class: both classes grant their class feats. Ability boosts, general feats, skill feats and skill increases come once per level. These rules are not yet checked against the book.')));line(body,t('Second class'),sc?sc.name:t('Not selected'));const c=el('div','mp-sheet-actions');c.append(button(t('Choose second class'),()=>browse(a2,['class'],false,{title:t('Second class'),maxLevel:20,predicate:i=>i.type==='class'&&(i.slug??i.system?.slug)!==(a2.class?.slug??a2.class?.system?.slug),evaluate:()=>({state:'review',reason:''}),onChoose:(i,pack)=>saveSecondClass(a2,i,pack.collection)}),'mp-primary'));if(sc)c.append(iconBtn('trash','Remove',()=>act(()=>saveSecondClass(a2,null)),'mp-danger'));body.append(c);}),second?second.name:''));}
+ if(variants.abp&&variants.abp!=='noABP')for(const x of abpTiles({el,button,line,act,t,skillName,attributeLabel,skills:SKILLS.filter(k=>Object.hasOwn(a.skills??{},k)),mod:k=>a.system?.abilities?.[k]?.mod??null},a,selected,tile,openSheet))tiles.append(x);
  if(tiles.childElementCount)section.before(tiles);
  void refreshPlanChecks(a,section,sel,rail);
  suggestionBlock(p,a,plan);
@@ -609,6 +633,7 @@ Hooks.once('init',()=>{
   const onChange=()=>schedule();
   game.settings.register(ID,'writeBuild',{name:t('Write plan to the character sheet'),hint:t('Players can apply planned skill ranks and free ability boosts of reached levels to their character. Only the GM can change this.'),scope:'world',config:true,type:Boolean,default:false,restricted:true,onChange});
   game.settings.register(ID,'ancestryParagon',{name:t('Variant: ancestry paragon'),hint:t('Characters get two ancestry feats at level 1 and another at every odd level. The PF2e system has no setting for this, so the planner uses this one. The character sheet shows the extra feats as bonus feats. Only the GM can change this.'),scope:'world',config:true,type:Boolean,default:false,restricted:true,onChange});
+  game.settings.register(ID,'dualClass',{name:t('Variant: dual class'),hint:t('Characters have a second class in the planner. The PF2e sheet holds only one class, so the second one exists only in the plan. The rules are not yet checked against the book. Only the GM can change this.'),scope:'world',config:true,type:Boolean,default:false,restricted:true,onChange});
   game.settings.register(ID,'accessSlugs',{name:t('Feat access: allowed names'),hint:t('Feat identifiers (slugs, separated by comma or line break) that players may plan although they are not common. Only the GM can change this.'),scope:'world',config:true,type:String,default:'',restricted:true,onChange});
   game.settings.register(ID,'accessUncommon',{name:t('Feat access: all uncommon feats'),hint:t('Players may plan every uncommon feat. Rare and unique feats still need an entry in the list above.'),scope:'world',config:true,type:Boolean,default:false,restricted:true,onChange});
  }catch(e){console.warn(ID,'access settings unavailable',e);}
@@ -621,14 +646,16 @@ Hooks.once('init',()=>{
   game.settings.register(ID,'mobileCleanup',{name:t('Phone view: hide Foundry and skip the map'),hint:t('On phones and tablets players see only the mobile view: the Foundry interface is hidden and the map is not loaded (browser setting Disable canvas). Takes effect after reloading. Turn it off to get the normal Foundry view back on this device.'),scope:'client',config:true,type:Boolean,default:true,onChange:()=>{}});
   game.settings.register(ID,'writeLevelUp',{name:t('Write level up to the character sheet'),hint:t('Players can apply a completed level up to their character: level, feats, ability boosts and skill increases. A backup is made first. Only the GM can change this.'),scope:'world',config:true,type:Boolean,default:false,restricted:true,onChange:()=>schedule()});
   game.settings.register(ID,'levelTarget',{scope:'world',config:false,type:Object,default:{mode:'group',groupLevel:null,perActor:{}},onChange:()=>schedule()});
+  game.settings.register(ID,'gmSeen',{scope:'world',config:false,type:Object,default:{}});
+  game.settings.registerMenu(ID,'gmOverview',{name:t('Changes since the last login'),label:t('Open overview of changes'),hint:t('Shows what players changed on their characters since the GM last saw them, and what looks inconsistent. Closing the window marks the shown state as seen.'),icon:'fa-solid fa-clipboard-list',type:createGmOverviewApp(),restricted:true});
   game.settings.registerMenu(ID,'levelTarget',{name:t('Target levels'),label:t('Open target levels'),hint:t('The GM sets up to which level characters may advance. The module never lowers a level.'),icon:'fa-solid fa-stairs',type:createTargetApp(),restricted:true});
   game.settings.registerMenu(ID,'characterBackup',{name:t('Character backup'),label:t('Open character backup'),hint:t('Automatic copies of your characters, restore and download. The module saves a character before it changes items.'),icon:'fa-solid fa-floppy-disk',type:createBackupApp(),restricted:false});
  }catch(e){console.warn(ID,'backup menu unavailable',e);}
 });
 Hooks.once('setup',safeResolutionFilter);
-function onReady(){if(game.system.id!=='pf2e')return;game.modules.get(ID).api={open,close};safeResolutionFilter();const mode=new URLSearchParams(location.search).get('mobile-player');if(mobileDevice()||mode==='1')document.body.append(button(t("Mobile player"),open,'mp-launcher'));exclusive=shouldAutoOpen(game.user,mobileDevice(),mode);startCleanup(mode);if(exclusive||mode==='1')open();}
+function onReady(){if(game.system.id!=='pf2e')return;game.modules.get(ID).api={open,close};registerGmWorker();safeResolutionFilter();const mode=new URLSearchParams(location.search).get('mobile-player');if(mobileDevice()||mode==='1')document.body.append(button(t("Mobile player"),open,'mp-launcher'));exclusive=shouldAutoOpen(game.user,mobileDevice(),mode);startCleanup(mode);if(exclusive||mode==='1')open();}
 // Outcome goes to the early boot layer (src/boot.mjs): ready removes the loading view, a failed start keeps Foundry hidden and shows the error view.
-Hooks.once('ready',()=>{let ok=true;try{onReady();ok=!exclusive||!!root;}catch(e){console.error(ID,'ready failed',e);ok=false;}const boot=globalThis.__pf2eMpBoot;if(!boot)return;if(ok)boot.ready();else boot.fail(new Error('Mobile view did not start'));});
+Hooks.once('ready',()=>{if(game.system.id==='pf2e'&&game.user?.isGM)showOverviewOnLogin(createGmOverviewApp()).catch(e=>console.warn(ID,'gm overview failed',e));let ok=true;try{onReady();ok=!exclusive||!!root;}catch(e){console.error(ID,'ready failed',e);ok=false;}const boot=globalThis.__pf2eMpBoot;if(!boot)return;if(ok)boot.ready();else boot.fail(new Error('Mobile view did not start'));});
 function cleanupOptIn(){try{return game.settings.get(ID,'mobileCleanup')!==false;}catch{return true;}}
 function startCleanup(mode){
  try{
