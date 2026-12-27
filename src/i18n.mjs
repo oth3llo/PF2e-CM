@@ -561,7 +561,7 @@ const keys = {
 "The Intelligence skills of this level cannot be determined.":"PF2EMP.LUINT_1",
 "The skills gained through Intelligence are not chosen yet.":"PF2EMP.LUINT_2",
 "The skills gained through Intelligence are not allowed (already trained or chosen twice).":"PF2EMP.LUINT_3",
-"Intelligence gives {count} more languages. Add them by hand on the PF2e sheet.":"PF2EMP.LUINT_4",
+"Intelligence gives more languages ({count}). Add them by hand on the PF2e sheet.":"PF2EMP.LUINT_4",
 "Target levels":"PF2EMP.LEVELUP_1",
 "Open target levels":"PF2EMP.LEVELUP_2",
 "The GM sets up to which level characters may advance. The module never lowers a level.":"PF2EMP.LEVELUP_3",

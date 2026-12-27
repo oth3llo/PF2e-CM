@@ -587,5 +587,5 @@
   "PF2EMP.LUINT_1": "Die Intelligence-Fertigkeiten dieser Stufe lassen sich nicht bestimmen.",
   "PF2EMP.LUINT_2": "Die durch Intelligenz gewonnenen Fertigkeiten sind noch nicht gewählt.",
   "PF2EMP.LUINT_3": "Die durch Intelligenz gewonnenen Fertigkeiten sind nicht zulässig (schon geübt oder doppelt gewählt).",
-  "PF2EMP.LUINT_4": "Intelligenz gibt {count} weitere Sprachen. Bitte am PF2e-Bogen von Hand ergänzen."
+  "PF2EMP.LUINT_4": "Intelligenz gibt weitere Sprachen ({count}). Bitte am PF2e-Bogen von Hand ergänzen."
 }
