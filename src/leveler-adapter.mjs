@@ -7,6 +7,7 @@ import {slugify} from './leveler-utils-pf2e-api.mjs';
 import {normalizeSkillSlug} from './leveler-utils-skill-slugs.mjs';
 import {currentBuildState,buildBounds} from './build-state.mjs';
 import {passesRules} from './prerequisite-policy.mjs';
+import {projectSide,prefetchProjection,PROJECTED_TYPES,PROJECTED_EXT} from './build-projection.mjs';
 import {currentLevel,readPlan,staleChoice,variantState} from './planner.mjs';
 import {advancement,abilities,boostChoices,boostCount,hasHistoricalDrafts,draftImpact,skillRanks} from './advancement.mjs';
 import {englishPrerequisiteView} from './english-prerequisites.mjs';
@@ -43,7 +44,7 @@ export function dependsOnReplaced(actor,feat,creation){
  return false;
 }
 function leafTypes(node,map,aliases){if(!node)return;if(node.children){for(const c of node.children)leafTypes(c,map,aliases);}else if(node.child)leafTypes(node.child,map,aliases);else if(typeof node.text==='string'){if(!map.has(node.text))map.set(node.text,new Set());map.get(node.text).add(node.type??'unknown');if(typeof node.slug==='string'){if(!aliases.has(node.text))aliases.set(node.text,new Set());aliases.get(node.text).add(node.slug);}}}
-export function prerequisiteContext(actor,level,{excludeSlot=null,excludeFeat=null,plan=null,adv=null,invalidKeys=new Set(),uncertainKeys=new Set(),catalogue=new Set(),unmodeledGrants=false,grantedFeats=new Set(),skillGrantsUnknown=false,retrainingSkillSafe=false,user=globalThis.game?.user}={}){
+export function prerequisiteContext(actor,level,{excludeSlot=null,excludeFeat=null,plan=null,adv=null,invalidKeys=new Set(),uncertainKeys=new Set(),catalogue=new Set(),unmodeledGrants=false,grantedFeats=new Set(),skillGrantsUnknown=false,retrainingSkillSafe=false,projection=null,user=globalThis.game?.user}={}){
  // `user` names whose plan is checked: a GM client reviewing a player's plan must pass the player, not itself.
  const live=currentLevel(actor);const draft=adv??advancement(actor,user);const entries=plan??readPlan(actor,user);
  // A retraining draft that swaps feats without skill or proficiency rules cannot change skill ranks, so it does not
@@ -125,7 +126,7 @@ export function prerequisiteContext(actor,level,{excludeSlot=null,excludeFeat=nu
  const attributesKnown=replay.known||(known.attributes&&level===live&&Object.keys(attributes).length===abilities.length);
  const languages=new Set();if(known.languages)for(const v of actor.system?.details?.languages?.value??[])if(typeof v==='string')languages.add(v);
  const buildKnown=known.proficiencies&&level===live&&!creation.class;let build={};if(buildKnown){try{build=currentBuildState(actor,classFeatures);}catch{build={};}}
- let buildBoundsState=null;if(!buildKnown&&!impact.proficiencies&&Number.isInteger(live)&&!creation.class){try{buildBoundsState=buildBounds(actor,level,live,classFeatures);}catch{buildBoundsState=null;}}
+ let buildBoundsState=null;if(!buildKnown&&!impact.proficiencies&&Number.isInteger(live)&&!creation.class){try{buildBoundsState=buildBounds(actor,level,live,classFeatures,{projection,unmodeled:unmodeledGrants||skillGrantsUnknown,project:projectSide});}catch{buildBoundsState=null;}}
  return {skillGrantsUnknown,buildBounds:buildBoundsState,buildKnown:buildKnown&&Object.keys(build).length>0,state:{level,classSlug,class:classState,classes:classState?[classState]:[],ancestrySlug,heritageSlug,backgroundSlug,ancestryTraits,ancestryFeatTraits:ancestryTraits,heritageAliases,feats,classFeatures,skills,attributes,languages,...build},actor,baseKnown,known,skillBounds,attributesKnown,historic,changed,removedFeats,possibleFeats,catalogue,unmodeledGrants,creationChanged:Object.values(creation).some(Boolean)};
 }
 // Do not use the upstream top-level `met` boolean as a complete certification: upstream
@@ -161,11 +162,15 @@ export function reviewPrerequisites(item,context){
    // Past level: the lower bound proves, the upper bound refutes, in between stays unknown (see skill-interval.mjs).
    if(skillType&&bounds){const lo=lowRun.get(r.text)===true,hi=highRun.get(r.text)===false;checks.push({text:String(r.text??''),label:view.display(String(r.text??'')),type,status:lo?'met':hi?'unmet':'unknown',...(lo||hi?{}:{cause:'history'})});continue;}
    // Build state at another level: the lower bound proves (ranks and spellcasting only grow, see build-state.mjs), the upper bound refutes.
-   const boundType=['proficiency','weaponFamilyProficiency','lore','sense','spellcastingState','divineFont','deityState','sanctificationState','subclassSpell','companionState'].includes(type)&&!(type==='spellcastingState'&&/innate|ancestry/i.test(String(r.text??'')));
+   const extKind=type==='extension'?nodeExt(nodes,r.text):null;
+   const projectedExt=extKind!=null&&PROJECTED_EXT.has(extKind)&&context.buildBounds?.kind==='future';
+   const boundType=projectedExt||(['proficiency','weaponFamilyProficiency','lore','sense','spellcastingState','divineFont','deityState','sanctificationState','subclassSpell','companionState'].includes(type)&&!(type==='spellcastingState'&&/innate|ancestry/i.test(String(r.text??''))));
    if(boundType&&!context.buildKnown&&context.buildBounds){
     const bb=context.buildBounds,proof=['proficiency','weaponFamilyProficiency'].includes(type)||bb.kind==='future';
     const run=side=>{if(!side)return null;if(!buildRuns.has(side))buildRuns.set(side,new Map(checkPrerequisites(subject,{...context.state,...side}).results.map(x=>[x.text,x.met])));return buildRuns.get(side);};
-    const lo=proof&&run(bb.lo)?.get(r.text)===true,hi=run(bb.hi)?.get(r.text)===false;
+    // Future level: only what the projection models can be refuted (and only when the plan grants nothing unnamed).
+    const hiSide=bb.kind==='future'?((PROJECTED_TYPES.has(type)||projectedExt)?bb.projected:null):bb.hi;
+    const lo=(proof||projectedExt)&&run(bb.lo)?.get(r.text)===true,hi=run(hiSide)?.get(r.text)===false;
     checks.push({text:String(r.text??''),label:view.display(String(r.text??'')),type,status:lo?'met':hi?'unmet':'unknown',...(lo||hi?{}:{cause:bb.kind==='future'?'future':'history'})});continue;
    }
    if(['proficiency','weaponFamilyProficiency','lore','deityState','sanctificationState','sense','divineFont','subclassSpell','companionState'].includes(type))usable=!!context.buildKnown;
@@ -173,7 +178,7 @@ export function reviewPrerequisites(item,context){
    if(type==='classHp')usable=!!context.buildKnown&&Number.isFinite(context.state.class?.hp);
    // Own phrasings (prerequisite-extensions.mjs) read the build state of today: decided at the current level, and a
    // met result stays proven later (ranks, speeds, languages and slots only grow in a plan). Never refuted for a future level.
-   if(type==='extension'){const ext=types.get(r.text)&&nodeExt(nodes,r.text);usable=ext==='languageCount'?!!context.known.languages&&(r.met===true||context.state.level===currentLevel(context.actor)):!!context.buildKnown;}
+   if(type==='extension'){const ext=extKind;usable=ext==='languageCount'?!!context.known.languages&&(r.met===true||context.state.level===currentLevel(context.actor)):!!context.buildKnown;}
    if(type==='language')usable=!!context.known.languages&&(r.met===true||context.state.level===currentLevel(context.actor));
    if(type==='ability')usable=context.attributesKnown&&Object.keys(context.state.attributes).length===abilities.length;
    // Missing data, historical attributes/skills, subclass/equipment/spellcasting etc.
@@ -264,7 +269,8 @@ export async function timelineOptions(actor,level,options={}){
  const priors=rows.filter(r=>r.planned&&r.key!==options.excludeSlot&&r.key!==options.excludeFeat&&r.level!=null&&r.level<=level&&!invalidKeys.has(r.key));
  const unmodeledGrants=priors.some(r=>r.grantUnknown!==false),skillGrantsUnknown=priors.some(r=>r.grantSkills!==false),grantedFeats=new Set(priors.flatMap(r=>r.grantSlugs??[]));
  const draft=advancement(actor,options.user);const retrainingSkillSafe=Object.keys(draft.retraining??{}).every(key=>{const row=rows.find(r=>r.key===key);const orig=actor.items?.get?.(key)??(actor.items?.contents??[]).find(i=>i.id===key);const og=grantInfo(orig);return row&&row.grantUnknown===false&&row.grantSkills===false&&!og.unknown&&!og.skills;});
- return {...options,invalidKeys,uncertainKeys,catalogue,unmodeledGrants,grantedFeats,skillGrantsUnknown,retrainingSkillSafe};
+ let projection=null;try{projection=await prefetchProjection(actor,level,currentLevel(actor),rows.filter(r=>r.key!==options.excludeSlot&&r.key!==options.excludeFeat&&!invalidKeys.has(r.key)));}catch(error){console.warn('PF2e Mobile Player: build projection unavailable',error);}
+ return {...options,invalidKeys,uncertainKeys,catalogue,unmodeledGrants,grantedFeats,skillGrantsUnknown,retrainingSkillSafe,projection};
 }
 
 function nodeExt(nodes,text){let found=null;const walk=n=>{if(!n||found)return;if(n.children)n.children.forEach(walk);else if(n.child)walk(n.child);else if((n.result?.text??n.text)===text&&n.ext)found=n.ext;};nodes.forEach(walk);return found;}

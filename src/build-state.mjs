@@ -77,7 +77,7 @@ export function currentBuildState(actor,classFeatures){
 // Upper bound for a past level = today's rank (ranks only grow, retraining aside). When the model reproduces
 // today's ranks exactly, the lower bound is also exact. Rules with predicates or non-numeric values are not trusted.
 const RANK_PATH=/^system\.(?:(perception)|saves\.([a-z]+)|proficiencies\.defenses\.([a-z-]+)|proficiencies\.attacks\.([a-z-]+)|proficiencies\.classDCs\.([a-z-]+)|attributes\.classDC)\.rank$/;
-function rankTarget(path){
+export function rankTarget(path){
  const m=RANK_PATH.exec(String(path??''));if(!m)return null;
  if(m[1])return {group:'p',key:'perception'};if(m[2])return {group:'p',key:m[2]};if(m[3])return {group:'p',key:m[3]};
  if(m[4])return {group:'w',key:m[4]};return {group:'p',key:'classdc'};
@@ -113,10 +113,15 @@ export function modelProficiencies(actor,level){
  return {proficiencies:p,weaponProficiencies:w};
 }
 const EMPTY_BUILD={lores:{},deity:null,senses:new Set(),companions:{familiar:false,animal:false,construct:false},spellcasting:{hasSpellcastingEntry:false,hasClassSpellcasting:false,hasSpellSlots:false,focusPool:false,traditions:new Set(),spellNames:new Set(),spellTraits:new Set(),innateAncestrySpellSourceTraits:new Set()},divineFont:null};
-export function buildBounds(actor,level,live,classFeatures){
+export function buildBounds(actor,level,live,classFeatures,{projection=null,unmodeled=false,project=null}={}){
  if(!Number.isInteger(level)||!Number.isInteger(live)||level===live)return null;
  const today=currentBuildState(actor,classFeatures);
- if(level>live)return {kind:'future',lo:today,hi:null};
+ if(level>live){
+  // With a prefetched plan projection (build-projection.mjs) the lower bound grows with the plan; the upper bound
+  // (`projected`) exists only where the projection is complete and the plan grants nothing unnamed.
+  if(projection&&project){const side=project(today,{...projection,level});const lo={...today,...side};return {kind:'future',lo,hi:null,projected:projection.complete&&!unmodeled?lo:null};}
+  return {kind:'future',lo:today,hi:null};
+ }
  const model=modelProficiencies(actor,level),atLive=modelProficiencies(actor,live);
  const tp=today.proficiencies,tw=today.weaponProficiencies;
  let exact=Boolean(model&&atLive);
