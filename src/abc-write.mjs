@@ -123,6 +123,39 @@ export function changeImpact(kind, items = [], level = 1) {
   return out;
 }
 
+// ---- Stufe 1: Talente und zusätzliche Fertigkeiten (rein) ----
+export const SLOT_KINDS = ['ancestry', 'class', 'skill', 'general'];
+// Talentplätze der Stufe 1 aus der Klasse (`<art>FeatLevels`). Location wie bei PF2e: `ancestry-1`, `class-1`, `skill-1`, `general-1`.
+export function levelOneSlots(classSource) {
+  const out = [];
+  for (const kind of SLOT_KINDS) {
+    const levels = classSource?.system?.[`${kind}FeatLevels`]?.value;
+    if (Array.isArray(levels)) levels.filter(n => n === 1).forEach((_, i) => out.push({key: `${kind}:${i}`, kind, location: `${kind}-1`}));
+  }
+  return out;
+}
+// Zusätzliche geübte Fertigkeiten: Klasse plus Intelligenzmodifikator (nicht unter 0).
+export const skillBudget = (classSource, intMod = 0) => Math.max(0, (Number(classSource?.system?.trainedSkills?.additional) || 0) + Math.max(0, Number(intMod) || 0));
+// Passt ein Index-Eintrag (Talent) zu einem Platz? Nur häufige Talente bis Stufe 1; Voraussetzungen werden hier nicht geprüft.
+export function featFits(kind, row, {ancestrySlug = null, classSlug = null, owned = new Set()} = {}) {
+  const s = row?.system ?? {};
+  if ((s.level?.value ?? 99) > 1) return false;
+  if ((s.traits?.rarity ?? 'common') !== 'common') return false;
+  const traits = s.traits?.value ?? [], cat = s.category;
+  if (owned.has(s.slug ?? row?.name)) return false;
+  if (kind === 'ancestry') return cat === 'ancestry' && !!ancestrySlug && traits.includes(ancestrySlug);
+  if (kind === 'class') return cat === 'class' && !!classSlug && traits.includes(classSlug);
+  if (kind === 'skill') return cat === 'skill';
+  if (kind === 'general') return cat === 'general' || cat === 'skill';
+  return false;
+}
+export function levelOneFeatData(source, kind) {
+  const data = clone(source);
+  delete data._id;
+  data.system = {...data.system, location: `${kind}-1`, level: {...data.system?.level, taken: 1}};
+  return data;
+}
+
 // ---- Foundry-Teil ----
 const randomId = () => (globalThis.foundry?.utils?.randomID?.(16)) ?? Array.from({length: 16}, () => 'abcdefghijklmnopqrstuvwxyz0123456789'[Math.floor(Math.random() * 36)]).join('');
 const busy = new Set();
@@ -177,3 +210,39 @@ export async function writeBuild(actor, steps, {ask, snapshot, restore, extraUpd
     return {ok: true};
   } finally { busy.delete(actor.id); }
 }
+
+// Talente und Fertigkeiten der Stufe 1 schreiben. feats: [{kind, uuid}], skills: [Kürzel]. Ein Vorgang, Sicherung vorab,
+// bei Fehler Wiederherstellung. Fertigkeiten: Rang 0 auf 1, nur Grundfertigkeiten.
+export async function writeLevelOne(actor, {feats = [], skills = [], ask, snapshot, restore, extraUpdate = {}, now = Date.now()} = {}) {
+  if (!actor?.isOwner || actor.type !== 'character') throw Error('Character is not editable.');
+  if (busy.has(actor.id)) throw Error('Operation failed.');
+  const old = markerOf(actor);
+  if (old && now - (old.at ?? 0) < MARKER_TIMEOUT_MS) throw Error('A change is already running or was interrupted.');
+  if (feats.some(f => !SLOT_KINDS.includes(f?.kind) || typeof f?.uuid !== 'string' || !f.uuid.startsWith('Compendium.'))) throw Error('Choice is not valid.');
+  if (skills.some(k => !BASIC_SKILL_KEYS.includes(k) || (actor.skills?.[k]?.rank ?? 0) !== 0) || new Set(skills).size !== skills.length) throw Error('Choice is not valid.');
+  busy.add(actor.id);
+  try {
+    const snap = await snapshot(actor);
+    await actor.update({[`flags.${ID}.abc`]: {id: randomId(), at: now, kinds: ['level-one'], fresh: false, snapshotKey: snap?.key ?? null}});
+    try {
+      for (const f of feats) {
+        const doc = await fromUuid(f.uuid);
+        if (!doc || doc.type !== 'feat') throw Error('Choice is not valid.');
+        const data = levelOneFeatData(doc.toObject(), f.kind);
+        data._stats = {...(data._stats ?? {}), compendiumSource: f.uuid};
+        const before = actor.items.size;
+        await withChoiceDelegate(ask, () => actor.createEmbeddedDocuments('Item', [data]));
+        if (actor.items.size <= before) throw Error('Operation failed.');
+      }
+      const update = {...extraUpdate, [`flags.${ID}.abc`]: null};
+      for (const k of skills) update[`system.skills.${k}.rank`] = 1;
+      await actor.update(update);
+    } catch (e) {
+      try { await restore(actor, snap); await actor.update({[`flags.${ID}.abc`]: null}); }
+      catch (e2) { console.warn(ID, 'level one rollback failed', e2); throw Error('Written partially. Check the character.'); }
+      throw e;
+    }
+    return {ok: true};
+  } finally { busy.delete(actor.id); }
+}
+export const BASIC_SKILL_KEYS = ['acrobatics', 'arcana', 'athletics', 'crafting', 'deception', 'diplomacy', 'intimidation', 'medicine', 'nature', 'occultism', 'performance', 'religion', 'society', 'stealth', 'survival', 'thievery'];

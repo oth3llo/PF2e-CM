@@ -1,6 +1,13 @@
 // UI copy belongs to this module. PF2e rule labels are resolved via Foundry's
 // merged localization dictionary, which includes active translation modules.
 const keys = {
+"Level 1 choices":"PF2EMP.LVL1_1",
+"{kind} feat":"PF2EMP.LVL1_2",
+"Additional trained skills":"PF2EMP.LVL1_3",
+"Choose {count} skills.":"PF2EMP.LVL1_4",
+"Prerequisites of feats are not checked here. A backup is made first. If you cancel, everything is undone.":"PF2EMP.LVL1_5",
+"Finish character":"PF2EMP.LVL1_6",
+"Feats and skills of level 1 are still to choose.":"PF2EMP.LVL1_7",
 "You own too many characters.":"PF2EMP.ABCUI2_1",
 "Too many characters created today.":"PF2EMP.ABCUI2_2",
 "Back":"PF2EMP.ABCUI_1",

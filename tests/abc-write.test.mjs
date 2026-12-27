@@ -87,3 +87,38 @@ test('ABC-15 writeBuild refuses while a fresh marker exists, takes over a stale 
  await assert.rejects(writeBuild(a,[{kind:'class',uuid:'x'}],{now:2000}),/already running/);
  globalThis.fromUuid=async()=>{throw Error('boom');};
  await assert.rejects(writeBuild(a,[{kind:'class',uuid:'x'}],{now:1000+11*60_000}),/not valid|boom/);});
+
+import {levelOneSlots,skillBudget,featFits,levelOneFeatData,writeLevelOne} from '../src/abc-write.mjs';
+const klass=()=>({system:{ancestryFeatLevels:{value:[1,5]},classFeatLevels:{value:[1,2]},skillFeatLevels:{value:[2]},generalFeatLevels:{value:[3]},trainedSkills:{additional:3}}});
+test('L1-01 level one slots come from the class feat levels',()=>{
+ assert.deepEqual(levelOneSlots(klass()).map(s=>s.location),['ancestry-1','class-1']);
+ const rogue=klass();rogue.system.skillFeatLevels.value=[1,2];assert.deepEqual(levelOneSlots(rogue).map(s=>s.location),['ancestry-1','class-1','skill-1']);
+ assert.deepEqual(levelOneSlots({}),[]);});
+test('L1-02 skill budget: class plus Intelligence, never negative',()=>{assert.equal(skillBudget(klass(),2),5);assert.equal(skillBudget(klass(),-1),3);assert.equal(skillBudget({},2),2);});
+const row=(o={})=>({name:'X',system:{slug:'x',level:{value:1},category:'ancestry',traits:{value:['dwarf'],rarity:'common'},...o}});
+test('L1-03 featFits: category, trait, level, rarity, owned',()=>{
+ const ctx={ancestrySlug:'dwarf',classSlug:'cleric'};
+ assert.equal(featFits('ancestry',row(),ctx),true);
+ assert.equal(featFits('ancestry',row({traits:{value:['elf'],rarity:'common'}}),ctx),false);
+ assert.equal(featFits('ancestry',row({level:{value:3}}),ctx),false);
+ assert.equal(featFits('ancestry',row({traits:{value:['dwarf'],rarity:'uncommon'}}),ctx),false);
+ assert.equal(featFits('ancestry',row(),{...ctx,owned:new Set(['x'])}),false);
+ assert.equal(featFits('class',row({category:'class',traits:{value:['cleric'],rarity:'common'}}),ctx),true);
+ assert.equal(featFits('general',row({category:'skill',traits:{value:[],rarity:'common'}}),ctx),true);
+ assert.equal(featFits('skill',row({category:'general',traits:{value:[],rarity:'common'}}),ctx),false);});
+test('L1-04 levelOneFeatData sets location and taken level, no id',()=>{const d=levelOneFeatData({_id:'a',system:{level:{value:1}}},'class');assert.equal(d.system.location,'class-1');assert.equal(d.system.level.taken,1);assert.equal(d._id,undefined);});
+test('L1-05 writeLevelOne rejects bad skills and feats before touching the actor',async()=>{
+ const a=fakeActor({items:[{id:'x',type:'class'}]});a.skills={athletics:{rank:1},stealth:{rank:0}};
+ await assert.rejects(writeLevelOne(a,{skills:['athletics']}),/not valid/);
+ await assert.rejects(writeLevelOne(a,{skills:['stealth','stealth']}),/not valid/);
+ await assert.rejects(writeLevelOne(a,{skills:['lore-x']}),/not valid/);
+ await assert.rejects(writeLevelOne(a,{feats:[{kind:'class',uuid:'nope'}]}),/not valid/);
+ assert.equal(a._updates.length,0);});
+test('L1-06 writeLevelOne: failure restores from snapshot and clears the marker; success writes ranks in one update',async()=>{
+ const a=fakeActor({items:[{id:'x',type:'class'}]});a.skills={stealth:{rank:0}};let restored=null;
+ globalThis.fromUuid=async()=>{throw Error('boom');};
+ await assert.rejects(writeLevelOne(a,{feats:[{kind:'class',uuid:'Compendium.pf2e.feats-srd.Item.1'}],snapshot:async()=>({key:'k'}),restore:async(x,s)=>{restored=s;}}),/boom/);
+ assert.deepEqual(restored,{key:'k'});assert.equal(markerOf(a),null);
+ const b=fakeActor({items:[{id:'x',type:'class'}]});b.skills={stealth:{rank:0},thievery:{rank:0}};
+ const r=await writeLevelOne(b,{skills:['stealth','thievery'],snapshot:async()=>({key:'k2'}),restore:async()=>{},extraUpdate:{'flags.pf2e-mobile-player.created.state':'ready'}});
+ assert.equal(r.ok,true);const last=b._updates.at(-1);assert.equal(last['system.skills.stealth.rank'],1);assert.equal(last['system.skills.thievery.rank'],1);assert.equal(last['flags.pf2e-mobile-player.created.state'],'ready');});

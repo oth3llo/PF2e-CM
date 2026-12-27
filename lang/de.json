@@ -635,5 +635,12 @@
   "PF2EMP.ABCUI_37": "Die Auswahl ist ungültig.",
   "PF2EMP.ABCUI_38": "Ein Wechsel läuft schon oder wurde unterbrochen.",
   "PF2EMP.ABCUI2_1": "Du besitzt schon zu viele Charaktere.",
-  "PF2EMP.ABCUI2_2": "Heute wurden schon zu viele Charaktere angelegt."
+  "PF2EMP.ABCUI2_2": "Heute wurden schon zu viele Charaktere angelegt.",
+  "PF2EMP.LVL1_1": "Auswahl für Stufe 1",
+  "PF2EMP.LVL1_2": "{kind}talent",
+  "PF2EMP.LVL1_3": "Zusätzliche geübte Fertigkeiten",
+  "PF2EMP.LVL1_4": "Wähle {count} Fertigkeiten.",
+  "PF2EMP.LVL1_5": "Voraussetzungen der Talente werden hier nicht geprüft. Vorher wird eine Sicherung gemacht. Bei Abbruch wird alles rückgängig gemacht.",
+  "PF2EMP.LVL1_6": "Charakter fertigstellen",
+  "PF2EMP.LVL1_7": "Talente und Fertigkeiten der Stufe 1 sind noch zu wählen."
 }

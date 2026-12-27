@@ -635,5 +635,12 @@
   "PF2EMP.ABCUI_37": "Choice is not valid.",
   "PF2EMP.ABCUI_38": "A change is already running or was interrupted.",
   "PF2EMP.ABCUI2_1": "You own too many characters.",
-  "PF2EMP.ABCUI2_2": "Too many characters created today."
+  "PF2EMP.ABCUI2_2": "Too many characters created today.",
+  "PF2EMP.LVL1_1": "Level 1 choices",
+  "PF2EMP.LVL1_2": "{kind} feat",
+  "PF2EMP.LVL1_3": "Additional trained skills",
+  "PF2EMP.LVL1_4": "Choose {count} skills.",
+  "PF2EMP.LVL1_5": "Prerequisites of feats are not checked here. A backup is made first. If you cancel, everything is undone.",
+  "PF2EMP.LVL1_6": "Finish character",
+  "PF2EMP.LVL1_7": "Feats and skills of level 1 are still to choose."
 }

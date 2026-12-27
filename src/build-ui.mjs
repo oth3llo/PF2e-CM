@@ -1,8 +1,8 @@
 // Oberfläche für Neuanlage und Wechsel (Paket 2 und 3, Entwurf). Schreibt nur über writeBuild (abc-write.mjs).
 // deps aus main.mjs: el, button, dialog(title), pickRow(options,onPick).
-import {t, attributeLabel, typeLabel} from './i18n.mjs';
+import {t, attributeLabel, typeLabel, statisticLabel} from './i18n.mjs';
 import {readablePacks, searchIndex, indexDisplayNames, packMayHold} from './compendium.mjs';
-import {boostSlots, writeBuild, changeImpact, CANCEL, ATTRS, KINDS} from './abc-write.mjs';
+import {boostSlots, writeBuild, changeImpact, CANCEL, ATTRS, KINDS, levelOneSlots, skillBudget, featFits, writeLevelOne, BASIC_SKILL_KEYS} from './abc-write.mjs';
 import {takeSnapshot, listSnapshots, restoreSnapshot} from './backup.mjs';
 import {requestCharacter} from './character-create-wire.mjs';
 import {ID} from './adapter.mjs';
@@ -158,9 +158,9 @@ function runWizard(deps, {title, kinds, actor = null, resume = null, name = fals
           }
           const extra = {};
           if (free) extra['system.build.attributes.boosts.1'] = st.free;
-          if (!actor) extra[`flags.${ID}.created.state`] = 'ready';
+          if (!actor) extra[`flags.${ID}.created.state`] = 'levelone';
           await writeBuild(target, kinds.map(k => ({kind: k, uuid: st.entries[k].uuid, picks: st.picks[k] ?? {}})), {ask: info => askChoice(info, deps), snapshot, restore, extraUpdate: extra});
-          st.busy = false; if (d.open) d.close(); onDone?.(target);
+          st.busy = false; if (d.open) d.close(); if (!actor) openLevelOne(target, deps, {onDone}); else onDone?.(target);
         } catch (e) {
           st.busy = false; ok.disabled = false;
           body.append(el('p', 'mp-plan-review', t(e?.message === 'Cancelled.' ? 'Cancelled. Nothing was changed.' : (e?.message ?? 'Operation failed.'))));
@@ -200,4 +200,66 @@ export function openChangeWizard(actor, kind, deps, {onDone} = {}) {
   const items = actor.toObject().items ?? [];
   const notice = changeNotice(kind, items, actor.level ?? 1, deps);
   return runWizard(deps, {title: t('Change {kind}', {kind: typeLabel(kind)}), kinds, actor, heading: notice, onDone});
+}
+
+// Stufe 1: Talente der Plätze und zusätzliche Fertigkeiten. Schreibt über writeLevelOne, danach gilt der Charakter als fertig.
+export function openLevelOne(actor, deps, {onDone} = {}) {
+  const {el, button, dialog, pickRow} = deps;
+  const cls = actor.class?.toObject?.() ?? null;
+  const slots = cls ? levelOneSlots(cls) : [];
+  const intMod = Number(actor.system?.abilities?.int?.mod ?? 0);
+  const budget = cls ? skillBudget(cls, intMod) : 0;
+  const owned = new Set(actor.items.filter(i => i.type === 'feat').map(i => i.slug ?? i.name));
+  const ctx = {ancestrySlug: actor.ancestry?.slug ?? null, classSlug: actor.class?.slug ?? null, owned};
+  const free = BASIC_SKILL_KEYS.filter(k => (actor.skills?.[k]?.rank ?? 0) === 0);
+  const d = dialog(t('Level 1 choices'));
+  const body = el('div', 'mp-build-body'); d.append(body);
+  const st = {feats: {}, skills: [], busy: false};
+  const steps = [...slots.map(sl => ({type: 'feat', slot: sl})), ...(budget > 0 ? [{type: 'skills'}] : []), {type: 'summary'}];
+  let i = 0;
+  const go = n => { i = n; draw().catch(e => body.append(el('p', 'mp-plan-review', t(e?.message ?? 'Operation failed.')))); };
+  async function draw() {
+    body.replaceChildren();
+    const step = steps[i];
+    body.append(el('small', 'mp-gold', `${i + 1} / ${steps.length}`));
+    if (step.type === 'feat') {
+      body.append(el('h3', '', t('{kind} feat', {kind: typeLabel(step.slot.kind === 'ancestry' ? 'ancestry' : step.slot.kind === 'class' ? 'class' : 'feat')})));
+      const taken = new Set(Object.entries(st.feats).filter(([k]) => k !== step.slot.key).map(([, v]) => v.uuid));
+      pickerList(body, 'feat', deps, {selected: st.feats[step.slot.key]?.uuid ?? null, filter: row => featFits(step.slot.kind, row, ctx) && !taken.has(row.uuid),
+        onPick: x => { st.feats[step.slot.key] = {uuid: x.uuid, name: x.name, kind: step.slot.kind}; go(i + 1); }});
+      const row = el('div', 'mp-menu-actions');
+      if (i > 0) row.append(button(t('Back'), () => go(i - 1)));
+      if (st.feats[step.slot.key]) { body.append(el('p', '', `${t('Selected')}: ${st.feats[step.slot.key].name}`)); row.append(button(t('Next'), () => go(i + 1), 'mp-primary')); }
+      body.append(row);
+    } else if (step.type === 'skills') {
+      body.append(el('h3', '', t('Additional trained skills')));
+      body.append(el('small', 'mp-muted', t('Choose {count} skills.', {count: budget})));
+      body.append(pickRow(free.map(k => ({v: k, label: statisticLabel(k, k), on: st.skills.includes(k)})), o => { st.skills = st.skills.includes(o.v) ? st.skills.filter(x => x !== o.v) : st.skills.length < budget ? [...st.skills, o.v] : st.skills; draw(); }));
+      const row = el('div', 'mp-menu-actions');
+      if (i > 0) row.append(button(t('Back'), () => go(i - 1)));
+      const nx = button(t('Next'), () => go(i + 1), 'mp-primary'); nx.disabled = st.skills.length !== budget; row.append(nx); body.append(row);
+    } else {
+      body.append(el('h3', '', t('Summary')));
+      for (const sl of slots) body.append(el('p', '', `${typeLabel(sl.kind === 'ancestry' || sl.kind === 'class' ? sl.kind : 'feat')}: ${st.feats[sl.key]?.name ?? '—'}`));
+      if (budget) body.append(el('p', '', `${t('Additional trained skills')}: ${st.skills.map(k => statisticLabel(k, k)).join(', ')}`));
+      body.append(el('p', 'mp-muted', t('Prerequisites of feats are not checked here. A backup is made first. If you cancel, everything is undone.')));
+      const row = el('div', 'mp-menu-actions');
+      row.append(button(t('Back'), () => go(i - 1)));
+      const ok = button(t('Finish character'), async () => {
+        if (st.busy) return; st.busy = true; ok.disabled = true;
+        try {
+          await writeLevelOne(actor, {feats: slots.map(sl => ({kind: sl.kind, uuid: st.feats[sl.key]?.uuid})), skills: st.skills, ask: info => askChoice(info, deps), snapshot, restore,
+            extraUpdate: {[`flags.${ID}.created.state`]: 'ready'}});
+          st.busy = false; if (d.open) d.close(); onDone?.(actor);
+        } catch (e) {
+          st.busy = false; ok.disabled = false;
+          body.append(el('p', 'mp-plan-review', t(e?.message === 'Cancelled.' ? 'Cancelled. Nothing was changed.' : (e?.message ?? 'Operation failed.'))));
+          console.error(ID, e);
+        }
+      }, 'mp-primary');
+      row.append(ok); body.append(row);
+    }
+  }
+  go(0);
+  return d;
 }
