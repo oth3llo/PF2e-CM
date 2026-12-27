@@ -611,5 +611,10 @@
   "PF2EMP.D2_1": "Voraussetzungen von Talenten erzwingen",
   "PF2EMP.D2_2": "An: Ein Talent, dessen Voraussetzung klar nicht erfüllt ist, lässt sich nicht planen. Voraussetzungen, die das Modul nicht lesen kann, bleiben wählbar und zeigen einen Hinweis. Aus: Voraussetzungen sperren kein Talent, der Hinweis nennt nur, was nicht erfüllt ist. Der Zugang nach Seltenheit wird getrennt eingestellt.",
   "PF2EMP.D2_3": "Nicht erfüllt, wählbar, weil der GM die Prüfung der Voraussetzungen ausgeschaltet hat: {list}.",
-  "PF2EMP.D2_4": "Von der App nicht prüfbar, bitte selbst prüfen: {list}."
+  "PF2EMP.D2_4": "Von der App nicht prüfbar, bitte selbst prüfen: {list}.",
+  "PF2EMP.RULE_1": "Archetyp-Regel für Weihe-Talente",
+  "PF2EMP.RULE_2": "An: Ein neues Weihe-Talent (Dedication) braucht zuerst zwei andere Talente des Archetyps, dem der Charakter schon folgt. Aus: das Modul prüft das nicht. Nur der GM kann das ändern.",
+  "PF2EMP.RULE_3": "Archetyp-Regel: vor einer neuen Weihe zwei andere Talente des bisherigen Archetyps nehmen.",
+  "PF2EMP.RULE_4": "Abstammungstalente nach Abstammung filtern",
+  "PF2EMP.RULE_5": "An: Abstammungstalent-Plätze nehmen nur Talente der Abstammung oder des Erbes des Charakters (auch Adoptierte oder Gemischte Abstammung) und Talente ohne Abstammungs-Merkmal. Aus: jedes Abstammungstalent ist planbar. Nur der GM kann das ändern."
 }

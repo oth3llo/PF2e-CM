@@ -1,7 +1,8 @@
 // Optional rules engine: never make ordinary startup depend on Leveler.
 import {loadLeveler, safeLevelerEvaluator} from './leveler-loader.mjs';
 import {accessVerdict} from './access.mjs';
-import {enforcePrerequisites,passesRules,ENFORCE_KEY} from './prerequisite-policy.mjs';
+import {enforcePrerequisites,passesRules,ENFORCE_KEY,DEDICATION_KEY} from './prerequisite-policy.mjs';
+import {ANCESTRY_FILTER_KEY} from './ancestry-access.mjs';
 import {projectAbilities,historicalSkillProjection,initialSkillBudget,intSkillOwed} from './historical-state.mjs';
 import {saveIntLanguages,abilities,boostCount,boostChoices,sourceBoostChoices,hasHistoricalDrafts,advancement,skillRanks,saveAdvancement,resetAdvancement,creationTypes,creationCandidateMatches,saveCreationItem,resetCreationItem,creationSlotChoices,saveCreationBoost,resetCreationBoosts,saveInitialSkills,saveIntSkills,retrainingMatches,retrainingCandidateMatches,saveRetraining,removeRetraining} from './advancement.mjs';
 import {currentLevel,variantState,levelSlots,levelFeatures,skillIncreaseCount,candidateMatches,validateCandidate,readPlan,saveChoice,removeChoice,staleChoice,saveSkillChoice,saveOptionChoice,featsWithoutLevel} from './planner.mjs';
@@ -679,6 +680,8 @@ Hooks.once('init',()=>{
   game.settings.register(ID,'accessSlugs',{name:t('Feat access: allowed names'),hint:t('Feat identifiers (slugs, separated by comma or line break) that players may plan although they are not common. Only the GM can change this.'),scope:'world',config:true,type:String,default:'',restricted:true,onChange});
   game.settings.register(ID,'accessUncommon',{name:t('Feat access: all uncommon feats'),hint:t('Players may plan every uncommon feat. Rare and unique feats still need an entry in the list above.'),scope:'world',config:true,type:Boolean,default:false,restricted:true,onChange});
   game.settings.register(ID,ENFORCE_KEY,{name:t('Enforce feat prerequisites'),hint:t('On: a feat whose prerequisite is clearly not met cannot be planned. Prerequisites the module cannot read stay selectable with a hint. Off: no feat is blocked by prerequisites, the hint only says what is not met. Rarity access is set separately.'),scope:'world',config:true,type:Boolean,default:true,restricted:true,onChange});
+  game.settings.register(ID,DEDICATION_KEY,{name:t('Archetype dedication rule'),hint:t('On: a new dedication feat needs two other feats of the archetype you already follow. Off: the module does not check this. Only the GM can change this.'),scope:'world',config:true,type:Boolean,default:true,restricted:true,onChange});
+  game.settings.register(ID,ANCESTRY_FILTER_KEY,{name:t('Filter ancestry feats by ancestry'),hint:t("On: ancestry feat slots only accept feats of the character's ancestry or heritage (and adopted or mixed ancestry) and feats without an ancestry trait. Off: every ancestry feat can be planned. Only the GM can change this."),scope:'world',config:true,type:Boolean,default:true,restricted:true,onChange});
  }catch(e){console.warn(ID,'access settings unavailable',e);}
  try{
   const Base=foundry.applications.api.ApplicationV2;

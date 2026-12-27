@@ -1,6 +1,11 @@
 // UI copy belongs to this module. PF2e rule labels are resolved via Foundry's
 // merged localization dictionary, which includes active translation modules.
 const keys = {
+"Archetype dedication rule":"PF2EMP.RULE_1",
+"On: a new dedication feat needs two other feats of the archetype you already follow. Off: the module does not check this. Only the GM can change this.":"PF2EMP.RULE_2",
+"Archetype rule: take two other feats of your current archetype before a new dedication.":"PF2EMP.RULE_3",
+"Filter ancestry feats by ancestry":"PF2EMP.RULE_4",
+"On: ancestry feat slots only accept feats of the character's ancestry or heritage (and adopted or mixed ancestry) and feats without an ancestry trait. Off: every ancestry feat can be planned. Only the GM can change this.":"PF2EMP.RULE_5",
 "Enforce feat prerequisites":"PF2EMP.D2_1",
 "On: a feat whose prerequisite is clearly not met cannot be planned. Prerequisites the module cannot read stay selectable with a hint. Off: no feat is blocked by prerequisites, the hint only says what is not met. Rarity access is set separately.":"PF2EMP.D2_2",
 "Not met, selectable because the GM switched off prerequisite enforcement: {list}.":"PF2EMP.D2_3",

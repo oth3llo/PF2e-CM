@@ -9,3 +9,8 @@ export function enforcePrerequisites(settings=globalThis.game?.settings,id='pf2e
 export function passesRules(eligibility,enforce=enforcePrerequisites()){
  return eligibility==='met'||eligibility==='unknown'||(eligibility==='blocked'&&!enforce);
 }
+// World setting "Archetype dedication rule" (two feats of the current archetype before another dedication). Default on.
+export const DEDICATION_KEY='dedicationRule';
+export function dedicationRuleEnabled(settings=globalThis.game?.settings,id='pf2e-mobile-player'){
+ try{return settings?.get?.(id,DEDICATION_KEY)!==false;}catch{return true;}
+}
