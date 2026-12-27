@@ -7,7 +7,7 @@ import {slugify} from './leveler-utils-pf2e-api.mjs';
 import {normalizeSkillSlug} from './leveler-utils-skill-slugs.mjs';
 import {currentBuildState,buildBounds} from './build-state.mjs';
 import {passesRules} from './prerequisite-policy.mjs';
-import {projectSide,prefetchProjection,PROJECTED_TYPES,PROJECTED_EXT} from './build-projection.mjs';
+import {projectSide,prefetchProjection,PROJECTED_TYPES,PROJECTED_EXT,PROVEN_EXT} from './build-projection.mjs';
 import {currentLevel,readPlan,staleChoice,variantState} from './planner.mjs';
 import {advancement,abilities,boostChoices,boostCount,hasHistoricalDrafts,draftImpact,skillRanks} from './advancement.mjs';
 import {englishPrerequisiteView} from './english-prerequisites.mjs';
@@ -163,13 +163,13 @@ export function reviewPrerequisites(item,context){
    if(skillType&&bounds){const lo=lowRun.get(r.text)===true,hi=highRun.get(r.text)===false;checks.push({text:String(r.text??''),label:view.display(String(r.text??'')),type,status:lo?'met':hi?'unmet':'unknown',...(lo||hi?{}:{cause:'history'})});continue;}
    // Build state at another level: the lower bound proves (ranks and spellcasting only grow, see build-state.mjs), the upper bound refutes.
    const extKind=type==='extension'?nodeExt(nodes,r.text):null;
-   const projectedExt=extKind!=null&&PROJECTED_EXT.has(extKind)&&context.buildBounds?.kind==='future';
+   const projectedExt=extKind!=null&&(PROJECTED_EXT.has(extKind)||PROVEN_EXT.has(extKind))&&context.buildBounds?.kind==='future';
    const boundType=projectedExt||(['proficiency','weaponFamilyProficiency','lore','sense','spellcastingState','divineFont','deityState','sanctificationState','subclassSpell','companionState'].includes(type)&&!(type==='spellcastingState'&&/innate|ancestry/i.test(String(r.text??''))));
    if(boundType&&!context.buildKnown&&context.buildBounds){
     const bb=context.buildBounds,proof=['proficiency','weaponFamilyProficiency'].includes(type)||bb.kind==='future';
     const run=side=>{if(!side)return null;if(!buildRuns.has(side))buildRuns.set(side,new Map(checkPrerequisites(subject,{...context.state,...side}).results.map(x=>[x.text,x.met])));return buildRuns.get(side);};
     // Future level: only what the projection models can be refuted (and only when the plan grants nothing unnamed).
-    const hiSide=bb.kind==='future'?((PROJECTED_TYPES.has(type)||projectedExt)?bb.projected:null):bb.hi;
+    const hiSide=bb.kind==='future'?((PROJECTED_TYPES.has(type)||PROJECTED_EXT.has(extKind))?bb.projected:null):bb.hi;
     const lo=(proof||projectedExt)&&run(bb.lo)?.get(r.text)===true,hi=run(hiSide)?.get(r.text)===false;
     checks.push({text:String(r.text??''),label:view.display(String(r.text??'')),type,status:lo?'met':hi?'unmet':'unknown',...(lo||hi?{}:{cause:bb.kind==='future'?'future':'history'})});continue;
    }

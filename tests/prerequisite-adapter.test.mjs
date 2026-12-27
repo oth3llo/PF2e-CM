@@ -49,13 +49,15 @@ test('PREQ-ADP-3 planned level with a complete projection: refuted when the proj
  const ctx=(opts={})=>prerequisiteContext(a,8,{projection,...opts});
  const st=(t,opts)=>{const c=reviewPrerequisites(feat('x',[t]),ctx(opts)).checks[0];return c.status;};
  assert.equal(st('master proficiency in a weapon'),'met');
- assert.equal(st('legendary proficiency in a weapon'),'unmet');
+ // weapon ranks are proven by the projection but never refuted by it (measured: category ranks come out one low)
+ assert.equal(st('legendary proficiency in a weapon'),'unknown');
+ assert.equal(st('expert in at least one saving throw'),'met');
+ assert.equal(st('legendary proficiency in at least one saving throw'),'unmet');
  assert.equal(st('fly Speed of at least 20 feet'),'met');
  assert.equal(st('fly Speed of at least 40 feet'),'unmet');
  assert.equal(st('can cast 4th rank spells'),'met');
  assert.equal(st('can cast 9th rank spells'),'unmet');
  // a plan that grants unnamed things cannot refute
- assert.equal(st('legendary proficiency in a weapon',{unmodeledGrants:true}),'unknown');
  assert.equal(st('master proficiency in a weapon',{unmodeledGrants:true}),'met');
  // not modelled types never refute
  assert.equal(st('Trained in Warfare Lore'),'met');

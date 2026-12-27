@@ -38,9 +38,14 @@ export function projectSide(today,{classRules=[],featRules=[],landSpeed=null,cla
  return side;
 }
 
-// Check types and extension kinds the projection decides (met and unmet). Everything else stays lower-bound only.
-export const PROJECTED_TYPES=new Set(['proficiency','weaponFamilyProficiency']);
-export const PROJECTED_EXT=new Set(['anyWeapon','anySave','slotRank','speed','size']);
+// Check types and extension kinds the projection may refute (a clear "no"). Everything else stays lower-bound only:
+// weapon ranks too, because MartialProficiency rules with a definition (Fighter Weapon Mastery/Legend) are not mapped onto
+// the weapon categories. Measured on the test world: a fighter L5 projected to L13 reproduced every save, perception,
+// defense and class DC rank of a real L13 fighter, but its simple/martial/advanced/unarmed ranks came out one lower.
+export const PROJECTED_TYPES=new Set(['proficiency']);
+export const PROJECTED_EXT=new Set(['anySave','slotRank','speed','size']);
+// Weapon rank texts are still proven "met" from the (lower) projected state.
+export const PROVEN_EXT=new Set(['anyWeapon']);
 
 /** Async part: documents of class features gained after today up to `level`, and the rules of planned feats. */
 export async function prefetchProjection(actor,level,live,plannedRows=[],{resolve=globalThis.fromUuid}={}){
