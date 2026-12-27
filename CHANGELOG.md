@@ -1,3 +1,7 @@
+# 0.9.0
+
+Stufenaufstieg auf den Bogen schreiben (PR 97, Einstellung `writeLevelUp`, standardmaessig aus): Klassenmerkmal-Wahlen vorab (Kaempfer-Waffenmeisterschaft), Zauberschritt (Zauber, Plaetze, Signaturzauber), Intelligenz-Fertigkeiten, Ruecknahme bei Abbruch. Am Testserver per Klick auf iPhone-, iPad- und Android-Groesse geprueft. Weiter gesperrt: Gradual Boosts und manuelle Attribute; Sprachen aus Intelligenz bleiben Handarbeit. Einzelheiten in den folgenden Abschnitten.
+
 # Unveroeffentlicht: Intelligenz im Stufenaufstieg (Entwurf, PR 97)
 
 - Ein Intelligenz-Boost sperrt den Aufstieg nicht mehr pauschal. Bringt er einen Modifikatorpunkt, muss der Plan die gewonnenen Fertigkeiten benennen (Kachel "Intelligenz-Fertigkeiten"), genau so viele, ungeuebt und nicht zugleich gesteigert; sonst Sperrgrund `intskills-open` bzw. `intskills-invalid`. Die Faehigkeit wird mit der Stufe geuebt (Rang 1), die Ruecknahme stellt sie zurueck. Sprachen gibt PF2e ebenfalls: sie werden nicht geschrieben, der Block "Stufenaufstieg bereit" weist darauf hin. Kann die Zahl nicht bestimmt werden (Verlauf unvollstaendig), bleibt `boosts-int`.
@@ -14,6 +18,27 @@
 # Unveroeffentlicht: Klassenmerkmal-Wahlen im Stufenaufstieg (Entwurf, PR 97)
 
 - Im Block "Stufenaufstieg bereit" steht zu jedem Klassenmerkmal mit offener Wahl (z. B. Waffenmeisterschaft des Kaempfers) die Schaltflaeche "Waehlen". Die Optionen liefert PF2e selbst, die Wahl liegt im Benutzer-Flag `classchoices-<id>`. Beim Aufstieg wird das Merkmal mit vorbelegter Wahl angelegt, PF2e fragt nicht mehr. Neue Sperrgruende: Wahl nur am Desktop loesbar, gespeicherte Wahl passt nicht mehr. Hinter `writeLevelUp` (Standard aus), noch nicht in Foundry getestet.
+# 0.8.2
+
+Korrekturen zu 0.8.1 (PR 106): Dual Class zweite Klasse wählbar, Eidolon anlegen gesperrt. Einzelheiten in den folgenden Abschnitten.
+
+# Unveroeffentlicht: Eidolon anlegen gesperrt
+
+- Beim Anlegen eines Eidolons öffnet PF2e fünf Auswahldialoge über der Handy-Ansicht, der Actor bliebe halbfertig. Anlegen ist deshalb für beide Wege (Spieler und GM) gesperrt (`validateRequest`, Grund `eidolon-unavailable`), die Oberfläche zeigt einen Hinweistext. Aufheben, sobald die Auswahl vorbelegt wird.
+
+# Unveroeffentlicht: Dual Class, Auswahl der zweiten Klasse (Fehler aus 0.8.0)
+
+- "Zweite Klasse wählen" zeigte immer "0 results": die Auswahl filterte mit "Maximale Stufe 20", Klassen haben aber keine Stufe und fielen heraus. Der Filter entfällt. Außerdem erscheinen die Pseudo-Klassen des Pakets PF2e Companion Compendia (Animal Companion, Eidolon u. a.) nicht mehr, und der Knopf heißt "Zweite Klasse wählen" statt "Plan feat". Auf dem Testserver nachgestellt (Player2, Handy-Emulation): vorher 0 Treffer, nachher 28 Klassen, Wizard wählbar, danach Klassentalent-Plätze beider Klassen auf Stufe 8 und 10.
+
+# 0.8.1
+
+Korrektur zu 0.8.0 (PR 105): Begleiter im Pets-Tab und Anlegen nur mit gewaehrendem Talent. Einzelheiten im folgenden Abschnitt.
+
+# Unveroeffentlicht: Begleiter im Pets-Tab (Fehler aus 0.8.0)
+
+- Im Modul angelegte Begleiter (z. B. ein gezähmter Bär bei einem Kämpfer) erschienen nicht im Pets-Tab, weil die Zuordnung nur nach Klasse oder Talent des Charakters suchte, das die Begleiter erlaubt. Jetzt zählt zuerst die Meister-Kennung, die beim Anlegen am Begleiter gespeichert wird (`companions.mjs`, Quelle "created"). Begleiter ohne diese Kennung werden wie bisher zugeordnet.
+- Anlegen ist gesperrt, wenn der Bogen keine Klasse und kein Talent hat, das den Begleiter gewährt (Jules 27.12.2026: keine gezähmten Tiere ohne Talent). Gilt für den Spieler- und den GM-Weg (`validateRequest`), die Oberfläche zeigt statt des Formulars den Grund. Die Art heißt jetzt "Animal companion" statt "Tamed animal". Vorhandene Begleiter wie Jens bleiben sichtbar. Auf dem Testserver mit dem Bären "Jens" nachgestellt und mit dem Fix behoben (Emulation, Handy-Ansicht).
+
 # 0.8.0
 
 Zusammenfuehrung von PR 102 (ABP-Kacheln und Dual Class im Planer, Begleiter anlegen; PR 94 und 95 mit main zusammengefuehrt), PR 103 (GM-Uebersicht beim Login) und PR 104 (Voraussetzungs-Parser D1). Einzelheiten in den folgenden Abschnitten. Nicht im Foundry getestet: GM-Weg beim Anlegen von Begleitern (Spieler ohne Recht), Eidolon (ChoiceSet-Dialoge noch nicht vorbelegt). Schreibt nicht auf den Bogen: ABP, Dual Class.

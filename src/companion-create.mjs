@@ -24,6 +24,8 @@ export function validateRequest(req,ctx,now=Date.now()){
  const no=reason=>({ok:false,reason});
  if(!req||typeof req!=='object')return no('format');
  if(!KINDS.includes(req.kind))return no('kind');
+ // Eidolon anlegen ist gesperrt: PF2e öffnet beim Hinzufügen fünf ChoiceSet-Dialoge, der Actor bliebe halbfertig. Aufheben, sobald die Auswahl vorbelegt wird.
+ if(req.kind==='eidolon'&&!ctx.allowEidolon)return no('eidolon-unavailable');
  if(!TRIGGERS.includes(req.trigger))return no('trigger');
  if(now-req.ts>EXPIRE_MS)return no('expired');
  const m=ctx.master;
@@ -32,8 +34,9 @@ export function validateRequest(req,ctx,now=Date.now()){
  if(!ctx.allowedSource(req.sourceUuid,req.kind))return no('source');
  if((ctx.existing??[]).some(e=>e.requestId===req.id))return no('duplicate');
  const sameKind=(ctx.existing??[]).filter(e=>e.kind===req.kind).length;
+ // Wer einen Begleiter nicht führen kann (kein Klassenmerkmal oder Talent, das ihn gewährt), legt ihn auch nicht an.
+ if(!masterFits(req.kind,m))return no('prerequisite');
  if(req.trigger==='grant'){
-  if(!masterFits(req.kind,m))return no('prerequisite');
   if(sameKind>0)return no('already-has');
  }else{
   if(req.kind==='eidolon')return no('tame-eidolon');

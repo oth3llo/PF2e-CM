@@ -227,14 +227,16 @@ function createBlock(p,a){
  const flag=game.user?.getFlag?.(ID,REQ_FLAG)??{};const pending=Object.values(flag).some(r=>r.state==='open');
  const b=block(p,t('Create companion'));
  if(pending){b.append(el('p','mp-muted',t('Companion request is waiting for a GM.')));return;}
- const kinds=[['animal','Tamed animal'],...(masterFitsKind('eidolon',a)?[['eidolon','Granted by your class or feat']]:[])];
+ const kinds=masterFitsKind('animal',a)?[['animal','Animal companion']]:[];
+ if(!kinds.length&&masterFitsKind('eidolon',a)){b.append(el('p','mp-muted',t('Creating an eidolon is not available yet. PF2e asks several questions that the module cannot answer for you.')));return;}
+ if(!kinds.length){b.append(el('p','mp-muted',t('This character has no class feature or feat that grants a companion, so none can be created.')));return;}
  const kindSel=el('select','mp-select');for(const [v,l] of kinds){const o=el('option','',t(l));o.value=v;kindSel.append(o);}
  const speciesSel=el('select','mp-select');const nameIn=el('input','mp-input');nameIn.placeholder=t('Name');nameIn.maxLength=60;
  const fill=async()=>{speciesSel.replaceChildren();for(const c of await sourceChoices(kindSel.value)){const o=el('option','',c.name);o.value=c.uuid;speciesSel.append(o);}};
  kindSel.addEventListener('change',fill);fill();
  const go=button(t('Create companion'),()=>act(async()=>{
   const r=await requestCompanion(a,{kind:kindSel.value,trigger:kindSel.value==='animal'?'tame':'grant',sourceUuid:speciesSel.value,name:nameIn.value});
-  if(!r.ok)throw new Error(r.reason==='pending'?'Companion request is waiting for a GM.':'Companion could not be created.');
+  if(!r.ok)throw new Error(r.reason==='pending'?'Companion request is waiting for a GM.':r.reason==='prerequisite'?'This character has no class feature or feat that grants a companion, so none can be created.':'Companion could not be created.');
   notice=t(r.direct?'Companion created.':'Companion request sent. A GM will create it when online.');}));
  go.disabled=busy;b.append(kindSel,speciesSel,nameIn,go);
 }
@@ -589,7 +591,7 @@ function plannerView(p,a){
  if(skill>0&&selected>1){const chosenN=(plan.skills[selected]??[]).length;tiles.append(tile(t('Skill increases'),Math.max(0,skill-chosenN),()=>openSheet('skills-'+selected,t('Skill increases')+` · ${t('Character level')} ${selected}`,(body,a2)=>skillPanel(body,a2,advancement(a2),selected,currentLevel(a2),skillIncreaseCount(a2,selected)))));}
  if(selected>live){const sn=levelSpellState(a,selected,(()=>{try{return readSpellPlan(a);}catch{return [];}})());if(sn)tiles.append(tile(t('Spells'),sn.progress.open+sn.progress.signatureOpen.length,()=>openSheet('spells-'+selected,t('Spells')+` · ${t('Character level')} ${selected}`,(body,a2)=>spellPanel(body,a2,selected))));}
  {const owed=selected>=2?intSkillOwed(a,plan,selected):null;if(owed>0){const n=(plan.intSkills?.[selected]??[]).length;tiles.append(tile(t('Intelligence skills'),Math.max(0,owed-n),()=>openSheet('int-'+selected,t('Intelligence skills')+` · ${t('Character level')} ${selected}`,(body,a2)=>intSkillsPanel(body,a2,advancement(a2),selected))));}}
- if(variants.dual&&selected===1){const second=readSecondClass(a);tiles.append(tile(t('Second class'),second?0:1,()=>openSheet('dual-class',t('Second class'),(body,a2)=>{const sc=readSecondClass(a2);body.append(el('small','mp-muted',t('Dual class: both classes grant their class feats. Ability boosts, general feats, skill feats and skill increases come once per level. These rules are not yet checked against the book.')));line(body,t('Second class'),sc?sc.name:t('Not selected'));const c=el('div','mp-sheet-actions');c.append(button(t('Choose second class'),()=>browse(a2,['class'],false,{title:t('Second class'),maxLevel:20,predicate:i=>i.type==='class'&&(i.slug??i.system?.slug)!==(a2.class?.slug??a2.class?.system?.slug),evaluate:()=>({state:'review',reason:''}),onChoose:(i,pack)=>saveSecondClass(a2,i,pack.collection)}),'mp-primary'));if(sc)c.append(iconBtn('trash','Remove',()=>act(()=>saveSecondClass(a2,null)),'mp-danger'));body.append(c);}),second?second.name:''));}
+ if(variants.dual&&selected===1){const second=readSecondClass(a);tiles.append(tile(t('Second class'),second?0:1,()=>openSheet('dual-class',t('Second class'),(body,a2)=>{const sc=readSecondClass(a2);body.append(el('small','mp-muted',t('Dual class: both classes grant their class feats. Ability boosts, general feats, skill feats and skill increases come once per level. These rules are not yet checked against the book.')));line(body,t('Second class'),sc?sc.name:t('Not selected'));const c=el('div','mp-sheet-actions');c.append(button(t('Choose second class'),()=>browse(a2,['class'],false,{title:t('Second class'),chooseLabel:'Choose second class',predicate:i=>i.type==='class'&&!String(i.mpPack??'').startsWith('pf2e-animal-companions.')&&(i.slug??i.system?.slug)!==(a2.class?.slug??a2.class?.system?.slug),evaluate:()=>({state:'review',reason:''}),onChoose:(i,pack)=>saveSecondClass(a2,i,pack.collection)}),'mp-primary'));if(sc)c.append(iconBtn('trash','Remove',()=>act(()=>saveSecondClass(a2,null)),'mp-danger'));body.append(c);}),second?second.name:''));}
  if(variants.abp&&variants.abp!=='noABP')for(const x of abpTiles({el,button,line,act,t,skillName,attributeLabel,skills:SKILLS.filter(k=>Object.hasOwn(a.skills??{},k)),mod:k=>a.system?.abilities?.[k]?.mod??null},a,selected,tile,openSheet))tiles.append(x);
  if(tiles.childElementCount)section.before(tiles);
  void refreshPlanChecks(a,section,sel,rail);
