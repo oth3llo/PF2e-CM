@@ -1,3 +1,7 @@
+# Unveroeffentlicht: Dual Class, Auswahl der zweiten Klasse (Fehler aus 0.8.0)
+
+- "Zweite Klasse wählen" zeigte immer "0 results": die Auswahl filterte mit "Maximale Stufe 20", Klassen haben aber keine Stufe und fielen heraus. Der Filter entfällt. Außerdem erscheinen die Pseudo-Klassen des Pakets PF2e Companion Compendia (Animal Companion, Eidolon u. a.) nicht mehr, und der Knopf heißt "Zweite Klasse wählen" statt "Plan feat". Auf dem Testserver nachgestellt (Player2, Handy-Emulation): vorher 0 Treffer, nachher 28 Klassen, Wizard wählbar, danach Klassentalent-Plätze beider Klassen auf Stufe 8 und 10.
+
 # 0.8.1
 
 Korrektur zu 0.8.0 (PR 105): Begleiter im Pets-Tab und Anlegen nur mit gewaehrendem Talent. Einzelheiten im folgenden Abschnitt.
