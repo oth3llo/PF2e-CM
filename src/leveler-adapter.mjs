@@ -137,10 +137,12 @@ export function prerequisiteContext(actor,level,{excludeSlot=null,excludeFeat=nu
   for(const feat of actual){
    if(feat.type!=='feat'||feat.id===excludeFeat)continue;
    const taken=levelTaken(feat);
-   if(taken===null){unreadable=true;continue;}
-   if(taken>level)continue;
+   const i=info(feat);
+   // Class features, granted feats and the like carry no `level.taken`; only an archetype feat of unknown level is a gap.
+   if(taken===null){if(i?.archetype)unreadable=true;continue;}
+   if(taken>level||!i?.archetype)continue;
    if(draft.retraining?.[feat.id]||dependsOnReplaced(actor,feat,creation)){unreadable=true;continue;}
-   const i=info(feat);if(i)priors.push(i);
+   priors.push(i);
   }
   for(const e of entries){
    if(e.slot===excludeSlot||e.level>level||staleChoice(actor,e)||invalidKeys.has(e.slot))continue;

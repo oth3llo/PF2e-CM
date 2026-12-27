@@ -99,3 +99,8 @@ test('ANC-4 the planner slot uses the filter',()=>{
  assert.equal(candidateMatches(dwarf(),slot,aFeat('elven-instincts',['elf'])),false);
  delete globalThis.CONFIG;
 });
+test('DED-8 class features and granted feats without level.taken do not make the verdict unknown',()=>{
+ const own=[feat('fighter-dedication',['archetype','dedication','multiclass'],[],2),{...feat('shield-block',['general'],[],null)},{...feat('spellcasting',['wizard'],[],null),system:{...feat('x',[]).system,category:'classfeature',traits:{value:['wizard']},level:{value:1,taken:null}}}];
+ const report=reviewPrerequisites(ded('wizard-dedication'),prerequisiteContext(actorWith(own),6,{plannedArch:new Map()}));
+ assert.equal(report.eligibility,'blocked');
+});
