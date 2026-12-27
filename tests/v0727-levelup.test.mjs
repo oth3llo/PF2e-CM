@@ -29,7 +29,7 @@ function env(plan,entries=[],{enabled=true,target=9}={}){const store={'advanceme
  globalThis.game={user:{id:'u',name:'P',getFlag:(m,k)=>store[k]??flags[k],setFlag:async(m,k,v)=>{flags[k]=v;}},users:{contents:[]},packs:new Map(),i18n:{lang:'en'},pf2e:{settings:{variants:{gab:false}}},
   settings:{get:(m,k)=>k==='writeLevelUp'?enabled:k==='levelTarget'?{mode:'group',groupLevel:target,perActor:{}}:undefined}};return game.user;}
 const feat={name:'Feat X',type:'feat',system:{rules:[{key:'ChoiceSet',flag:'skill',choices:[]}],level:{value:1,taken:null}},toObject(){return clone({name:this.name,type:'feat',system:this.system});}};
-const deps=(rows,doc=feat)=>({check:{inspect:async()=>rows,resolveDoc:async()=>doc,pendingFeatures:async()=>[]},resolveDoc:async()=>doc,newId:(n=>()=>'id'+(++n))(0)});
+const deps=(rows,doc=feat)=>({check:{inspect:async()=>rows,resolveDoc:async()=>doc,pendingFeatures:async()=>[],languageContext:()=>({rarities:{common:['taldane','elven'],uncommon:['aklo']},labels:{}})},resolveDoc:async()=>doc,newId:(n=>()=>'id'+(++n))(0)});
 const plan5=()=>{const p=empty();p.boosts[5]=['str','dex','con','wis'];p.skills[5]=['stealth'];return p;};
 const entry={slot:'5:class:0',level:5,pack:'p',id:'x1',name:'Feat X',choices:{skill:'stealth'},skillSpecs:[{flag:'skill'}]};
 test('0.7.27-LU-1 happy path: marker, feat created with preset choice and location, one final update, marker gone, ledger entry',async()=>{
@@ -186,11 +186,18 @@ test('0.7.27-LU-19 a late slot update after another device cleaned up is reverte
 });
 
 test('0.7.27-LU-20 Int boost: the chosen skill is trained with the level, rollback restores it',async()=>{
- const a=actor(4),p=plan5();p.boosts[5]=['str','dex','con','int'];p.intSkills={5:['arcana']};a.skills.arcana={rank:0};
+ const a=actor(4),p=plan5();p.boosts[5]=['str','dex','con','int'];p.intSkills={5:['arcana']};p.intLanguages={5:['elven']};a.skills.arcana={rank:0};a._source.system.details.languages={value:['taldane']};
  const user=env(p,[entry]);
  const r=await applyLevelUp(a,{user,now:1000,wait:async()=>{},deps:deps([{key:'5:class:0',eligibility:'met'}])});
  assert.equal(r.level,5);assert.equal(a._source.system.skills.arcana.rank,1);assert.equal(a._source.system.skills.stealth.rank,1);
  assert.deepEqual(a._source.system.build.attributes.boosts[5],['str','dex','con','int']);
+ assert.deepEqual(a._source.system.details.languages.value,['taldane','elven']);
+});
+test('0.7.27-LU-22 Int language rollback restores the language list',async()=>{
+ const a=actor(4),p=plan5();p.boosts[5]=['str','dex','con','int'];p.intSkills={5:['arcana']};p.intLanguages={5:['elven']};a.skills.arcana={rank:0};a._source.system.details.languages={value:['taldane']};
+ const user=env(p,[entry]);const real=a.update.bind(a);let n=0;a.update=async u=>{n++;if(n===3)throw Error('veto');return real(u);};
+ await assert.rejects(applyLevelUp(a,{user,now:1000,wait:async()=>{},deps:deps([{key:'5:class:0',eligibility:'met'}])}),/veto/);
+ assert.deepEqual(a._source.system.details.languages.value,['taldane']);assert.equal(a._source.system.skills.arcana?.rank??0,0);assert.equal(markerOf(a),null);
 });
 test('0.7.27-LU-21 Int boost with the skills missing writes nothing',async()=>{
  const a=actor(4),p=plan5();p.boosts[5]=['str','dex','con','int'];

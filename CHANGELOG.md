@@ -5,6 +5,22 @@
 - Wechsel (Menue: Klasse, Abstammung, Erbe, Hintergrund wechseln): Bestaetigungsfenster nennt nur, was neu zu waehlen ist. PF2e loescht das Alte zuerst (wie in Pathbuilder, von Jules bestaetigt). Fragen von PF2e (ChoiceSets) werden nicht als PF2e-Dialog gezeigt, sondern im Modul gestellt (Dialogwaechter setzt `selection` und schliesst), auch verschachtelte (Kleriker: Gottheit, Doktrin, Heilquelle). Aktuelle TP behalten den Schaden (max minus Schaden). Abbruch: neuer Actor verliert die angelegten Items, bestehender wird aus der Sicherung wiederhergestellt.
 - Getestet am Testserver (27.12.2026, Klick auf iPhone-Groesse, Testactors danach geloescht): Neuanlage Zwerg/Akolyth/Kleriker, Klassenwechsel Kleriker zu Magier, Abstammungswechsel Zwerg zu Elf mit Erbe, Abbruch mit Wiederherstellung. Nach der Neuanlage folgt "Auswahl fuer Stufe 1": Talente der Plaetze (Abstammung, Klasse, ggf. Fertigkeit/Allgemein; nur haeufige Talente bis Stufe 1, Voraussetzungen werden nicht geprueft, Wahlen im Talent beantwortet das Modul) und zusaetzliche geuebte Fertigkeiten (Klasse plus Intelligenz). Getestet am Testserver bis "fertig". Der Wechsel meldet im Bestaetigungsfenster, was am Charakter liegen bleibt (z. B. Clan-Dolch der alten Abstammung), und loescht es nicht. Offen: Zauber der Stufe 1 (Zaubereintrag, Zauber waehlen) fuer Zauberwirker; Zauber und Klassentalente nach einem Klassenwechsel muss der Spieler pruefen.
 
+# 0.9.1
+
+## Sprachwahl durch Intelligenz
+
+- Jeder Punkt Intelligenz, den eine Stufe bringt, gibt eine Sprache. Im Plan (Kachel "Intelligenz-Fertigkeiten", jetzt mit Abschnitt "Sprachen") waehlt der Spieler sie aus Dropdown-Listen: uebliche und ungewoehnliche Sprachen der Kampagne (PF2e-Einstellung `homebrew.languageRarities`), ohne schon bekannte, bei der Kampagne nicht verfuegbare oder anderswo geplante. Der Stufenaufstieg verlangt die Wahl, schreibt `system.details.languages.value` und nimmt sie bei Abbruch zurueck. Der Zeitstrahl zaehlt offene Sprachen als unvollstaendig. Neu: `src/languages.mjs`. Nicht enthalten: Sprachen bei Erstellung (Abstammung, Stufe 1), Talente die Sprachen geben, seltene Sprachen.
+
+## Voraussetzungen D1, Korrektur
+
+- Fehler aus PR 104 behoben: Die eigenen Voraussetzungs-Phrasen (Sprachanzahl, Geschwindigkeit, Groesse, Zauberplatz-Grad, Waffen- und Rettungswurfrang, Haltungen) und Sprachen kamen im Adapter (`leveler-adapter.mjs`) nie als Ja/Nein an, sondern immer als "?". Auf der aktuellen Stufe sind sie jetzt entschieden. Auf geplanten Stufen gilt nur "erfuellt" fuer Sprachen als bewiesen, alles andere bleibt "?" bis der Zustand pro Planstufe vorausberechnet wird.
+## Eidolon anlegen
+
+- Das Anlegen eines Eidolons ist wieder frei, ohne PF2e-Dialoge. Das Modul fragt die Wahlen selbst ab (Schluesselattribut, Primaer- und Sekundaerangriff mit Merkmal und Schadensart, Groesse, Typ bei Elementar und Schwarm, Tradition und Atemwaffe beim Drachen, Element beim Elementar) und traegt sie als Vorbelegung in die PF2e-Regeln ein. Der Spieler schickt nur stabile Schluessel, der ausfuehrende Client (Spieler oder aktiver GM) loest sie gegen das Compendium auf und lehnt Unbekanntes ab, bevor ein Actor entsteht.
+- Einbettreihenfolge: Waffen, Klasse, Abstammung (Klasse per allowDuplicate=false erkannt, grantedBy der Waffen zeigt auf die Klasse); Elementar nativ (Klasse ueber die Abstammung), Schwarm mit Klasse zuerst. Startmerkmal (Dragon Breath ueber "Eidolon Ability", Elemental Core direkt) wird mit Vorbelegung eingebettet. Abbruch setzt der GM fort (anlegender Actor mit gleicher Anfrage-ID wird wiederverwendet).
+- Eidolon entsteht auf Stufe 1; Anheben auf die Stufe des Beschwoerers ist ein eigenes Paket (Plan: Plans/Eidolon-Entwicklung-Vorschlag.md).
+- Getestet am Testserver (27.12.2026): alle 15 Eidolon-Typen ueber den echten Anlegeweg, ohne Dialog, Items und Groesse stimmen, Spielerweg (Klick auf Handygroesse) und GM-Weg (Spieler ohne Berechtigung).
+
 # 0.9.0
 
 Stufenaufstieg auf den Bogen schreiben (PR 97, Einstellung `writeLevelUp`, standardmaessig aus): Klassenmerkmal-Wahlen vorab (Kaempfer-Waffenmeisterschaft), Zauberschritt (Zauber, Plaetze, Signaturzauber), Intelligenz-Fertigkeiten, Ruecknahme bei Abbruch. Am Testserver per Klick auf iPhone-, iPad- und Android-Groesse geprueft. Weiter gesperrt: Gradual Boosts und manuelle Attribute; Sprachen aus Intelligenz bleiben Handarbeit. Einzelheiten in den folgenden Abschnitten.

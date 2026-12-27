@@ -45,7 +45,7 @@ export function levelStatus(a,level,{plan=advancement(a),entries=[],spellEntries
  }
  // Fertigkeiten durch Intelligenz
  let owed=null;try{owed=intSkillOwed(a,plan,level,variants);}catch{owed=null;}
- if(owed>0){needed=true;const picks=plan.intSkills?.[level]??[];if(picks.length)started=true;if(picks.length<owed)open.push('int-open');}
+ if(owed>0){needed=true;const picks=plan.intSkills?.[level]??[];if(picks.length)started=true;if(picks.length<owed)open.push('int-open');const langs=plan.intLanguages?.[level]??[];if(langs.length)started=true;if(langs.length<owed)open.push('languages-open');}
  // Zauber
  let spells=null;try{spells=levelSpellState(a,level,spellEntries);}catch{spells=null;}
  if(spells){

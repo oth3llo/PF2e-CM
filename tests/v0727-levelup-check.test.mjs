@@ -12,7 +12,8 @@ function actor(level,{slots={class:[],skill:[],general:[],ancestry:[]},inc=[],hp
  const raw=replayAbilityChoices(a,empty(),level).raw;a.system.abilities=Object.fromEntries(keys.map(k=>[k,{mod:Math.trunc(raw[k]),base:Math.trunc(raw[k])}]));return a;}
 function env(plan,entries=[]){const store={['advancement-a']:plan,['plan-a']:entries};globalThis.game={user:{getFlag:(m,k)=>store[k]},packs:new Map(),i18n:{lang:'en'},pf2e:{settings:{variants:{gab:false}}}};return game.user;}
 const target={mode:'group',groupLevel:9};
-const deps=(rows=[],doc=null,features=[])=>({inspect:async()=>rows,resolveDoc:async()=>doc,pendingFeatures:async()=>features});
+const LANG={common:['taldane','elven','dwarven'],uncommon:['aklo'],unavailable:['dwarven']};
+const deps=(rows=[],doc=null,features=[])=>({inspect:async()=>rows,resolveDoc:async()=>doc,pendingFeatures:async()=>features,languageContext:()=>({rarities:LANG,labels:{}})});
 test('0.7.27-LUC-1 nothing to do without an open target level',async()=>{
  env(empty());assert.equal((await checkLevelUp(actor(4),{target:{mode:'group',groupLevel:4},deps:deps()})).status,'none');
  assert.equal((await checkLevelUp(actor(4),{target:{mode:'group',groupLevel:null},deps:deps()})).status,'none');
@@ -29,7 +30,14 @@ test('0.7.27-LUC-3 open free boosts block, complete ones pass, an Int boost need
  const q=empty();q.boosts[5]=['str','dex','con','int'];
  r=await checkLevelUp(a,{user:env(q),target,deps:deps()});assert.equal(r.status,'blocked');assert.equal(r.blocked[0].reason,'intskills-open');assert.equal(r.blocked[0].open,1);
  q.intSkills={5:['stealth']};
- r=await checkLevelUp(a,{user:env(q),target,deps:deps()});assert.equal(r.status,'ready');assert.deepEqual(r.preview.intSkills,['stealth']);assert.equal(r.preview.languages,1);
+ r=await checkLevelUp(a,{user:env(q),target,deps:deps()});assert.equal(r.status,'blocked');assert.equal(r.blocked[0].reason,'languages-open');
+ q.intLanguages={5:['elven']};
+ r=await checkLevelUp(a,{user:env(q),target,deps:deps()});assert.equal(r.status,'ready');assert.deepEqual(r.preview.intSkills,['stealth']);assert.deepEqual(r.preview.intLanguages,['elven']);assert.equal(r.preview.languages,1);
+ q.intLanguages={5:['dwarven']};
+ r=await checkLevelUp(a,{user:env(q),target,deps:deps()});assert.equal(r.blocked[0].reason,'languages-invalid','unavailable language');
+ q.intLanguages={5:['aklo','elven']};
+ r=await checkLevelUp(a,{user:env(q),target,deps:deps()});assert.equal(r.blocked[0].reason,'languages-invalid','too many');
+ q.intLanguages={5:['elven']};
  q.intSkills={5:['athletics']};
  r=await checkLevelUp(a,{user:env(q),target,deps:deps()});assert.equal(r.blocked[0].reason,'intskills-invalid','already trained');
  q.intSkills={5:['stealth']};q.skills[5]=['stealth'];
