@@ -1,3 +1,7 @@
+# Unveroeffentlicht: Begleiter im Pets-Tab (Fehler aus 0.8.0)
+
+- Im Modul angelegte Begleiter (z. B. ein gezähmter Bär bei einem Kämpfer) erschienen nicht im Pets-Tab, weil die Zuordnung nur nach Klasse oder Talent des Charakters suchte, das die Begleiter erlaubt. Jetzt zählt zuerst die Meister-Kennung, die beim Anlegen am Begleiter gespeichert wird (`companions.mjs`, Quelle "created"). Begleiter ohne diese Kennung werden wie bisher zugeordnet. Auf dem Testserver mit dem Bären "Jens" nachgestellt und mit dem Fix behoben (Emulation, Handy-Ansicht).
+
 # 0.8.0
 
 Zusammenfuehrung von PR 102 (ABP-Kacheln und Dual Class im Planer, Begleiter anlegen; PR 94 und 95 mit main zusammengefuehrt), PR 103 (GM-Uebersicht beim Login) und PR 104 (Voraussetzungs-Parser D1). Einzelheiten in den folgenden Abschnitten. Nicht im Foundry getestet: GM-Weg beim Anlegen von Begleitern (Spieler ohne Recht), Eidolon (ChoiceSet-Dialoge noch nicht vorbelegt). Schreibt nicht auf den Bogen: ABP, Dual Class.

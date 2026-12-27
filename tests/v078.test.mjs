@@ -49,3 +49,9 @@ test('V078-8 one character with two companion kinds gets both',()=>{
  const r=pairCompanions([both,eid,bear]);assert.deepEqual(r.byMaster.get('x').map(c=>c.actor.id).sort(),['b','e']);
 });
 test('V078-9 companions are never masters',()=>{assert.equal(masterFits('animal',eid),false);assert.deepEqual(pairCompanions([eid,bear]).masters,[]);assert.equal(pairCompanions([eid,bear]).orphans.length,2);});
+test('V080-1 companion made in the module is paired to its master even without a granting feat',()=>{
+ const jens={...mk('j','character','animal-companion',['animal','minion']),flags:{'pf2e-mobile-player':{companion:{masterId:'f',kind:'animal',state:'ready'}}}};
+ const r=resolveMaster(jens,[fighter,druid],{});assert.equal(r.master.id,'f');assert.equal(r.source,'created');
+ const pr=pairCompanions([fighter,druid,jens],{});assert.equal(pr.byMaster.get('f').length,1);assert.equal(pr.orphans.length,0);
+ const gone={...jens,flags:{'pf2e-mobile-player':{companion:{masterId:'missing'}}}};assert.equal(resolveMaster(gone,[fighter],{}).master,null);
+});
