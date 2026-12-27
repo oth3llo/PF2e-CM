@@ -643,5 +643,15 @@
   "PF2EMP.LVL1_5": "Prerequisites of feats are not checked here. A backup is made first. If you cancel, everything is undone.",
   "PF2EMP.LVL1_6": "Finish character",
   "PF2EMP.LVL1_7": "Feats and skills of level 1 are still to choose.",
-  "PF2EMP.LEFT_1": "Stays on the character, not deleted"
+  "PF2EMP.LEFT_1": "Stays on the character, not deleted",
+  "PF2EMP.PREQ_1": "A backup is made first. If you cancel, everything is undone.",
+  "PF2EMP.SPL1_1": "Magic tradition",
+  "PF2EMP.SPL1_2": "Your bloodline, patron or similar choice sets the tradition. Choose the one it names.",
+  "PF2EMP.SPL1_3": "arcane",
+  "PF2EMP.SPL1_4": "divine",
+  "PF2EMP.SPL1_5": "occult",
+  "PF2EMP.SPL1_6": "primal",
+  "PF2EMP.SPL1_7": "Cantrips",
+  "PF2EMP.SPL1_8": "1st-rank spells",
+  "PF2EMP.SPL1_9": "Spells are prepared later."
 }

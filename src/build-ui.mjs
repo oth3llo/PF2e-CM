@@ -2,7 +2,7 @@
 // deps aus main.mjs: el, button, dialog(title), pickRow(options,onPick).
 import {t, attributeLabel, typeLabel, statisticLabel} from './i18n.mjs';
 import {readablePacks, searchIndex, indexDisplayNames, packMayHold} from './compendium.mjs';
-import {boostSlots, writeBuild, changeImpact, CANCEL, ATTRS, KINDS, levelOneSlots, skillBudget, featFits, writeLevelOne, BASIC_SKILL_KEYS} from './abc-write.mjs';
+import {boostSlots, writeBuild, changeImpact, CANCEL, ATTRS, KINDS, levelOneSlots, skillBudget, featFits, writeLevelOne, BASIC_SKILL_KEYS, spellSetup, spellFits, TRADITIONS} from './abc-write.mjs';
 import {takeSnapshot, listSnapshots, restoreSnapshot} from './backup.mjs';
 import {requestCharacter} from './character-create-wire.mjs';
 import {ID} from './adapter.mjs';
@@ -72,6 +72,30 @@ function pickerList(host, kind, {el, button}, {filter = () => true, onPick, sele
   };
   q.addEventListener('input', draw);
   host.append(q, list); draw();
+}
+
+// Mehrfachauswahl mit Suche und Obergrenze. picked: Map uuid -> Name (wird verändert), onChange()
+function multiPicker(host, kind, {el, button}, {filter = () => true, picked, limit, onChange}) {
+  const q = el('input', 'mp-input'); q.type = 'search'; q.placeholder = t('Search');
+  const info = el('small', 'mp-muted'), list = el('div', 'mp-build-list');
+  let token = 0;
+  const count = () => { info.textContent = `${picked.size} / ${limit}`; };
+  const draw = async () => {
+    const mine = ++token;
+    const rows = (await rowsFor(kind, q.value)).filter(x => filter(x.row));
+    if (mine !== token) return;
+    list.replaceChildren(); count();
+    for (const x of rows.slice(0, 120)) {
+      const b = button(x.name, () => {
+        if (picked.has(x.uuid)) picked.delete(x.uuid); else if (picked.size < limit) picked.set(x.uuid, x.name);
+        b.classList.toggle('is-on', picked.has(x.uuid)); count(); onChange?.();
+      }, picked.has(x.uuid) ? 'is-on' : '');
+      list.append(b);
+    }
+    if (!rows.length) list.append(el('p', 'mp-muted', t('Nothing found.')));
+  };
+  q.addEventListener('input', draw);
+  host.append(q, info, list); draw();
 }
 
 // Attributswahl je Item: eine Reihe aus sechs Knöpfen je offenem Platz.
@@ -213,10 +237,16 @@ export function openLevelOne(actor, deps, {onDone} = {}) {
   const owned = new Set(actor.items.filter(i => i.type === 'feat').map(i => i.slug ?? i.name));
   const ctx = {ancestrySlug: actor.ancestry?.slug ?? null, classSlug: actor.class?.slug ?? null, owned};
   const free = BASIC_SKILL_KEYS.filter(k => (actor.skills?.[k]?.rank ?? 0) === 0);
+  const classSlug = actor.class?.slug ?? null;
+  const hasEntry = kind => actor.items.some(i => i.type === 'spellcastingEntry' && i.system?.prepared?.value === kind);
+  let setup = classSlug ? spellSetup({classSlug}) : null;
+  if (setup && hasEntry(setup.kind)) setup = null;
+  const spells = {tradition: setup?.tradition ?? null, cantrips: new Map(), rank1: new Map()};
   const d = dialog(t('Level 1 choices'));
   const body = el('div', 'mp-build-body'); d.append(body);
   const st = {feats: {}, skills: [], busy: false};
-  const steps = [...slots.map(sl => ({type: 'feat', slot: sl})), ...(budget > 0 ? [{type: 'skills'}] : []), {type: 'summary'}];
+  const steps = [...slots.map(sl => ({type: 'feat', slot: sl})), ...(budget > 0 ? [{type: 'skills'}] : []),
+    ...(setup?.needsTradition ? [{type: 'tradition'}] : []), ...(setup?.cantrips ? [{type: 'spells', rank: 0}] : []), ...(setup?.rank1 ? [{type: 'spells', rank: 1}] : []), {type: 'summary'}];
   let i = 0;
   const go = n => { i = n; draw().catch(e => body.append(el('p', 'mp-plan-review', t(e?.message ?? 'Operation failed.')))); };
   async function draw() {
@@ -226,7 +256,10 @@ export function openLevelOne(actor, deps, {onDone} = {}) {
     if (step.type === 'feat') {
       body.append(el('h3', '', t('{kind} feat', {kind: typeLabel(step.slot.kind === 'ancestry' ? 'ancestry' : step.slot.kind === 'class' ? 'class' : 'feat')})));
       const taken = new Set(Object.entries(st.feats).filter(([k]) => k !== step.slot.key).map(([, v]) => v.uuid));
-      pickerList(body, 'feat', deps, {selected: st.feats[step.slot.key]?.uuid ?? null, filter: row => featFits(step.slot.kind, row, ctx) && !taken.has(row.uuid),
+      if (deps.browseFeat) {
+        // Wie der Planer: Voraussetzungen strikt ja/nein, nur wählbare Talente lassen sich übernehmen.
+        body.append(button(t('Choose feat'), () => deps.browseFeat(actor, step.slot, x => { st.feats[step.slot.key] = {uuid: x.uuid, name: x.name, kind: step.slot.kind}; go(i + 1); }), 'mp-primary'));
+      } else pickerList(body, 'feat', deps, {selected: st.feats[step.slot.key]?.uuid ?? null, filter: row => featFits(step.slot.kind, row, ctx) && !taken.has(row.uuid),
         onPick: x => { st.feats[step.slot.key] = {uuid: x.uuid, name: x.name, kind: step.slot.kind}; go(i + 1); }});
       const row = el('div', 'mp-menu-actions');
       if (i > 0) row.append(button(t('Back'), () => go(i - 1)));
@@ -239,17 +272,35 @@ export function openLevelOne(actor, deps, {onDone} = {}) {
       const row = el('div', 'mp-menu-actions');
       if (i > 0) row.append(button(t('Back'), () => go(i - 1)));
       const nx = button(t('Next'), () => go(i + 1), 'mp-primary'); nx.disabled = st.skills.length !== budget; row.append(nx); body.append(row);
+    } else if (step.type === 'tradition') {
+      body.append(el('h3', '', t('Magic tradition')));
+      body.append(el('small', 'mp-muted', t('Your bloodline, patron or similar choice sets the tradition. Choose the one it names.')));
+      body.append(pickRow(TRADITIONS.map(x => ({v: x, label: t(x), on: spells.tradition === x})), o => { spells.tradition = o.v; spells.cantrips.clear(); spells.rank1.clear(); draw(); }));
+      const row = el('div', 'mp-menu-actions');
+      if (i > 0) row.append(button(t('Back'), () => go(i - 1)));
+      const nx = button(t('Next'), () => go(i + 1), 'mp-primary'); nx.disabled = !spells.tradition; row.append(nx); body.append(row);
+    } else if (step.type === 'spells') {
+      const cant = step.rank === 0, picked = cant ? spells.cantrips : spells.rank1, need = cant ? setup.cantrips : setup.rank1;
+      body.append(el('h3', '', t(cant ? 'Cantrips' : '1st-rank spells')));
+      const row = el('div', 'mp-menu-actions');
+      if (i > 0) row.append(button(t('Back'), () => go(i - 1)));
+      const nx = button(t('Next'), () => go(i + 1), 'mp-primary'); nx.disabled = picked.size !== need; row.append(nx);
+      const ownedSpells = new Set(actor.items.filter(x => x.type === 'spell').map(x => x.slug ?? x.name));
+      multiPicker(body, 'spell', deps, {filter: r => spellFits(r, {tradition: spells.tradition, cantrip: cant, owned: ownedSpells}), picked, limit: need, onChange: () => { nx.disabled = picked.size !== need; }});
+      body.append(row);
     } else {
       body.append(el('h3', '', t('Summary')));
+      if (setup) body.append(el('p', '', `${t('Spells')}: ${[...spells.cantrips.values(), ...spells.rank1.values()].join(', ') || t(setup.kind === 'prepared' ? 'Spells are prepared later.' : '—')}`));
       for (const sl of slots) body.append(el('p', '', `${typeLabel(sl.kind === 'ancestry' || sl.kind === 'class' ? sl.kind : 'feat')}: ${st.feats[sl.key]?.name ?? '—'}`));
       if (budget) body.append(el('p', '', `${t('Additional trained skills')}: ${st.skills.map(k => statisticLabel(k, k)).join(', ')}`));
-      body.append(el('p', 'mp-muted', t('Prerequisites of feats are not checked here. A backup is made first. If you cancel, everything is undone.')));
+      body.append(el('p', 'mp-muted', t('A backup is made first. If you cancel, everything is undone.')));
       const row = el('div', 'mp-menu-actions');
       row.append(button(t('Back'), () => go(i - 1)));
       const ok = button(t('Finish character'), async () => {
         if (st.busy) return; st.busy = true; ok.disabled = true;
         try {
-          await writeLevelOne(actor, {feats: slots.map(sl => ({kind: sl.kind, uuid: st.feats[sl.key]?.uuid})), skills: st.skills, ask: info => askChoice(info, deps), snapshot, restore,
+          await writeLevelOne(actor, {feats: slots.map(sl => ({kind: sl.kind, uuid: st.feats[sl.key]?.uuid})), skills: st.skills,
+            spell: setup ? {setup: {...setup, tradition: spells.tradition}, uuids: [...spells.cantrips.keys(), ...spells.rank1.keys()], name: `${actor.name} ${t('Spells')}`, ability: actor.system?.details?.keyability?.value ?? 'int'} : null, ask: info => askChoice(info, deps), snapshot, restore,
             extraUpdate: {[`flags.${ID}.created.state`]: 'ready'}});
           st.busy = false; if (d.open) d.close(); onDone?.(actor);
         } catch (e) {

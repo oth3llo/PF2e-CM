@@ -5,6 +5,7 @@
 // Attributswahlen stehen vorab im Item, ChoiceSet-Fragen reicht der Dialogwächter an die Modul-Oberfläche weiter.
 // Abbruch oder Fehler: Wiederherstellung aus der Sicherung (Bestehender Charakter) oder Items entfernen (neuer Actor).
 import {ID} from './adapter.mjs';
+import {classSpellcasting, spellNeeds, SPELLBOOK_CLASSES} from './spell-needs.mjs';
 
 export const KINDS = ['ancestry', 'heritage', 'background', 'class'];
 export const ATTRS = ['str', 'dex', 'con', 'int', 'wis', 'cha'];
@@ -159,6 +160,47 @@ export function levelOneFeatData(source, kind) {
   return data;
 }
 
+
+// ---- Zauber der Stufe 1 (rein) ----
+export const TRADITIONS = ['arcane', 'divine', 'occult', 'primal'];
+const NO_L1_SPELLS = new Set(['animist', 'summoner']); // Doppel- bzw. Eidolon-gebundene Zaubereinträge: nicht in diesem Schritt
+// Zaubereintrag und Zahl der Zauberwahlen für eine neue Stufe-1-Figur. null: Klasse ohne (unterstützten) Zaubereintrag.
+// tradition: aus der Klassentabelle; bei Unterklassen-Traditionen (Blutlinie, Patron ...) muss der Spieler wählen (needsTradition).
+export function spellSetup({classSlug, subclass = null, tradition = null} = {}) {
+  const def = classSpellcasting(classSlug);
+  if (!def || NO_L1_SPELLS.has(classSlug) || SPELLBOOK_CLASSES.includes(classSlug) || def.type === 'dual') return null;
+  const fixed = TRADITIONS.includes(def.tradition) ? def.tradition : null;
+  const chosen = fixed ?? (TRADITIONS.includes(tradition) ? tradition : null);
+  const row = def.slots?.[1] ?? {};
+  const slots = {};
+  for (const [rank, n] of Object.entries(row)) slots[Number(rank)] = n;
+  const needs = def.type === 'spontaneous' ? spellNeeds({classSlug, level: 1, subclass}) : null;
+  const cantrips = needs?.groups.find(g => g.cantrip)?.need ?? 0, rank1 = needs?.groups.find(g => g.rank === 1)?.need ?? 0;
+  return {classSlug, kind: def.type === 'spontaneous' ? 'spontaneous' : 'prepared', needsTradition: !fixed, tradition: chosen, slots, cantrips, rank1};
+}
+export function spellFits(row, {tradition, cantrip, owned = new Set()}) {
+  const s = row?.system ?? {}, traits = s.traits?.value ?? [];
+  if ((s.traits?.rarity ?? 'common') !== 'common' || (s.category ?? 'spell') !== 'spell') return false;
+  if (!tradition || !(s.traits?.traditions ?? []).includes(tradition)) return false;
+  if (owned.has(s.slug ?? row?.name)) return false;
+  return cantrip ? traits.includes('cantrip') : (s.level?.value === 1 && !traits.includes('cantrip'));
+}
+// Quelle des Zaubereintrags (Form wie sie PF2e 8.7.2 an vorhandenen Actors zeigt).
+export function entryData(setup, {name, ability, id}) {
+  const slots = {};
+  for (const [rank, n] of Object.entries(setup.slots)) {
+    if (setup.kind === 'spontaneous' && Number(rank) === 0) continue;
+    slots[`slot${rank}`] = {value: n, max: n, prepared: setup.kind === 'prepared' ? Array.from({length: n}, () => ({id: null, expended: false})) : []};
+  }
+  return {_id: id, type: 'spellcastingEntry', name, system: {ability: {value: ability}, prepared: {value: setup.kind, flexible: false}, tradition: {value: setup.tradition}, proficiency: {value: 1}, slots, showSlotlessLevels: {value: false}, autoHeightenLevel: {value: null}}};
+}
+export function spellItemData(source, entryId, newId) {
+  const data = clone(source);
+  data._id = newId; delete data.ownership; delete data.folder; delete data.sort;
+  data.system = {...data.system, location: {...(data.system?.location ?? {}), value: entryId}};
+  return data;
+}
+
 // ---- Foundry-Teil ----
 const randomId = () => (globalThis.foundry?.utils?.randomID?.(16)) ?? Array.from({length: 16}, () => 'abcdefghijklmnopqrstuvwxyz0123456789'[Math.floor(Math.random() * 36)]).join('');
 const busy = new Set();
@@ -216,7 +258,7 @@ export async function writeBuild(actor, steps, {ask, snapshot, restore, extraUpd
 
 // Talente und Fertigkeiten der Stufe 1 schreiben. feats: [{kind, uuid}], skills: [Kürzel]. Ein Vorgang, Sicherung vorab,
 // bei Fehler Wiederherstellung. Fertigkeiten: Rang 0 auf 1, nur Grundfertigkeiten.
-export async function writeLevelOne(actor, {feats = [], skills = [], ask, snapshot, restore, extraUpdate = {}, now = Date.now()} = {}) {
+export async function writeLevelOne(actor, {feats = [], skills = [], spell = null, ask, snapshot, restore, extraUpdate = {}, now = Date.now()} = {}) {
   if (!actor?.isOwner || actor.type !== 'character') throw Error('Character is not editable.');
   if (busy.has(actor.id)) throw Error('Operation failed.');
   const old = markerOf(actor);
@@ -228,6 +270,20 @@ export async function writeLevelOne(actor, {feats = [], skills = [], ask, snapsh
     const snap = await snapshot(actor);
     await actor.update({[`flags.${ID}.abc`]: {id: randomId(), at: now, kinds: ['level-one'], fresh: false, snapshotKey: snap?.key ?? null}});
     try {
+      if (spell) {
+        if (spell.uuids.some(u => typeof u !== 'string' || !u.startsWith('Compendium.'))) throw Error('Choice is not valid.');
+        if (actor.items.some(i => i.type === 'spellcastingEntry' && i.system?.prepared?.value === spell.setup.kind)) throw Error('Choice is not valid.');
+        const entryId = randomId(), creates = [entryData(spell.setup, {name: spell.name, ability: spell.ability, id: entryId})];
+        for (const u of spell.uuids) {
+          const doc = await fromUuid(u);
+          if (!doc || doc.type !== 'spell') throw Error('Choice is not valid.');
+          const item = spellItemData(doc.toObject(), entryId, randomId());
+          item._stats = {...(item._stats ?? {}), compendiumSource: u};
+          creates.push(item);
+        }
+        await actor.createEmbeddedDocuments('Item', creates, {keepId: true});
+        if (!actor.items.get(entryId)) throw Error('Operation failed.');
+      }
       for (const f of feats) {
         const doc = await fromUuid(f.uuid);
         if (!doc || doc.type !== 'feat') throw Error('Choice is not valid.');

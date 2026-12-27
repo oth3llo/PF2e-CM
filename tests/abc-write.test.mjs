@@ -127,3 +127,31 @@ test('ABC-16 leftover: items granted by a feature that PF2e removes are reported
  const items=[{_id:'f1',type:'feat',name:'Clan Dagger',system:{category:'ancestryfeature',location:'a1'},flags:{pf2e:{}}},{_id:'w1',type:'weapon',name:'Clan Dagger',flags:{pf2e:{grantedBy:{id:'f1'}}}},{_id:'w2',type:'weapon',name:'Schwert',flags:{pf2e:{}}}];
  assert.deepEqual(changeImpact('ancestry',items,1).leftover,['Clan Dagger']);
  assert.deepEqual(changeImpact('background',items,1).leftover,[]);});
+
+import {spellSetup,spellFits,entryData,spellItemData} from '../src/abc-write.mjs';
+test('SPL-01 spellSetup: bard is spontaneous occult with cantrips and rank 1 spells to choose',()=>{
+ const s=spellSetup({classSlug:'bard'});assert.equal(s.kind,'spontaneous');assert.equal(s.tradition,'occult');assert.equal(s.needsTradition,false);assert.equal(s.cantrips,5);assert.equal(s.rank1,2);assert.deepEqual(s.slots,{0:5,1:2});});
+test('SPL-02 spellSetup: cleric is prepared, nothing to choose; sorcerer needs a tradition',()=>{
+ const c=spellSetup({classSlug:'cleric'});assert.equal(c.kind,'prepared');assert.equal(c.cantrips,0);assert.equal(c.tradition,'divine');
+ const so=spellSetup({classSlug:'sorcerer'});assert.equal(so.needsTradition,true);assert.equal(so.tradition,null);assert.equal(spellSetup({classSlug:'sorcerer',tradition:'primal'}).tradition,'primal');assert.equal(spellSetup({classSlug:'sorcerer',tradition:'bogus'}).tradition,null);});
+test('SPL-03 spellSetup: no entry for non casters, spellbook classes, dual and summoner',()=>{
+ for(const c of ['fighter','wizard','animist','summoner','witch','nonsense'])assert.equal(spellSetup({classSlug:c}),null,c);});
+const sp=(o={})=>({name:'Zauber',system:{slug:'z',level:{value:1},category:'spell',traits:{value:[],rarity:'common',traditions:['occult']},...o}});
+test('SPL-04 spellFits: tradition, cantrip vs rank 1, rarity, category, owned',()=>{
+ assert.equal(spellFits(sp(),{tradition:'occult',cantrip:false}),true);
+ assert.equal(spellFits(sp(),{tradition:'arcane',cantrip:false}),false);
+ assert.equal(spellFits(sp({traits:{value:['cantrip'],rarity:'common',traditions:['occult']},level:{value:1}}),{tradition:'occult',cantrip:true}),true);
+ assert.equal(spellFits(sp({traits:{value:['cantrip'],rarity:'common',traditions:['occult']}}),{tradition:'occult',cantrip:false}),false);
+ assert.equal(spellFits(sp({level:{value:2}}),{tradition:'occult',cantrip:false}),false);
+ assert.equal(spellFits(sp({category:'focus'}),{tradition:'occult',cantrip:false}),false);
+ assert.equal(spellFits(sp({traits:{value:[],rarity:'rare',traditions:['occult']}}),{tradition:'occult',cantrip:false}),false);
+ assert.equal(spellFits(sp(),{tradition:'occult',cantrip:false,owned:new Set(['z'])}),false);});
+test('SPL-05 entryData: spontaneous has no cantrip slot, prepared gets empty prepared lists',()=>{
+ const sp1=entryData(spellSetup({classSlug:'bard'}),{name:'Barde Zauber',ability:'cha',id:'e1'});
+ assert.deepEqual(Object.keys(sp1.system.slots),['slot1']);assert.equal(sp1.system.prepared.value,'spontaneous');assert.equal(sp1.system.tradition.value,'occult');assert.equal(sp1.system.ability.value,'cha');assert.equal(sp1._id,'e1');
+ const pr=entryData(spellSetup({classSlug:'cleric'}),{name:'Kleriker',ability:'wis',id:'e2'});
+ assert.deepEqual(Object.keys(pr.system.slots),['slot0','slot1']);assert.equal(pr.system.slots.slot0.prepared.length,5);assert.equal(pr.system.slots.slot1.max,2);});
+test('SPL-06 spellItemData points at the entry and drops ownership',()=>{const d=spellItemData({_id:'o',ownership:{a:1},system:{location:{}}},'e1','n1');assert.equal(d._id,'n1');assert.equal(d.system.location.value,'e1');assert.equal(d.ownership,undefined);});
+test('SPL-07 writeLevelOne refuses a second entry of the same kind',async()=>{
+ const a=fakeActor({items:[{id:'x',type:'class'}]});a.items.push({id:'e',type:'spellcastingEntry',system:{prepared:{value:'spontaneous'}}});
+ await assert.rejects(writeLevelOne(a,{spell:{setup:spellSetup({classSlug:'bard'}),uuids:[],name:'X',ability:'cha'},snapshot:async()=>({key:'k'}),restore:async()=>{}}),/not valid/);});

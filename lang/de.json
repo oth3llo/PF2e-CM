@@ -643,5 +643,15 @@
   "PF2EMP.LVL1_5": "Voraussetzungen der Talente werden hier nicht geprüft. Vorher wird eine Sicherung gemacht. Bei Abbruch wird alles rückgängig gemacht.",
   "PF2EMP.LVL1_6": "Charakter fertigstellen",
   "PF2EMP.LVL1_7": "Talente und Fertigkeiten der Stufe 1 sind noch zu wählen.",
-  "PF2EMP.LEFT_1": "Bleibt am Charakter, wird nicht gelöscht"
+  "PF2EMP.LEFT_1": "Bleibt am Charakter, wird nicht gelöscht",
+  "PF2EMP.PREQ_1": "Vorher wird eine Sicherung gemacht. Bei Abbruch wird alles rückgängig gemacht.",
+  "PF2EMP.SPL1_1": "Magische Tradition",
+  "PF2EMP.SPL1_2": "Blutlinie, Patron oder eine ähnliche Wahl legt die Tradition fest. Wähle die, die sie nennt.",
+  "PF2EMP.SPL1_3": "Arkan",
+  "PF2EMP.SPL1_4": "Göttlich",
+  "PF2EMP.SPL1_5": "Okkult",
+  "PF2EMP.SPL1_6": "Urtümlich",
+  "PF2EMP.SPL1_7": "Zaubertricks",
+  "PF2EMP.SPL1_8": "Zauber des 1. Rangs",
+  "PF2EMP.SPL1_9": "Zauber werden später vorbereitet."
 }

@@ -1,6 +1,16 @@
 // UI copy belongs to this module. PF2e rule labels are resolved via Foundry's
 // merged localization dictionary, which includes active translation modules.
 const keys = {
+"Magic tradition":"PF2EMP.SPL1_1",
+"Your bloodline, patron or similar choice sets the tradition. Choose the one it names.":"PF2EMP.SPL1_2",
+"arcane":"PF2EMP.SPL1_3",
+"divine":"PF2EMP.SPL1_4",
+"occult":"PF2EMP.SPL1_5",
+"primal":"PF2EMP.SPL1_6",
+"Cantrips":"PF2EMP.SPL1_7",
+"1st-rank spells":"PF2EMP.SPL1_8",
+"Spells are prepared later.":"PF2EMP.SPL1_9",
+"A backup is made first. If you cancel, everything is undone.":"PF2EMP.PREQ_1",
 "Stays on the character, not deleted":"PF2EMP.LEFT_1",
 "Level 1 choices":"PF2EMP.LVL1_1",
 "{kind} feat":"PF2EMP.LVL1_2",
