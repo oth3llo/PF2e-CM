@@ -1,0 +1,203 @@
+// Oberfläche für Neuanlage und Wechsel (Paket 2 und 3, Entwurf). Schreibt nur über writeBuild (abc-write.mjs).
+// deps aus main.mjs: el, button, dialog(title), pickRow(options,onPick).
+import {t, attributeLabel, typeLabel} from './i18n.mjs';
+import {readablePacks, searchIndex, indexDisplayNames, packMayHold} from './compendium.mjs';
+import {boostSlots, writeBuild, changeImpact, CANCEL, ATTRS, KINDS} from './abc-write.mjs';
+import {takeSnapshot, listSnapshots, restoreSnapshot} from './backup.mjs';
+import {requestCharacter} from './character-create-wire.mjs';
+import {ID} from './adapter.mjs';
+
+const snapshot = a => takeSnapshot(a, {reason: 'build-change', kind: 'pre'});
+const restore = async (a, snap) => {
+  const entry = listSnapshots(a.id).find(x => x.key === snap.key);
+  if (!entry) throw Error('Backup unavailable.');
+  return restoreSnapshot(a, entry, {keepVitals: false});
+};
+const shortAttr = a => String(attributeLabel(a)).slice(0, 3).toLocaleUpperCase();
+const uuidOf = (pack, row) => `Compendium.${pack.collection}.Item.${row._id}`;
+
+// Zeilen eines Typs aus allen lesbaren Compendien, sortiert nach angezeigtem Namen.
+export async function rowsFor(kind, query = '') {
+  const out = [];
+  for (const pack of readablePacks()) {
+    if (!packMayHold(pack, [kind])) continue;
+    let rows = [];
+    try { rows = await searchIndex(pack, [kind], query); } catch { continue; }
+    for (const row of rows) out.push({row, uuid: uuidOf(pack, row), name: indexDisplayNames(row).primary || row.name});
+  }
+  return out.sort((a, b) => a.name.localeCompare(b.name));
+}
+
+// Eine Frage von PF2e (ChoiceSet) in der Modul-Oberfläche stellen. Antwort: Wert, null oder CANCEL.
+export function askChoice(info, {el, button, dialog}) {
+  return new Promise(resolve => {
+    let done = false;
+    const d = dialog(info.name || t('Choice'));
+    const finish = v => { if (done) return; done = true; resolve(v); if (d.open) d.close(); };
+    d.addEventListener('close', () => finish(CANCEL), {once: true});
+    if (info.prompt) d.append(el('p', 'mp-muted', info.prompt));
+    const list = el('div', 'mp-build-list');
+    let query = '';
+    const draw = () => {
+      list.replaceChildren();
+      for (const c of info.choices.filter(c => !query || c.label.toLocaleLowerCase().includes(query))) list.append(button(c.label, () => finish(c.value)));
+    };
+    if (info.choices.length > 12) {
+      const q = el('input', 'mp-input'); q.type = 'search'; q.placeholder = t('Search');
+      q.addEventListener('input', () => { query = q.value.trim().toLocaleLowerCase(); draw(); });
+      d.append(q);
+    }
+    d.append(list); draw();
+    if (info.allowNoSelection) d.append(button(t('No selection'), () => finish(null)));
+    d.append(button(t('Cancel'), () => finish(CANCEL)));
+  });
+}
+
+// Auswahlliste mit Suche. onPick(entry)
+function pickerList(host, kind, {el, button}, {filter = () => true, onPick, selected = null}) {
+  const q = el('input', 'mp-input'); q.type = 'search'; q.placeholder = t('Search');
+  const list = el('div', 'mp-build-list');
+  let token = 0;
+  const draw = async () => {
+    const mine = ++token;
+    const rows = (await rowsFor(kind, q.value)).filter(x => filter(x.row));
+    if (mine !== token) return;
+    list.replaceChildren();
+    if (!rows.length) list.append(el('p', 'mp-muted', t('Nothing found.')));
+    for (const x of rows.slice(0, 80)) {
+      const b = button(x.name, () => onPick(x), selected === x.uuid ? 'is-on' : '');
+      list.append(b);
+    }
+    if (rows.length > 80) list.append(el('small', 'mp-muted', t('Narrow the search to see more.')));
+  };
+  q.addEventListener('input', draw);
+  host.append(q, list); draw();
+}
+
+// Attributswahl je Item: eine Reihe aus sechs Knöpfen je offenem Platz.
+async function slotsOf(entry) {
+  if (!entry) return [];
+  const doc = await fromUuid(entry.uuid);
+  const src = doc?.toObject?.() ?? {};
+  return {src, kind: src.type, slots: boostSlots(src.type, src)};
+}
+const lockedOf = src => Object.values(src?.system?.boosts ?? {}).filter(b => Array.isArray(b?.value) && b.value.length === 1).map(b => b.value[0]);
+
+// Gemeinsamer Ablauf: Wahl der Items, Attribute, Schreiben. kinds: Reihenfolge der Schritte.
+function runWizard(deps, {title, kinds, actor = null, resume = null, name = false, free = false, heading = null, onDone}) {
+  const {el, button, dialog, pickRow} = deps;
+  const d = dialog(title);
+  const body = el('div', 'mp-build-body'); d.append(body);
+  const st = {name: (actor ?? resume)?.name ?? '', entries: {}, picks: {}, sources: {}, free: [], busy: false, error: ''};
+  const steps = [...(name ? ['name'] : []), ...kinds, 'attributes', 'summary'];
+  let i = 0;
+  const go = n => { i = n; draw().catch(e => { st.error = t(e?.message ?? 'Operation failed.'); body.append(el('p', 'mp-plan-review', st.error)); }); };
+  const nav = (next = true) => { const row = el('div', 'mp-menu-actions'); if (i > 0 && !st.busy) row.append(button(t('Back'), () => go(i - 1))); if (next) row.append(button(t('Next'), () => go(i + 1), 'mp-primary')); return row; };
+  async function draw() {
+    body.replaceChildren();
+    if (heading) body.append(heading);
+    const step = steps[i];
+    body.append(el('small', 'mp-gold', `${i + 1} / ${steps.length}`));
+    if (step === 'name') {
+      const n = el('input', 'mp-input'); n.value = st.name; n.maxLength = 60; n.placeholder = t('Name');
+      n.addEventListener('input', () => { st.name = n.value; nx.disabled = !n.value.trim(); });
+      body.append(el('h3', '', t('Name')), n);
+      const row = nav(); const nx = row.querySelector('.mp-primary'); nx.disabled = !st.name.trim(); body.append(row);
+    } else if (KINDS.includes(step)) {
+      body.append(el('h3', '', typeLabel(step)));
+      const anc = st.entries.ancestry;
+      const slug = anc?.row?.system?.slug;
+      pickerList(body, step, deps, {
+        selected: st.entries[step]?.uuid ?? null,
+        filter: step === 'heritage' && slug ? row => !row.system?.ancestry?.slug || row.system.ancestry.slug === slug : () => true,
+        onPick: x => { st.entries[step] = x; st.picks[step] = {}; delete st.sources[step]; go(i + 1); },
+      });
+      if (st.entries[step]) body.append(el('p', '', `${t('Selected')}: ${st.entries[step].name}`), nav());
+      else body.append(nav(false));
+    } else if (step === 'attributes') {
+      body.append(el('h3', '', t('Ability boosts')));
+      let any = false;
+      for (const k of kinds) {
+        const e = st.entries[k]; if (!e) continue;
+        if (!st.sources[k]) st.sources[k] = await slotsOf(e);
+        const {src, slots} = st.sources[k];
+        const chosenIn = () => Object.values(st.picks[k] ?? {});
+        for (const slot of slots) {
+          any = true;
+          const taken = new Set([...lockedOf(src), ...Object.entries(st.picks[k] ?? {}).filter(([key]) => key !== slot.key).map(([, v]) => v)]);
+          body.append(el('small', 'mp-muted', `${e.name}: ${t(k === 'class' ? 'Key attribute' : slot.options.length >= 6 ? 'Free ability boost' : 'Ability boost')}`));
+          body.append(pickRow(slot.options.map(o => ({v: o, label: shortAttr(o), aria: attributeLabel(o), on: st.picks[k]?.[slot.key] === o, disabled: taken.has(o) && k !== 'class'})), o => { st.picks[k] = {...st.picks[k], [slot.key]: o.v}; draw(); }));
+        }
+      }
+      if (free) {
+        any = true;
+        body.append(el('small', 'mp-muted', t('Four free ability boosts at level 1, all different.')));
+        body.append(pickRow(ATTRS.map(a => ({v: a, label: shortAttr(a), aria: attributeLabel(a), on: st.free.includes(a)})), o => { st.free = st.free.includes(o.v) ? st.free.filter(x => x !== o.v) : st.free.length < 4 ? [...st.free, o.v] : st.free; draw(); }));
+      }
+      if (!any) body.append(el('p', 'mp-muted', t('Nothing to choose here.')));
+      const open = kinds.some(k => st.sources[k]?.slots.some(s => !s.options.includes(st.picks[k]?.[s.key]))) || (free && st.free.length !== 4);
+      const row = nav(); row.querySelector('.mp-primary').disabled = open; body.append(row);
+    } else {
+      body.append(el('h3', '', t('Summary')));
+      if (name) body.append(el('p', '', st.name));
+      for (const k of kinds) body.append(el('p', '', `${typeLabel(k)}: ${st.entries[k]?.name ?? '—'}`));
+      if (free) body.append(el('p', '', `${t('Ability boosts')}: ${st.free.map(attributeLabel).join(', ')}`));
+      body.append(el('p', 'mp-muted', t('PF2e may ask further questions of the chosen options. You answer them here. A backup is made first. If you cancel, everything is undone.')));
+      const row = el('div', 'mp-menu-actions');
+      if (!st.busy) row.append(button(t('Back'), () => go(i - 1)));
+      const ok = button(t(actor ? 'Apply change' : 'Create character'), async () => {
+        if (st.busy) return; st.busy = true; ok.disabled = true; st.error = '';
+        try {
+          let target = actor;
+          if (!target && resume) target = resume;
+          if (!target) {
+            const r = await requestCharacter({name: st.name});
+            if (!r.ok) throw Error(r.reason === 'pending' ? 'Character request is waiting for a GM.' : r.reason === 'limit' ? 'You own too many characters.' : r.reason === 'rate' ? 'Too many characters created today.' : 'Character could not be created.');
+            if (!r.direct) { body.replaceChildren(el('p', '', t('Request sent. A GM will create the empty character when online. Open the module again afterwards to continue.'))); st.busy = false; return; }
+            target = r.actor;
+          }
+          const extra = {};
+          if (free) extra['system.build.attributes.boosts.1'] = st.free;
+          if (!actor) extra[`flags.${ID}.created.state`] = 'ready';
+          await writeBuild(target, kinds.map(k => ({kind: k, uuid: st.entries[k].uuid, picks: st.picks[k] ?? {}})), {ask: info => askChoice(info, deps), snapshot, restore, extraUpdate: extra});
+          st.busy = false; if (d.open) d.close(); onDone?.(target);
+        } catch (e) {
+          st.busy = false; ok.disabled = false;
+          body.append(el('p', 'mp-plan-review', t(e?.message === 'Cancelled.' ? 'Cancelled. Nothing was changed.' : (e?.message ?? 'Operation failed.'))));
+          console.error(ID, e);
+        }
+      }, 'mp-primary');
+      row.append(ok); body.append(row);
+    }
+  }
+  go(0);
+  return d;
+}
+
+export function openCreateWizard(deps, {onDone, resume = null} = {}) {
+  return runWizard(deps, {title: t('Create character'), kinds: ['ancestry', 'heritage', 'background', 'class'], name: !resume, free: true, actor: null, resume, onDone});
+}
+
+const CHOOSE = {keyAbility: 'Key attribute', classChoices: 'Class choices', classSkills: 'Trained skills of the class', classFeats: 'Class feats', spells: 'Spells', skillIncreases: 'Skill increases',
+  ancestryBoosts: 'Ancestry ability boosts', heritage: 'Heritage', ancestryFeats: 'Ancestry feats', languages: 'Languages', backgroundBoosts: 'Background ability boosts', backgroundSkill: 'Background skill'};
+const REVIEW_AT = {classFeats: 'class', ancestryFeats: 'ancestry'};
+// Bestätigungsfenster: nennt nur, was neu zu wählen ist.
+export function changeNotice(kind, items, level, {el}) {
+  const impact = changeImpact(kind, items, level);
+  const box = el('div', 'mp-build-notice');
+  box.append(el('p', '', t('PF2e removes the old one first. You choose again:')));
+  const ul = el('ul');
+  for (const key of impact.choose) {
+    const names = REVIEW_AT[key] === kind ? impact.review : [];
+    ul.append(el('li', '', `${t(CHOOSE[key])}${names.length ? ` (${names.join(', ')})` : ''}`));
+  }
+  box.append(ul);
+  return box;
+}
+
+export function openChangeWizard(actor, kind, deps, {onDone} = {}) {
+  const kinds = kind === 'ancestry' ? ['ancestry', 'heritage'] : [kind];
+  const items = actor.toObject().items ?? [];
+  const notice = changeNotice(kind, items, actor.level ?? 1, deps);
+  return runWizard(deps, {title: t('Change {kind}', {kind: typeLabel(kind)}), kinds, actor, heading: notice, onDone});
+}

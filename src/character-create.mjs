@@ -6,7 +6,7 @@ import {ID} from './adapter.mjs';
 import {cleanName} from './companion-create.mjs';
 
 export const FLAG='characterRequests';
-export const MAX_OPEN=1, MAX_PER_DAY=3, MAX_OWNED=8, EXPIRE_MS=30*24*3600*1000;
+export const MAX_OPEN=1, MAX_PER_DAY=3, MAX_OWNED=25, EXPIRE_MS=30*24*3600*1000;
 
 export function makeRequest({name},now=Date.now(),rnd=Math.random){
  return {id:`chr-${now.toString(36)}-${Math.floor(rnd()*1e9).toString(36)}`,name:cleanName(name),ts:now,state:'open'};

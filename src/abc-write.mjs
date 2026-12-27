@@ -146,7 +146,7 @@ export async function addItem(actor, kind, uuid, picks, ask) {
 
 // Mehrere Schritte als ein Vorgang. steps: [{kind, uuid, picks}]. deps: {snapshot, restore, ask, now}.
 // Neuer Actor ohne Items: Rücknahme löscht alle Items. Sonst Wiederherstellung aus der Sicherung (ohne TP behalten).
-export async function writeBuild(actor, steps, {ask, snapshot, restore, now = Date.now()} = {}) {
+export async function writeBuild(actor, steps, {ask, snapshot, restore, extraUpdate = {}, now = Date.now()} = {}) {
   if (!actor?.isOwner || actor.type !== 'character') throw Error('Character is not editable.');
   if (busy.has(actor.id)) throw Error('Operation failed.');
   const old = markerOf(actor);
@@ -165,7 +165,7 @@ export async function writeBuild(actor, steps, {ask, snapshot, restore, now = Da
       // PF2e addiert beim Anlegen die Differenz der TP, zieht beim Löschen aber nichts ab: Schaden erhalten, Ergebnis begrenzen.
       const max = Number(actor.system?.attributes?.hp?.max ?? 0);
       const target = Math.max(0, Math.min(max, max - damage));
-      await actor.update({'system.attributes.hp.value': target, [`flags.${ID}.abc`]: null}, {allowHPOverage: true});
+      await actor.update({...extraUpdate, 'system.attributes.hp.value': target, [`flags.${ID}.abc`]: null}, {allowHPOverage: true});
     } catch (e) {
       try {
         if (fresh) { const ids = actor.items.map(i => i.id); if (ids.length) await actor.deleteEmbeddedDocuments('Item', ids); }
