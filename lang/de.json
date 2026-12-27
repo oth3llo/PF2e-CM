@@ -607,5 +607,9 @@
   "PF2EMP.LANG_2": "Die Sprachliste lässt sich nicht lesen.",
   "PF2EMP.LANG_3": "Die durch Intelligenz gewonnenen Sprachen sind noch nicht gewählt.",
   "PF2EMP.LANG_4": "Die durch Intelligenz gewonnenen Sprachen sind nicht zulässig (schon bekannt oder doppelt gewählt).",
-  "PF2EMP.LANG_5": "Ungültige Sprachwahl."
+  "PF2EMP.LANG_5": "Ungültige Sprachwahl.",
+  "PF2EMP.D2_1": "Voraussetzungen von Talenten erzwingen",
+  "PF2EMP.D2_2": "An: Ein Talent, dessen Voraussetzung klar nicht erfüllt ist, lässt sich nicht planen. Voraussetzungen, die das Modul nicht lesen kann, bleiben wählbar und zeigen einen Hinweis. Aus: Voraussetzungen sperren kein Talent, der Hinweis nennt nur, was nicht erfüllt ist. Der Zugang nach Seltenheit wird getrennt eingestellt.",
+  "PF2EMP.D2_3": "Nicht erfüllt, wählbar, weil der GM die Prüfung der Voraussetzungen ausgeschaltet hat: {list}.",
+  "PF2EMP.D2_4": "Von der App nicht prüfbar, bitte selbst prüfen: {list}."
 }

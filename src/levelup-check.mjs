@@ -91,8 +91,10 @@ export async function checkLevelUp(actor,{user=globalThis.game?.user,target=read
   preview.feats.push({slot:slot.key,name:entry.name});
   if(entry.classKey!=null&&entry.classKey!==classIdentity(actor)){blocked.push({kind:'feat',reason:'feat-stale',slot:slot.key,name:entry.name});continue;}
   const row=rows.find(r=>r.key===entry.slot);
-  if(!row||row.unavailable||row.eligibility==='unknown'){blocked.push({kind:'feat',reason:row?.unavailable?'feat-unreadable':'feat-unknown',slot:slot.key,name:entry.name});continue;}
-  if(row.eligibility==='blocked'){blocked.push({kind:'feat',reason:'feat-unmet',slot:slot.key,name:entry.name});continue;}
+  // row.passes comes from the prerequisite policy (world setting); rows without it keep the strict reading.
+  const passes=row?.passes??row?.eligibility==='met';
+  if(!row||row.unavailable||(!passes&&row.eligibility!=='blocked')){blocked.push({kind:'feat',reason:row?.unavailable?'feat-unreadable':'feat-unknown',slot:slot.key,name:entry.name});continue;}
+  if(!passes){blocked.push({kind:'feat',reason:'feat-unmet',slot:slot.key,name:entry.name});continue;}
   const doc=await (deps.resolveDoc??defaultResolve)(entry);
   if(!doc){blocked.push({kind:'feat',reason:'feat-unreadable',slot:slot.key,name:entry.name});continue;}
   const open=openChoiceSets(doc,entry);

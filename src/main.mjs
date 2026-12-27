@@ -1,6 +1,7 @@
 // Optional rules engine: never make ordinary startup depend on Leveler.
 import {loadLeveler, safeLevelerEvaluator} from './leveler-loader.mjs';
 import {accessVerdict} from './access.mjs';
+import {enforcePrerequisites,passesRules,ENFORCE_KEY} from './prerequisite-policy.mjs';
 import {projectAbilities,historicalSkillProjection,initialSkillBudget,intSkillOwed} from './historical-state.mjs';
 import {saveIntLanguages,abilities,boostCount,boostChoices,sourceBoostChoices,hasHistoricalDrafts,advancement,skillRanks,saveAdvancement,resetAdvancement,creationTypes,creationCandidateMatches,saveCreationItem,resetCreationItem,creationSlotChoices,saveCreationBoost,resetCreationBoosts,saveInitialSkills,saveIntSkills,retrainingMatches,retrainingCandidateMatches,saveRetraining,removeRetraining} from './advancement.mjs';
 import {currentLevel,variantState,levelSlots,levelFeatures,skillIncreaseCount,candidateMatches,validateCandidate,readPlan,saveChoice,removeChoice,staleChoice,saveSkillChoice,saveOptionChoice,featsWithoutLevel} from './planner.mjs';
@@ -334,9 +335,9 @@ async function browse(a,types,allowAdd,context={}){
  function computeVerdict(row,evalFn){
   if(Number.isFinite(row.system?.level?.value)&&row.system.level.value>context.maxLevel)return {state:'blocked',reason:t('Requires character level {level}.',{level:row.system.level.value})};
   const base=context.evaluate?.(row);if(base?.state==='blocked')return {state:'blocked',reason:t(base.reason)};
-  const report=evalFn?.(row);if(report?.eligibility==='blocked'){const unmet=[...new Set((report.checks??[]).filter(c=>c.status==='unmet').map(c=>c.label??c.text))];return {state:'blocked',reason:unmet.length?t('Prerequisites not met: {list}.',{list:unmet.join('; ')}):t('Prerequisites not met.'),report};}
-  const access=accessVerdict(row),known=report?.status==='none'||report?.eligibility==='met';
-  if(known&&access.granted)return {state:'met',reason:'',report,access};
+  const report=evalFn?.(row);if(report?.eligibility==='blocked'&&enforcePrerequisites()){const unmet=[...new Set((report.checks??[]).filter(c=>c.status==='unmet').map(c=>c.label??c.text))];return {state:'blocked',reason:unmet.length?t('Prerequisites not met: {list}.',{list:unmet.join('; ')}):t('Prerequisites not met.'),report};}
+  const access=accessVerdict(row),known=report?.status==='none'||passesRules(report?.eligibility);
+  if(known&&access.granted)return {state:'met',reason:ruleAdvice(report),report,access};
   // One reason per cause: access is a GM decision, a skipped check names what could not be verified.
   return {state:'blocked',reason:!access.granted?t('Access by GM required: {rarity}.',{rarity:t(access.rarity)}):unverifiedReason(report),report,access};
  }
@@ -358,6 +359,14 @@ async function browse(a,types,allowAdd,context={}){
  async function load(){const token=++generation;verdictMemo.clear();results.replaceChildren(el('p','mp-muted',t('Loading…')));const selected=sel.value?packs.filter(p=>p.collection===sel.value):packs;const batches=await Promise.allSettled(selected.map(async pack=>(await searchIndex(pack,types,'')).filter(row=>!context.predicate||context.predicate(row)).map(row=>({...row,mpPack:pack.collection}))));if(token!==generation||!d.isConnected)return;allRows=batches.flatMap(b=>b.status==='fulfilled'?b.value:[]);facets(category,allRows.map(i=>i.system?.category),v=>loc(globalThis.CONFIG?.PF2E?.featCategories?.[v]??globalThis.CONFIG?.PF2E?.weaponCategories?.[v]??globalThis.CONFIG?.PF2E?.armorCategories?.[v]??v));facets(trait,allRows.flatMap(i=>i.system?.traits?.value??[]),v=>loc(globalThis.CONFIG?.PF2E?.featTraits?.[v]??globalThis.CONFIG?.PF2E?.equipmentTraits?.[v]??v));facets(tradition,allRows.flatMap(i=>i.system?.traits?.traditions??[]),v=>loc(globalThis.CONFIG?.PF2E?.magicTraditions?.[v]??v));renderRows();if(batches.some(b=>b.status==='rejected'))results.prepend(el('p','mp-muted',t('Some compendiums could not be loaded.')));}
  advanced.append(iconBtn('filter','Reset filters',()=>{for(const f of [kind,category,rarity,trait,tradition,max])f.value='';if(types.length===1)kind.value=types[0];if(context.maxLevel!=null&&!context.leveler)max.value=String(context.maxLevel);blocked.checked=!!context.leveler;sort.value='name';q.value='';if(sel.value){sel.value='';load();}else renderRows();}));sel.addEventListener('change',load);q.addEventListener('input',()=>{visibleLimit=100;clearTimeout(timer);timer=setTimeout(renderRows,120);});for(const f of [kind,category,rarity,trait,tradition,max,sort])f.addEventListener('change',()=>{visibleLimit=100;renderRows();});load();}
 
+// Hint on a feat that passes although a prerequisite is not met (rule check off) or not verifiable.
+function ruleAdvice(report){
+ if(!report||report.status!=='review')return '';
+ const list=status=>[...new Set((report.checks??[]).filter(c=>c.status===status).map(c=>c.label??c.text))].join('; ');
+ if(report.eligibility==='blocked'){const unmet=list('unmet');return t('Not met, selectable because the GM switched off prerequisite enforcement: {list}.',{list:unmet});}
+ if(report.eligibility==='unknown'){const open=list('unknown');return open?t('Not verifiable by the app, please check: {list}.',{list:open}):'';}
+ return '';
+}
 function unverifiedReason(report){
  const open=(report?.checks??[]).filter(c=>c.status==='unknown');
  if(!open.length)return t(report?.status==='missing'?'Prerequisites unavailable.':'Prerequisites not confirmed.');
@@ -387,7 +396,7 @@ function statusLegend(status){
  return box;
 }
 async function refreshPlanChecks(a,section,levelSelect,rail=null){
- try{const engine=await loadLeveler();const rows=await engine.inspectPlanPrerequisites(a);if(!section.isConnected)return;for(const row of rows){if(!row.key)continue;const state=row.eligibility==='met'?'met':'blocked';for(const el of section.querySelectorAll('[data-rule-key]'))if(el.dataset.ruleKey===row.key){el.dataset.eligibility=state;const note=el.querySelector('.mp-auto-rule');if(note){note.className='mp-auto-rule '+(state==='blocked'?'mp-plan-blocked':'mp-plan-review');const unmet=(row.report?.checks??[]).filter(c=>c.status==='unmet').map(c=>c.label??c.text).join('; ');note.textContent=state==='blocked'?(row.eligibility==='blocked'?t('Prerequisites not met.')+(unmet?' '+unmet:''):row.access&&!row.access.granted?t('Access by GM required: {rarity}.',{rarity:t(row.access.rarity)}):unverifiedReason(row.report)):'';}}if(state==='blocked'){const opt=[...levelSelect.options].find(o=>Number(o.value)===row.level);if(opt)opt.textContent=opt.textContent.replace(/ [✓+]$/,'').replace(/ ⚠$/,'')+' ⚠';const nd=rail?.querySelectorAll('.mp-level-node')[row.level-1];if(nd&&row.level>(currentLevel(a)??20)){markNode(nd,{status:'invalid',invalid:['feat-unmet']});if(!nd.getAttribute('aria-label').includes(t('Not rule-compliant')))nd.setAttribute('aria-label',nd.getAttribute('aria-label')+levelAriaText({status:'invalid'}));}}}}
+ try{const engine=await loadLeveler();const rows=await engine.inspectPlanPrerequisites(a);if(!section.isConnected)return;for(const row of rows){if(!row.key)continue;const state=(row.passes??row.eligibility==='met')?'met':'blocked';for(const el of section.querySelectorAll('[data-rule-key]'))if(el.dataset.ruleKey===row.key){el.dataset.eligibility=state;const note=el.querySelector('.mp-auto-rule');if(note){note.className='mp-auto-rule '+(state==='blocked'?'mp-plan-blocked':'mp-plan-review');const unmet=(row.report?.checks??[]).filter(c=>c.status==='unmet').map(c=>c.label??c.text).join('; ');note.textContent=state==='blocked'?(row.eligibility==='blocked'?t('Prerequisites not met.')+(unmet?' '+unmet:''):row.access&&!row.access.granted?t('Access by GM required: {rarity}.',{rarity:t(row.access.rarity)}):unverifiedReason(row.report)):'';}}if(state==='blocked'){const opt=[...levelSelect.options].find(o=>Number(o.value)===row.level);if(opt)opt.textContent=opt.textContent.replace(/ [✓+]$/,'').replace(/ ⚠$/,'')+' ⚠';const nd=rail?.querySelectorAll('.mp-level-node')[row.level-1];if(nd&&row.level>(currentLevel(a)??20)){markNode(nd,{status:'invalid',invalid:['feat-unmet']});if(!nd.getAttribute('aria-label').includes(t('Not rule-compliant')))nd.setAttribute('aria-label',nd.getAttribute('aria-label')+levelAriaText({status:'invalid'}));}}}}
  catch(e){console.warn(ID,'Automatic rule checks unavailable',e);if(section.isConnected){section.prepend(el('small','mp-plan-blocked',t('Rule checks unavailable. Selection disabled.')));for(const row of section.querySelectorAll('[data-rule-key]'))row.dataset.eligibility='blocked';}}
 }
 const attrAbbr=ab=>({de:{str:'ST',dex:'GE',con:'KO',int:'IN',wis:'WE',cha:'CH'}}[globalThis.game?.i18n?.lang]??{})[ab]??ab.toUpperCase();
@@ -669,6 +678,7 @@ Hooks.once('init',()=>{
   game.settings.register(ID,'dualClass',{name:t('Variant: dual class'),hint:t('Characters have a second class in the planner. The PF2e sheet holds only one class, so the second one exists only in the plan. The rules are not yet checked against the book. Only the GM can change this.'),scope:'world',config:true,type:Boolean,default:false,restricted:true,onChange});
   game.settings.register(ID,'accessSlugs',{name:t('Feat access: allowed names'),hint:t('Feat identifiers (slugs, separated by comma or line break) that players may plan although they are not common. Only the GM can change this.'),scope:'world',config:true,type:String,default:'',restricted:true,onChange});
   game.settings.register(ID,'accessUncommon',{name:t('Feat access: all uncommon feats'),hint:t('Players may plan every uncommon feat. Rare and unique feats still need an entry in the list above.'),scope:'world',config:true,type:Boolean,default:false,restricted:true,onChange});
+  game.settings.register(ID,ENFORCE_KEY,{name:t('Enforce feat prerequisites'),hint:t('On: a feat whose prerequisite is clearly not met cannot be planned. Prerequisites the module cannot read stay selectable with a hint. Off: no feat is blocked by prerequisites, the hint only says what is not met. Rarity access is set separately.'),scope:'world',config:true,type:Boolean,default:true,restricted:true,onChange});
  }catch(e){console.warn(ID,'access settings unavailable',e);}
  try{
   const Base=foundry.applications.api.ApplicationV2;

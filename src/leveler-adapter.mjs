@@ -6,6 +6,7 @@ import {parseAllPrerequisiteNodes} from './leveler-prerequisites-parsers.mjs';
 import {slugify} from './leveler-utils-pf2e-api.mjs';
 import {normalizeSkillSlug} from './leveler-utils-skill-slugs.mjs';
 import {currentBuildState,buildBounds} from './build-state.mjs';
+import {passesRules} from './prerequisite-policy.mjs';
 import {currentLevel,readPlan,staleChoice,variantState} from './planner.mjs';
 import {advancement,abilities,boostChoices,boostCount,hasHistoricalDrafts,draftImpact,skillRanks} from './advancement.mjs';
 import {englishPrerequisiteView} from './english-prerequisites.mjs';
@@ -244,8 +245,10 @@ export async function inspectPlanPrerequisites(actor,knownNames=null,user=global
    const report=row.doc?reviewPrerequisites(row.doc,context):missing();
    // Missing/rare/unresolved plan entries must not serve as confirmed prior feats.
    const eligibility=row.stale||report.eligibility==='blocked'?'blocked':row.doc&&(report.status==='none'||report.eligibility==='met')&&(!row.planned||accessVerdict(row.doc).granted)?'met':'unknown';
+   // passes: selectable under the world setting (unreadable checks stay open, a clear no blocks only while enforced); access and a missing document still block.
+   const passes=!!row.doc&&!row.stale&&(!row.planned||accessVerdict(row.doc).granted)&&(report.status==='none'||passesRules(report.eligibility));
    const grants=grantInfo(row.doc,row.choices);
-   evaluated.push({...row,grantUnknown:grants.unknown,grantSkills:grants.skills,grantSlugs:[...grants.slugs],report,eligibility,access:row.doc?accessVerdict(row.doc):null,unavailable:!row.doc});
+   evaluated.push({...row,passes,grantUnknown:grants.unknown,grantSkills:grants.skills,grantSlugs:[...grants.slugs],report,eligibility,access:row.doc?accessVerdict(row.doc):null,unavailable:!row.doc});
   }
   for(const row of evaluated){if(row.eligibility==='blocked')invalidKeys.add(row.key);else if(row.eligibility==='unknown')uncertainKeys.add(row.key);result.push(row);}
  }

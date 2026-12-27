@@ -1,6 +1,10 @@
 // UI copy belongs to this module. PF2e rule labels are resolved via Foundry's
 // merged localization dictionary, which includes active translation modules.
 const keys = {
+"Enforce feat prerequisites":"PF2EMP.D2_1",
+"On: a feat whose prerequisite is clearly not met cannot be planned. Prerequisites the module cannot read stay selectable with a hint. Off: no feat is blocked by prerequisites, the hint only says what is not met. Rarity access is set separately.":"PF2EMP.D2_2",
+"Not met, selectable because the GM switched off prerequisite enforcement: {list}.":"PF2EMP.D2_3",
+"Not verifiable by the app, please check: {list}.":"PF2EMP.D2_4",
 "Second class":"PF2EMP.VAR_20",
 "Choose second class":"PF2EMP.VAR_21",
 "Dual class":"PF2EMP.VAR_22",
