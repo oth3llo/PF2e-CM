@@ -226,7 +226,8 @@ function createBlock(p,a){
  const flag=game.user?.getFlag?.(ID,REQ_FLAG)??{};const pending=Object.values(flag).some(r=>r.state==='open');
  const b=block(p,t('Create companion'));
  if(pending){b.append(el('p','mp-muted',t('Companion request is waiting for a GM.')));return;}
- const kinds=[...(masterFitsKind('animal',a)?[['animal','Animal companion']]:[]),...(masterFitsKind('eidolon',a)?[['eidolon','Granted by your class or feat']]:[])];
+ const kinds=masterFitsKind('animal',a)?[['animal','Animal companion']]:[];
+ if(!kinds.length&&masterFitsKind('eidolon',a)){b.append(el('p','mp-muted',t('Creating an eidolon is not available yet. PF2e asks several questions that the module cannot answer for you.')));return;}
  if(!kinds.length){b.append(el('p','mp-muted',t('This character has no class feature or feat that grants a companion, so none can be created.')));return;}
  const kindSel=el('select','mp-select');for(const [v,l] of kinds){const o=el('option','',t(l));o.value=v;kindSel.append(o);}
  const speciesSel=el('select','mp-select');const nameIn=el('input','mp-input');nameIn.placeholder=t('Name');nameIn.maxLength=60;

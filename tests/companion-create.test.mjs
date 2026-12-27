@@ -1,7 +1,7 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import {makeRequest,validateRequest,canAddRequest,processAll,execute,cleanName} from '../src/companion-create.mjs';
 const master=(feats=['summoner-dedication'])=>({id:'M',type:'character',items:{contents:feats.map(slug=>({slug}))}});
-const ctx=(o={})=>({master:master(),ownerIds:()=>['U'],allowedSource:()=>true,existing:[],senderId:'U',doneRecent:0,...o});
+const ctx=(o={})=>({master:master(),ownerIds:()=>['U'],allowedSource:()=>true,existing:[],senderId:'U',doneRecent:0,allowEidolon:true,...o});
 const req=(o={})=>({...makeRequest({masterId:'M',kind:'eidolon',trigger:'grant',sourceUuid:'Compendium.x.y',name:'Ei'}),...o});
 test('CC-1 gültige Anfrage',()=>assert.equal(validateRequest(req(),ctx()).ok,true));
 test('CC-2 fremder Absender',()=>assert.equal(validateRequest(req(),ctx({senderId:'X'})).reason,'owner'));
@@ -40,3 +40,8 @@ test('CC-9 processAll: lehnt ab, legt an, schreibt Status',async()=>{
  const out=await processAll([{id:'U'}],{...deps,readFlag:u=>flags[u.id],writeFlag:async(u,v)=>{flags[u.id]=v;},
   context:()=>ctx()},Date.now());
  assert.deepEqual(out.map(o=>o.state).sort(),['done','rejected']);assert.equal(flags.U[good.id].state,'done');});
+
+test('CC-11 Eidolon anlegen ist gesperrt, solange die ChoiceSets nicht vorbelegt werden',()=>{
+ assert.equal(validateRequest(req(),ctx({allowEidolon:false})).reason,'eidolon-unavailable');
+ assert.equal(validateRequest(req(),{...ctx(),allowEidolon:undefined}).reason,'eidolon-unavailable');
+ assert.equal(validateRequest(req({kind:'animal',trigger:'tame'}),ctx({allowEidolon:false,master:master(['animal-companion'])})).ok,true);});
