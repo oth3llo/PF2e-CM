@@ -616,5 +616,6 @@
   "PF2EMP.RULE_2": "An: Ein neues Weihe-Talent (Dedication) braucht zuerst zwei andere Talente des Archetyps, dem der Charakter schon folgt. Aus: das Modul prüft das nicht. Nur der GM kann das ändern.",
   "PF2EMP.RULE_3": "Archetyp-Regel: vor einer neuen Weihe zwei andere Talente des bisherigen Archetyps nehmen.",
   "PF2EMP.RULE_4": "Abstammungstalente nach Abstammung filtern",
-  "PF2EMP.RULE_5": "An: Abstammungstalent-Plätze nehmen nur Talente der Abstammung oder des Erbes des Charakters (auch Adoptierte oder Gemischte Abstammung) und Talente ohne Abstammungs-Merkmal. Aus: jedes Abstammungstalent ist planbar. Nur der GM kann das ändern."
+  "PF2EMP.RULE_5": "An: Abstammungstalent-Plätze nehmen nur Talente der Abstammung oder des Erbes des Charakters (auch Adoptierte oder Gemischte Abstammung) und Talente ohne Abstammungs-Merkmal. Aus: jedes Abstammungstalent ist planbar. Nur der GM kann das ändern.",
+  "PF2EMP.RULE_6": "Eine frühere stufenweise Steigerung dieser Gruppe fehlt am Bogen."
 }

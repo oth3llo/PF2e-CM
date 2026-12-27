@@ -38,6 +38,10 @@ export function normalizeBoostBucket(value){
  }
  return result;
 }
+// Gradual boosts: the sheet keeps the boosts of levels 2-5 under key 5, 7-10 under key 10 and so on (PF2e 8.7.2 character/document.ts).
+export const gradualKey=level=>Math.ceil(level/5)*5;
+export const gradualIndex=level=>level-(gradualKey(level)-3);
+export const sourceBoostBucket=(a,key)=>normalizeBoostBucket(boostSource(a)[key]);
 const boostSource=a=>a?.system?.build?.attributes?.boosts??a?._source?.system?.build?.attributes?.boosts??{};
 export function sourceBoostChoices(a,level,variants=variantState()){
  if(!Number.isInteger(level)||level<1||level>(currentLevel(a)??0))return {values:[],known:false,inferred:false};

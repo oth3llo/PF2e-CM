@@ -1,6 +1,7 @@
 // UI copy belongs to this module. PF2e rule labels are resolved via Foundry's
 // merged localization dictionary, which includes active translation modules.
 const keys = {
+"An earlier gradual boost of this group is missing on the sheet.":"PF2EMP.RULE_6",
 "Archetype dedication rule":"PF2EMP.RULE_1",
 "On: a new dedication feat needs two other feats of the archetype you already follow. Off: the module does not check this. Only the GM can change this.":"PF2EMP.RULE_2",
 "Archetype rule: take two other feats of your current archetype before a new dedication.":"PF2EMP.RULE_3",

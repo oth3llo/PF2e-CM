@@ -5,10 +5,10 @@
 import {classFeatureSource} from './class-choices.mjs';
 import {prepareSpellStep,verifySpellWrites,revertSpellWrites} from './spell-write.mjs';
 import {ID} from './adapter.mjs';
-import {currentLevel,variantState,readPlan} from './planner.mjs';
+import {currentLevel,variantState,readPlan,levelSlots} from './planner.mjs';
 import {intSkillOwed} from './historical-state.mjs';
 import {knownLanguages} from './languages.mjs';
-import {advancement,boostCount,boostChoices} from './advancement.mjs';
+import {advancement,boostCount,boostChoices,gradualKey,gradualIndex,sourceBoostBucket} from './advancement.mjs';
 import {guardedWrite} from './backup.mjs';
 import {checkLevelUp} from './levelup-check.mjs';
 import {LEDGER_MAX} from './build-write.mjs';
@@ -22,6 +22,20 @@ export const markerOf = a => { const m = sourceOf(a).flags?.[ID]?.levelup; retur
 const busy = new Set();
 const randomId = () => (globalThis.foundry?.utils?.randomID?.(16)) ?? Array.from({length: 16}, () => 'abcdefghijklmnopqrstuvwxyz0123456789'[Math.floor(Math.random() * 36)]).join('');
 
+// PF2e ordnet ein Talent über `system.location` einem Platz zu (Gruppe-Stufe). Paragon-Zusatzplätze bekommen die Gruppe
+// `ancestryParagon`, wenn der GM einen solchen Kampagnen-Abschnitt angelegt hat, sonst `bonus` (PF2e 8.7.2 collection.ts: ein
+// zweites Talent auf `ancestry-1` fände keinen freien Platz). Der Mythic-Ruf hat in PF2e die Platz-ID `mythic-calling`.
+export function featLocation(actor, slotKey, kind, level, variants = variantState()) {
+  if (kind === 'mythic-calling') return 'mythic-calling';
+  const slot = levelSlots(actor, level, variants).find(s => s.key === slotKey);
+  if (slot?.variant === 'paragon') {
+    const sections = globalThis.game?.pf2e?.settings?.campaign?.feats?.sections;
+    const has = Array.isArray(sections) && sections.some(x => x?.id === 'ancestryParagon');
+    return `${has ? 'ancestryParagon' : 'bonus'}-${level}`;
+  }
+  return `${kind}-${level}`;
+}
+
 // Rein: was für Stufe `level` geschrieben wird. entries: Planeinträge dieser Stufe, docs: Slot → Kompendium-Item.
 export function buildStep(actor, level, plan, entries, docs, newId = randomId) {
   const variants = variantState(), src = sourceOf(actor);
@@ -32,7 +46,7 @@ export function buildStep(actor, level, plan, entries, docs, newId = randomId) {
     const data = JSON.parse(JSON.stringify(typeof doc.toObject === 'function' ? doc.toObject() : doc));
     const kind = entry.slot.split(':')[1];
     data._id = newId();
-    data.system = {...data.system, location: `${kind}-${level}`, level: {...data.system?.level, taken: level}};
+    data.system = {...data.system, location: featLocation(actor, entry.slot, kind, level, variants), level: {...data.system?.level, taken: level}};
     if (entry.choices && typeof entry.choices === 'object') {
       for (const [flag, value] of Object.entries(entry.choices)) {
         const rule = (data.system.rules ?? []).find(r => r?.key === 'ChoiceSet' && r.flag === flag);
@@ -45,9 +59,11 @@ export function buildStep(actor, level, plan, entries, docs, newId = randomId) {
   const update = {'system.details.level.value': level};
   const before = {level: currentLevel(actor), boosts: null, ranks: {}};
   if (boostCount(level, variants.gab)) {
-    const path = `system.build.attributes.boosts.${level}`;
-    before.boosts = get(src, path) ?? null;
-    update[path] = boostChoices(actor, plan, level, variants);
+    // Gradual boosts: one boost per level into the bucket of the group (key 5, 10, 15, 20), in order of the group's levels.
+    const gradual = variants.gab && level > 1;
+    const path = `system.build.attributes.boosts.${gradual ? gradualKey(level) : level}`;
+    before.boosts = get(src, path) ?? null; before.boostPath = path;
+    update[path] = gradual ? [...sourceBoostBucket(actor, gradualKey(level)).slice(0, gradualIndex(level)), ...boostChoices(actor, plan, level, variants)] : boostChoices(actor, plan, level, variants);
   }
   // Intelligence-Fertigkeiten (vom Check geprüft: genau so viele wie geschuldet, ungeübt, nicht zugleich gesteigert).
   if (boostCount(level, variants.gab) && boostChoices(actor, plan, level, variants).includes('int') && (intSkillOwed(actor, plan, level, variants) ?? 0) > 0) {
@@ -124,7 +140,7 @@ async function rollBack(actor, marker, {restoreLevel}) {
   const back = {};
   if (restoreLevel) {
     back['system.details.level.value'] = marker.snapshot.level;
-    if (marker.snapshot.touchedBoosts) back[`system.build.attributes.boosts.${marker.to}`] = marker.snapshot.boosts ?? [];
+    if (marker.snapshot.touchedBoosts) back[marker.snapshot.boostPath ?? `system.build.attributes.boosts.${marker.to}`] = marker.snapshot.boosts ?? [];
     for (const [k, v] of Object.entries(marker.snapshot.ranks ?? {})) back[`system.skills.${k}.rank`] = v ?? 0;
     if (Array.isArray(marker.snapshot.languages)) back['system.details.languages.value'] = marker.snapshot.languages;
   }
@@ -161,7 +177,7 @@ export async function applyLevelUp(actor, {user = globalThis.game?.user, now = c
     const hp = actor.system?.attributes?.hp;
     marker = {id: `${now.toString(36)}-${randomId().slice(0, 4)}`, attempt: randomId(), from: step.before.level, to: level, userId: user?.id ?? null, startedAt: now, heartbeat: now, phase: 'A',
       createdItemIds: step.createdIds, featureSources: (check.preview.classFeatures ?? []).map(f => f.sourceId).filter(Boolean), preIds: (actor.items?.contents ?? []).map(i => i.id),
-      spell: spell.status === 'ok' ? spell.journal : null, snapshot: {languages: step.before.languages ?? null, level: step.before.level, boosts: step.before.boosts, touchedBoosts: `system.build.attributes.boosts.${level}` in step.update, ranks: step.before.ranks, hp: hp ? {value: hp.value, max: hp.max} : null}};
+      spell: spell.status === 'ok' ? spell.journal : null, snapshot: {languages: step.before.languages ?? null, level: step.before.level, boosts: step.before.boosts, touchedBoosts: !!step.before.boostPath && step.before.boostPath in step.update, boostPath: step.before.boostPath ?? null, ranks: step.before.ranks, hp: hp ? {value: hp.value, max: hp.max} : null}};
     await guardedWrite(actor, {reason: 'levelup', risk: 'risky', now}, async () => {
       await actor.update({[`flags.${ID}.levelup`]: marker});
       await wait(300);

@@ -616,5 +616,6 @@
   "PF2EMP.RULE_2": "On: a new dedication feat needs two other feats of the archetype you already follow. Off: the module does not check this. Only the GM can change this.",
   "PF2EMP.RULE_3": "Archetype rule: take two other feats of your current archetype before a new dedication.",
   "PF2EMP.RULE_4": "Filter ancestry feats by ancestry",
-  "PF2EMP.RULE_5": "On: ancestry feat slots only accept feats of the character's ancestry or heritage (and adopted or mixed ancestry) and feats without an ancestry trait. Off: every ancestry feat can be planned. Only the GM can change this."
+  "PF2EMP.RULE_5": "On: ancestry feat slots only accept feats of the character's ancestry or heritage (and adopted or mixed ancestry) and feats without an ancestry trait. Off: every ancestry feat can be planned. Only the GM can change this.",
+  "PF2EMP.RULE_6": "An earlier gradual boost of this group is missing on the sheet."
 }
