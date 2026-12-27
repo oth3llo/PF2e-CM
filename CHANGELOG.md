@@ -1,3 +1,7 @@
+# Unveroeffentlicht: Klassenmerkmal-Wahlen im Stufenaufstieg (Entwurf, PR 97)
+
+- Im Block "Stufenaufstieg bereit" steht zu jedem Klassenmerkmal mit offener Wahl (z. B. Waffenmeisterschaft des Kaempfers) die Schaltflaeche "Waehlen". Die Optionen liefert PF2e selbst, die Wahl liegt im Benutzer-Flag `classchoices-<id>`. Beim Aufstieg wird das Merkmal mit vorbelegter Wahl angelegt, PF2e fragt nicht mehr. Neue Sperrgruende: Wahl nur am Desktop loesbar, gespeicherte Wahl passt nicht mehr. Hinter `writeLevelUp` (Standard aus), noch nicht in Foundry getestet.
+
 # 0.7.30
 
 Zusammenfuehrung von PR 100 (adaptives Tablet-Layout: Seitenleiste im Querformat, zweispaltige Entwicklungsansicht; auf echtem iPad noch nicht getestet) und PR 101 (Fehleransicht nach 60 s statt 150 s). Einzelheiten in den folgenden Abschnitten.

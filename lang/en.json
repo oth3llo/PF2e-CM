@@ -523,5 +523,9 @@
   "PF2EMP.LEVELUP_36": "Gradual ability boosts are not applied yet.",
   "PF2EMP.LVSTATUS_1": "Level complete",
   "PF2EMP.LVSTATUS_2": "Level incomplete",
-  "PF2EMP.LVSTATUS_3": "Not rule-compliant"
+  "PF2EMP.LVSTATUS_3": "Not rule-compliant",
+  "PF2EMP.S2UI_1": "Choose",
+  "PF2EMP.S2UI_2": "This choice cannot be made on the phone. Choose on the desktop sheet.",
+  "PF2EMP.S2UI_3": "A class feature has a choice that must be made on the desktop sheet.",
+  "PF2EMP.S2UI_4": "A stored class feature choice no longer fits. Choose again."
 }

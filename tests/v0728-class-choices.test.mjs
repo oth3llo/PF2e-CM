@@ -20,3 +20,21 @@ test('S2-2 Status: ohne Wahl offen, mit Wahl bereit, veraltet bei Ungültigkeit,
   assert.equal((await classFeatureStatus({},'u',{...base,classify:async()=>({mode:'desktop'}),stored})).status,'desktop');
   assert.equal((await classFeatureStatus({},'u',{...base,classify:async()=>({mode:'none'})})).status,'none');
 });
+
+import {mountClassChoice} from '../src/class-choice-ui.mjs';
+test('0.7.28-S2UI-1 class choice picker asks rule by rule and saves once at the end',async()=>{
+ const dom=[];globalThis.game={i18n:{lang:'en',localize:k=>k}};
+ const mk=(tag,cls,text)=>{const n={tag,cls,text,children:[],listeners:{},append(...c){this.children.push(...c);},replaceChildren(...c){this.children=c;},remove(){},addEventListener(e,f){this.listeners[e]=f;}};return n;};
+ globalThis.document=undefined;
+ const answers=[{skipped:{},next:{index:1,flag:'f',prompt:'p',options:[{value:'sword',label:'Sword'}]}},{skipped:{},next:null}];
+ let saved=null,picks=null;
+ const host=mk('div');
+ const box=mountClassChoice(host,{id:'a'},{uuid:'U',name:'Mastery'},{el:mk,pickRow:(opts,on)=>{picks={opts,on};return mk('row');},act:async fn=>{await fn();},
+  options:async()=>answers.shift(),save:async(a,u,n,s)=>{saved={u,n,s};}});
+ box.children.find(c=>c.tag==='button').listeners.click();
+ await new Promise(r=>setImmediate(r));
+ assert.equal(picks.opts[0].label,'Sword');
+ picks.on({v:'sword'});
+ await new Promise(r=>setImmediate(r));await new Promise(r=>setImmediate(r));
+ assert.equal(saved.u,'U');assert.deepEqual(saved.s[1],{flag:'f',value:'sword',label:'Sword'});
+});

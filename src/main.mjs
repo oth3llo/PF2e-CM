@@ -13,6 +13,7 @@ import {createTargetApp} from './target-ui.mjs';
 import {levelsPending,readTarget,targetLevelFor} from './target-level.mjs';
 import {timelineStatus} from './level-status.mjs';
 import {checkLevelUp} from './levelup-check.mjs';
+import {mountClassChoice} from './class-choice-ui.mjs';
 import {applyLevelUp,recoverLevelUp,levelUpEnabled,markerOf} from './levelup.mjs';
 import {backupActors,openBackupWindow,createBackupApp} from './backup-ui.mjs';
 import {suggestFromSheet,acceptSuggestion} from './plan-suggestion.mjs';
@@ -398,7 +399,7 @@ function suggestionBlock(p,a,plan){
  const open=s.openIncreases.reduce((n,x)=>n+x.count,0);if(open)b.append(el('small','mp-plan-review',t('{count} skill increases still open',{count:open})));
  b.append(button(t('Use as plan'),()=>act(()=>acceptSuggestion(a,plan)),'mp-primary'));
 }
-const levelUpReason={'boosts-open':'Ability boosts are not chosen yet.','boosts-invalid':'The ability boost selection is not valid.','boosts-int':'Intelligence boosts are not applied yet.','boosts-gradual':'Gradual ability boosts are not applied yet.','boosts-manual':'The sheet uses manual attributes.','skills-open':'Skill increase is not chosen yet.','skills-invalid':'The skill increase is not allowed.','feat-open':'A feat is not chosen yet.','feat-stale':'A stored feat does not fit this level any more.','feat-unmet':'A prerequisite of a chosen feat is not met.','feat-unknown':'A prerequisite of a chosen feat cannot be checked.','feat-unreadable':'A chosen feat cannot be read.','feat-choice':'A chosen feat has a choice that is still open.','class-choice':'A class feature has a choice that is still open.','class-unreadable':'The class features of this level cannot be read.'};
+const levelUpReason={'boosts-open':'Ability boosts are not chosen yet.','boosts-invalid':'The ability boost selection is not valid.','boosts-int':'Intelligence boosts are not applied yet.','boosts-gradual':'Gradual ability boosts are not applied yet.','boosts-manual':'The sheet uses manual attributes.','skills-open':'Skill increase is not chosen yet.','skills-invalid':'The skill increase is not allowed.','feat-open':'A feat is not chosen yet.','feat-stale':'A stored feat does not fit this level any more.','feat-unmet':'A prerequisite of a chosen feat is not met.','feat-unknown':'A prerequisite of a chosen feat cannot be checked.','feat-unreadable':'A chosen feat cannot be read.','feat-choice':'A chosen feat has a choice that is still open.','class-choice':'A class feature has a choice that is still open.','class-unreadable':'The class features of this level cannot be read.','class-desktop':'A class feature has a choice that must be made on the desktop sheet.','class-stale':'A stored class feature choice no longer fits. Choose again.'};
 function levelReadyBlock(p,a){
  const n=levelsPending(a);if(!a.isOwner||(!n&&!markerOf(a)))return;
  const b=block(p,t('Level up ready'));
@@ -408,7 +409,7 @@ function levelReadyBlock(p,a){
  void checkLevelUp(a).then(r=>{
   if(r.status==='ready'){out.append(el('p','mp-muted',t(levelUpEnabled()?'The plan for this level is complete.':'The plan for this level is complete. Nothing is written yet.')));if(Number.isInteger(r.preview.hpGain))line(out,t('Hit points'),`+${r.preview.hpGain}`);
    if(levelUpEnabled())out.append(button(t('Apply level'),()=>{if(!globalThis.confirm(t('Apply this level to the character sheet? A backup is made first.',{}))) return;return act(()=>applyLevelUp(a));},'mp-primary'));}
-  else for(const x of r.blocked)line(out,x.name??x.featKind??'—',t(levelUpReason[x.reason]??'Operation failed.'));
+  else for(const x of r.blocked){line(out,x.name??x.featKind??'—',t(levelUpReason[x.reason]??'Operation failed.'));if(x.kind==='class'&&x.uuid&&(x.reason==='class-choice'||x.reason==='class-stale'))mountClassChoice(out,a,{uuid:x.uuid,name:x.name},{el,pickRow,act});}
  }).catch(e=>{console.warn(ID,'level up check',e);out.append(el('p','mp-muted',t('Operation failed.')));});
 }
 function applyBlock(p,a,plan){

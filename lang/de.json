@@ -523,5 +523,9 @@
   "PF2EMP.LEVELUP_36": "Schrittweise Attributssteigerungen werden noch nicht übernommen.",
   "PF2EMP.LVSTATUS_1": "Stufe vollständig",
   "PF2EMP.LVSTATUS_2": "Stufe unvollständig",
-  "PF2EMP.LVSTATUS_3": "Nicht regelkonform"
+  "PF2EMP.LVSTATUS_3": "Nicht regelkonform",
+  "PF2EMP.S2UI_1": "Wählen",
+  "PF2EMP.S2UI_2": "Diese Wahl lässt sich am Handy nicht treffen. Bitte am Desktop-Bogen wählen.",
+  "PF2EMP.S2UI_3": "Ein Klassenmerkmal hat eine Wahl, die am Desktop-Bogen getroffen werden muss.",
+  "PF2EMP.S2UI_4": "Eine gespeicherte Wahl eines Klassenmerkmals passt nicht mehr. Bitte neu wählen."
 }
