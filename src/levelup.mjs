@@ -84,17 +84,20 @@ const clock = () => globalThis.game?.time?.serverTime ?? Date.now();
 
 // Rücknahme über den Marker. Löscht zuerst die Items (scheitert das, bleibt der Marker, damit aufgeräumt werden kann),
 // stellt dann Stufe, Boosts und Ränge her, nimmt den Protokolleintrag zurück und löscht den Marker zuletzt.
+async function revertSpells(actor, journal, skipIds = new Set()) {
+  const rev = revertSpellWrites(actor, journal);
+  const keep = rev.itemUpdates.filter(u => actor.items?.get?.(u._id) && !skipIds.has(u._id));
+  if (rev.conflicts.length) console.warn(ID, 'spell slots changed since the level up, not restored', rev.conflicts);
+  if (keep.length) { try { await actor.updateEmbeddedDocuments('Item', keep); } catch (e) { console.warn(ID, 'level up rollback spells', e); throw Error('Written partially. Check the character.'); } }
+}
 async function rollBack(actor, marker, {restoreLevel}) {
+  // Phase R: die Rücknahme läuft. Bricht sie ab, setzt recoverLevelUp sie fort, statt "Stufe behalten" anzunehmen.
+  if (marker.phase !== 'R') { marker = {...marker, phase: 'R', heartbeat: clock()}; try { await actor.update({[`flags.${ID}.levelup`]: marker}); } catch (e) { console.warn(ID, 'level up rollback marker', e); } }
   const pre = new Set(marker.preIds ?? []);
   const sources = new Set(marker.featureSources ?? []);
   const ids = new Set((marker.createdItemIds ?? []).filter(id => actor.items?.get?.(id)));
   // Zauberplätze und Signaturzauber zuerst zurück (nur wenn der Bogen noch dem geschriebenen Wert entspricht), dann die Items löschen.
-  if (marker.spell) {
-    const rev = revertSpellWrites(actor, marker.spell);
-    const keep = rev.itemUpdates.filter(u => actor.items?.get?.(u._id) && !ids.has(u._id));
-    if (rev.conflicts.length) console.warn(ID, 'spell slots changed since the level up, not restored', rev.conflicts);
-    if (keep.length) { try { await actor.updateEmbeddedDocuments('Item', keep); } catch (e) { console.warn(ID, 'level up rollback spells', e); throw Error('Written partially. Check the character.'); } }
-  }
+  if (marker.spell) await revertSpells(actor, marker.spell, ids);
   // Klassenmerkmale, die PF2e in seinem eigenen Stufen-Update angelegt hat (Id unbekannt): nur bekannte Quellen, nur neue Items.
   if (restoreLevel) for (const item of actor.items?.contents ?? []) if (!pre.has(item.id) && sources.has(item.sourceId ?? item._stats?.compendiumSource)) ids.add(item.id);
   if (ids.size) {
@@ -162,7 +165,7 @@ export async function applyLevelUp(actor, {user = globalThis.game?.user, now = c
       }
       // B2: ein Abschluss-Update. Der Marker bleibt stehen (Phase B2), damit bei einem Fehler danach noch zurückgenommen werden kann.
       marker = {...marker, phase: 'B2', heartbeat: clock()};
-      const entry = {id: marker.id, kind: 'levelup', at: now, by: user?.id ?? null, level, from: marker.from, hp: marker.snapshot.hp, createdItemIds: step.createdIds, changes: Object.entries(step.update).map(([path, after]) => ({path, after})), spells: spell.preview ?? []};
+      const entry = {id: marker.id, kind: 'levelup', at: now, by: user?.id ?? null, level, from: marker.from, hp: marker.snapshot.hp, createdItemIds: step.createdIds, changes: Object.entries(step.update).map(([path, after]) => ({path, after})), spells: spell.preview ?? [], notes: spell.notes ?? []};
       const {prompts} = await withPromptGuard(() => actor.update({...step.update, [`flags.${ID}.levelup`]: marker, [`flags.${ID}.${LEDGER2}`]: [entry, ...levelUpLedgerOf(actor)].slice(0, LEDGER_MAX)}));
       if (prompts.length) throw Error('The level up opened a dialog. Nothing was changed.');
       const src = sourceOf(actor);
@@ -176,8 +179,10 @@ export async function applyLevelUp(actor, {user = globalThis.game?.user, now = c
     return {level, createdItemIds: step.createdIds};
   } catch (e) {
     if (marker && mine()) { await rollBack(actor, markerOf(actor), {restoreLevel: currentLevel(actor) !== marker.from}); }
-    else if (marker && step?.createdIds?.length) {
+    else if (marker && (step?.createdIds?.length || marker.spell)) {
       // Ein anderes Gerät hat den Marker übernommen: nur die eigenen Talente entfernen, fremden Marker nie anfassen.
+      // Ohne Marker und auf der alten Stufe hat ein anderes Gerät aufgeräumt, unser verspätetes Platz-Update gehört zurück.
+      if (marker.spell && !markerOf(actor) && currentLevel(actor) === marker.from) { try { await revertSpells(actor, marker.spell); } catch (e2) { console.warn(ID, 'late spell cleanup', e2); } }
       const own = step.createdIds.filter(id => actor.items?.get?.(id));
       if (own.length) { try { await actor.deleteEmbeddedDocuments('Item', own); } catch (e2) { console.warn(ID, 'level up cleanup', e2); } }
     }
@@ -200,7 +205,7 @@ export async function recoverLevelUp(actor, {user = globalThis.game?.user, now =
       if (markerOf(actor)) throw Error('Written partially. Check the character.');
       return {recovered: 'level-kept'};
     }
-    await rollBack(actor, m, {restoreLevel: false});
+    await rollBack(actor, m, {restoreLevel: m.phase === 'R' && currentLevel(actor) !== m.from});
     return {recovered: 'rolled-back'};
   } finally { busy.delete(actor.id); }
 }

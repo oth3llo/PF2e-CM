@@ -164,3 +164,23 @@ test('0.7.27-LU-17 slots changed by someone else since the level up are not touc
  await assert.rejects(applyLevelUp(a,{user,now:1000,wait:async()=>{},deps:d}),/veto/);
  assert.equal(a.items.get('E1')._source.system.slots.slot3.max,5);assert.equal(a.items.get('sp1'),undefined);
 });
+test('0.7.27-LU-18 rollback that dies halfway leaves phase R: recover finishes it instead of keeping the new level',async()=>{
+ const a=await casterActor(),user=env(plan5(),[entry]);const real=a.update.bind(a);let n=0;
+ a.update=async u=>{n++;if(n===3)throw Error('veto');return real(u);};
+ const del=a.deleteEmbeddedDocuments.bind(a);let failDelete=true;
+ a.deleteEmbeddedDocuments=async(t,ids)=>{if(failDelete)throw Error('delete failed');return del(t,ids);};
+ const d={...deps([{key:'5:class:0',eligibility:'met'}]),prepareSpell:spellStep()};d.check={...d.check,prepareSpell:spellStep()};
+ await assert.rejects(applyLevelUp(a,{user,now:1000,wait:async()=>{},deps:d}),/partially/);
+ assert.equal(markerOf(a).phase,'R');
+ failDelete=false;
+ const r=await recoverLevelUp(a,{user,now:Date.now()+120000});
+ assert.equal(r.recovered,'rolled-back');assert.equal(a.items.get('sp1'),undefined);assert.equal(a._source.system.details.level.value,4);assert.equal(markerOf(a),null);
+});
+test('0.7.27-LU-19 a late slot update after another device cleaned up is reverted',async()=>{
+ const a=await casterActor(),user=env(plan5(),[entry]);
+ const d={...deps([{key:'5:class:0',eligibility:'met'}]),prepareSpell:spellStep()};d.check={...d.check,prepareSpell:spellStep()};
+ const real=a.updateEmbeddedDocuments;
+ a.updateEmbeddedDocuments=async(t,ups)=>{await real(t,ups);if(ups[0]?._id==='E1'&&ups[0]['system.slots.slot3.max']===3){a._source.flags['pf2e-mobile-player'].levelup=null;await a.deleteEmbeddedDocuments('Item',['sp1']);}};
+ await assert.rejects(applyLevelUp(a,{user,now:1000,wait:async()=>{},deps:d}));
+ assert.equal(a.items.get('E1')._source.system.slots.slot3.max,2);assert.equal(a._source.system.details.level.value,4);
+});

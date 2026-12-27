@@ -537,5 +537,6 @@
   "PF2EMP.LUSP_7": "Ein Signaturzauber steht nicht in der Zauberliste des Charakters.",
   "PF2EMP.LUSP_8": "Die Zauber dieser Stufe lassen sich nicht lesen.",
   "PF2EMP.LUSP_9": "Der Charakter hat keinen passenden Zaubereintrag. Zauber bitte am PF2e-Bogen eintragen.",
-  "PF2EMP.LUSP_10": "Mehrere Zaubereinträge passen. Zauber bitte am PF2e-Bogen eintragen."
+  "PF2EMP.LUSP_10": "Mehrere Zaubereinträge passen. Zauber bitte am PF2e-Bogen eintragen.",
+  "PF2EMP.LUSP_11": "Zauberplätze werden nicht automatisch geändert ({code}). Bitte am PF2e-Bogen prüfen."
 }

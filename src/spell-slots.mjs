@@ -72,7 +72,7 @@ export function slotRestoreChecked(part,entry){
  for(const [k,b] of Object.entries(part.before??{})){
   const a=part.after?.[k],now=entry.slots?.[k]??{};
   if(Number(now.max??0)!==a.max){conflicts.push(`${k}-changed`);continue;}
-  u[`system.slots.${k}.max`]=b.max;u[`system.slots.${k}.value`]=Math.min(b.max,Math.max(0,Number(now.value??0)-(a.max-b.max)));
+  u[`system.slots.${k}.max`]=b.max;u[`system.slots.${k}.value`]=Number(now.value??0)===a.value?b.value:Math.min(b.max,Math.max(0,Number(now.value??0)-(a.max-b.max)));
  }
  return {update:Object.keys(u).length>1?u:null,conflicts};
 }

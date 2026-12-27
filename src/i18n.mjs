@@ -512,6 +512,7 @@ const keys = {
 "The spells of this level cannot be read.":"PF2EMP.LUSP_8",
 "The character has no matching spellcasting entry. Add spells by hand on the PF2e sheet.":"PF2EMP.LUSP_9",
 "Several spellcasting entries fit. Add spells by hand on the PF2e sheet.":"PF2EMP.LUSP_10",
+"Spell slots are not changed automatically ({code}). Check them on the PF2e sheet.":"PF2EMP.LUSP_11",
 "Target levels":"PF2EMP.LEVELUP_1",
 "Open target levels":"PF2EMP.LEVELUP_2",
 "The GM sets up to which level characters may advance. The module never lowers a level.":"PF2EMP.LEVELUP_3",
