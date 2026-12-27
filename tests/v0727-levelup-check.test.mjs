@@ -21,13 +21,19 @@ test('0.7.27-LUC-2 a level without choices is ready, with a hit point preview',a
  const a=actor(3,{hp:10});const user=env(empty());
  const r=await checkLevelUp(a,{user,target,deps:deps()});assert.equal(r.status,'ready');assert.equal(r.level,4);assert.equal(r.preview.hpGain,10+a.system.abilities.con.mod);
 });
-test('0.7.27-LUC-3 open free boosts block, complete ones pass, Int is held back',async()=>{
+test('0.7.27-LUC-3 open free boosts block, complete ones pass, an Int boost needs the gained skills',async()=>{
  const a=actor(4);
  let r=await checkLevelUp(a,{user:env(empty()),target,deps:deps()});assert.equal(r.status,'blocked');assert.equal(r.blocked[0].reason,'boosts-open');
  const p=empty();p.boosts[5]=['str','dex','con','wis'];
  r=await checkLevelUp(a,{user:env(p),target,deps:deps()});assert.equal(r.status,'ready');
  const q=empty();q.boosts[5]=['str','dex','con','int'];
- r=await checkLevelUp(a,{user:env(q),target,deps:deps()});assert.equal(r.blocked[0].reason,'boosts-int');
+ r=await checkLevelUp(a,{user:env(q),target,deps:deps()});assert.equal(r.status,'blocked');assert.equal(r.blocked[0].reason,'intskills-open');assert.equal(r.blocked[0].open,1);
+ q.intSkills={5:['stealth']};
+ r=await checkLevelUp(a,{user:env(q),target,deps:deps()});assert.equal(r.status,'ready');assert.deepEqual(r.preview.intSkills,['stealth']);assert.equal(r.preview.languages,1);
+ q.intSkills={5:['athletics']};
+ r=await checkLevelUp(a,{user:env(q),target,deps:deps()});assert.equal(r.blocked[0].reason,'intskills-invalid','already trained');
+ q.intSkills={5:['stealth']};q.skills[5]=['stealth'];
+ r=await checkLevelUp(a,{user:env(q),target,deps:deps()});assert.equal(r.blocked.some(b=>b.reason==='intskills-invalid'),true,'not also increased on the same level');
 });
 test('0.7.27-LUC-4 skill increase: open blocks, chosen passes, over the rank cap blocks',async()=>{
  const a=actor(2,{inc:[3]});

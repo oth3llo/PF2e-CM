@@ -583,5 +583,9 @@
   "PF2EMP.LUSP_8": "The spells of this level cannot be read.",
   "PF2EMP.LUSP_9": "The character has no matching spellcasting entry. Add spells by hand on the PF2e sheet.",
   "PF2EMP.LUSP_10": "Several spellcasting entries fit. Add spells by hand on the PF2e sheet.",
-  "PF2EMP.LUSP_11": "Spell slots are not changed automatically ({code}). Check them on the PF2e sheet."
+  "PF2EMP.LUSP_11": "Spell slots are not changed automatically ({code}). Check them on the PF2e sheet.",
+  "PF2EMP.LUINT_1": "The Intelligence skills of this level cannot be determined.",
+  "PF2EMP.LUINT_2": "The skills gained through Intelligence are not chosen yet.",
+  "PF2EMP.LUINT_3": "The skills gained through Intelligence are not allowed (already trained or chosen twice).",
+  "PF2EMP.LUINT_4": "Intelligence gives {count} more languages. Add them by hand on the PF2e sheet."
 }

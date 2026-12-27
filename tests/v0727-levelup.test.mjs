@@ -184,3 +184,16 @@ test('0.7.27-LU-19 a late slot update after another device cleaned up is reverte
  await assert.rejects(applyLevelUp(a,{user,now:1000,wait:async()=>{},deps:d}));
  assert.equal(a.items.get('E1')._source.system.slots.slot3.max,2);assert.equal(a._source.system.details.level.value,4);
 });
+
+test('0.7.27-LU-20 Int boost: the chosen skill is trained with the level, rollback restores it',async()=>{
+ const a=actor(4),p=plan5();p.boosts[5]=['str','dex','con','int'];p.intSkills={5:['arcana']};a.skills.arcana={rank:0};
+ const user=env(p,[entry]);
+ const r=await applyLevelUp(a,{user,now:1000,wait:async()=>{},deps:deps([{key:'5:class:0',eligibility:'met'}])});
+ assert.equal(r.level,5);assert.equal(a._source.system.skills.arcana.rank,1);assert.equal(a._source.system.skills.stealth.rank,1);
+ assert.deepEqual(a._source.system.build.attributes.boosts[5],['str','dex','con','int']);
+});
+test('0.7.27-LU-21 Int boost with the skills missing writes nothing',async()=>{
+ const a=actor(4),p=plan5();p.boosts[5]=['str','dex','con','int'];
+ const user=env(p,[entry]);
+ await assert.rejects(applyLevelUp(a,{user,now:1000,wait:async()=>{},deps:deps([{key:'5:class:0',eligibility:'met'}])}),/not ready/);assert.equal(a.calls.length,0);
+});

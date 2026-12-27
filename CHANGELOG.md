@@ -1,3 +1,7 @@
+# Unveroeffentlicht: Intelligenz im Stufenaufstieg (Entwurf, PR 97)
+
+- Ein Intelligenz-Boost sperrt den Aufstieg nicht mehr pauschal. Bringt er einen Modifikatorpunkt, muss der Plan die gewonnenen Fertigkeiten benennen (Kachel "Intelligenz-Fertigkeiten"), genau so viele, ungeuebt und nicht zugleich gesteigert; sonst Sperrgrund `intskills-open` bzw. `intskills-invalid`. Die Faehigkeit wird mit der Stufe geuebt (Rang 1), die Ruecknahme stellt sie zurueck. Sprachen gibt PF2e ebenfalls: sie werden nicht geschrieben, der Block "Stufenaufstieg bereit" weist darauf hin. Kann die Zahl nicht bestimmt werden (Verlauf unvollstaendig), bleibt `boosts-int`.
+
 # Unveroeffentlicht: Stufenaufstieg getestet (PR 97) und GM-Uebersicht korrigiert
 
 - Test auf Kopien im Testserver (27.12.2026): Kaempfer 4 auf 5 (Waffenmeisterschaft vorab gewaehlt, kein PF2e-Dialog, Merkmal einmal, Wahl gesetzt), Abbruch im Stufen-Update (alles zurueck, Marker weg), Magier 4 auf 5 (zwei Zauber im Zaubereintrag, Plaetze wegen Talent "Zauber verbinden" bewusst nicht geaendert und gemeldet). Dabei gefunden und behoben: Klassenwahlen standen als Objekt mit UUID-Schluesseln im Benutzer-Flag, Foundry zerlegt die Punkte, die Wahl kam leer zurueck. Jetzt Liste.

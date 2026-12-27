@@ -583,5 +583,9 @@
   "PF2EMP.LUSP_8": "Die Zauber dieser Stufe lassen sich nicht lesen.",
   "PF2EMP.LUSP_9": "Der Charakter hat keinen passenden Zaubereintrag. Zauber bitte am PF2e-Bogen eintragen.",
   "PF2EMP.LUSP_10": "Mehrere Zaubereinträge passen. Zauber bitte am PF2e-Bogen eintragen.",
-  "PF2EMP.LUSP_11": "Zauberplätze werden nicht automatisch geändert ({code}). Bitte am PF2e-Bogen prüfen."
+  "PF2EMP.LUSP_11": "Zauberplätze werden nicht automatisch geändert ({code}). Bitte am PF2e-Bogen prüfen.",
+  "PF2EMP.LUINT_1": "Die Intelligence-Fertigkeiten dieser Stufe lassen sich nicht bestimmen.",
+  "PF2EMP.LUINT_2": "Die durch Intelligenz gewonnenen Fertigkeiten sind noch nicht gewählt.",
+  "PF2EMP.LUINT_3": "Die durch Intelligenz gewonnenen Fertigkeiten sind nicht zulässig (schon geübt oder doppelt gewählt).",
+  "PF2EMP.LUINT_4": "Intelligenz gibt {count} weitere Sprachen. Bitte am PF2e-Bogen von Hand ergänzen."
 }

@@ -4,6 +4,7 @@ import {currentLevel,variantState,levelSlots,skillIncreaseCount,readPlan,classId
 import {advancement,boostCount,boostChoices,validateBoosts} from './advancement.mjs';
 import {choicesComplete,optionsComplete} from './feat-choices.mjs';
 import {skillCap} from './skill-interval.mjs';
+import {intSkillOwed} from './historical-state.mjs';
 import {levelsPending,readTarget} from './target-level.mjs';
 import {readClassChoices,classFeatureStatus} from './class-choices.mjs';
 
@@ -42,8 +43,21 @@ export async function checkLevelUp(actor,{user=globalThis.game?.user,target=read
   if(variants.gab)blocked.push({kind:'boosts',reason:'boosts-gradual'});
   else if(Object.keys(actor?._source?.system?.abilities??{}).length>0)blocked.push({kind:'boosts',reason:'boosts-manual'});
   else if(picks.length!==count)blocked.push({kind:'boosts',reason:'boosts-open',open:count-picks.length});
-  else if(picks.includes('int'))blocked.push({kind:'boosts',reason:'boosts-int'});
-  else { try{validateBoosts(actor,plan,level,picks,variants);}catch{blocked.push({kind:'boosts',reason:'boosts-invalid'});} }
+  else {
+   let valid=true;
+   try{validateBoosts(actor,plan,level,picks,variants);}catch{valid=false;blocked.push({kind:'boosts',reason:'boosts-invalid'});}
+   // Intelligence: jeder gewonnene Modifikatorpunkt übt eine weitere Fertigkeit, die der Plan benennen muss. Sprachen gibt PF2e ebenfalls, sie bleiben Handarbeit (Hinweis).
+   if(valid&&picks.includes('int')){
+    const owed=intSkillOwed(actor,plan,level,variants);
+    if(owed===null)blocked.push({kind:'boosts',reason:'boosts-int'});
+    else if(owed>0){
+     const chosen=Array.isArray(plan.intSkills?.[level])?plan.intSkills[level]:[];preview.intSkills=[...chosen];preview.languages=owed;
+     const increased=new Set(plan.skills?.[level]??[]);
+     if(chosen.length!==owed)blocked.push({kind:'intskills',reason:'intskills-open',open:Math.max(0,owed-chosen.length)});
+     else if(new Set(chosen).size!==chosen.length||chosen.some(k=>!Number.isInteger(actor.skills?.[k]?.rank)||actor.skills[k].rank!==0||increased.has(k)))blocked.push({kind:'intskills',reason:'intskills-invalid'});
+    }
+   }
+  }
  }
  // Fertigkeitssteigerungen
  const need=skillIncreaseCount(actor,level)??0;

@@ -6,6 +6,7 @@ import {classFeatureSource} from './class-choices.mjs';
 import {prepareSpellStep,verifySpellWrites,revertSpellWrites} from './spell-write.mjs';
 import {ID} from './adapter.mjs';
 import {currentLevel,variantState,readPlan} from './planner.mjs';
+import {intSkillOwed} from './historical-state.mjs';
 import {advancement,boostCount,boostChoices} from './advancement.mjs';
 import {guardedWrite} from './backup.mjs';
 import {checkLevelUp} from './levelup-check.mjs';
@@ -46,6 +47,14 @@ export function buildStep(actor, level, plan, entries, docs, newId = randomId) {
     const path = `system.build.attributes.boosts.${level}`;
     before.boosts = get(src, path) ?? null;
     update[path] = boostChoices(actor, plan, level, variants);
+  }
+  // Intelligence-Fertigkeiten (vom Check geprüft: genau so viele wie geschuldet, ungeübt, nicht zugleich gesteigert).
+  if (boostCount(level, variants.gab) && boostChoices(actor, plan, level, variants).includes('int') && (intSkillOwed(actor, plan, level, variants) ?? 0) > 0) {
+    for (const k of plan.intSkills?.[level] ?? []) {
+      const path = `system.skills.${k}.rank`;
+      before.ranks[k] = get(src, path) ?? null;
+      update[path] = 1;
+    }
   }
   for (const k of plan.skills?.[level] ?? []) {
     const path = `system.skills.${k}.rank`, now = actor.skills?.[k]?.rank ?? 0;
