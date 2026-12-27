@@ -49,3 +49,10 @@ body.mp-open .mp-native-roll :is(input,select,textarea){max-width:100%}
 #pf2e-mobile-player .mp-spell-name{display:grid;gap:4px;min-width:0;overflow-wrap:anywhere}
 #pf2e-mobile-player .mp-spell-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 #pf2e-mobile-player .mp-spell-controls button{min-width:0;width:100%;min-height:44px;white-space:normal;overflow-wrap:anywhere}
+/* Phone view without Foundry's own interface (class mp-clean on body, see mobile-cleanup.mjs).
+   Notifications and the native windows promoted by the hooks stay visible. */
+body.mp-clean :is(#interface,#board,#hud,#pause,#camera-views){display:none!important}
+body.mp-clean .mp-native-window{z-index:10015!important;position:fixed!important;left:50%!important;top:50%!important;right:auto!important;bottom:auto!important;transform:translate(-50%,-50%)!important;width:min(560px,calc(100vw - 12px))!important;height:auto!important;min-width:0!important;max-width:calc(100vw - 12px)!important;max-height:calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom))!important;box-sizing:border-box;overflow:hidden!important}
+body.mp-clean .mp-native-window .window-content{min-height:0;min-width:0;overflow:auto!important;overscroll-behavior:contain}
+body.mp-clean .mp-native-window :is(img,video){max-width:100%;height:auto}
+body.mp-clean .mp-native-window .window-resize-handle{display:none}

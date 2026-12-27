@@ -26,6 +26,7 @@ Stand 22.12.2026. Palette seit 0.7.10 wieder die kühle Codex-Palette (Jules, 22
 | `styles/tokens.css` | Einzige Quelle für Farben, Schrift, Abstände, Form, Bewegung. Alte Namen (`--mp-panel`, `--mp-raised`, `--mp-border`) bleiben als Aliase. |
 | `mobile.css`, `design-system.css`, `compact.css` | Bestandskomponenten. Enthalten keine Hex-Werte mehr, nur Tokens. |
 | `codex.css` | Zuletzt geladen. Materialschicht: Leder (Kopf), geätzter Stahl (Navigation, Kennwerte, Karten), Reliefsymbole, 9-Slice-Hauptbuttons, Trennlinien unter Abschnittstiteln. Texturen und Verläufe sind Tokens (`--codex-*` in `tokens.css`), Grafiken in `assets/codex/` (18 Dateien, 144 KB). |
+| `tablet.css` | Wird ganz zuletzt geladen. Nur Layout fuer Tablets: ab 768 px zweispaltige Entwicklungsansicht, ab 1024 px im Querformat Seitenleiste statt oberer Leiste. Alles hinter `min-width`, Handy bleibt unberuehrt. |
 | `rpg.css` | Wird zuletzt geladen. Typografie-Rollen, linierte Abschnitte, Buttons, Stufenleiste, Slots, Statuszeilen, Bottom Sheets. Neue Gestaltung gehört hierher, nicht in die älteren Dateien. |
 
 Regel: kein Hex-Wert und keine Schriftfamilie außerhalb von `tokens.css`. Ausnahme `::backdrop` (Custom Properties greifen dort nicht).
