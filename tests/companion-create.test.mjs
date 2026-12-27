@@ -1,8 +1,8 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import {makeRequest,validateRequest,canAddRequest,processAll,execute,cleanName} from '../src/companion-create.mjs';
 const master=(feats=['summoner-dedication'])=>({id:'M',type:'character',items:{contents:feats.map(slug=>({slug}))}});
-const ctx=(o={})=>({master:master(),ownerIds:()=>['U'],allowedSource:()=>true,existing:[],senderId:'U',doneRecent:0,allowEidolon:true,...o});
-const req=(o={})=>({...makeRequest({masterId:'M',kind:'eidolon',trigger:'grant',sourceUuid:'Compendium.x.y',name:'Ei'}),...o});
+const ctx=(o={})=>({master:master(),ownerIds:()=>['U'],allowedSource:()=>true,existing:[],senderId:'U',doneRecent:0,...o});
+const req=(o={})=>({...makeRequest({masterId:'M',kind:'eidolon',trigger:'grant',sourceUuid:'Compendium.x.y',name:'Ei',choices:{primaryStrike:'1d6-fatal'}}),...o});
 test('CC-1 gültige Anfrage',()=>assert.equal(validateRequest(req(),ctx()).ok,true));
 test('CC-2 fremder Absender',()=>assert.equal(validateRequest(req(),ctx({senderId:'X'})).reason,'owner'));
 test('CC-3 Voraussetzung am Bogen fehlt',()=>assert.equal(validateRequest(req(),ctx({master:master([])})).reason,'prerequisite'));
@@ -41,7 +41,13 @@ test('CC-9 processAll: lehnt ab, legt an, schreibt Status',async()=>{
   context:()=>ctx()},Date.now());
  assert.deepEqual(out.map(o=>o.state).sort(),['done','rejected']);assert.equal(flags.U[good.id].state,'done');});
 
-test('CC-11 Eidolon anlegen ist gesperrt, solange die ChoiceSets nicht vorbelegt werden',()=>{
- assert.equal(validateRequest(req(),ctx({allowEidolon:false})).reason,'eidolon-unavailable');
- assert.equal(validateRequest(req(),{...ctx(),allowEidolon:undefined}).reason,'eidolon-unavailable');
- assert.equal(validateRequest(req({kind:'animal',trigger:'tame'}),ctx({allowEidolon:false,master:master(['animal-companion'])})).ok,true);});
+test('CC-11 Eidolon braucht Wahlen, gezähmte Tiere nicht',()=>{
+ assert.equal(validateRequest(req({choices:{}}),ctx()).reason,'choices-missing');
+ assert.equal(validateRequest(req({choices:undefined}),ctx()).reason,'choices-missing');
+ assert.equal(validateRequest(req({kind:'animal',trigger:'tame',choices:{}}),ctx({master:master(['animal-companion'])})).ok,true);});
+test('CC-12 prepare schlägt fehl: kein Actor entsteht; schlägt embed fehl, bleibt der Actor zum Fortsetzen',async()=>{
+ const {st,deps}=mk();const r=req();
+ const a=await execute(r,master(),'U',{...deps,prepare:async()=>{throw new Error('choices-invalid');}});
+ assert.equal(a.ok,false);assert.equal(a.reason,'choices-invalid');assert.equal(st.actors.length,0);
+ let got=null;const b=await execute(r,master(),'U',{...deps,prepare:async()=>({x:1}),embed:async(ac,u,p)=>{got=p;}});
+ assert.equal(b.ok,true);assert.deepEqual(got,{x:1});assert.equal(st.actors.length,1);});
