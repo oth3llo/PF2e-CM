@@ -9,6 +9,10 @@ export const GRANTING_FEATS={
  animal:['animal-companion','animal-companion-ranger','faithful-steed','commander-s-companion','beastmaster-dedication','cavalier-dedication','drake-rider-dedication','unicorn-rider-dedication','spirit-companion','demon-hunting-companion'],
  minion:['prototype-companion','clockwork-reanimator-dedication','rise-my-creature','mammoth-lord-dedication'],
 };
+// Companions created in the module carry the id of their master (src/companion-create.mjs). That settles the
+// pairing even when the master has no granting feat (a tamed animal needs none).
+const CREATED_FLAG='pf2e-mobile-player';
+export const createdMasterId=c=>{const v=c?.flags?.[CREATED_FLAG]?.companion?.masterId;return typeof v==='string'&&v?v:null;};
 const GRANTING_CLASSES={eidolon:['summoner']};
 const traitsOf=a=>Array.from(a?.system?.traits?.value??[]);
 const classSlug=a=>String(a?.class?.slug??'');
@@ -33,9 +37,11 @@ export function masterFits(kind,master){
 // owners(actor) returns the ids of the non-GM users that own it; empty means unknown and does not exclude.
 // links maps a companion id to a master id (the player's choice).
 // Returns {master, candidates, source}: master is set when the companion is settled, source is
-// 'only' (one character qualifies), 'manual' (the player chose), 'choose' (several qualify, no choice yet) or 'none'.
+// 'created' (made in the module for this master), 'only' (one character qualifies), 'manual' (the player chose), 'choose' (several qualify, no choice yet) or 'none'.
 export function resolveMaster(companion,masters,{owners=()=>[],links={}}={}){
  const kind=companionKind(companion);if(!kind)return {master:null,candidates:[],source:'none'};
+ const made=createdMasterId(companion);const creator=made?masters.find(m=>m.id===made):null;
+ if(creator)return {master:creator,candidates:[creator],source:'created'};
  const mine=new Set(owners(companion));
  const sharing=mine.size?masters.filter(m=>{const o=owners(m);return !o.length||o.some(u=>mine.has(u));}):masters;
  const candidates=sharing.filter(m=>masterFits(kind,m));

@@ -32,8 +32,9 @@ export function validateRequest(req,ctx,now=Date.now()){
  if(!ctx.allowedSource(req.sourceUuid,req.kind))return no('source');
  if((ctx.existing??[]).some(e=>e.requestId===req.id))return no('duplicate');
  const sameKind=(ctx.existing??[]).filter(e=>e.kind===req.kind).length;
+ // Wer einen Begleiter nicht führen kann (kein Klassenmerkmal oder Talent, das ihn gewährt), legt ihn auch nicht an.
+ if(!masterFits(req.kind,m))return no('prerequisite');
  if(req.trigger==='grant'){
-  if(!masterFits(req.kind,m))return no('prerequisite');
   if(sameKind>0)return no('already-has');
  }else{
   if(req.kind==='eidolon')return no('tame-eidolon');

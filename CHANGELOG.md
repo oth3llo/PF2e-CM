@@ -1,3 +1,12 @@
+# 0.8.1
+
+Korrektur zu 0.8.0 (PR 105): Begleiter im Pets-Tab und Anlegen nur mit gewaehrendem Talent. Einzelheiten im folgenden Abschnitt.
+
+# Unveroeffentlicht: Begleiter im Pets-Tab (Fehler aus 0.8.0)
+
+- Im Modul angelegte Begleiter (z. B. ein gezähmter Bär bei einem Kämpfer) erschienen nicht im Pets-Tab, weil die Zuordnung nur nach Klasse oder Talent des Charakters suchte, das die Begleiter erlaubt. Jetzt zählt zuerst die Meister-Kennung, die beim Anlegen am Begleiter gespeichert wird (`companions.mjs`, Quelle "created"). Begleiter ohne diese Kennung werden wie bisher zugeordnet.
+- Anlegen ist gesperrt, wenn der Bogen keine Klasse und kein Talent hat, das den Begleiter gewährt (Jules 27.12.2026: keine gezähmten Tiere ohne Talent). Gilt für den Spieler- und den GM-Weg (`validateRequest`), die Oberfläche zeigt statt des Formulars den Grund. Die Art heißt jetzt "Animal companion" statt "Tamed animal". Vorhandene Begleiter wie Jens bleiben sichtbar. Auf dem Testserver mit dem Bären "Jens" nachgestellt und mit dem Fix behoben (Emulation, Handy-Ansicht).
+
 # 0.8.0
 
 Zusammenfuehrung von PR 102 (ABP-Kacheln und Dual Class im Planer, Begleiter anlegen; PR 94 und 95 mit main zusammengefuehrt), PR 103 (GM-Uebersicht beim Login) und PR 104 (Voraussetzungs-Parser D1). Einzelheiten in den folgenden Abschnitten. Nicht im Foundry getestet: GM-Weg beim Anlegen von Begleitern (Spieler ohne Recht), Eidolon (ChoiceSet-Dialoge noch nicht vorbelegt). Schreibt nicht auf den Bogen: ABP, Dual Class.

@@ -48,6 +48,7 @@ const keys = {
 "Companion could not be created.":"PF2EMP.CCR_7",
 "Tamed animal":"PF2EMP.CCR_8",
 "Granted by your class or feat":"PF2EMP.CCR_9",
+"This character has no class feature or feat that grants a companion, so none can be created.":"PF2EMP.CCR_10",
 "Prerequisites not met: {list}.":"PF2EMP.V077_1",
 "Not met yet (current character, planned choices not counted): {list}.":"PF2EMP.V077_2",
 "Earlier state not determinable: {list}.":"PF2EMP.V077_3",

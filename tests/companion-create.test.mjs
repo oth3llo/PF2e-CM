@@ -11,9 +11,14 @@ test('CC-4 Duplikat und zweiter Begleiter',()=>{
  const r=req();assert.equal(validateRequest(r,ctx({existing:[{kind:'eidolon',requestId:r.id}]})).reason,'duplicate');});
 test('CC-5 Zähmen: Grenze, kein Eidolon',()=>{
  const t=req({kind:'animal',trigger:'tame'});
- assert.equal(validateRequest(t,ctx({existing:Array(4).fill({kind:'animal',requestId:'a'})})).reason,'limit');
+ assert.equal(validateRequest(t,ctx({master:master(['animal-companion']),existing:Array(4).fill({kind:'animal',requestId:'a'})})).reason,'limit');
  assert.equal(validateRequest(req({trigger:'tame'}),ctx()).reason,'tame-eidolon');
- assert.equal(validateRequest(t,ctx()).ok,true);});
+ assert.equal(validateRequest(t,ctx()).reason,'prerequisite');
+ assert.equal(validateRequest(t,ctx({master:master(['animal-companion'])})).ok,true);});
+test('CC-10 gezähmtes Tier ohne gewährendes Talent wird abgelehnt (Spieler- und GM-Weg prüfen dasselbe)',()=>{
+ const t=req({kind:'animal',trigger:'tame'});
+ assert.equal(validateRequest(t,ctx({master:master([])})).reason,'prerequisite');
+ assert.equal(validateRequest(t,ctx({master:master(['beastmaster-dedication'])})).ok,true);});
 test('CC-6 Quelle, Rate, Verfall, Name',()=>{
  assert.equal(validateRequest(req(),ctx({allowedSource:()=>false})).reason,'source');
  assert.equal(validateRequest(req(),ctx({doneRecent:5})).reason,'rate');

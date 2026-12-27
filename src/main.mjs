@@ -226,14 +226,15 @@ function createBlock(p,a){
  const flag=game.user?.getFlag?.(ID,REQ_FLAG)??{};const pending=Object.values(flag).some(r=>r.state==='open');
  const b=block(p,t('Create companion'));
  if(pending){b.append(el('p','mp-muted',t('Companion request is waiting for a GM.')));return;}
- const kinds=[['animal','Tamed animal'],...(masterFitsKind('eidolon',a)?[['eidolon','Granted by your class or feat']]:[])];
+ const kinds=[...(masterFitsKind('animal',a)?[['animal','Animal companion']]:[]),...(masterFitsKind('eidolon',a)?[['eidolon','Granted by your class or feat']]:[])];
+ if(!kinds.length){b.append(el('p','mp-muted',t('This character has no class feature or feat that grants a companion, so none can be created.')));return;}
  const kindSel=el('select','mp-select');for(const [v,l] of kinds){const o=el('option','',t(l));o.value=v;kindSel.append(o);}
  const speciesSel=el('select','mp-select');const nameIn=el('input','mp-input');nameIn.placeholder=t('Name');nameIn.maxLength=60;
  const fill=async()=>{speciesSel.replaceChildren();for(const c of await sourceChoices(kindSel.value)){const o=el('option','',c.name);o.value=c.uuid;speciesSel.append(o);}};
  kindSel.addEventListener('change',fill);fill();
  const go=button(t('Create companion'),()=>act(async()=>{
   const r=await requestCompanion(a,{kind:kindSel.value,trigger:kindSel.value==='animal'?'tame':'grant',sourceUuid:speciesSel.value,name:nameIn.value});
-  if(!r.ok)throw new Error(r.reason==='pending'?'Companion request is waiting for a GM.':'Companion could not be created.');
+  if(!r.ok)throw new Error(r.reason==='pending'?'Companion request is waiting for a GM.':r.reason==='prerequisite'?'This character has no class feature or feat that grants a companion, so none can be created.':'Companion could not be created.');
   notice=t(r.direct?'Companion created.':'Companion request sent. A GM will create it when online.');}));
  go.disabled=busy;b.append(kindSel,speciesSel,nameIn,go);
 }
