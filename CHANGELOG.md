@@ -7,6 +7,12 @@
 ## Voraussetzungen D1, Korrektur
 
 - Fehler aus PR 104 behoben: Die eigenen Voraussetzungs-Phrasen (Sprachanzahl, Geschwindigkeit, Groesse, Zauberplatz-Grad, Waffen- und Rettungswurfrang, Haltungen) und Sprachen kamen im Adapter (`leveler-adapter.mjs`) nie als Ja/Nein an, sondern immer als "?". Auf der aktuellen Stufe sind sie jetzt entschieden. Auf geplanten Stufen gilt nur "erfuellt" fuer Sprachen als bewiesen, alles andere bleibt "?" bis der Zustand pro Planstufe vorausberechnet wird.
+## Eidolon anlegen
+
+- Das Anlegen eines Eidolons ist wieder frei, ohne PF2e-Dialoge. Das Modul fragt die Wahlen selbst ab (Schluesselattribut, Primaer- und Sekundaerangriff mit Merkmal und Schadensart, Groesse, Typ bei Elementar und Schwarm, Tradition und Atemwaffe beim Drachen, Element beim Elementar) und traegt sie als Vorbelegung in die PF2e-Regeln ein. Der Spieler schickt nur stabile Schluessel, der ausfuehrende Client (Spieler oder aktiver GM) loest sie gegen das Compendium auf und lehnt Unbekanntes ab, bevor ein Actor entsteht.
+- Einbettreihenfolge: Waffen, Klasse, Abstammung (Klasse per allowDuplicate=false erkannt, grantedBy der Waffen zeigt auf die Klasse); Elementar nativ (Klasse ueber die Abstammung), Schwarm mit Klasse zuerst. Startmerkmal (Dragon Breath ueber "Eidolon Ability", Elemental Core direkt) wird mit Vorbelegung eingebettet. Abbruch setzt der GM fort (anlegender Actor mit gleicher Anfrage-ID wird wiederverwendet).
+- Eidolon entsteht auf Stufe 1; Anheben auf die Stufe des Beschwoerers ist ein eigenes Paket (Plan: Plans/Eidolon-Entwicklung-Vorschlag.md).
+- Getestet am Testserver (27.12.2026): alle 15 Eidolon-Typen ueber den echten Anlegeweg, ohne Dialog, Items und Groesse stimmen, Spielerweg (Klick auf Handygroesse) und GM-Weg (Spieler ohne Berechtigung).
 
 # 0.9.0
 

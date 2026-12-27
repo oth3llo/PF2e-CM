@@ -32,7 +32,7 @@ import {inventoryItems,carryOptions,carryItem,containers,stowItem,unstowItem,con
 import {compactAttackLabel,isRollDialog,nativeElement,ownActorRoll,visibleRollTotals} from './roll-ui.mjs';
 import {t,loc,conditionLabel,typeLabel,attributeLabel,rankLabel,rankName,statisticLabel,iwrLabel,armorClassShort} from './i18n.mjs';
 import {pairCompanions,companionKind} from './companions.mjs';
-import {requestCompanion,sourceChoices,registerGmWorker} from './companion-create-wire.mjs';
+import {requestCompanion,sourceChoices,registerGmWorker,eidolonForm} from './companion-create-wire.mjs';
 import {FLAG as REQ_FLAG} from './companion-create.mjs';
 import {masterFits as masterFitsKind} from './companions.mjs';
 import {companionDevRows,devSummary,devItemName} from './companion-dev.mjs';
@@ -224,22 +224,37 @@ async function dailyBackup(){if(dailyRunning||game.user?.isGM)return;dailyRunnin
 // One button group per list row so that one or two buttons always sit on one line with the same size.
 const companionOpen=new Set();
 const companionKindLabel={eidolon:'Eidolon',animal:'Animal companion',minion:'Companion'};
+const createDraft=new Map();
 function createBlock(p,a){
  const flag=game.user?.getFlag?.(ID,REQ_FLAG)??{};const pending=Object.values(flag).some(r=>r.state==='open');
  const b=block(p,t('Create companion'));
  if(pending){b.append(el('p','mp-muted',t('Companion request is waiting for a GM.')));return;}
- const kinds=masterFitsKind('animal',a)?[['animal','Animal companion']]:[];
- if(!kinds.length&&masterFitsKind('eidolon',a)){b.append(el('p','mp-muted',t('Creating an eidolon is not available yet. PF2e asks several questions that the module cannot answer for you.')));return;}
+ const kinds=[...(masterFitsKind('animal',a)?[['animal','Animal companion']]:[]),...(masterFitsKind('eidolon',a)?[['eidolon','Eidolon']]:[])];
  if(!kinds.length){b.append(el('p','mp-muted',t('This character has no class feature or feat that grants a companion, so none can be created.')));return;}
- const kindSel=el('select','mp-select');for(const [v,l] of kinds){const o=el('option','',t(l));o.value=v;kindSel.append(o);}
- const speciesSel=el('select','mp-select');const nameIn=el('input','mp-input');nameIn.placeholder=t('Name');nameIn.maxLength=60;
- const fill=async()=>{speciesSel.replaceChildren();for(const c of await sourceChoices(kindSel.value)){const o=el('option','',c.name);o.value=c.uuid;speciesSel.append(o);}};
- kindSel.addEventListener('change',fill);fill();
+ const draft=createDraft.get(a.id)??{kind:kinds[0][0],species:'',name:'',picks:{}};createDraft.set(a.id,draft);
+ if(!kinds.some(([v])=>v===draft.kind))draft.kind=kinds[0][0];
+ const kindSel=el('select','mp-select');for(const [v,l] of kinds){const o=el('option','',t(l));o.value=v;o.selected=v===draft.kind;kindSel.append(o);}
+ const speciesSel=el('select','mp-select');const nameIn=el('input','mp-input');nameIn.placeholder=t('Name');nameIn.maxLength=60;nameIn.value=draft.name;
+ nameIn.addEventListener('input',()=>{draft.name=nameIn.value;});
+ const form=el('div','mp-eidolon-form');let specs=[];
  const go=button(t('Create companion'),()=>act(async()=>{
-  const r=await requestCompanion(a,{kind:kindSel.value,trigger:kindSel.value==='animal'?'tame':'grant',sourceUuid:speciesSel.value,name:nameIn.value});
+  const eid=draft.kind==='eidolon';
+  const r=await requestCompanion(a,{kind:draft.kind,trigger:eid?'grant':'grant',sourceUuid:speciesSel.value,name:nameIn.value,choices:eid?visiblePicks():{}});
   if(!r.ok)throw new Error(r.reason==='pending'?'Companion request is waiting for a GM.':r.reason==='prerequisite'?'This character has no class feature or feat that grants a companion, so none can be created.':'Companion could not be created.');
+  createDraft.delete(a.id);
   notice=t(r.direct?'Companion created.':'Companion request sent. A GM will create it when online.');}));
- go.disabled=busy;b.append(kindSel,speciesSel,nameIn,go);
+ const visible=sp=>!sp.requires||draft.picks[sp.requires.flag]===sp.requires.key;
+ const visiblePicks=()=>Object.fromEntries(specs.filter(visible).map(sp=>[sp.flag,draft.picks[sp.flag]]));
+ const refreshGo=()=>{go.disabled=busy||(draft.kind==='eidolon'&&(!specs.length||specs.some(sp=>visible(sp)&&!draft.picks[sp.flag])));};
+ const drawForm=()=>{form.replaceChildren();if(draft.kind!=='eidolon')return;for(const sp of specs){if(!visible(sp))continue;const row=el('label','mp-filter');row.append(el('span','',t(sp.label)));const sel=el('select','mp-select');const none=el('option','',t('Choose…'));none.value='';sel.append(none);for(const o of sp.options){if(o.trait&&o.trait!==draft.picks.dragonTradition)continue;const op=el('option','',o.text);op.value=o.key;op.selected=draft.picks[sp.flag]===o.key;sel.append(op);}sel.addEventListener('change',()=>{if(sel.value)draft.picks[sp.flag]=sel.value;else delete draft.picks[sp.flag];for(const q of specs){const cur=q.options.find(o=>o.key===draft.picks[q.flag]);if(cur?.trait&&cur.trait!==draft.picks.dragonTradition)delete draft.picks[q.flag];}drawForm();refreshGo();});row.append(sel);form.append(row);}
+  form.append(el('p','mp-muted',t('The eidolon is created at level 1. Its level is raised to the summoner level afterwards.')));};
+ const loadSpecs=async()=>{specs=[];form.replaceChildren();refreshGo();if(draft.kind!=='eidolon')return;
+  try{specs=(await eidolonForm(speciesSel.value)).specs;}catch(e){console.warn(ID,'eidolon form',e);form.append(el('p','mp-plan-blocked',t('Companion could not be created.')));return;}
+  for(const k of Object.keys(draft.picks))if(!specs.some(sp=>sp.flag===k))delete draft.picks[k];drawForm();refreshGo();};
+ const fill=async()=>{speciesSel.replaceChildren();for(const c of await sourceChoices(draft.kind)){const o=el('option','',c.name);o.value=c.uuid;o.selected=c.uuid===draft.species;speciesSel.append(o);}draft.species=speciesSel.value;await loadSpecs();};
+ kindSel.addEventListener('change',()=>{draft.kind=kindSel.value;draft.species='';draft.picks={};fill();});
+ speciesSel.addEventListener('change',()=>{draft.species=speciesSel.value;draft.picks={};loadSpecs();});
+ fill();refreshGo();b.append(kindSel,speciesSel,form,nameIn,go);
 }
 function petsView(p,a){
  const pr=pairing();const own=companionKind(a);
