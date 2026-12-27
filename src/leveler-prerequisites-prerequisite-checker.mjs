@@ -1,4 +1,5 @@
 import { parseAllPrerequisiteNodes } from './leveler-prerequisites-parsers.mjs';
+import { matchExtension } from './prerequisite-extensions.mjs';
 import { SUBCLASS_TAGS } from './leveler-constants.mjs';
 import {
   matchSkill,
@@ -278,6 +279,8 @@ function evaluateLeaf(parsed, buildState) {
       return wrapLeafResult(matchSense(parsed, buildState));
     case 'equipmentState':
       return wrapLeafResult(matchEquipmentState(parsed, buildState));
+    case 'extension':
+      return wrapLeafResult(matchExtension(parsed, buildState));
     case 'unknown':
       return wrapLeafResult(matchUnknown(parsed));
     default:

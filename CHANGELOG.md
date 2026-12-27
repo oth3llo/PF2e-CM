@@ -1,8 +1,28 @@
+# 0.8.0
+
+Zusammenfuehrung von PR 102 (ABP-Kacheln und Dual Class im Planer, Begleiter anlegen; PR 94 und 95 mit main zusammengefuehrt), PR 103 (GM-Uebersicht beim Login) und PR 104 (Voraussetzungs-Parser D1). Einzelheiten in den folgenden Abschnitten. Nicht im Foundry getestet: GM-Weg beim Anlegen von Begleitern (Spieler ohne Recht), Eidolon (ChoiceSet-Dialoge noch nicht vorbelegt). Schreibt nicht auf den Bogen: ABP, Dual Class.
+
+# Unveroeffentlicht: Varianten ABP und Dual Class im Planer
+
+- ABP (nur wenn in PF2e aktiv): Kacheln "Fertigkeits-Potenz" und "Attributs-Apex" im Planer, Wahl im Nutzer-Flag, geprueft gegen die GM-Core-Tabelle. Der PF2e-Bogen wendet Fertigkeits-Potenz nicht an, der Plan zeigt das an.
+- Dual Class: Weltoption (Standard aus), zweite Klasse im Plan (Kachel auf Stufe 1), Klassentalente beider Klassen, allgemeine Talente, Fertigkeitstalente und Fertigkeitssteigerungen einmal pro Stufe. Nicht gebaut: HP und Schluesselattribut.
+
+# Unveroeffentlicht: Begleiter anlegen (C3)
+
+- Pets-Tab: Block "Begleiter anlegen". Mit dem Foundry-Recht "Actors erstellen" legt der Spieler-Client direkt an, sonst schreibt er eine Anfrage in sein User-Flag und der aktive GM-Client baut Actor, Besitzer und Items nach erneuter Pruefung (`src/companion-create*.mjs`).
+
 # Unveroeffentlicht: GM-Uebersicht beim Login (Entwurf, ADR-005 Paket 4)
 
 - Neu: `src/gm-overview.mjs` (Kern) und `src/gm-overview-ui.mjs` (Fenster). Beim Login des GM vergleicht das Modul je Spielerfigur eine Faktenliste aus dem Bogen (Stufe, Klasse, Abstammung, Erbe, Hintergrund, Attributssteigerungen, Fertigkeitsraenge, Kenntnisse, Sprachen, Talente mit Platz, Zaubereintraege, Plan der Besitzer) mit dem zuletzt gezeigten Stand (Welteinstellung `gmSeen`) und zeigt nur Unterschiede und Unstimmigkeiten. Der erste Lauf je Charakter speichert still. Das Schliessen des Fensters setzt den gezeigten Stand als gesehen.
 - Unstimmigkeiten: unterbrochener Stufenaufstieg (Marker offen), Bogen weicht vom letzten Modul-Eintrag (Ledger) ab, Stufe ueber der Zielstufe, PF2e-Version gewechselt.
 - Auch ueber Moduleinstellungen, Menue "Aenderungen seit dem letzten Login" aufrufbar. Schreibt nie auf einen Actor. Nicht enthalten: gebrochene Talent-Voraussetzungen (asynchrone Pruefung), "Plan gilt".
+
+# Unveroeffentlicht: Voraussetzungen D1
+
+- Neu gemessen (PF2e 8.7.2, 4024 Talente mit Voraussetzung, englische Tabelle): vor der Aenderung blieb bei 294 Talenten (262 verschiedene Texte) mindestens eine Voraussetzung ungelesen, danach bei 256 Talenten (230 Texte). Der Rest sind fast nur Kampagnen- und Geschichtstexte (Mitgliedschaft, Tod, Gesinnung, Tiergestalt), die absichtlich "nein" bleiben.
+- Neue Datei `src/prerequisite-extensions.mjs` liest zusaetzlich: beliebiger Waffen- oder Rettungswurfrang ("expert in any kind of weapon", "expert in at least one saving throw"), Zauberplatz-Grad ("can cast 3rd rank spells"), Fokuspool mit Punkt ("You have a focus pool."), Zauber im Repertoire, Zaubermerkmal, Gottheiten mit Namen ("worshipper of Torag or Angradd"), beliebige Gottheit, Geschwindigkeiten (swim, fly, auch verneint), Groesse, Sprachanzahl ("You speak at least three languages."), Zahl von Haltungstalenten (stance) oder Talenten mit Merkmal, Konstrukt-Begleiter. Neuer Zustand in `build-state.mjs`: `speeds`, `size`, `featTraits`, `spellcasting.maxSlotRank`.
+- Nicht lesbarer Zustand bleibt strikt "nein" (`met: null`), z. B. eine Verneinung ohne bekannte Geschwindigkeiten.
+- "Medium Size" wurde bisher als Talent `medium-size` gelesen und war nie erfuellt, jetzt ist es eine Groessenpruefung.
 
 # 0.7.30
 
