@@ -7,7 +7,7 @@ import {currentLevel,variantState,readPlan} from './planner.mjs';
 import {advancement,boostCount,boostChoices} from './advancement.mjs';
 import {guardedWrite} from './backup.mjs';
 import {checkLevelUp} from './levelup-check.mjs';
-import {ledgerOf,LEDGER_MAX} from './build-write.mjs';
+import {LEDGER_MAX} from './build-write.mjs';
 import {readTarget} from './target-level.mjs';
 
 export const MARKER_TIMEOUT_MS = 60_000;
@@ -75,80 +75,97 @@ export async function withPromptGuard(fn) {
   finally { for (const [name, id] of ids) H.off(name, id); }
 }
 
-const clearMarker = {[`flags.${ID}.-=levelup`]: null};
+const clearMarker = {[`flags.${ID}.levelup`]: null};
+const LEDGER2 = 'levelupLedger';
+export const levelUpLedgerOf = a => { const v = sourceOf(a).flags?.[ID]?.[LEDGER2]; return Array.isArray(v) ? v : []; };
+const clock = () => globalThis.game?.time?.serverTime ?? Date.now();
+
+// Rücknahme über den Marker. Löscht zuerst die Items (scheitert das, bleibt der Marker, damit aufgeräumt werden kann),
+// stellt dann Stufe, Boosts und Ränge her, nimmt den Protokolleintrag zurück und löscht den Marker zuletzt.
 async function rollBack(actor, marker, {restoreLevel}) {
-  const problems = [];
-  const have = (marker.createdItemIds ?? []).filter(id => actor.items?.get?.(id));
-  if (have.length) { try { await actor.deleteEmbeddedDocuments('Item', have); } catch (e) { problems.push('items'); console.warn(ID, 'level up rollback items', e); } }
+  const pre = new Set(marker.preIds ?? []);
+  const sources = new Set(marker.featureSources ?? []);
+  const ids = new Set((marker.createdItemIds ?? []).filter(id => actor.items?.get?.(id)));
+  // Klassenmerkmale, die PF2e in seinem eigenen Stufen-Update angelegt hat (Id unbekannt): nur bekannte Quellen, nur neue Items.
+  if (restoreLevel) for (const item of actor.items?.contents ?? []) if (!pre.has(item.id) && sources.has(item.sourceId ?? item._stats?.compendiumSource)) ids.add(item.id);
+  if (ids.size) {
+    try { await actor.deleteEmbeddedDocuments('Item', [...ids]); }
+    catch (e) { console.warn(ID, 'level up rollback items', e); throw Error('Written partially. Check the character.'); }
+    if ([...ids].some(id => actor.items?.get?.(id))) throw Error('Written partially. Check the character.');
+  }
   const back = {};
   if (restoreLevel) {
     back['system.details.level.value'] = marker.snapshot.level;
-    const bp = `system.build.attributes.boosts.${marker.to}`;
-    if (marker.snapshot.boosts !== undefined && marker.snapshot.touchedBoosts) back[bp] = marker.snapshot.boosts ?? [];
+    if (marker.snapshot.touchedBoosts) back[`system.build.attributes.boosts.${marker.to}`] = marker.snapshot.boosts ?? [];
     for (const [k, v] of Object.entries(marker.snapshot.ranks ?? {})) back[`system.skills.${k}.rank`] = v ?? 0;
   }
-  try { await actor.update({...back, ...clearMarker}); } catch (e) { problems.push('actor'); console.warn(ID, 'level up rollback update', e); }
-  const left = (marker.createdItemIds ?? []).some(id => actor.items?.get?.(id));
-  if (problems.length || left || markerOf(actor)) throw Error('Written partially. Check the character.');
+  back[`flags.${ID}.${LEDGER2}`] = levelUpLedgerOf(actor).filter(e => e.id !== marker.id);
+  try { await actor.update({...back, ...clearMarker}); } catch (e) { console.warn(ID, 'level up rollback update', e); throw Error('Written partially. Check the character.'); }
+  if (markerOf(actor)) throw Error('Written partially. Check the character.');
 }
 
-export async function applyLevelUp(actor, {user = globalThis.game?.user, now = Date.now(), deps = {}, wait = ms => new Promise(r => setTimeout(r, ms))} = {}) {
+export async function applyLevelUp(actor, {user = globalThis.game?.user, now = clock(), deps = {}, wait = ms => new Promise(r => setTimeout(r, ms))} = {}) {
   if (!levelUpEnabled()) throw Error('Writing is switched off.');
   if (!actor?.isOwner || actor.type !== 'character') throw Error('Character is not editable.');
   if (busy.has(actor.id)) throw Error('Operation failed.');
   busy.add(actor.id);
-  let marker = null, level = null;
+  let marker = null, step = null, level = null;
+  const mine = () => markerOf(actor)?.attempt === marker?.attempt;
+  const lost = () => { throw Object.assign(Error('Operation failed.'), {lostMarker: true}); };
   try {
-    const existing = markerOf(actor);
-    if (existing) throw Error('A level up is already running or was interrupted.');
+    if (markerOf(actor)) throw Error('A level up is already running or was interrupted.');
     const check = await checkLevelUp(actor, {user, target: readTarget(), deps: deps.check});
     if (check.status !== 'ready') throw Error('Level up is not ready.');
     level = check.level;
     const plan = advancement(actor, user), entries = readPlan(actor, user).filter(e => e.level === level);
     const docs = {};
     for (const e of entries) docs[e.slot] = await (deps.resolveDoc ?? defaultResolve)(e);
-    const step = buildStep(actor, level, plan, entries, docs, deps.newId);
+    step = buildStep(actor, level, plan, entries, docs, deps.newId);
     const hp = actor.system?.attributes?.hp;
     marker = {id: `${now.toString(36)}-${randomId().slice(0, 4)}`, attempt: randomId(), from: step.before.level, to: level, userId: user?.id ?? null, startedAt: now, heartbeat: now, phase: 'A',
-      createdItemIds: step.createdIds, snapshot: {level: step.before.level, boosts: step.before.boosts, touchedBoosts: `system.build.attributes.boosts.${level}` in step.update, ranks: step.before.ranks, hp: hp ? {value: hp.value, max: hp.max} : null}};
+      createdItemIds: step.createdIds, featureSources: (check.preview.classFeatures ?? []).map(f => f.sourceId).filter(Boolean), preIds: (actor.items?.contents ?? []).map(i => i.id),
+      snapshot: {level: step.before.level, boosts: step.before.boosts, touchedBoosts: `system.build.attributes.boosts.${level}` in step.update, ranks: step.before.ranks, hp: hp ? {value: hp.value, max: hp.max} : null}};
     await guardedWrite(actor, {reason: 'levelup', risk: 'risky', now}, async () => {
       await actor.update({[`flags.${ID}.levelup`]: marker});
       await wait(300);
-      if (markerOf(actor)?.attempt !== marker.attempt) { marker = null; throw Error('Operation failed.'); }
-      // B1
+      if (!mine()) lost();
+      // B1: Talente mit vorbelegten Wahlen
       if (step.creates.length) {
         const {prompts} = await withPromptGuard(() => actor.createEmbeddedDocuments('Item', step.creates, {keepId: true}));
         if (prompts.length) throw Error('The level up opened a dialog. Nothing was changed.');
         if (step.createdIds.some(id => !actor.items?.get?.(id))) throw Error('Nothing was written.');
       }
-      if (markerOf(actor)?.attempt !== marker.attempt) { marker = null; throw Error('Operation failed.'); }
-      marker = {...marker, phase: 'B1', heartbeat: Date.now()};
+      if (!mine()) lost();
+      marker = {...marker, phase: 'B1', heartbeat: clock()};
       await actor.update({[`flags.${ID}.levelup`]: marker});
-      // B2
-      const entry = {id: marker.id, kind: 'levelup', at: now, by: user?.id ?? null, level, from: marker.from, hp: marker.snapshot.hp, createdItemIds: step.createdIds,
-        changes: Object.entries(step.update).map(([path, after]) => ({path, after, before: path === 'system.details.level.value' ? marker.from : null, label: path}))};
-      const ledger = [entry, ...ledgerOf(actor)].slice(0, LEDGER_MAX);
-      const {prompts} = await withPromptGuard(() => actor.update({...step.update, [`flags.${ID}.ledger`]: ledger, ...clearMarker}));
+      if (!mine()) lost();
+      // B2: ein Abschluss-Update. Der Marker bleibt stehen (Phase B2), damit bei einem Fehler danach noch zurückgenommen werden kann.
+      marker = {...marker, phase: 'B2', heartbeat: clock()};
+      const entry = {id: marker.id, kind: 'levelup', at: now, by: user?.id ?? null, level, from: marker.from, hp: marker.snapshot.hp, createdItemIds: step.createdIds, changes: Object.entries(step.update).map(([path, after]) => ({path, after}))};
+      const {prompts} = await withPromptGuard(() => actor.update({...step.update, [`flags.${ID}.levelup`]: marker, [`flags.${ID}.${LEDGER2}`]: [entry, ...levelUpLedgerOf(actor)].slice(0, LEDGER_MAX)}));
       if (prompts.length) throw Error('The level up opened a dialog. Nothing was changed.');
       const src = sourceOf(actor);
-      const ok = get(src, 'system.details.level.value') === level && !markerOf(actor) && step.createdIds.every(id => actor.items?.get?.(id))
+      const ok = get(src, 'system.details.level.value') === level && step.createdIds.every(id => actor.items?.get?.(id)) && (marker.preIds ?? []).every(id => actor.items?.get?.(id))
         && Object.entries(step.update).every(([p, v]) => JSON.stringify(get(src, p)) === JSON.stringify(v));
       if (!ok) throw Error('Written partially. Check the character.');
+      await actor.update(clearMarker);
+      if (markerOf(actor)) throw Error('Written partially. Check the character.');
     });
-    await chat(actor, `${level}`, user);
+    try { await chat(actor, `${level}`, user); } catch (e) { console.warn(ID, 'level up chat failed', e); }
     return {level, createdItemIds: step.createdIds};
   } catch (e) {
-    const m = marker && markerOf(actor)?.attempt === marker.attempt ? markerOf(actor) : null;
-    if (m) {
-      try { await rollBack(actor, m, {restoreLevel: m.phase === 'B1' && currentLevel(actor) !== m.from}); }
-      catch (e2) { console.error(ID, 'level up rollback failed', e2); throw e2; }
+    if (marker && mine()) { await rollBack(actor, markerOf(actor), {restoreLevel: currentLevel(actor) !== marker.from}); }
+    else if (marker && step?.createdIds?.length) {
+      // Ein anderes Gerät hat den Marker übernommen: nur die eigenen Talente entfernen, fremden Marker nie anfassen.
+      const own = step.createdIds.filter(id => actor.items?.get?.(id));
+      if (own.length) { try { await actor.deleteEmbeddedDocuments('Item', own); } catch (e2) { console.warn(ID, 'level up cleanup', e2); } }
     }
     throw e;
   } finally { busy.delete(actor.id); }
 }
 
 // Aufräumen nach Abbruch (Besitzer oder GM): Marker ohne Lebenszeichen älter als MARKER_TIMEOUT_MS.
-export async function recoverLevelUp(actor, {user = globalThis.game?.user, now = Date.now()} = {}) {
+export async function recoverLevelUp(actor, {user = globalThis.game?.user, now = clock()} = {}) {
   if (!actor?.isOwner) throw Error('Character is not editable.');
   const m = markerOf(actor);
   if (!m) throw Error('Nothing to write.');
@@ -156,8 +173,8 @@ export async function recoverLevelUp(actor, {user = globalThis.game?.user, now =
   if (busy.has(actor.id)) throw Error('Operation failed.');
   busy.add(actor.id);
   try {
-    if (currentLevel(actor) === m.to) {
-      // Stufe ist erreicht (Abschluss-Update lief), nur der Marker blieb: Talente und Stufe bleiben, der Marker geht.
+    // Phase B2: Das Abschluss-Update ist ein Aufruf, steht der Marker mit B2, lief es ganz. Nur der Marker bleibt, also wegräumen.
+    if (m.phase === 'B2' && currentLevel(actor) === m.to) {
       await actor.update(clearMarker);
       if (markerOf(actor)) throw Error('Written partially. Check the character.');
       return {recovered: 'level-kept'};

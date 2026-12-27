@@ -1,6 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {applyLevelUp,recoverLevelUp,buildStep,markerOf} from '../src/levelup.mjs';
+import {applyLevelUp,recoverLevelUp,buildStep,markerOf,levelUpLedgerOf} from '../src/levelup.mjs';
+import {checkLevelUp} from '../src/levelup-check.mjs';
 import {ledgerOf} from '../src/build-write.mjs';
 import {replayAbilityChoices} from '../src/historical-state.mjs';
 const keys=['str','dex','con','int','wis','cha'];
@@ -39,7 +40,7 @@ test('0.7.27-LU-1 happy path: marker, feat created with preset choice and locati
  const created=[...a.items.contents];assert.equal(created.length,1);assert.equal(created[0].system.location,'class-5');assert.equal(created[0].system.level.taken,5);
  assert.equal(created[0].system.rules[0].selection,'stealth');assert.equal(created[0].flags.system.rulesSelections.skill,'stealth');
  assert.deepEqual(a.calls.find(c=>c[0]==='create')[2],{keepId:true});
- assert.equal(ledgerOf(a)[0].kind,'levelup');assert.deepEqual(ledgerOf(a)[0].createdItemIds,['id1']);
+ assert.equal(levelUpLedgerOf(a)[0].kind,'levelup');assert.deepEqual(levelUpLedgerOf(a)[0].createdItemIds,['id1']);assert.equal(ledgerOf(a).length,0,'the build ledger (undoLast) never sees a level up');
  assert.ok(!a.calls.some(c=>c[0]==='update'&&Object.keys(c[1]).some(k=>k.includes('attributes.hp'))),'hp.value is never written');
 });
 test('0.7.27-LU-2 off, not ready and an existing marker write nothing',async()=>{
@@ -52,7 +53,7 @@ test('0.7.27-LU-2 off, not ready and an existing marker write nothing',async()=>
 test('0.7.27-LU-3 creating the feat fails: level untouched, nothing left, marker cleared',async()=>{
  const a=actor(4),user=env(plan5(),[entry]);a.fail='create';
  await assert.rejects(applyLevelUp(a,{user,wait:async()=>{},deps:deps([{key:'5:class:0',eligibility:'met'}])}),/create failed/);
- assert.equal(a._source.system.details.level.value,4);assert.equal(a.items.contents.length,0);assert.equal(markerOf(a),null);assert.equal(ledgerOf(a).length,0);
+ assert.equal(a._source.system.details.level.value,4);assert.equal(a.items.contents.length,0);assert.equal(markerOf(a),null);assert.equal(levelUpLedgerOf(a).length,0);
 });
 test('0.7.27-LU-4 final update fails: created items are deleted again, level stays, marker cleared',async()=>{
  const a=actor(4),user=env(plan5(),[entry]);const real=a.update.bind(a);let n=0;
@@ -83,7 +84,7 @@ test('0.7.27-LU-8 recover: fresh marker is refused, stale one with unreached lev
  await assert.rejects(recoverLevelUp(a,{now:2000}),/already running/);
  await a.createEmbeddedDocuments('Item',[{_id:'i1',name:'f'}]);
  assert.equal((await recoverLevelUp(a,{now:100000})).recovered,'rolled-back');assert.equal(a.items.contents.length,0);assert.equal(markerOf(a),null);
- const b=actor(5);b._source.flags['pf2e-mobile-player']={levelup:{attempt:'x',from:4,to:5,startedAt:1,heartbeat:1,createdItemIds:['i2'],snapshot:{level:4,ranks:{}}}};
+ const b=actor(5);b._source.flags['pf2e-mobile-player']={levelup:{attempt:'x',from:4,to:5,phase:'B2',startedAt:1,heartbeat:1,createdItemIds:['i2'],snapshot:{level:4,ranks:{}}}};
  await b.createEmbeddedDocuments('Item',[{_id:'i2',name:'f'}]);
  assert.equal((await recoverLevelUp(b,{now:100000})).recovered,'level-kept');assert.equal(b.items.contents.length,1);assert.equal(markerOf(b),null);
 });
@@ -92,4 +93,32 @@ test('0.7.27-LU-9 buildStep: only planned paths, skill rank from the prepared ra
  const s=buildStep(a,5,plan5(),[],{},()=>'z');
  assert.deepEqual(Object.keys(s.update).sort(),['system.build.attributes.boosts.5','system.details.level.value','system.skills.stealth.rank']);assert.equal(s.update['system.skills.stealth.rank'],1);
  assert.equal(JSON.stringify(a._source),before);
+});
+
+test('0.7.27-LU-10 the final update lands but a dialog opened: everything is rolled back from the marker, level and items',async()=>{
+ const a=actor(4),user=env(plan5(),[entry]);const handlers=[];globalThis.Hooks={on:(n,f)=>{handlers.push(f);return handlers.length;},off:()=>{}};
+ const real=a.update.bind(a);let n=0;a.update=async u=>{n++;await real(u);if(n===3){class PickAThingPrompt{constructor(){this.item={name:'Feature'};}close(){return Promise.resolve();}}handlers.forEach(h=>h(new PickAThingPrompt()));}};
+ await assert.rejects(applyLevelUp(a,{user,wait:async()=>{},deps:deps([{key:'5:class:0',eligibility:'met'}])}),/dialog/);
+ assert.equal(a._source.system.details.level.value,4);assert.equal(a._source.system.skills.stealth?.rank??0,0);assert.equal(a.items.contents.length,0);assert.equal(markerOf(a),null);assert.equal(levelUpLedgerOf(a).length,0);
+});
+test('0.7.27-LU-11 deleting the items fails during rollback: the marker stays so that it can be cleaned up',async()=>{
+ const a=actor(4),user=env(plan5(),[entry]);a.fail='create-then-fail';
+ const real=a.createEmbeddedDocuments.bind(a);a.createEmbeddedDocuments=async(...x)=>{await real(...x);throw Error('boom');};
+ a.deleteEmbeddedDocuments=async()=>{throw Error('no delete');};
+ await assert.rejects(applyLevelUp(a,{user,wait:async()=>{},deps:deps([{key:'5:class:0',eligibility:'met'}])}),/partially/);
+ assert.ok(markerOf(a),'marker kept');assert.equal(a.items.contents.length,1);
+});
+test('0.7.27-LU-12 a foreign marker after creation: own items go, the foreign marker stays',async()=>{
+ const a=actor(4),user=env(plan5(),[entry]);const real=a.createEmbeddedDocuments.bind(a);
+ a.createEmbeddedDocuments=async(...x)=>{await real(...x);a._source.flags['pf2e-mobile-player'].levelup={attempt:'other',phase:'A',from:4,to:5,startedAt:1,heartbeat:1};};
+ await assert.rejects(applyLevelUp(a,{user,wait:async()=>{},deps:deps([{key:'5:class:0',eligibility:'met'}])}));
+ assert.equal(a.items.contents.length,0);assert.equal(markerOf(a).attempt,'other');assert.equal(a._source.system.details.level.value,4);
+});
+test('0.7.27-LU-13 gradual boosts and manual attributes are blocked before anything is written',async()=>{
+ const a=actor(4),user=env(plan5(),[entry]);
+ globalThis.game.pf2e.settings.variants.gab=true;
+ let r=await checkLevelUp(a,{user,target:{mode:'group',groupLevel:9},deps:deps([{key:'5:class:0',eligibility:'met'}]).check});assert.ok(r.blocked.some(b=>b.reason==='boosts-gradual'));
+ globalThis.game.pf2e.settings.variants.gab=false;a._source.system.abilities={str:{value:18}};
+ r=await checkLevelUp(a,{user,target:{mode:'group',groupLevel:9},deps:deps([{key:'5:class:0',eligibility:'met'}]).check});assert.ok(r.blocked.some(b=>b.reason==='boosts-manual'));
+ assert.equal(a.calls.length,0);
 });
