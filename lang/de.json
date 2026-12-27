@@ -527,5 +527,15 @@
   "PF2EMP.S2UI_1": "Wählen",
   "PF2EMP.S2UI_2": "Diese Wahl lässt sich am Handy nicht treffen. Bitte am Desktop-Bogen wählen.",
   "PF2EMP.S2UI_3": "Ein Klassenmerkmal hat eine Wahl, die am Desktop-Bogen getroffen werden muss.",
-  "PF2EMP.S2UI_4": "Eine gespeicherte Wahl eines Klassenmerkmals passt nicht mehr. Bitte neu wählen."
+  "PF2EMP.S2UI_4": "Eine gespeicherte Wahl eines Klassenmerkmals passt nicht mehr. Bitte neu wählen.",
+  "PF2EMP.LUSP_1": "Die Zauberwahl dieser Stufe ist noch nicht vollständig.",
+  "PF2EMP.LUSP_2": "Es sind mehr Zauber geplant, als diese Stufe erlaubt.",
+  "PF2EMP.LUSP_3": "Ein Signaturzauber ist noch nicht gewählt.",
+  "PF2EMP.LUSP_4": "Die geplanten Zauber passen nicht zu den Plätzen dieser Stufe.",
+  "PF2EMP.LUSP_5": "Ein geplanter Zauber ist schon bekannt.",
+  "PF2EMP.LUSP_6": "Ein geplanter Zauber lässt sich nicht lesen.",
+  "PF2EMP.LUSP_7": "Ein Signaturzauber steht nicht in der Zauberliste des Charakters.",
+  "PF2EMP.LUSP_8": "Die Zauber dieser Stufe lassen sich nicht lesen.",
+  "PF2EMP.LUSP_9": "Der Charakter hat keinen passenden Zaubereintrag. Zauber bitte am PF2e-Bogen eintragen.",
+  "PF2EMP.LUSP_10": "Mehrere Zaubereinträge passen. Zauber bitte am PF2e-Bogen eintragen."
 }

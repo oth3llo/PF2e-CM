@@ -1,3 +1,7 @@
+# Unveroeffentlicht: Zauber im Stufenaufstieg (Entwurf, PR 97)
+
+- `applyLevelUp` fuehrt den Zauberschritt (`prepareSpellStep`) aus: gewaehlte Zauber werden mit den Talenten angelegt, Zauberplaetze nach dem Anlegen und vor dem Stufen-Update angehoben, Signaturzauber markiert, danach `verifySpellWrites`. Der Marker traegt das Journal; die Ruecknahme stellt Plaetze nur zurueck, wenn sie noch dem geschriebenen Wert entsprechen, und loescht die angelegten Zauber. Die Pruefung (`checkLevelUp`) meldet offene Zauberwahlen, fehlenden oder mehrdeutigen Zaubereintrag als Sperrgrund. Hinter `writeLevelUp`, nicht in Foundry getestet.
+
 # Unveroeffentlicht: Klassenmerkmal-Wahlen im Stufenaufstieg (Entwurf, PR 97)
 
 - Im Block "Stufenaufstieg bereit" steht zu jedem Klassenmerkmal mit offener Wahl (z. B. Waffenmeisterschaft des Kaempfers) die Schaltflaeche "Waehlen". Die Optionen liefert PF2e selbst, die Wahl liegt im Benutzer-Flag `classchoices-<id>`. Beim Aufstieg wird das Merkmal mit vorbelegter Wahl angelegt, PF2e fragt nicht mehr. Neue Sperrgruende: Wahl nur am Desktop loesbar, gespeicherte Wahl passt nicht mehr. Hinter `writeLevelUp` (Standard aus), noch nicht in Foundry getestet.

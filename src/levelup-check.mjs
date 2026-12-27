@@ -94,6 +94,12 @@ export async function checkLevelUp(actor,{user=globalThis.game?.user,target=read
   else if(st.status==='stale')blocked.push({kind:'class',reason:'class-stale',name:f.name,uuid:sourceId});
   else if(st.status==='ready')creates.push({feature:f,stored:st.stored??stored[sourceId]});
  }
+ try{
+  const sp=await (deps.prepareSpell??defaultSpell)(actor,level,{user});
+  if(sp.status==='blocked')blocked.push({kind:'spells',reason:sp.reason??'spells-open',...(sp.open!=null?{open:sp.open}:{}),...(sp.spell?{name:sp.spell}:{})});
+  else if(sp.status==='ok')preview.spells=sp.preview;
+  if(sp.notes?.length)preview.spellNotes=sp.notes;
+ }catch{blocked.push({kind:'spells',reason:'spells-unreadable'});}
  preview.hpGain=hpGainPreview(actor,preview.boosts??[]);
  return {status:blocked.length?'blocked':'ready',level,blocked,preview,featureCreates:creates};
 }
@@ -109,3 +115,4 @@ async function defaultPending(actor,level){
 }
 async function defaultClassify(actor,uuid){const {inspectFeatChoices}=await import('./choice-options.mjs');return inspectFeatChoices(actor,uuid);}
 async function defaultValid(actor,uuid,stored){const {storedChoicesStillValid}=await import('./choice-options.mjs');return storedChoicesStillValid(actor,uuid,stored);}
+async function defaultSpell(actor,level,opts){const {prepareSpellStep}=await import('./spell-write.mjs');return prepareSpellStep(actor,level,opts);}
