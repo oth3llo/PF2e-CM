@@ -21,3 +21,20 @@ test('CADD-3 nur erlaubte Slugs, keine zweite Variante',()=>{
  assert.equal(checkAdd(q,'nimble-animal-companion',new Set([MATURE,'savage-animal-companion'])).reason,'present');
  assert.equal(checkAdd(addPlan(rowM,new Set([MATURE])),MATURE,new Set([MATURE])).reason,'present');
 });
+
+import {specializationPlan,SPECIALIZED} from '../src/companion-add.mjs';
+const specs=['ambusher','bully','tracker'];
+test('CADD-4 Spezialisierung: erste über Zeile specialized, weitere erst nach dem Talent',()=>{
+ const first=specializationPlan({kind:'specialized',state:'missing'},new Set([MATURE]),specs);
+ assert.equal(first.mode,'first');assert.deepEqual(first.options,specs);
+ assert.equal(checkAdd(first,'bully',new Set([MATURE])).ok,true);
+ assert.equal(specializationPlan({kind:'specialization',state:'missing'},new Set([MATURE]),specs),null);
+ const more=specializationPlan({kind:'specialization',state:'missing'},new Set([MATURE,SPECIALIZED,'bully']),specs);
+ assert.equal(more.mode,'more');assert.deepEqual(more.options,['ambusher','tracker']);
+ assert.equal(checkAdd(more,'bully',new Set([MATURE,SPECIALIZED,'bully'])).reason,'slug');
+ assert.equal(specializationPlan({kind:'specialized',state:'ok'},new Set(),specs),null);
+});
+test('CADD-5 Spezialisierung ohne Mature ist gesperrt',()=>{
+ const p=specializationPlan({kind:'specialized',state:'missing'},new Set(),specs);
+ assert.equal(p.blocked,'needs-mature');assert.equal(checkAdd(p,'bully',new Set()).reason,'needs-mature');
+});

@@ -808,5 +808,7 @@
   "PF2EMP.FAM_24": "Companion level raised.",
   "PF2EMP.FAM_25": "Add {name}",
   "PF2EMP.FAM_26": "Counterpart added.",
-  "PF2EMP.FAM_27": "Companion could not be changed."
+  "PF2EMP.FAM_27": "Companion could not be changed.",
+  "PF2EMP.FAM_28": "Specialization",
+  "PF2EMP.FAM_29": "Add specialization"
 }

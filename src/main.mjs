@@ -46,8 +46,9 @@ import {masterFits as masterFitsKind} from './companions.mjs';
 import {companionDevRows,devSummary,devItemName} from './companion-dev.mjs';
 import {combatView,recoveryRerollFromMessage} from './combat-ui.mjs';
 import {familiarView} from './familiar-ui.mjs';
-import {addPlan,checkAdd} from './companion-add.mjs';
-import {addCounterpart} from './companion-add-wire.mjs';
+import {familiarsFor} from './familiar-wire.mjs';
+import {addPlan,checkAdd,specializationPlan} from './companion-add.mjs';
+import {addCounterpart,addSpecialization,specializationChoices} from './companion-add-wire.mjs';
 import {canHeroReroll,heroReroll,heroPoints} from './combat.mjs';
 import {raiseEnabled,raisePlan,raiseEidolon} from './eidolon-levelup-wire.mjs';
 import {stepKey,checkPicks,ABILITIES,boostCount as BOOST_N} from './eidolon-levelup.mjs';
@@ -249,7 +250,7 @@ function createBlock(p,a){
  const flag=game.user?.getFlag?.(ID,REQ_FLAG)??{};const pending=Object.values(flag).some(r=>r.state==='open');
  const b=block(p,t('Create companion'));
  if(pending){b.append(el('p','mp-muted',t('Companion request is waiting for a GM.')));return;}
- const kinds=[...(masterFitsKind('animal',a)?[['animal','Animal companion']]:[]),...(masterFitsKind('eidolon',a)?[['eidolon','Eidolon']]:[])];
+ const kinds=[...(masterFitsKind('animal',a)?[['animal','Animal companion']]:[]),...(masterFitsKind('eidolon',a)?[['eidolon','Eidolon']]:[]),...(masterFitsKind('familiar',a)&&!familiarsFor(a).mine.length?[['familiar','Familiar']]:[])];
  if(!kinds.length){b.append(el('p','mp-muted',t('This character has no class feature or feat that grants a companion, so none can be created.')));return;}
  const draft=createDraft.get(a.id)??{kind:kinds[0][0],species:'',name:'',picks:{}};createDraft.set(a.id,draft);
  if(!kinds.some(([v])=>v===draft.kind))draft.kind=kinds[0][0];
@@ -271,7 +272,7 @@ function createBlock(p,a){
  const loadSpecs=async()=>{specs=[];form.replaceChildren();refreshGo();if(draft.kind!=='eidolon')return;
   try{specs=(await eidolonForm(speciesSel.value)).specs;}catch(e){console.warn(ID,'eidolon form',e);form.append(el('p','mp-plan-blocked',t('Companion could not be created.')));return;}
   for(const k of Object.keys(draft.picks))if(!specs.some(sp=>sp.flag===k))delete draft.picks[k];drawForm();refreshGo();};
- const fill=async()=>{speciesSel.replaceChildren();for(const c of await sourceChoices(draft.kind)){const o=el('option','',c.name);o.value=c.uuid;o.selected=c.uuid===draft.species;speciesSel.append(o);}draft.species=speciesSel.value;await loadSpecs();};
+ const fill=async()=>{speciesSel.replaceChildren();for(const c of await sourceChoices(draft.kind)){const o=el('option','',c.name);o.value=c.uuid;o.selected=c.uuid===draft.species;speciesSel.append(o);}draft.species=speciesSel.value;speciesSel.hidden=draft.kind==='familiar';await loadSpecs();};
  kindSel.addEventListener('change',()=>{draft.kind=kindSel.value;draft.species='';draft.picks={};fill();});
  speciesSel.addEventListener('change',()=>{draft.species=speciesSel.value;draft.picks={};loadSpecs();});
  fill();refreshGo();b.append(kindSel,speciesSel,form,nameIn,go);
@@ -302,10 +303,24 @@ function devBlock(card,master,c){
   const row=line(b,label,value);row.dataset.state=r.state;
   addButtons(row,c,r);}
 }
+const specPick=new Map();
+function specializationButtons(row,c,r,have){
+ specializationChoices().then(list=>{
+  const plan=specializationPlan(r,have,list.map(x=>x.slug));if(!plan||plan.blocked||!row.isConnected||!plan.options.length)return;
+  const sel=el('select','mp-select');sel.setAttribute('aria-label',t('Specialization'));
+  const none=el('option','',t('Choose…'));none.value='';sel.append(none);
+  for(const x of list.filter(x=>plan.options.includes(x.slug))){const o=el('option','',x.name);o.value=x.slug;o.selected=specPick.get(c.id)===x.slug;sel.append(o);}
+  const go=button(t('Add specialization'),()=>act(async()=>{const slug=sel.value;specPick.delete(c.id);await addSpecialization(c,slug,plan.mode);notice=t('Counterpart added.');}));
+  go.disabled=busy||!sel.value;sel.addEventListener('change',()=>{specPick.set(c.id,sel.value);go.disabled=busy||!sel.value;});
+  const group=el('div','mp-row-actions');group.append(sel,go);row.append(group);
+ }).catch(e=>console.warn(ID,'specializations',e));
+}
 // Fehlendes Gegenstück des Meisters auf den Tiergefährten legen (Einstellung writeCompanion).
 function addButtons(row,c,r){
  if(companionKind(c)!=='animal'||!raiseEnabled()||!c.isOwner)return;
- const have=new Set(c.items.map(i=>String(i.slug??i.system?.slug??'')));const plan=addPlan(r,have);if(!plan||plan.blocked)return;
+ const have=new Set(c.items.map(i=>String(i.slug??i.system?.slug??'')));
+ if(['specialized','specialization'].includes(r.kind))return specializationButtons(row,c,r,have);
+ const plan=addPlan(r,have);if(!plan||plan.blocked)return;
  const group=el('div','mp-row-actions');
  for(const slug of plan.options){if(!checkAdd(plan,slug,have).ok)continue;
   const bt=button(t('Add {name}',{name:devItemName(slug)}),()=>act(async()=>{await addCounterpart(c,slug);notice=t('Counterpart added.');}));bt.disabled=busy;group.append(bt);}

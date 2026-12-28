@@ -33,6 +33,8 @@ export const isCompanion=a=>companionKind(a)!==null;
 // Whether this character has a class or feat that gives a companion of this kind.
 export function masterFits(kind,master){
  if(!kind||isCompanion(master))return false;
+ // Vertrauter: PF2e rechnet am Meister, wie viele Fähigkeiten er hat (Talent "Familiar", Hexenmeister-Merkmal usw.). Größer als 0 heißt, er hat einen.
+ if(kind==='familiar')return Number(master?.system?.attributes?.familiarAbilities?.value)>0;
  if((GRANTING_CLASSES[kind]??[]).includes(classSlug(master)))return true;
  const have=slugsOf(master);
  return (GRANTING_FEATS[kind]??[]).some(s=>have.has(s));

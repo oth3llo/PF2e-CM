@@ -817,7 +817,9 @@ const keys = {
 "Companion level raised.":"PF2EMP.FAM_24",
 "Add {name}":"PF2EMP.FAM_25",
 "Counterpart added.":"PF2EMP.FAM_26",
-"Companion could not be changed.":"PF2EMP.FAM_27"
+"Companion could not be changed.":"PF2EMP.FAM_27",
+"Specialization":"PF2EMP.FAM_28",
+"Add specialization":"PF2EMP.FAM_29"
 };
 
 export function loc(key) {
