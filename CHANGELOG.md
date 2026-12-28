@@ -1,5 +1,10 @@
 # 0.12.0 (Entwurf, nicht veröffentlicht)
 
+## Abstammungsliste und Begleiter-Regel
+
+- Neuanlage und Wechsel von Abstammung, Erbe, Hintergrund und Klasse bieten keine Vorlagen aus dem Paket PF2e Companion Compendia mehr an (Tiere wie Ankylosaurus, Eidolons wie Air Elemental, Konstrukte, die Klassen Eidolon und Tiergefährte). Gefiltert wird nach Paket und nach den Merkmalen eidolon/minion.
+- Begleiter-Regel: Der Slug für "Commander's Companion" war falsch (`commander-s-companion`, in PF2e 8.7.2 `commanders-companion`); die Animal Trainer Dedication gewährt einen Tiergefährten und zählt jetzt. Ein Magier bekommt weiterhin keinen Tiergefährten, außer er besitzt ein gewährendes Talent (im Testserver trägt "Magier" ein künstliches Talent "Animal Companion").
+
 ## Charakter-Sicherung im Moduldesign
 
 - Das Fenster "Charakter-Sicherung" im Menü der Modulansicht ist ein Blatt im Codex-Stil: unten am Handy, zentriert am Tablet, im Top-Layer (kein Verdecken durch die Hülle mehr), 44/48 px Touch-Ziele, Meldungen als Statuszeile. Die Moduleinstellungen öffnen weiter das Foundry-Fenster mit demselben Inhalt.
