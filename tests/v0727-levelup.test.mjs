@@ -240,3 +240,26 @@ test('RULE-LOC-1 paragon and mythic calling slots get their own group, other slo
  assert.equal(featLocation(a,'1:mythic-calling:0','mythic-calling',1,v),'mythic-calling');
  assert.equal(featLocation(a,'5:class:0','class',5,{...v,paragon:false}),'class-5');
 });
+test('XP-LU-1 one level costs max XP once, the XP path stays out of the ledger changes',async()=>{
+ const a=actor(4),user=env(plan5(),[entry]);a._source.system.details.xp={value:1250,max:1000};
+ await applyLevelUp(a,{user,now:1000,wait:async()=>{},deps:deps([{key:'5:class:0',eligibility:'met'}])});
+ assert.equal(a._source.system.details.xp.value,250);assert.ok(!levelUpLedgerOf(a)[0].changes.some(c=>c.path.includes('xp')));
+});
+test('XP-LU-2 no XP deduction when the GM raised the level without XP',async()=>{
+ const a=actor(4),user=env(plan5(),[entry]);a._source.system.details.xp={value:300,max:1000};
+ await applyLevelUp(a,{user,now:1000,wait:async()=>{},deps:deps([{key:'5:class:0',eligibility:'met'}])});
+ assert.equal(a._source.system.details.xp.value,300);
+});
+test('XP-LU-3 rollback gives the XP back and keeps XP entered meanwhile',async()=>{
+ const a=actor(4),user=env(plan5(),[entry]);a._source.system.details.xp={value:1250,max:1000};const handlers=[];globalThis.Hooks={on:(n,f)=>{handlers.push(f);return handlers.length;},off:()=>{}};
+ const real=a.update.bind(a);let n=0;a.update=async u=>{n++;await real(u);if(n===3){a._source.system.details.xp.value+=100;class PickAThingPrompt{constructor(){this.item={name:'Feature'};}close(){return Promise.resolve();}}handlers.forEach(h=>h(new PickAThingPrompt()));}};
+ await assert.rejects(applyLevelUp(a,{user,wait:async()=>{},deps:deps([{key:'5:class:0',eligibility:'met'}])}),/dialog/);
+ assert.equal(a._source.system.details.level.value,4);assert.equal(a._source.system.details.xp.value,1350);
+});
+test('XP-LU-4 a second device that finished first: this run writes nothing and takes no second XP',async()=>{
+ const a=actor(4),user=env(plan5(),[entry]);a._source.system.details.xp={value:2100,max:1000};
+ // Gerät 2 hebt die Stufe zwischen Plan und Schreiben (während der Sicherung) auf 5
+ const orig=user.setFlag;user.setFlag=async(...x)=>{a._source.system.details.level.value=5;return orig(...x);};
+ await assert.rejects(applyLevelUp(a,{user,wait:async()=>{},deps:deps([{key:'5:class:0',eligibility:'met'}])}));
+ assert.equal(a._source.system.details.xp.value,2100);assert.equal(a.items.contents.length,0);
+});
