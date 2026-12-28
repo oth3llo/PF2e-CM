@@ -316,3 +316,6 @@ html.mp-boot :is(#interface,#board,#hud,#pause,#camera-views,#loading){display:n
 #pf2e-mobile-player .mp-dying-value{display:block;font-size:22px;color:var(--mp-err);margin-bottom:var(--mp-space-2)}
 #pf2e-mobile-player .mp-danger-text{color:var(--mp-err);font-weight:700}
 #pf2e-mobile-player .mp-combat-dying .mp-primary,#pf2e-mobile-player .mp-combat-dying .mp-gear-actions button{min-height:48px}
+#pf2e-mobile-player .mp-roll-note{padding:var(--mp-space-2) var(--mp-space-3);border-left:3px solid var(--mp-gold);background:var(--mp-inset);margin:0 0 var(--mp-space-3)}
+#pf2e-mobile-player .mp-recovery-manual{margin:var(--mp-space-3) 0}
+#pf2e-mobile-player .mp-recovery-manual summary{min-height:44px;display:flex;align-items:center;color:var(--mp-muted);cursor:pointer}

@@ -1,8 +1,33 @@
 // Kampf-Tab: Initiative, Reihenfolge, TP mit Rückgängig, sterbend/verwundet, Zustände.
 // Alle Helfer kommen aus main.mjs (ctx), damit die Ansicht dieselben Bausteine wie die übrigen Tabs nutzt.
 import {t,conditionLabel} from './i18n.mjs';
-import {combatInfo,vitalState,isDown,snapshot,TRACKED,VALUED,changeHp,fallUnconscious,applyRecovery,rollRecovery,stepCondition,undoLast,undoSize,undoLabel,rollInitiative,endTurn} from './combat.mjs';
+import {combatInfo,vitalState,isDown,snapshot,TRACKED,VALUED,changeHp,fallUnconscious,applyRecovery,rollAndApplyRecovery,applyRecoveryReroll,stepCondition,undoLast,undoSize,undoLabel,rollInitiative,endTurn} from './combat.mjs';
 import {staminaOn} from './adapter.mjs';
+
+// Hinweis zum zuletzt angewendeten Wurf, kurz sichtbar (60 s).
+let rollNote=null;
+export function setCombatNote(actorId,text){rollNote=text?{actorId,text,at:Date.now()}:null;}
+const noteFor=a=>rollNote&&rollNote.actorId===a.id&&Date.now()-rollNote.at<60000?rollNote.text:'';
+const DEGREE_TEXT={2:'Recovery check: critical failure. Dying rises by 2.',1:'Recovery check: failure. Dying rises by 1.','-1':'Recovery check: success. Dying is lowered by 1.','-2':'Recovery check: critical success. Dying is lowered by 2.'};
+/** Text für das Ergebnis von rollAndApplyRecovery / applyRecoveryReroll. */
+export function recoveryNote(res){
+  if(!res||res.reason==='no-roll'||res.reason==='ignored')return '';
+  const prefix=res.reroll?t('The recovery check was rerolled: the first result was undone.')+' ':'';
+  if(res.reason==='no-degree')return t('Could not read the degree of success. Apply the result by hand.');
+  if(res.reason==='changed')return t('The character changed in the meantime. Apply the result by hand.');
+  if(res.reason==='no-previous')return '';
+  if(res.reason==='undo-failed')return t('The reroll could not be applied automatically. Check dying by hand.');
+  let text=prefix+t(DEGREE_TEXT[res.delta]);
+  if(res.plan?.dead)text+=' '+t('Dead. Tell your GM.');
+  else if(res.plan?.dying===0)text+=' '+t('Stabilized: dying ends, wounded rises by 1.');
+  return text;
+}
+export async function recoveryRerollFromMessage(a,message){
+  const res=await applyRecoveryReroll(a,message);
+  const text=recoveryNote(res);
+  if(text)setCombatNote(a.id,text);
+  return res;
+}
 
 const GENERAL = TRACKED.filter(s=>!['dying','wounded','doomed','unconscious'].includes(s));
 
@@ -75,17 +100,20 @@ function dyingBlock(p,a,{el,block,line,button,act,runNative,quickRoll},off){
   const down=isDown(s);
   if(!down&&!dyingNow&&s.wounded===0&&s.doomed===0)return;
   const b=block(p,t('Dying and wounded'));b.classList.add('mp-combat-dying');
+  const note=noteFor(a);if(note){const n=el('p','mp-roll-note',note);n.setAttribute('role','status');b.append(n);}
   if(dyingNow){
     b.append(el('strong','mp-dying-value',t('Dying {value} of {max}',{value:s.dying,max:s.dyingMax})));
     if(s.dying>=s.dyingMax)b.append(el('p','mp-danger-text',t('Dead. Tell your GM.')));
     else{
-      const r=button(t('Recovery check'),()=>act(()=>runNative(()=>rollRecovery(a))),'mp-primary');r.disabled=off;b.append(r);
-      b.append(el('p','mp-muted',t('Apply the result of the recovery check:')));
+      const r=button(t('Recovery check'),()=>act(async()=>{const res=await runNative(()=>rollAndApplyRecovery(a));setCombatNote(a.id,recoveryNote(res));}),'mp-primary');r.disabled=off;b.append(r);
+      b.append(el('p','mp-muted',t('The result is applied automatically.')));
+      const manual=el('details','mp-recovery-manual');manual.append(el('summary','',t('Apply the result by hand')));
+      manual.append(el('p','mp-muted',t('Apply the result of the recovery check:')));
       const grid=el('div','mp-gear-actions');
       for(const [delta,key] of [[-2,'Critical success: dying -2'],[-1,'Success: dying -1'],[1,'Failure: dying +1'],[2,'Critical failure: dying +2']]){
         const x=button(t(key),()=>act(()=>applyRecovery(a,delta)));x.disabled=off;grid.append(x);
       }
-      b.append(grid);
+      manual.append(grid);b.append(manual);
     }
   }else if(down){
     const unconscious=!!a.getCondition?.('unconscious');
@@ -114,7 +142,7 @@ function stepper(parent,a,slug,value,max,{el,line,act,off}){
   }
 }
 
-function conditionBlock(p,a,{el,block,line,button,act},off){
+function conditionBlock(p,a,{el,block,line,button,act,runNative},off){
   const c=block(p,t('Conditions'));c.classList.add('mp-combat-conditions');
   const snap=snapshot(a).conditions;
   const active=GENERAL.filter(s=>snap[s]>0);
@@ -127,9 +155,20 @@ function conditionBlock(p,a,{el,block,line,button,act},off){
     minus.addEventListener('click',()=>act(()=>stepCondition(a,slug,-1)));r.append(minus);
     if(Number.isFinite(item?.value)){const plus=el('button','mp-glyph-btn','+');plus.type='button';plus.setAttribute('aria-label',t('Increase {name}',{name:conditionLabel(slug)}));plus.disabled=off||locked;plus.addEventListener('click',()=>act(()=>stepCondition(a,slug,1)));r.append(plus);}
   }
+  persistentBlock(c,a,{el,line,button,act,runNative},off);
   const row=el('div','mp-hp-form');
   const sel=el('select');sel.setAttribute('aria-label',t('Condition to add'));
   for(const slug of GENERAL){const o=el('option','',conditionLabel(slug));o.value=slug;sel.append(o);}
   const add=button(t('Add / +1'),()=>act(()=>stepCondition(a,sel.value,1)));add.disabled=off;
   row.append(sel,add);c.append(row);
+}
+
+// Anhaltender Schaden: PF2e würfelt den Flat Check selbst und entfernt den Zustand bei Erfolg. Das Modul stößt nur den Wurf an.
+function persistentBlock(parent,a,{el,line,button,act,runNative},off){
+  const items=(a.itemTypes?.condition??[]).filter(i=>i.system?.persistent&&typeof i.rollRecovery==='function');
+  for(const item of items){
+    const r=line(parent,item.name,`${t('DC')} ${item.system.persistent.dc??15}`);
+    const x=button(t('Recovery check'),()=>act(()=>runNative(()=>item.rollRecovery())));
+    x.disabled=off||!a.isOwner;r.append(x);
+  }
 }

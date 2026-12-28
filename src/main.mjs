@@ -43,7 +43,7 @@ import {requestCompanion,sourceChoices,registerGmWorker,eidolonForm} from './com
 import {FLAG as REQ_FLAG} from './companion-create.mjs';
 import {masterFits as masterFitsKind} from './companions.mjs';
 import {companionDevRows,devSummary,devItemName} from './companion-dev.mjs';
-import {combatView} from './combat-ui.mjs';
+import {combatView,recoveryRerollFromMessage} from './combat-ui.mjs';
 import {raiseEnabled,raisePlan,raiseEidolon} from './eidolon-levelup-wire.mjs';
 import {stepKey,checkPicks,ABILITIES,boostCount as BOOST_N} from './eidolon-levelup.mjs';
 import {ID,characters,resource,changeResource,changeTempHP,setTempHP,tempHP,applyHpChange,staminaOn,statistics,roll,conditionChoices,adjustCondition,modifiers,setHP,strikes,executeStrike,postAction,useBasicAction,basicActions} from './adapter.mjs';
@@ -735,6 +735,7 @@ if(tab!=='Spells')restoreView(p);if(activeSheet){showSheet();}const totals=visib
 function close(){if(exclusive)return;clearRaised();lastRoll=null;root?.remove();root=null;document.body.classList.remove('mp-open');}
 function open(){if(root)return;try{screen='start';root=el('div','mp-root');root.id='pf2e-mobile-player';root.lang=game.i18n?.lang??'en';document.body.append(root);document.body.classList.add('mp-open');render();}catch(e){console.error(ID,'Mobile Player startup failed',e);root?.remove();root=null;document.body.classList.remove('mp-open');if(!globalThis.__pf2eMpBoot)globalThis.ui?.notifications?.error?.(String(e.message??e));}}
 Hooks.on('createChatMessage',message=>{if(root&&ownActorRoll(message,actorId)){lastRoll=message;schedule();}});
+Hooks.on('createChatMessage',message=>{const f=message?.flags?.pf2e;if(!root||!message.isAuthor||f?.modifierName!=='dying-recovery'||!f?.context?.isReroll)return;const a=message.actor;if(!a)return;recoveryRerollFromMessage(a,message).catch(e=>console.warn(ID,'recovery reroll',e)).finally(schedule);});
 Hooks.on('updateChatMessage',message=>{if(lastRoll?.id===message.id){lastRoll=message;schedule();}});
 Hooks.on('deleteChatMessage',message=>{if(lastRoll?.id===message.id){lastRoll=null;schedule();}});
 Hooks.on('renderApplication',promoteDialog);

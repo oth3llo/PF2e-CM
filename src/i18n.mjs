@@ -770,7 +770,19 @@ const keys = {
 "dying":"PF2EMP.CMB_42",
 "wounded":"PF2EMP.CMB_43",
 "doomed":"PF2EMP.CMB_44",
-"unconscious":"PF2EMP.CMB_45"
+"unconscious":"PF2EMP.CMB_45",
+"Recovery check: critical success. Dying is lowered by 2.":"PF2EMP.CMB2_1",
+"Recovery check: success. Dying is lowered by 1.":"PF2EMP.CMB2_2",
+"Recovery check: failure. Dying rises by 1.":"PF2EMP.CMB2_3",
+"Recovery check: critical failure. Dying rises by 2.":"PF2EMP.CMB2_4",
+"The recovery check was rerolled: the first result was undone.":"PF2EMP.CMB2_5",
+"Could not read the degree of success. Apply the result by hand.":"PF2EMP.CMB2_6",
+"The character changed in the meantime. Apply the result by hand.":"PF2EMP.CMB2_7",
+"The reroll could not be applied automatically. Check dying by hand.":"PF2EMP.CMB2_8",
+"Stabilized: dying ends, wounded rises by 1.":"PF2EMP.CMB2_9",
+"The result is applied automatically.":"PF2EMP.CMB2_10",
+"Apply the result by hand":"PF2EMP.CMB2_11",
+"DC":"PF2EMP.CMB2_12"
 };
 
 export function loc(key) {
