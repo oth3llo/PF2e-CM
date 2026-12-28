@@ -21,7 +21,7 @@ test('CLINK-2 Link auf einen Meister, der nicht mehr passt oder fehlt, wird igno
 test('CLINK-3 Link zählt nicht als im Modul angelegt (kein Eintrag companion.masterId)',()=>{
  const a=master('a',['summoner-dedication']);const e=eid('e',link('a'));
  assert.equal(e.flags[ID].companion,undefined);assert.equal(linkedMasterId(e),'a');
- assert.equal(resolveMaster(e,[a]).source,'only');
+ assert.equal(resolveMaster(e,[a]).source,'manual');
 });
 test('CLINK-4 User-Flag bleibt Rückfall, Link am Actor hat Vorrang',()=>{
  const a=master('a',['summoner-dedication']),b=master('b',['summoner-dedication']);
