@@ -26,6 +26,16 @@
 - Aktivieren: schickt die Gegenstandskarte in den Chat (der Zähler wird nicht angefasst, PF2e füllt ihn bei der Rast nicht auf).
 - Alles wird sofort geschrieben, vor jeder Änderung läuft die Sicherung (30-Minuten-Takt). "Rückgängig" nimmt die letzten 10 Änderungen zurück, solange sich der Charakter nicht anders verändert hat.
 
+## Fehlende Klassenzauber
+
+- Befund (PF2e 8.7.2, am Testserver geprüft): Blutlinien, Schulen, Domänen und Apparitionen legen weder Zauber noch Lore-Fertigkeiten an. Die Listen stehen in den Beschreibungen (`src/focus-spells.mjs`), die Domänenzauber im Journal "Domains" (als Tabelle `src/domain-spells.mjs`, 61 Domänen).
+- Stufe 1, Zauberer: Tradition aus der Blutlinie, Fokuszauber (initial) im Fokuseintrag, gewährter Zaubertrick und Zauber des 1. Grades im Repertoire. Der Spieler wählt entsprechend weniger (4 Zaubertricks, 2 Zauber). Elementar, Drache und Dschinn: von der Wahl abhängige Ränge bleiben frei wählbar.
+- Stufe 1, Animist: die Lore-Fertigkeiten der beiden Apparitionen werden als Lore-Items (geübt) angelegt.
+- Stufenaufstieg (Zauberschritt, nur mit `writeLevelUp`): gewährter Blutlinienzauber eines neu geöffneten Rangs, Fokuszauber durch die Talente der Stufe (Advanced/Greater Bloodline, Advanced School Spell, Advanced Domain, Domain Initiate und Expanded Domain Initiate mit vorbelegter Domäne) in den vorhandenen Fokuseintrag passender Tradition, Zusatzplatz je Rang für Magier mit Lehrplan. Alles im Journal der Rücknahme und in der Prüfung nach dem Schreiben.
+- Fehler behoben: Der Zauberbedarf zog den gewährten Zauber der Unterklasse bei jedem weiteren Platz ab, nicht nur beim Öffnen eines Rangs (Zauberer Stufe 2 und 4 wählten nichts).
+- Lehrplanzauber des Magiers (Schule mit Lehrplan, nicht Einheitliche Theorie): Beim ersten Platz eines neuen Rangs (Stufen 3, 5, 7 ... 17) gibt es im Zauberplan einen eigenen Platz "Lehrplanzauber", der nur Zauber aus der Lehrplanliste dieses Rangs annimmt (Liste aus der Schulbeschreibung gelesen). Er wird zusätzlich zu den 2 Zauberbuchzaubern ins Zauberbuch geschrieben.
+- Nicht gebaut: Fokuszauber anderer Klassen (Orakel, Druide, Hexe, Champion u. a.), Domäne beim Klassenwechsel nachtragen, Anzeige der Hinweise (`granted-variable`, `focus-entry-missing`, `focus-domain-pending`) in der Vorschau.
+
 # 0.11.3
 
 ## Popups im Moduldesign

@@ -25,6 +25,8 @@ const keys = {
 "Apparition spells":"PF2EMP.SPX_11",
 "Extra spells":"PF2EMP.SPX_12",
 "Your school, patron or eidolon already sets the tradition.":"PF2EMP.SPX_13",
+"Curriculum spell":"PF2EMP.SPX_14",
+"Spell is not in the curriculum for this rank.":"PF2EMP.SPX_15",
 "Magic tradition":"PF2EMP.SPL1_1",
 "Your bloodline, patron or similar choice sets the tradition. Choose the one it names.":"PF2EMP.SPL1_2",
 "arcane":"PF2EMP.SPL1_3",

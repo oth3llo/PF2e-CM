@@ -39,14 +39,19 @@ export function findSlotEntry(entries,def,level=null){
 }
 
 // Was der Aufstieg auf `level` in den Klasseneintrag schreibt. Rückgabe {entryId,writes,warnings} oder {skip,ranks?}.
-export function planSlotChange({classSlug,remaster=false,battleCreed=false,level,entries,featSlugs=[],trusted=SLOT_TRUSTED_CLASSES}){
+// bonus: ein zusätzlicher Platz je Rang mit Plätzen (Lehrplan des Magiers: "extra spell slot at each spell rank", Journal Wizard); Zaubertricks bleiben unberührt.
+export function planSlotChange({classSlug,remaster=false,battleCreed=false,level,entries,featSlugs=[],trusted=SLOT_TRUSTED_CLASSES,bonus=false}){
  const def=classSpellcasting(classSlug,{remaster,battleCreed});if(!def?.slots)return {skip:SLOT_REASON.NO_CLASS};
  const table=def.slots;if(!table[level-1]||!table[level])return {entryId:null,writes:[],warnings:[]};
  if(!trusted.includes(classSlug)||(SLOT_REMASTER_ONLY.includes(classSlug)&&!remaster))return {skip:SLOT_REASON.UNTRUSTED};
  if(featSlugs.some(s=>SLOT_BLOCKING_FEATS.includes(s)))return {skip:SLOT_REASON.BLOCKED};
  const found=findSlotEntry(entries,def,level);if(!found.entry)return {skip:found.reason};
  const entry=found.entry;if(entry.flexible===true)return {skip:SLOT_REASON.FLEXIBLE};
- const now=rankCounts(table[level]),before=rankCounts(table[level-1]);
+ // Bonus nur für Rang 1 bis 9 und nur, wenn der Bogen den Zusatzplatz der Vorstufe schon hat (sonst Bogen ohne Bonus oder getrennter Lehrplan-Eintrag: wie bisher).
+ const baseNow=rankCounts(table[level]),baseBefore=rankCounts(table[level-1]);
+ const hasBonus=bonus&&Object.entries(baseBefore).filter(([r,n])=>n>0&&Number(r)<=9).every(([r,n])=>Number(entry.slots?.[slotKey(r)]?.max??0)===n+1);
+ const plus=c=>hasBonus?Object.fromEntries(Object.entries(c).map(([r,n])=>[r,n>0&&Number(r)<=9?n+1:n])):c;
+ const now=plus(baseNow),before=plus(baseBefore);
  const ranks=[...new Set([...Object.keys(now),...Object.keys(before)].map(Number))].sort((a,b)=>a-b);
  const writes=[],warnings=[];
  for(const rank of ranks){

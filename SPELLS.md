@@ -35,6 +35,17 @@ Spontanzauberer wählen ab der Signaturzauber-Stufe je neuem Rang einen Zauber a
 
 `src/l1-extras.mjs` (rein) liest die Zauberlisten aus den Beschreibungen der gewaehlten Klassenmerkmale; `writeLevelOne` legt Fokus- und Apparitionseintraege an (`more`). Siehe CHANGELOG, Abschnitt "Zusaetzliche Zauber der Stufe 1". Fokuszauber brauchen einen Eintrag mit `prepared.value: 'focus'`; der Pool waechst mit Fokuszaubern ohne Zaubertrick-Merkmal (PF2e `SpellPF2e.prepareActorData`).
 
+## Fokuszauber und gewährte Zauber (Stand 28.12.2026)
+
+`src/focus-spells.mjs` (rein): `parseFocus`, `parseGranted`, `parseTradition`, `parseApparitionLores`, `focusWanted` (welche Fokuszauber aus Merkmal und Talenten folgen), `domainOf` (die Domänenwahl steht in `system.rules[ChoiceSet].selection`, `flags.pf2e.rulesSelections` gibt es nur am vorbereiteten Item). `prepareSpellStep` nimmt `plannedFeats` (Quellen der Talente der Stufe, vom Kern übergeben), vergleicht `focusWanted` mit und ohne diese Talente und legt nur die Differenz an. Es legt nie einen Zaubereintrag an: fehlt der Fokuseintrag, kommt der Hinweis `focus-entry-missing`. Bedarf und Gewährung des Zauberers kommen aus derselben Quelle (Beschreibung der Blutlinie, `subclass.ranks`).
+
 ## Noch nicht enthalten
 
-Zauberwechsel, Zauber auf Stufe 1 (gehört zu "neue Charaktere"), Blutlinien-Zauber anlegen (nur gemeldet), Anbindung an den Kern der Stufenübernahme (steht aus), Tabelle des Animisten.
+Zauberwechsel, Fokuszauber von Orakel, Druide, Hexe und Champion, Gewährte Zauber anderer Klassen als Zauberer (nur gemeldet), Tabelle des Animisten.
+
+
+## Lehrplanzauber ab Stufe 2 (Stand 28.12.2026)
+
+Magier mit Lehrplan wählen beim ersten Platz eines neuen Rangs einen Zauber aus der Lehrplanliste dieses Rangs (`parseCurriculumRanks`, Gruppe `curriculum` in `spellNeeds`). Zählung getrennt von den Zauberbuchzaubern (`group` im Eintrag). Die Prüfung `spellVerdict` verlangt Mitgliedschaft in `slot.options` (Id oder Name). Schreiben läuft über den vorhandenen Zauberschritt. Nicht live auf dem Testserver geprüft (nur Unit-Tests).
+
+Übersetzte Bogen-Elemente: Die Beschreibungen am Bogen stehen in Jules' Welt teils auf Deutsch (Schule des Magiers: Lehrplan, Zaubertricks, `2.:`, Schulenzauber Grundlegend/Vertieft). Diese Labels liest der Parser jetzt zusätzlich (Fixture `tests/fixtures/focus/wizard-school-de.json`, vom Testserver). Blutlinien: Verliehene Zauber, Blutlinienzauber (Anfangszauber, Verbesserter Zauber, Mächtiger Zauber), Tradition Arkan/Göttlich/Okkult/Natur; Texte aus lang-de-pf2e 8.5.1 (auf dem Testserver, Fixture `sorcerer-bloodline-de.json`). Apparitionen sind in lang-de-pf2e 8.5.1 nicht übersetzt (englischer Text), Domänen laufen über den Domänen-Schlüssel und brauchen keine Labels.
