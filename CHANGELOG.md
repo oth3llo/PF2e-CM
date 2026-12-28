@@ -1,4 +1,4 @@
-# 0.11.0 (Entwurf, noch nicht freigegeben)
+# 0.11.0
 
 ## Kampfansicht, Teil 1
 
@@ -7,6 +7,27 @@
 - Sterbend, verwundet, verhängnisvoll: Knopf bei 0 TP (normaler oder kritischer Treffer), Erholungswurf mit Ergebnisknöpfen, Heilung von 0 TP entfernt sterbend und erhöht verwundet. Bei sterbend = Maximum erscheint nur "Tot. Sag deinem SL Bescheid.".
 - Zustände mit Plus und Minus. Rückgängig nimmt TP, sterbend und verwundet als eine Gruppe zurück.
 - Spätere Schritte: Haltungen und Effekte, Rast, Zauber vorbereiten.
+
+# 0.10.2
+
+Zusammenfuehrung der Entwuerfe Stufe-1-Zauber und Eidolon-Stufenanhebung.
+
+## Zusaetzliche Zauber der Stufe 1 (Neuanlage)
+
+- PF2e 8.7.2 vergibt Schul-, Patron-, Apparitions- und Link-Zauber nicht selbst (die Klassenmerkmale haben keine GrantItem-Regeln fuer Zauber). Die Stufe-1-Auswahl legt sie jetzt an (`src/l1-extras.mjs`, Schreiben in `writeLevelOne` ueber `more`). Die Zauberlisten werden zur Laufzeit aus den Beschreibungen der gewaehlten Schule, des Patrons und der Apparitionen gelesen.
+- Magier: Lehrplan der Schule. Ein Zaubertrick und zwei Zauber des 1. Grades aus dem Lehrplan kommen ins Zauberbuch (Regel: Journal Wizard, "Curriculum Spells"), je ein zusaetzlicher Platz bei Zaubertricks und Grad 1, der Schulzauber (initial) als Fokuszauber. Schule der Einheitlichen Theorie: kein Lehrplan, nur Schulzauber.
+- Hexe: Tradition aus dem Patron (kein Handwahl-Schritt mehr), Hex-Zaubertrick im Fokuseintrag, Zauber des Vertrauten aus der Lektion im Zauberbuch (bei Wahl, z. B. Wilding Steward, waehlt der Spieler).
+- Animist: zwei Apparitionen und Hauptgeist waehlen. Spontaner Apparitionseintrag (goettlich, ein Platz Grad 1, Zauber alle als Signaturzauber), Gefaessezauber des Hauptgeistes im Fokuseintrag. Der vorbereitende Eintrag hat jetzt 2 Zaubertricks und 1 Zauber (die Klassentabelle mischt die Apparitionsplaetze darunter und hatte 4 und 2).
+- Beschwoerer: Evolution Surge (Fokuszauber) und Boost Eidolon (Link-Zaubertrick) im Fokuseintrag, Tradition aus dem Eidolon.
+- Fokuspunkte: der Pool waechst mit den Fokuszaubern von selbst, nach dem Anlegen wird er aufgefuellt.
+- Nicht gebaut: Lore-Fertigkeiten der Apparitionen, Fokuszauber anderer Klassen (Blutlinie, Domaene, Orden), Schulzauber ab Stufe 2.
+
+## Eidolon auf die Stufe des Beschwoerers heben
+
+- Neue Welteinstellung `writeCompanion` (Standard aus, nur GM). Ist sie an, zeigt der Pets-Tab bei einem Eidolon, dessen Beschwoerer hoeher ist, den Block "Eidolon-Stufe anheben" (`src/eidolon-levelup.mjs`, `src/eidolon-levelup-wire.mjs`). Nur Besitzer des Eidolons sehen ihn. Angehoben wird per Tippen, nie automatisch.
+- Wahlen im Modul: vier verschiedene Attributssteigerungen auf Stufe 5, 10, 15 und 20, eine Attributserhoehung bei Eidolon Transcendence (Stufe 17). Alle anderen Stufenmerkmale (Symbiosis, Spezialisierungen, Verteidigung, Typfaehigkeiten) haben keine Wahl und kommen von PF2e selbst.
+- Ablauf je Stufe: Merkmale mit Wahl werden mit vorbelegter Auswahl eingebettet, danach wird die Stufe gesetzt. PF2e ueberspringt vorhandene Merkmale und oeffnet keinen Dialog. Oeffnet doch einer, wird er geschlossen und der Vorgang abgebrochen. Vorher immer eine Sicherung (`guardedWrite`, riskant).
+- Am Testserver geprueft (28.12.2026): Stufe 1 auf 13 und 13 auf 20 mit Beast Eidolon, ohne PF2e-Dialoge, keine doppelten Klassenmerkmale, Sicherung vorhanden.
 
 # 0.10.1
 

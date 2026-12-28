@@ -31,6 +31,10 @@ Spontanzauberer wählen ab der Signaturzauber-Stufe je neuem Rang einen Zauber a
 - Fokuszauber: kommen über Regelelemente (`GrantItem`) der Klassenmerkmale und Talente. [Wahrscheinlich] schreibt PF2e sie selbst; das Modul legt keine an.
 - Archetyp-Zauberei: Die Talente (z. B. Basic Wizard Spellcasting) haben keine Regelelemente, PF2e legt also keinen Zaubereintrag an. Das Modul legt Zaubereinträge nie an (Vorgabe des Übernahme-Strangs); Zauber für solche Einträge bleiben Handarbeit.
 
+## Stufe 1: Schule, Patron, Apparitionen, Link-Zauber
+
+`src/l1-extras.mjs` (rein) liest die Zauberlisten aus den Beschreibungen der gewaehlten Klassenmerkmale; `writeLevelOne` legt Fokus- und Apparitionseintraege an (`more`). Siehe CHANGELOG, Abschnitt "Zusaetzliche Zauber der Stufe 1". Fokuszauber brauchen einen Eintrag mit `prepared.value: 'focus'`; der Pool waechst mit Fokuszaubern ohne Zaubertrick-Merkmal (PF2e `SpellPF2e.prepareActorData`).
+
 ## Noch nicht enthalten
 
 Zauberwechsel, Zauber auf Stufe 1 (gehört zu "neue Charaktere"), Blutlinien-Zauber anlegen (nur gemeldet), Anbindung an den Kern der Stufenübernahme (steht aus), Tabelle des Animisten.
