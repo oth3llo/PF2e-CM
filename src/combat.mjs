@@ -46,7 +46,8 @@ export function stabilizePlan(state){
 }
 
 /** Heilung/neue TP: von 0 TP über 0 hebt sterbend auf, verwundet +1. */
-export function healPlan(state,newHp){
+export function healPlan(state,newHp,{unconscious=false}={}){
+  if(state.dying===0&&state.hp<=0&&newHp>0&&unconscious)return {dying:0,wounded:state.wounded,unconscious:false};
   if(state.dying>0&&state.hp<=0&&newHp>0){
     const cap = state.woundedMax>0 ? state.woundedMax : 3;
     return {dying:0,wounded:Math.min(state.wounded+1,cap),unconscious:false};
@@ -194,10 +195,13 @@ export async function changeHp(actor,amount,mode){
   const newHp = updates['system.attributes.hp.value'];
   await recorded(actor,mode==='damage'?'Damage':'Healing',async()=>{
     await actor.update(updates);
-    const heal = healPlan(state,newHp);
+    const heal = healPlan(state,newHp,{unconscious:!!actor.getCondition?.('unconscious')});
     if(heal){
-      await setConditionValue(actor,'dying',0);
-      await setConditionValue(actor,'wounded',heal.wounded);
+      if(state.dying>0){
+        await setConditionValue(actor,'dying',0);
+        await setConditionValue(actor,'wounded',heal.wounded);
+      }
+      await setConditionValue(actor,'unconscious',0); // bei sterbend schon mit entfernt, sonst stabil bewusstlos
     }
   });
 }

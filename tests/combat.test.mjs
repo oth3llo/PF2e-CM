@@ -132,3 +132,10 @@ test('CMB-15 end turn only on own turn',async()=>{
   await endTurn(a,combat);assert.equal(n,1);
   combat.turn=0;await assert.rejects(()=>endTurn(a,combat),/not your turn/);
 });
+test('CMB-16 healing a stable unconscious character at 0 HP wakes it without touching wounded',async()=>{
+  const a=fakeActor({hp:0,max:20,conds:{unconscious:1,wounded:1}});
+  await changeHp(a,4,'heal');
+  assert.equal(a._c.unconscious,undefined);assert.equal(a._c.wounded,1);assert.equal(a.system.attributes.hp.value,4);
+  await undoLast(a);
+  assert.equal(a._c.unconscious,1);assert.equal(a.system.attributes.hp.value,0);
+});
