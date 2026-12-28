@@ -162,6 +162,7 @@ export async function setConditionValue(actor,slug,value){
 const undo = createUndoStack();
 export const undoSize = actor => undo.size(actor.id);
 export const undoLabel = actor => undo.peek(actor.id)?.label ?? null;
+export const clearUndo = actor => undo.clear(actor.id);
 
 /** Führt fn aus und merkt Vorher/Nachher, wenn sich etwas geändert hat. */
 export async function recorded(actor,label,fn){

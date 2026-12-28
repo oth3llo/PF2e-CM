@@ -335,3 +335,10 @@ html.mp-boot :is(#interface,#board,#hud,#pause,#camera-views,#loading){display:n
 #pf2e-mobile-player .mp-confirm-cancel:active{background:var(--mp-surface-3)}
 @media (min-width:768px){#pf2e-mobile-player dialog.mp-confirm[open]{width:min(440px,calc(100vw - 32px))}}
 #pf2e-mobile-player dialog.mp-picker.mp-confirm[open]{padding-top:var(--mp-space-4);padding-bottom:max(var(--mp-space-5),calc(var(--mp-space-4) + env(safe-area-inset-bottom)))}
+
+/* Kampfansicht Teil 2: Vorbereitungsliste und Haltungszeilen */
+#pf2e-mobile-player .mp-prepare{margin-top:var(--mp-space-2)}
+#pf2e-mobile-player .mp-prepare summary{min-height:44px;display:flex;align-items:center;cursor:pointer}
+#pf2e-mobile-player .mp-prepare-slot{display:flex;flex-wrap:wrap;align-items:center;gap:var(--mp-space-2);padding:var(--mp-space-2) 0}
+#pf2e-mobile-player .mp-prepare-slot>span{flex:1 1 100%}
+#pf2e-mobile-player .mp-prepare-slot>button{flex:0 1 auto;min-height:44px}
