@@ -11,15 +11,15 @@ const firstUuid = (text, label) => after(text, label)[0] ?? null;
 
 // Fokuszauber der Unterklasse: {initial, advanced, greater} (Blutlinie "Bloodline Spells initial: ... advanced: ... greater: ...").
 export function parseFocus(html) {
-  const text = marked(html), at = text.search(/\b(?:Bloodline|Mystery|Domain|School|Order) Spells\b|Schulenzauber/);
+  const text = marked(html), at = text.search(/\b(?:Bloodline|Mystery|Domain|School|Order) Spells\b|Blutlinienzauber|Schulenzauber|Domänenzauber/);
   const seg = at >= 0 ? text.slice(at) : text;
-  return {initial: firstUuid(seg, '(?:initial|Grundlegend)'), advanced: firstUuid(seg, '(?:advanced|Vertieft)'), greater: firstUuid(seg, 'greater')};
+  return {initial: firstUuid(seg, '(?:initial|Grundlegend|Anfangszauber)'), advanced: firstUuid(seg, '(?:advanced|Vertieft|Verbesserter Zauber)'), greater: firstUuid(seg, '(?:greater|Mächtiger Zauber)')};
 }
 
 // Gewährte Zauber der Blutlinie nach Rang (0 = Zaubertrick): {0: [uuid], 1: [uuid], ...}. Steht an einem Rang "variable" oder "see ...",
 // fehlt der Rang (abhängig von der Wahl, z. B. Elementar, Drache, Dschinn): der Aufrufer meldet ihn statt zu raten.
 export function parseGranted(html) {
-  const text = marked(html), start = text.search(/Sorcerous Gifts|Granted Spells/), end = text.search(/Bloodline Spells/);
+  const text = marked(html), start = text.search(/Sorcerous Gifts|Granted Spells|Verliehene Zauber/), end = text.search(/Bloodline Spells|Blutlinienzauber/);
   if (start < 0) return {};
   const seg = text.slice(start, end > start ? end : undefined), out = {};
   const c = after(seg, '(?:cantrip|Zaubertrick)'); if (c.length) out[0] = c;
@@ -29,8 +29,10 @@ export function parseGranted(html) {
 
 // Tradition aus der Beschreibung ("Tradition primal" oder "Spell List primal"); null, wenn die Wahl (Drachenahn) sie erst festlegt.
 export function parseTradition(html) {
-  const m = /(?:Tradition|Spell List)\s+(arcane|divine|occult|primal)\b/i.exec(marked(html));
-  return m && TRADITION_KEYS.includes(m[1].toLowerCase()) ? m[1].toLowerCase() : null;
+  const DE = {arkan: 'arcane', göttlich: 'divine', okkult: 'occult', natur: 'primal'};
+  const m = /(?:Tradition|Spell List)\s+([\wäöüß]+)/i.exec(marked(html));
+  const key = m ? (DE[m[1].toLowerCase()] ?? m[1].toLowerCase()) : null;
+  return key && TRADITION_KEYS.includes(key) ? key : null;
 }
 
 // Lore-Fertigkeiten einer Apparition ("Apparition Skill(s) Fortune-Telling Lore, Mountain Lore Apparition Spells ...").

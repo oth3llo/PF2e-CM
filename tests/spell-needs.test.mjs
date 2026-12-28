@@ -88,3 +88,11 @@ test('SPX-57 deutsche Schule (Fixture vom Testserver): Lehrplan, Zaubertricks, S
  assert.equal(s.cantrips.length,2);assert.equal(s.rank1.length,3);assert.ok(s.hasCurriculum);assert.ok(s.initial&&s.advanced&&s.initial!==s.advanced);
  const f=parseFocus(html);assert.equal(f.initial,s.initial);assert.equal(f.advanced,s.advanced);
  assert.equal(Object.keys(parseCurriculumRanks(html)).length,9);});
+test('SPX-58 deutsche Blutlinien (Übersetzung vom Testserver): Fokuszauber, gewährte Zauber, Tradition',async()=>{
+ const [fey,drac]=JSON.parse(readFileSync(new URL('./fixtures/focus/sorcerer-bloodline-de.json',import.meta.url),'utf8'));
+ const {parseFocus,parseGranted,parseTradition}=await import('../src/focus-spells.mjs');
+ const h=fey.system.description.value,f=parseFocus(h);
+ assert.ok(f.initial&&f.advanced&&f.greater&&new Set([f.initial,f.advanced,f.greater]).size===3);
+ const g=parseGranted(h);assert.deepEqual(Object.keys(g).sort(),['0','1','2','3','4','5','6','7','8','9']);assert.equal(parseTradition(h),'primal');
+ const d=parseGranted(drac.system.description.value);assert.ok(d[0]&&d[1]&&!d[2]&&d[3]&&!d[5]&&d[6]&&!d[8]);
+ assert.equal(parseTradition(drac.system.description.value),null);});
