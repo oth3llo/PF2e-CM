@@ -1,3 +1,12 @@
+# Unveroeffentlicht (Entwurf)
+
+## Eidolon auf die Stufe des Beschwoerers heben
+
+- Neue Welteinstellung `writeCompanion` (Standard aus, nur GM). Ist sie an, zeigt der Pets-Tab bei einem Eidolon, dessen Beschwoerer hoeher ist, den Block "Eidolon-Stufe anheben" (`src/eidolon-levelup.mjs`, `src/eidolon-levelup-wire.mjs`). Nur Besitzer des Eidolons sehen ihn. Angehoben wird per Tippen, nie automatisch.
+- Wahlen im Modul: vier verschiedene Attributssteigerungen auf Stufe 5, 10, 15 und 20, eine Attributserhoehung bei Eidolon Transcendence (Stufe 17). Alle anderen Stufenmerkmale (Symbiosis, Spezialisierungen, Verteidigung, Typfaehigkeiten) haben keine Wahl und kommen von PF2e selbst.
+- Ablauf je Stufe: Merkmale mit Wahl werden mit vorbelegter Auswahl eingebettet, danach wird die Stufe gesetzt. PF2e ueberspringt vorhandene Merkmale und oeffnet keinen Dialog. Oeffnet doch einer, wird er geschlossen und der Vorgang abgebrochen. Vorher immer eine Sicherung (`guardedWrite`, riskant).
+- Am Testserver geprueft (28.12.2026): Stufe 1 auf 13 und 13 auf 20 mit Beast Eidolon, ohne PF2e-Dialoge, keine doppelten Klassenmerkmale, Sicherung vorhanden.
+
 # 0.10.1
 
 ## Startmenue

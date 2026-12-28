@@ -691,5 +691,17 @@
   "PF2EMP.START_6": "You have no character to load yet.",
   "PF2EMP.START_7": "Creating characters in the app is switched off. Ask your GM to turn it on or to create a character for you.",
   "PF2EMP.START_8": "You cannot create actors yourself. The GM creates the empty character after your request.",
-  "PF2EMP.START_9": "Back to start menu"
+  "PF2EMP.START_9": "Back to start menu",
+  "PF2EMP.EL_1": "Raise eidolon level",
+  "PF2EMP.EL_2": "The eidolon is level {from}, its summoner is level {to}. Choose the attributes for the levels in between, then raise it. A backup is made first.",
+  "PF2EMP.EL_3": "The eidolon is level {from}, its summoner is level {to}. Raise it to the summoner's level. A backup is made first.",
+  "PF2EMP.EL_4": "Four attribute boosts at level {level}",
+  "PF2EMP.EL_5": "One attribute increase at level {level}",
+  "PF2EMP.EL_6": "Boost {n}",
+  "PF2EMP.EL_7": "Raise to level {level}",
+  "PF2EMP.EL_8": "Eidolon level raised.",
+  "PF2EMP.EL_9": "Eidolon level could not be raised.",
+  "PF2EMP.EL_10": "The level change opened a dialog. Nothing further was changed.",
+  "PF2EMP.EL_11": "Write eidolon level to the companion",
+  "PF2EMP.EL_12": "Players can raise their eidolon to the level of its summoner in the module, including the attribute choices. A backup is made first. Only the GM can change this."
 }
