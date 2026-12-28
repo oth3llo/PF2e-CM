@@ -782,7 +782,15 @@ const keys = {
 "Stabilized: dying ends, wounded rises by 1.":"PF2EMP.CMB2_9",
 "The result is applied automatically.":"PF2EMP.CMB2_10",
 "Apply the result by hand":"PF2EMP.CMB2_11",
-"DC":"PF2EMP.CMB2_12"
+"DC":"PF2EMP.CMB2_12",
+"Reroll with hero point ({count} left)":"PF2EMP.CMB3_1",
+"Avoid death":"PF2EMP.CMB3_2",
+"Spend all {count} hero points to avoid death?":"PF2EMP.CMB3_3",
+"Spends all hero points ({count}). Dying ends, wounded does not change.":"PF2EMP.CMB3_4",
+"Avoided death with hero points. Dying ends, the character is stable at 0 HP.":"PF2EMP.CMB3_5",
+"No hero points left.":"PF2EMP.CMB3_6",
+"Only possible at 0 HP.":"PF2EMP.CMB3_7",
+"Reroll not possible.":"PF2EMP.CMB3_8"
 };
 
 export function loc(key) {

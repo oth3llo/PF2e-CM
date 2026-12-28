@@ -64,3 +64,49 @@ test('ROLL-7 reroll without our own earlier result does nothing; if the undo is 
   const r=await applyRecoveryReroll(a,{id:'x2',rolls:[{degreeOfSuccess:3}]});
   assert.equal(r.reason,'undo-failed');assert.equal(a._c.dying,1);assert.match(recoveryNote(r),/by hand/);
 });
+const {avoidDeath,canHeroReroll,heroReroll,undoLast,snapshot}=await import('../src/combat.mjs');
+function heroActor({dying=2,wounded=1,hero=3,hp=0}={}){
+  const a=fakeActor({dying,wounded,hp});a.system.resources={heroPoints:{value:hero,max:3}};
+  const upd=a.update;a.update=async u=>{for(const [k,v] of Object.entries(u)){if(k==='system.resources.heroPoints.value')a.system.resources.heroPoints.value=v;}await upd(Object.fromEntries(Object.entries(u).filter(([k])=>k.includes('attributes.hp'))));};
+  return a;
+}
+test('HERO-1 avoiding death spends all hero points, ends dying, keeps wounded, stays unconscious and can be undone',async()=>{
+  const a=heroActor({dying:3,wounded:1,hero:3});
+  const r=await avoidDeath(a);
+  assert.equal(r.spent,3);assert.equal(a.system.resources.heroPoints.value,0);
+  assert.equal(a._c.dying,undefined);assert.equal(a._c.wounded,1);assert.equal(a._c.unconscious,1);
+  await undoLast(a);
+  assert.equal(a.system.resources.heroPoints.value,3);assert.equal(a._c.dying,3);assert.equal(a._c.wounded,1);
+});
+test('HERO-2 avoiding death needs a hero point and 0 HP; a character at 0 HP without dying becomes stable unconscious',async()=>{
+  await assert.rejects(()=>avoidDeath(heroActor({hero:0})),/No hero points/);
+  await assert.rejects(()=>avoidDeath(heroActor({hp:5,dying:0,hero:1})),/0 HP/);
+  const a=heroActor({dying:0,wounded:0,hero:2});delete a._c.dying;delete a._c.unconscious;a.system.attributes.dying.value=0;
+  await avoidDeath(a);assert.equal(a._c.unconscious,1);assert.equal(a._c.dying,undefined);assert.equal(a.system.resources.heroPoints.value,0);
+});
+test('HERO-3 reroll button only for own, not yet rerolled check rolls with a hero point left',()=>{
+  const a=heroActor({hero:1});
+  globalThis.game={user:{isGM:false},i18n:globalThis.game.i18n,pf2e:{Check:{rerollFromMessage:async()=>{}}}};
+  const msg=(over={})=>({actor:{id:a.id},isAuthor:true,rolls:[{}],flags:{pf2e:{context:{type:'skill-check',isReroll:false}}},...over});
+  assert.equal(canHeroReroll(a,msg()),true);
+  assert.equal(canHeroReroll(a,msg({flags:{pf2e:{context:{type:'skill-check',isReroll:true}}}})),false);
+  assert.equal(canHeroReroll(a,msg({flags:{pf2e:{context:{type:'damage-roll'}}}})),false);
+  assert.equal(canHeroReroll(a,msg({actor:{id:'other'}})),false);
+  assert.equal(canHeroReroll(a,msg({isAuthor:false})),false);
+  a.system.resources.heroPoints.value=0;assert.equal(canHeroReroll(a,msg()),false);
+});
+test('HERO-4 reroll calls PF2e with the hero point resource',async()=>{
+  const a=heroActor({hero:2});let args;
+  globalThis.game={user:{isGM:false},i18n:globalThis.game.i18n,pf2e:{Check:{rerollFromMessage:async(m,o)=>{args=[m.id,o];}}}};
+  await heroReroll(a,{id:'m9',actor:{id:a.id},isAuthor:true,rolls:[{}],flags:{pf2e:{context:{type:'saving-throw'}}}});
+  assert.deepEqual(args,['m9',{resource:'hero-points',keep:'new'}]);
+  await assert.rejects(()=>heroReroll(a,{id:'m8',actor:{id:'x'},isAuthor:true,rolls:[{}],flags:{pf2e:{context:{type:'saving-throw'}}}}),/not possible/);
+});
+
+test('HERO-5 recovery reroll with a hero point: the spent point stays spent, first result undone, new one applied',async()=>{
+  const a=heroActor({dying:2,wounded:0,hero:3});a._nextRoll={degreeOfSuccess:2};
+  await rollAndApplyRecovery(a);assert.equal(a._c.dying,1);
+  a.system.resources.heroPoints.value=2;// PF2e zieht den Punkt vor der neuen Nachricht ab
+  const r=await applyRecoveryReroll(a,{id:'h1',rolls:[{degreeOfSuccess:1}]});
+  assert.equal(r.applied,true);assert.equal(a._c.dying,3);assert.equal(a.system.resources.heroPoints.value,2);
+});

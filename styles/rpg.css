@@ -319,3 +319,5 @@ html.mp-boot :is(#interface,#board,#hud,#pause,#camera-views,#loading){display:n
 #pf2e-mobile-player .mp-roll-note{padding:var(--mp-space-2) var(--mp-space-3);border-left:3px solid var(--mp-gold);background:var(--mp-inset);margin:0 0 var(--mp-space-3)}
 #pf2e-mobile-player .mp-recovery-manual{margin:var(--mp-space-3) 0}
 #pf2e-mobile-player .mp-recovery-manual summary{min-height:44px;display:flex;align-items:center;color:var(--mp-muted);cursor:pointer}
+#pf2e-mobile-player .mp-hero-avoid{width:100%;min-height:48px;margin:var(--mp-space-2) 0 var(--mp-space-1)}
+#pf2e-mobile-player .mp-hero-reroll{width:100%;min-height:44px;margin-top:var(--mp-space-2)}
