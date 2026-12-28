@@ -5,7 +5,7 @@ import {ID} from './adapter.mjs';
 import {GRANTING_FEATS,masterFits} from './companions.mjs';
 
 export const FLAG='companionRequests';
-export const KINDS=['eidolon','animal','minion'];
+export const KINDS=['eidolon','animal','minion','familiar'];
 export const MAX_OPEN=1, MAX_PER_HOUR=5, MAX_TAMED_PER_MASTER=4, EXPIRE_MS=30*24*3600*1000;
 export const TRIGGERS=['grant','tame'];
 const NAME_MAX=60;
@@ -40,6 +40,7 @@ export function validateRequest(req,ctx,now=Date.now()){
   if(sameKind>0)return no('already-has');
  }else{
   if(req.kind==='eidolon')return no('tame-eidolon');
+  if(req.kind==='familiar')return no('tame-familiar');
   if(sameKind>=MAX_TAMED_PER_MASTER)return no('limit');
  }
  if((ctx.doneRecent??0)>=MAX_PER_HOUR)return no('rate');
@@ -52,8 +53,10 @@ export const canAddRequest=flagValue=>openRequests(flagValue).length<MAX_OPEN;
 // Baut die Actor-Daten auf dem ausführenden Client. Besitzer = Meister-Besitzer (Spieler).
 export function buildActorData(req,master,ownerUserId,{classItemName}){
  const own={default:0,[ownerUserId]:3};
- return {name:req.name||classItemName,type:'character',ownership:own,
-  flags:{[ID]:{companion:{requestId:req.id,masterId:master.id,kind:req.kind,state:'creating'}}}};
+ const flags={[ID]:{companion:{requestId:req.id,masterId:master.id,kind:req.kind,state:'creating'}}};
+ // Vertrauter: eigener Actor-Typ, der Meister steht gleich im Datenfeld, das PF2e liest.
+ if(req.kind==='familiar')return {name:req.name||classItemName,type:'familiar',ownership:own,system:{master:{id:master.id,ability:null}},flags};
+ return {name:req.name||classItemName,type:'character',ownership:own,flags};
 }
 
 // Ausführung (Spieler-Client direkt oder GM-Client). Fortsetzen statt Löschen bei Abbruch.
@@ -63,7 +66,7 @@ export async function execute(req,master,ownerUserId,deps){
  // prepare prüft Wahlen und lädt Quellen, bevor ein Actor entsteht; schlägt es fehl, bleibt nichts zurück.
  let prepared=null;
  try{if(deps.prepare)prepared=await deps.prepare(req);}catch(e){return {ok:false,actor,reason:String(e?.message??e)};}
- if(!actor)actor=await deps.createActor(buildActorData(req,master,ownerUserId,{classItemName:req.kind==='eidolon'?'Eidolon':'Companion'}));
+ if(!actor)actor=await deps.createActor(buildActorData(req,master,ownerUserId,{classItemName:req.kind==='eidolon'?'Eidolon':req.kind==='familiar'?'Familiar':'Companion'}));
  if(actor.flags?.[ID]?.companion?.state==='ready')return {ok:true,actor,resumed:true};
  try{
   await deps.embed(actor,req.sourceUuid,prepared);

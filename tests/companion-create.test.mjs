@@ -51,3 +51,22 @@ test('CC-12 prepare schlägt fehl: kein Actor entsteht; schlägt embed fehl, ble
  assert.equal(a.ok,false);assert.equal(a.reason,'choices-invalid');assert.equal(st.actors.length,0);
  let got=null;const b=await execute(r,master(),'U',{...deps,prepare:async()=>({x:1}),embed:async(ac,u,p)=>{got=p;}});
  assert.equal(b.ok,true);assert.deepEqual(got,{x:1});assert.equal(st.actors.length,1);});
+
+// Vertrauter anlegen (Paket Vertraute)
+import {buildActorData} from '../src/companion-create.mjs';
+import {masterFits} from '../src/companions.mjs';
+const withFam=n=>({id:'M',type:'character',system:{attributes:{familiarAbilities:{value:n}}},items:{contents:[]}});
+test('CC-13 Vertrauter: Voraussetzung ist familiarAbilities > 0, kein Zähmen, nur einer',()=>{
+ const f=req({kind:'familiar',sourceUuid:'',choices:{}});
+ assert.equal(masterFits('familiar',withFam(2)),true);assert.equal(masterFits('familiar',withFam(0)),false);assert.equal(masterFits('familiar',{id:'x',type:'character',items:{contents:[]}}),false);
+ assert.equal(validateRequest(f,ctx({master:withFam(2),allowedSource:()=>true})).ok,true);
+ assert.equal(validateRequest(f,ctx({master:withFam(0),allowedSource:()=>true})).reason,'prerequisite');
+ assert.equal(validateRequest({...f,trigger:'tame'},ctx({master:withFam(2)})).reason,'tame-familiar');
+ assert.equal(validateRequest(f,ctx({master:withFam(2),existing:[{kind:'familiar',requestId:null}]})).reason,'already-has');
+});
+test('CC-14 Vertrauter: Actor-Daten mit Typ familiar und Meister im Datenfeld',()=>{
+ const f=req({kind:'familiar',sourceUuid:'',choices:{},name:''});
+ const d=buildActorData(f,{id:'M'},'U',{classItemName:'Familiar'});
+ assert.equal(d.type,'familiar');assert.equal(d.name,'Familiar');assert.deepEqual(d.system.master,{id:'M',ability:null});assert.equal(d.ownership.U,3);
+ assert.equal(buildActorData(req(),{id:'M'},'U',{classItemName:'Eidolon'}).type,'character');
+});

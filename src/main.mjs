@@ -45,6 +45,10 @@ import {FLAG as REQ_FLAG} from './companion-create.mjs';
 import {masterFits as masterFitsKind} from './companions.mjs';
 import {companionDevRows,devSummary,devItemName} from './companion-dev.mjs';
 import {combatView,recoveryRerollFromMessage} from './combat-ui.mjs';
+import {familiarView} from './familiar-ui.mjs';
+import {familiarsFor} from './familiar-wire.mjs';
+import {addPlan,checkAdd,specializationPlan} from './companion-add.mjs';
+import {addCounterpart,addSpecialization,specializationChoices} from './companion-add-wire.mjs';
 import {canHeroReroll,heroReroll,heroPoints} from './combat.mjs';
 import {raiseEnabled,raisePlan,raiseEidolon} from './eidolon-levelup-wire.mjs';
 import {stepKey,checkPicks,ABILITIES,boostCount as BOOST_N} from './eidolon-levelup.mjs';
@@ -125,7 +129,12 @@ function ownerIds(a){return Object.entries(a.ownership??{}).filter(([id,l])=>id!
 function companionLinks(){try{return game.user?.getFlag?.(ID,'companionLinks')??{};}catch{return {};}}
 function pairing(){return pairCompanions(characters(),{owners:ownerIds,links:companionLinks()});}
 function selectable(){const all=characters();const pr=pairCompanions(all,{owners:ownerIds,links:companionLinks()});const hidden=new Set([...pr.byMaster.values()].flat().map(x=>x.actor.id));const list=all.filter(a=>!hidden.has(a.id));return list.length?list:all;}
-async function linkCompanion(companion,masterId){const links={...companionLinks()};if(masterId)links[companion.id]=masterId;else delete links[companion.id];await game.user.setFlag(ID,'companionLinks',links);}
+// Die Zuordnung steht am Begleiter (companionLink), wenn der Spieler ihn besitzt, und zusätzlich im eigenen User-Flag.
+// Löschen braucht "-=": setFlag führt Objekte zusammen, ein fehlender Schlüssel würde nichts entfernen.
+async function linkCompanion(companion,masterId){
+ if(companion.isOwner)await companion.update(masterId?{[`flags.${ID}.companionLink`]:{masterId}}:{[`flags.${ID}.-=companionLink`]:null});
+ await game.user.update(masterId?{[`flags.${ID}.companionLinks.${companion.id}`]:masterId}:{[`flags.${ID}.companionLinks.-=${companion.id}`]:null});
+}
 function actor(){return selectable().find(a=>a.id===actorId);}
 async function act(fn){if(busy)return;busy=true;notice='';try{await fn();notice=t("Updated");}catch(e){notice=t(e?.message??'Operation failed.');console.error(ID,e);}finally{busy=false;render();}}
 function counter(parent,a,key,label){const r=resource(a,key);const box=el('div','mp-counter');box.append(el('small','',label),el('strong','',`${r.value} / ${r.max}`));if(key==='hp'){const tmp=tempHP(a);if(tmp>0)box.append(el('small','mp-temp',`${t('Temp. HP')}: ${tmp}`));}const controls=el('div','mp-controls');for(const d of [-1,1]){const b=glyphBtn(d<0?'minus':'plus',()=>act(()=>changeResource(a,key,d)));b.setAttribute('aria-label',t(d<0?'{label} decrease':'{label} increase',{label}));b.disabled=busy||!Number.isFinite(r.value)||!Number.isFinite(r.max)||(d<0?r.value<=0:r.value>=r.max);controls.append(b);}box.append(controls);parent.append(box);}
@@ -241,7 +250,7 @@ function createBlock(p,a){
  const flag=game.user?.getFlag?.(ID,REQ_FLAG)??{};const pending=Object.values(flag).some(r=>r.state==='open');
  const b=block(p,t('Create companion'));
  if(pending){b.append(el('p','mp-muted',t('Companion request is waiting for a GM.')));return;}
- const kinds=[...(masterFitsKind('animal',a)?[['animal','Animal companion']]:[]),...(masterFitsKind('eidolon',a)?[['eidolon','Eidolon']]:[])];
+ const kinds=[...(masterFitsKind('animal',a)?[['animal','Animal companion']]:[]),...(masterFitsKind('eidolon',a)?[['eidolon','Eidolon']]:[]),...(masterFitsKind('familiar',a)&&!familiarsFor(a).mine.length?[['familiar','Familiar']]:[])];
  if(!kinds.length){b.append(el('p','mp-muted',t('This character has no class feature or feat that grants a companion, so none can be created.')));return;}
  const draft=createDraft.get(a.id)??{kind:kinds[0][0],species:'',name:'',picks:{}};createDraft.set(a.id,draft);
  if(!kinds.some(([v])=>v===draft.kind))draft.kind=kinds[0][0];
@@ -263,7 +272,7 @@ function createBlock(p,a){
  const loadSpecs=async()=>{specs=[];form.replaceChildren();refreshGo();if(draft.kind!=='eidolon')return;
   try{specs=(await eidolonForm(speciesSel.value)).specs;}catch(e){console.warn(ID,'eidolon form',e);form.append(el('p','mp-plan-blocked',t('Companion could not be created.')));return;}
   for(const k of Object.keys(draft.picks))if(!specs.some(sp=>sp.flag===k))delete draft.picks[k];drawForm();refreshGo();};
- const fill=async()=>{speciesSel.replaceChildren();for(const c of await sourceChoices(draft.kind)){const o=el('option','',c.name);o.value=c.uuid;o.selected=c.uuid===draft.species;speciesSel.append(o);}draft.species=speciesSel.value;await loadSpecs();};
+ const fill=async()=>{speciesSel.replaceChildren();for(const c of await sourceChoices(draft.kind)){const o=el('option','',c.name);o.value=c.uuid;o.selected=c.uuid===draft.species;speciesSel.append(o);}draft.species=speciesSel.value;speciesSel.hidden=draft.kind==='familiar';await loadSpecs();};
  kindSel.addEventListener('change',()=>{draft.kind=kindSel.value;draft.species='';draft.picks={};fill();});
  speciesSel.addEventListener('change',()=>{draft.species=speciesSel.value;draft.picks={};loadSpecs();});
  fill();refreshGo();b.append(kindSel,speciesSel,form,nameIn,go);
@@ -277,10 +286,10 @@ function petsView(p,a){
  if(pick.length){const c=block(p,t('Choose companions'));c.append(el('p','mp-muted',t('Tick the companions that belong to this character.')));
   for(const x of pick){const label=el('label','mp-option');const box=el('input');box.type='checkbox';box.checked=x.on;box.disabled=busy;box.addEventListener('change',()=>act(()=>linkCompanion(x.actor,box.checked?a.id:null)));label.append(box,document.createTextNode(`${x.actor.name} · ${t(companionKindLabel[companionKind(x.actor)]??'Companion')}`));c.append(label);}}
  const b=block(p,t('Companions'));
- line(b,t('Familiar'),a.familiar?.name??t('None'));
  if(!mine.length)b.append(el('p','mp-muted',t('No companion assigned.')));
  for(const c of mine)companionPanel(p,a,c.actor,c.source,mine.length===1);
  createBlock(p,a);
+ familiarView(p,a,{el,block,line,button,act,busy:()=>busy,statRow,resource,changeResource,glyphBtn,rowActions,descriptionButton,itemName,statistics,render});
 }
 function devBlock(card,master,c){
  const rows=companionDevRows(master,c);if(!rows.length)return;const sum=devSummary(rows);
@@ -291,18 +300,43 @@ function devBlock(card,master,c){
   if(r.kind==='level')label=t('Level');else if(r.kind==='specialization')label=t('Specializations');else if(r.kind==='boost')label=`${t('Attribute boosts')} ${r.level}`;else if(r.kind==='incredible')label=t('Nimble or savage');else label=devItemName(r.slug??r.master);
   let value=t(word[r.state]);
   if(r.kind==='level')value=`${r.master} / ${r.companion}`;else if(r.kind==='specialization')value=`${r.have} / ${r.expected}`;else if(r.kind==='boost'&&r.state==='open')value=`${r.chosen} / ${r.needed}`;
-  const row=line(b,label,value);row.dataset.state=r.state;}
+  const row=line(b,label,value);row.dataset.state=r.state;
+  addButtons(row,c,r);}
+}
+const specPick=new Map();
+function specializationButtons(row,c,r,have){
+ specializationChoices().then(list=>{
+  const plan=specializationPlan(r,have,list.map(x=>x.slug));if(!plan||plan.blocked||!row.isConnected||!plan.options.length)return;
+  const sel=el('select','mp-select');sel.setAttribute('aria-label',t('Specialization'));
+  const none=el('option','',t('Choose…'));none.value='';sel.append(none);
+  for(const x of list.filter(x=>plan.options.includes(x.slug))){const o=el('option','',x.name);o.value=x.slug;o.selected=specPick.get(c.id)===x.slug;sel.append(o);}
+  const go=button(t('Add specialization'),()=>act(async()=>{const slug=sel.value;specPick.delete(c.id);await addSpecialization(c,slug,plan.mode);notice=t('Counterpart added.');}));
+  go.disabled=busy||!sel.value;sel.addEventListener('change',()=>{specPick.set(c.id,sel.value);go.disabled=busy||!sel.value;});
+  const group=el('div','mp-row-actions');group.append(sel,go);row.append(group);
+ }).catch(e=>console.warn(ID,'specializations',e));
+}
+// Fehlendes Gegenstück des Meisters auf den Tiergefährten legen (Einstellung writeCompanion).
+function addButtons(row,c,r){
+ if(companionKind(c)!=='animal'||!raiseEnabled()||!c.isOwner)return;
+ const have=new Set(c.items.map(i=>String(i.slug??i.system?.slug??'')));
+ if(['specialized','specialization'].includes(r.kind))return specializationButtons(row,c,r,have);
+ const plan=addPlan(r,have);if(!plan||plan.blocked)return;
+ const group=el('div','mp-row-actions');
+ for(const slug of plan.options){if(!checkAdd(plan,slug,have).ok)continue;
+  const bt=button(t('Add {name}',{name:devItemName(slug)}),()=>act(async()=>{await addCounterpart(c,slug);notice=t('Counterpart added.');}));bt.disabled=busy;group.append(bt);}
+ if(group.children.length)row.append(group);
 }
 const raiseDraft=new Map();
 // Eidolon auf die Stufe des Beschwörers heben (Einstellung writeCompanion). Die Wahlen laufen im Modul, PF2e öffnet keine Dialoge.
 function raiseBlock(card,master,c){
- if(companionKind(c)!=='eidolon'||!raiseEnabled()||!c.isOwner)return;
- const b=block(card,t('Raise eidolon level'));
+ const kind=companionKind(c);if(!['eidolon','animal'].includes(kind)||!raiseEnabled()||!c.isOwner)return;
+ const animal=kind==='animal';
+ const b=block(card,t(animal?'Raise companion level':'Raise eidolon level'));
  raisePlan(c,master).then(plan=>{
   if(!plan||!b.isConnected){if(!plan)b.remove();return;}
   const picks=raiseDraft.get(c.id)??{};raiseDraft.set(c.id,picks);
-  b.append(el('p','mp-muted',t(plan.steps.length?'The eidolon is level {from}, its summoner is level {to}. Choose the attributes for the levels in between, then raise it. A backup is made first.':"The eidolon is level {from}, its summoner is level {to}. Raise it to the summoner's level. A backup is made first.",{from:plan.from,to:plan.to})));
-  const go=button(t('Raise to level {level}',{level:plan.to}),()=>act(async()=>{await raiseEidolon(c,master,picks);raiseDraft.delete(c.id);notice=t('Eidolon level raised.');}),'mp-primary');
+  b.append(el('p','mp-muted',t(animal?"The companion is level {from}, its master is level {to}. Raise it to the master's level. A backup is made first.":plan.steps.length?'The eidolon is level {from}, its summoner is level {to}. Choose the attributes for the levels in between, then raise it. A backup is made first.':"The eidolon is level {from}, its summoner is level {to}. Raise it to the summoner's level. A backup is made first.",{from:plan.from,to:plan.to})));
+  const go=button(t('Raise to level {level}',{level:plan.to}),()=>act(async()=>{await raiseEidolon(c,master,picks);raiseDraft.delete(c.id);notice=t(animal?'Companion level raised.':'Eidolon level raised.');}),'mp-primary');
   const refresh=()=>{go.disabled=busy||!checkPicks(plan.steps,picks).ok;};
   for(const s of plan.steps){
    const k=stepKey(s);const row=el('div','mp-eidolon-form');
@@ -770,7 +804,7 @@ Hooks.once('init',()=>{
  try{
   game.settings.register(ID,'mobileCleanup',{name:t('Phone view: hide Foundry and skip the map'),hint:t('On phones and tablets players see only the mobile view: the Foundry interface is hidden and the map is not loaded (browser setting Disable canvas). Takes effect after reloading. Turn it off to get the normal Foundry view back on this device.'),scope:'client',config:true,type:Boolean,default:true,onChange:()=>{}});
   game.settings.register(ID,'writeLevelUp',{name:t('Write level up to the character sheet'),hint:t('Players can apply a completed level up to their character: level, feats, ability boosts and skill increases. A backup is made first. Only the GM can change this.'),scope:'world',config:true,type:Boolean,default:false,restricted:true,onChange:()=>schedule()});
-  game.settings.register(ID,'writeCompanion',{name:t('Write eidolon level to the companion'),hint:t('Players can raise their eidolon to the level of its summoner in the module, including the attribute choices. A backup is made first. Only the GM can change this.'),scope:'world',config:true,type:Boolean,default:false,restricted:true,onChange:()=>schedule()});
+  game.settings.register(ID,'writeCompanion',{name:t('Write changes to companions and familiars'),hint:t('Players can raise their eidolon to the level of its summoner in the module, including the attribute choices, and change their familiar (abilities, attribute, assignment). A backup is made first. Only the GM can change this.'),scope:'world',config:true,type:Boolean,default:false,restricted:true,onChange:()=>schedule()});
   game.settings.register(ID,'writeCharacterBuild',{name:t('Create characters and change class or ancestry'),hint:t('Players can create new characters and change class, ancestry, heritage or background of their character in the module. A backup is made first. Only the GM can change this.'),scope:'world',config:true,type:Boolean,default:false,restricted:true,onChange:()=>schedule()});
   game.settings.register(ID,'levelTarget',{scope:'world',config:false,type:Object,default:{mode:'group',groupLevel:null,perActor:{}},onChange:()=>schedule()});
   game.settings.register(ID,'gmSeen',{scope:'world',config:false,type:Object,default:{}});
