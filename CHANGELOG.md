@@ -1,4 +1,8 @@
-# Unveroeffentlicht: Voraussetzungen D2 (Schalter und Vorausberechnung)
+# 0.10.0
+
+Zusammenfuehrung der Entwuerfe PR 110, 111 und 112. Die neuen Schreibfunktionen (Neuanlage, Wechsel, Stufenaufstieg) bleiben hinter ihren Welteinstellungen, Standard aus.
+
+## Voraussetzungen, Archetyp-Regel, Abstammungsfilter, Varianten
 
 - Neue Welteinstellung "Voraussetzungen von Talenten erzwingen" (Standard an, nur GM), nach dem Vorbild von PF2e Leveler. An: ein klares Nein sperrt das Talent, was das Modul nicht lesen oder pruefen kann (zum Beispiel Erzaehltexte) bleibt waehlbar und zeigt den Hinweis "Von der App nicht pruefbar, bitte selbst pruefen". Aus: nichts wird durch Voraussetzungen gesperrt, der Hinweis nennt, was nicht erfuellt ist. Der Zugang nach Seltenheit bleibt eine eigene GM-Entscheidung. Das gilt im Picker, in der Planpruefung und beim Schreiben des Stufenaufstiegs (`passesRules` in `src/prerequisite-policy.mjs`). Das bisherige "unbekannt = gesperrt" ist damit abgeloest.
 - Vorausberechneter Zustand je Planstufe (`src/build-projection.mjs`): heutiger Bogen plus unbedingte Regeln der Klassenmerkmale bis zu dieser Stufe und der geplanten Talente. Gerechnet werden Raenge (Ruestung, Rettungswuerfe, Wahrnehmung, Klassen-SG; Waffenraenge nur als Untergrenze, weil Waffenmeisterschaft nicht auf die Kategorien abgebildet ist), Geschwindigkeiten (BaseSpeed), Groesse (CreatureSize) und hoechster Zauberplatz-Grad (Klassentabelle). Ein klares Nein gibt es nur, wenn alle Klassenmerkmale gelesen wurden und der Plan nichts Unbenanntes vergibt, sonst bleibt es bei "erfuellt, wenn heute schon erfuellt". Sprachen, Sinne, Lore, Gottheit und Zauberlisten bleiben heutiger Stand. Idee nach Levelers computeBuildState (MIT, `LICENSE-LEVELER.txt`).
@@ -8,7 +12,7 @@
 - Ablageort geschriebener Talente: Paragon-Zusatzplaetze als `ancestryParagon-<Stufe>` (wenn der GM den PF2e-Kampagnenabschnitt hat) sonst `bonus-<Stufe>`, statt ein zweites Talent auf `ancestry-1`; Mythic-Berufung als `mythic-calling` (PF2e-Platz-ID).
 - Keine zweiten Schalter fuer Free Archetype und Gradual Boosts: sie kommen aus den PF2e-Variantenregeln (siehe VARIANTS.md).
 
-# Unveroeffentlicht: Neuanlage, Klassen- und Abstammungswechsel, Login-Zuordnung (Entwurf, PR 110)
+## Neuanlage, Klassen- und Abstammungswechsel, Login-Zuordnung
 
 - Stufe 1: Voraussetzungen der Stufe-1-Talente werden im Planer-Browser streng geprueft. Zauber der Stufe 1: Zauberliste (Zaubertricks, Grad 1) und Eintrag fuer spontane Kasten, leerer Eintrag fuer vorbereitende. Zauberbuch-Klassen (Magier 10+5, Hexe 10+5, Magus 8+5, Nekromant 8+5 mit Harm) bekommen einen vorbereitenden Eintrag mit dem Zauberbuch als Inhalt, Animist einen leeren goettlichen Eintrag, Beschwoerer einen spontanen Eintrag (5 Zaubertricks, 1 Zauber, Tradition von Hand). Technomancer gibt es im System 8.7.2 nicht.
 
