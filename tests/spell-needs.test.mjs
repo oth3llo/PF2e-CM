@@ -78,3 +78,6 @@ test('SPX-55 Lehrplan: Listen je Rang aus der Schulbeschreibung',()=>{
  const r=parseCurriculumRanks(school.system.description.value);
  assert.ok(r[1]?.length>=1&&r[2]?.length>=1&&r[9]?.length>=1,JSON.stringify(Object.keys(r)));
  assert.deepEqual(parseCurriculumRanks('<p>Unified Magical Theory</p>'),{});});
+test('SPX-56 Lehrplan: deutsche Beschreibung ("Lehrplan", "2.:") wird gelesen',()=>{
+ const html='<p><strong>Lehrplan</strong></p><ul><li><strong>Zaubertricks:</strong> @UUID[Compendium.pf2e.spells-srd.Item.AAA]{x}</li><li><strong>1.:</strong> @UUID[Compendium.pf2e.spells-srd.Item.B1]{y}, @UUID[Compendium.pf2e.spells-srd.Item.B2]{z}</li><li><strong>2.:</strong> @UUID[Compendium.pf2e.spells-srd.Item.C1]{w}</li><li><strong>9.:</strong> @UUID[Compendium.pf2e.spells-srd.Item.D1]{v}</li></ul>';
+ const r=parseCurriculumRanks(html);assert.deepEqual(Object.keys(r),['1','2','9']);assert.equal(r[1].length,2);});

@@ -97,9 +97,10 @@ export function grantedFor(html, ranks) {
 export {uuidsIn};
 
 // Lehrplan der Schule: Zauberlisten je Rang 1..9 ("1st:", "2nd:" ...). Rang 0 (Zaubertricks) wird hier nicht gelesen.
-const ORDINAL=r=>`${r}${r===1?'st':r===2?'nd':r===3?'rd':'th'}`;
+// Englisch "2nd:", deutsche Beschreibungen (Welt von Jules) "2.:". Der Text kommt aus dem Bogen und kann übersetzt sein.
+const ORDINAL=r=>`(?<!\\d)(?:${r}${r===1?'st':r===2?'nd':r===3?'rd':'th'}|${r}\\.)`;
 export function parseCurriculumRanks(html){
-  const text=marked(html),at=text.search(/Curriculum/i);
+  const text=marked(html),at=text.search(/Curriculum|Lehrplan/i);
   if(at<0)return {};
   const part=text.slice(at),out={};
   for(let r=1;r<=9;r++){const list=after(part,ORDINAL(r));if(list.length)out[r]=list;}
