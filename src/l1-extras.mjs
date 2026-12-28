@@ -5,14 +5,14 @@
 // mit prepared.value 'focus'. Der Fokuspool wächst von selbst mit jedem Fokuszauber ohne Zaubertrick-Merkmal (Zauber-Item, prepareActorData).
 
 import {TRADITION_KEYS, RANK_WORDS, marked, uuidsIn, run, after} from './spell-text.mjs';
-import {parseFocus, parseTradition, grantedFor, parseApparitionLores} from './focus-spells.mjs';
+import {ORDINAL_LABEL, parseFocus, parseTradition, grantedFor, parseApparitionLores} from './focus-spells.mjs';
 export {TRADITION_KEYS, marked, uuidsIn, after};
 
 // Arcane School des Magiers: Lehrplan (Zaubertricks, 1. Grad) und Schulzauber. Schule der Einheitlichen Theorie hat keinen Lehrplan.
 export function parseSchool(html) {
   const text = marked(html);
-  const cantrips = after(text, 'cantrips'), rank1 = after(text, '1st');
-  const initial = after(text, 'initial')[0] ?? null, advanced = after(text, 'advanced')[0] ?? null;
+  const cantrips = after(text, '(?:cantrips|Zaubertricks)'), rank1 = after(text, ORDINAL_LABEL(1));
+  const initial = after(text, '(?:initial|Grundlegend)')[0] ?? null, advanced = after(text, '(?:advanced|Vertieft)')[0] ?? null;
   return {cantrips, rank1, initial, advanced, hasCurriculum: cantrips.length > 0 && rank1.length > 0};
 }
 

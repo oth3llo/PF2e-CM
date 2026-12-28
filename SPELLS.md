@@ -47,3 +47,5 @@ Zauberwechsel, Fokuszauber von Orakel, Druide, Hexe und Champion, Gewährte Zaub
 ## Lehrplanzauber ab Stufe 2 (Stand 28.12.2026)
 
 Magier mit Lehrplan wählen beim ersten Platz eines neuen Rangs einen Zauber aus der Lehrplanliste dieses Rangs (`parseCurriculumRanks`, Gruppe `curriculum` in `spellNeeds`). Zählung getrennt von den Zauberbuchzaubern (`group` im Eintrag). Die Prüfung `spellVerdict` verlangt Mitgliedschaft in `slot.options` (Id oder Name). Schreiben läuft über den vorhandenen Zauberschritt. Nicht live auf dem Testserver geprüft (nur Unit-Tests).
+
+Übersetzte Bogen-Elemente: Die Beschreibungen am Bogen stehen in Jules' Welt teils auf Deutsch (Schule des Magiers: Lehrplan, Zaubertricks, `2.:`, Schulenzauber Grundlegend/Vertieft). Diese Labels liest der Parser jetzt zusätzlich (Fixture `tests/fixtures/focus/wizard-school-de.json`, vom Testserver). Deutsche Blutlinien, Domänen und Apparitionen sind nicht geprüft, weil kein deutsches Beispiel in der Welt liegt; deren Labels fehlen noch.

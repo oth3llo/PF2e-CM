@@ -81,3 +81,10 @@ test('SPX-55 Lehrplan: Listen je Rang aus der Schulbeschreibung',()=>{
 test('SPX-56 Lehrplan: deutsche Beschreibung ("Lehrplan", "2.:") wird gelesen',()=>{
  const html='<p><strong>Lehrplan</strong></p><ul><li><strong>Zaubertricks:</strong> @UUID[Compendium.pf2e.spells-srd.Item.AAA]{x}</li><li><strong>1.:</strong> @UUID[Compendium.pf2e.spells-srd.Item.B1]{y}, @UUID[Compendium.pf2e.spells-srd.Item.B2]{z}</li><li><strong>2.:</strong> @UUID[Compendium.pf2e.spells-srd.Item.C1]{w}</li><li><strong>9.:</strong> @UUID[Compendium.pf2e.spells-srd.Item.D1]{v}</li></ul>';
  const r=parseCurriculumRanks(html);assert.deepEqual(Object.keys(r),['1','2','9']);assert.equal(r[1].length,2);});
+test('SPX-57 deutsche Schule (Fixture vom Testserver): Lehrplan, Zaubertricks, Schulenzauber',async()=>{
+ const [sch]=JSON.parse(readFileSync(new URL('./fixtures/focus/wizard-school-de.json',import.meta.url),'utf8'));
+ const {parseSchool}=await import('../src/l1-extras.mjs');const {parseFocus}=await import('../src/focus-spells.mjs');
+ const html=sch.system.description.value,s=parseSchool(html);
+ assert.equal(s.cantrips.length,2);assert.equal(s.rank1.length,3);assert.ok(s.hasCurriculum);assert.ok(s.initial&&s.advanced&&s.initial!==s.advanced);
+ const f=parseFocus(html);assert.equal(f.initial,s.initial);assert.equal(f.advanced,s.advanced);
+ assert.equal(Object.keys(parseCurriculumRanks(html)).length,9);});

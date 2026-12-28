@@ -4,14 +4,16 @@
 import {marked, uuidsIn, after, TRADITION_KEYS} from './spell-text.mjs';
 import {domainSpells, domainKey} from './domain-spells.mjs';
 
-const ORD = {1: '1st', 2: '2nd', 3: '3rd', 4: '4th', 5: '5th', 6: '6th', 7: '7th', 8: '8th', 9: '9th'};
+// Englisch "2nd:", deutsche Beschreibungen (Welt von Jules) "2.:". Der Text kommt aus dem Bogen und kann übersetzt sein.
+const ORDINAL=r=>`(?<!\\d)(?:${r}${r===1?'st':r===2?'nd':r===3?'rd':'th'}|${r}\\.)`;
+export const ORDINAL_LABEL = ORDINAL;
 const firstUuid = (text, label) => after(text, label)[0] ?? null;
 
 // Fokuszauber der Unterklasse: {initial, advanced, greater} (Blutlinie "Bloodline Spells initial: ... advanced: ... greater: ...").
 export function parseFocus(html) {
-  const text = marked(html), at = text.search(/\b(?:Bloodline|Mystery|Domain|School|Order) Spells\b/);
+  const text = marked(html), at = text.search(/\b(?:Bloodline|Mystery|Domain|School|Order) Spells\b|Schulenzauber/);
   const seg = at >= 0 ? text.slice(at) : text;
-  return {initial: firstUuid(seg, 'initial'), advanced: firstUuid(seg, 'advanced'), greater: firstUuid(seg, 'greater')};
+  return {initial: firstUuid(seg, '(?:initial|Grundlegend)'), advanced: firstUuid(seg, '(?:advanced|Vertieft)'), greater: firstUuid(seg, 'greater')};
 }
 
 // Gewährte Zauber der Blutlinie nach Rang (0 = Zaubertrick): {0: [uuid], 1: [uuid], ...}. Steht an einem Rang "variable" oder "see ...",
@@ -20,8 +22,8 @@ export function parseGranted(html) {
   const text = marked(html), start = text.search(/Sorcerous Gifts|Granted Spells/), end = text.search(/Bloodline Spells/);
   if (start < 0) return {};
   const seg = text.slice(start, end > start ? end : undefined), out = {};
-  const c = after(seg, 'cantrip'); if (c.length) out[0] = c;
-  for (const [r, w] of Object.entries(ORD)) { const u = after(seg, w); if (u.length) out[r] = u; }
+  const c = after(seg, '(?:cantrip|Zaubertrick)'); if (c.length) out[0] = c;
+  for (let r = 1; r <= 9; r++) { const u = after(seg, ORDINAL(r)); if (u.length) out[r] = u; }
   return out;
 }
 
@@ -97,8 +99,6 @@ export function grantedFor(html, ranks) {
 export {uuidsIn};
 
 // Lehrplan der Schule: Zauberlisten je Rang 1..9 ("1st:", "2nd:" ...). Rang 0 (Zaubertricks) wird hier nicht gelesen.
-// Englisch "2nd:", deutsche Beschreibungen (Welt von Jules) "2.:". Der Text kommt aus dem Bogen und kann übersetzt sein.
-const ORDINAL=r=>`(?<!\\d)(?:${r}${r===1?'st':r===2?'nd':r===3?'rd':'th'}|${r}\\.)`;
 export function parseCurriculumRanks(html){
   const text=marked(html),at=text.search(/Curriculum|Lehrplan/i);
   if(at<0)return {};
