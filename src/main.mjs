@@ -33,7 +33,7 @@ import {installResolutionFilter} from './mobile-warning.mjs';
 import {inventoryItems,carryOptions,carryItem,containers,stowItem,unstowItem,consumeItem,canInvest,investItem,quantityItem,postItem,inventorySummary} from './inventory.mjs';
 import {compactAttackLabel,isRollDialog,nativeElement,ownActorRoll,visibleRollTotals} from './roll-ui.mjs';
 import {t,loc,conditionLabel,typeLabel,attributeLabel,rankLabel,rankName,statisticLabel,iwrLabel,armorClassShort} from './i18n.mjs';
-import {pairCompanions,companionKind} from './companions.mjs';
+import {pairCompanions,companionKind,isCompanion} from './companions.mjs';
 import {openCreateWizard,openChangeWizard,openLevelOne} from './build-ui.mjs';
 import {registerGmWorker as registerCharacterWorker} from './character-create-wire.mjs';
 import {chooseActor,loginState,informGm,FLAG as LAST_FLAG} from './login-assign.mjs';
@@ -651,15 +651,16 @@ function plannerView(p,a){
 
 const informButton=()=>button(t('Inform GM'),()=>act(async()=>{const r=await informGm({user:game.user,users:game.users.contents,create:m=>ChatMessage.create(m),text:t('has no character yet and asks for one to be assigned.')});if(!r.ok)throw new Error(r.reason==='recent'?'The GM has been informed already.':'No GM found.');}),'mp-primary');
 // Startmenü (wie Pathbuilder): erscheint bei jedem Start, ersetzt die automatische Übernahme. screen: 'start' | 'load' | null (im Charakter).
+const startList=()=>selectable().filter(a=>!isCompanion(a));
 function loadCharacter(c){actorId=c.id;game.user.setFlag?.(ID,LAST_FLAG,c.id)?.catch?.(()=>{});screen=null;tab='About';notice='';render();}
 function startView(p){
- const list=selectable(),opt=startOptions({ownedCount:list.length,buildWrite:buildWriteEnabled(),canCreate:canCreateDirectly()});
+ const list=startList(),opt=startOptions({ownedCount:list.length,buildWrite:buildWriteEnabled(),canCreate:canCreateDirectly()});
  const b=block(p,t(screen==='load'?'Choose a character':'Start menu'));b.classList.add('mp-start');
  if(screen==='load'){
   const last=game.user.getFlag?.(ID,LAST_FLAG),grid=el('div','mp-start-list');
   for(const [i,c] of orderCharacters(list,last).entries()){
    const card=button('',()=>loadCharacter(c),'mp-start-card');
-   if(c.img){const img=el('img','mp-portrait');img.src=c.img;img.alt='';card.append(img);}
+   if(c.img){const img=el('img','mp-start-portrait');img.src=c.img;img.alt='';card.append(img);}
    const txt=el('span','mp-start-text');txt.append(el('strong','',c.name),el('small','mp-muted',t('Level {level} · {class}',{level:c.level??c.system?.details?.level?.value??'?',class:c.class?.name??t('Character')})));if(i===0&&c.id===last)txt.append(el('small','mp-gold',t('Last used')));
    card.append(txt);grid.append(card);
   }
@@ -667,7 +668,7 @@ function startView(p){
  }
  const acts=el('div','mp-menu-actions mp-start-actions');
  const create=button(t('New character'),()=>{if(opt.create!=='off')openCreateWizard(wizardDeps(),{onDone:wizardDone});},'mp-primary');create.disabled=opt.create==='off';
- const load=button(t('Load character'),()=>{const now=selectable();if(now.length===1)loadCharacter(now[0]);else{screen='load';render();}},'mp-primary');load.disabled=!opt.load;
+ const load=button(t('Load character'),()=>{const now=startList();if(now.length===1)loadCharacter(now[0]);else{screen='load';render();}},'mp-primary');load.disabled=!opt.load;
  acts.append(create,load);b.append(acts);
  if(opt.create==='off'){b.append(el('p','mp-muted',t('Creating characters in the app is switched off. Ask your GM to turn it on or to create a character for you.')));}
  else if(opt.create==='request')b.append(el('p','mp-muted',t('You cannot create actors yourself. The GM creates the empty character after your request.')));
