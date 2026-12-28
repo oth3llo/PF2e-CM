@@ -802,5 +802,11 @@
   "PF2EMP.FAM_18": "{name} ist nicht mehr der Vertraute dieses Charakters. Der Vertraute bleibt in der Welt.",
   "PF2EMP.FAM_19": "Die Fähigkeit des Vertrauten konnte nicht geändert werden.",
   "PF2EMP.FAM_20": "Der Vertraute konnte nicht zugeordnet werden.",
-  "PF2EMP.FAM_21": "Die Änderung hat einen Dialog geöffnet. Es wurde nichts geändert."
+  "PF2EMP.FAM_21": "Die Änderung hat einen Dialog geöffnet. Es wurde nichts geändert.",
+  "PF2EMP.FAM_22": "Begleiter-Stufe heben",
+  "PF2EMP.FAM_23": "Der Begleiter hat Stufe {from}, sein Meister Stufe {to}. Hebe ihn auf die Stufe des Meisters. Vorher wird eine Sicherung gemacht.",
+  "PF2EMP.FAM_24": "Stufe des Begleiters gehoben.",
+  "PF2EMP.FAM_25": "{name} hinzufügen",
+  "PF2EMP.FAM_26": "Gegenstück hinzugefügt.",
+  "PF2EMP.FAM_27": "Der Begleiter konnte nicht geändert werden."
 }

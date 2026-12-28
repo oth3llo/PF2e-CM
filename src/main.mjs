@@ -46,6 +46,8 @@ import {masterFits as masterFitsKind} from './companions.mjs';
 import {companionDevRows,devSummary,devItemName} from './companion-dev.mjs';
 import {combatView,recoveryRerollFromMessage} from './combat-ui.mjs';
 import {familiarView} from './familiar-ui.mjs';
+import {addPlan,checkAdd} from './companion-add.mjs';
+import {addCounterpart} from './companion-add-wire.mjs';
 import {canHeroReroll,heroReroll,heroPoints} from './combat.mjs';
 import {raiseEnabled,raisePlan,raiseEidolon} from './eidolon-levelup-wire.mjs';
 import {stepKey,checkPicks,ABILITIES,boostCount as BOOST_N} from './eidolon-levelup.mjs';
@@ -297,18 +299,29 @@ function devBlock(card,master,c){
   if(r.kind==='level')label=t('Level');else if(r.kind==='specialization')label=t('Specializations');else if(r.kind==='boost')label=`${t('Attribute boosts')} ${r.level}`;else if(r.kind==='incredible')label=t('Nimble or savage');else label=devItemName(r.slug??r.master);
   let value=t(word[r.state]);
   if(r.kind==='level')value=`${r.master} / ${r.companion}`;else if(r.kind==='specialization')value=`${r.have} / ${r.expected}`;else if(r.kind==='boost'&&r.state==='open')value=`${r.chosen} / ${r.needed}`;
-  const row=line(b,label,value);row.dataset.state=r.state;}
+  const row=line(b,label,value);row.dataset.state=r.state;
+  addButtons(row,c,r);}
+}
+// Fehlendes Gegenstück des Meisters auf den Tiergefährten legen (Einstellung writeCompanion).
+function addButtons(row,c,r){
+ if(companionKind(c)!=='animal'||!raiseEnabled()||!c.isOwner)return;
+ const have=new Set(c.items.map(i=>String(i.slug??i.system?.slug??'')));const plan=addPlan(r,have);if(!plan||plan.blocked)return;
+ const group=el('div','mp-row-actions');
+ for(const slug of plan.options){if(!checkAdd(plan,slug,have).ok)continue;
+  const bt=button(t('Add {name}',{name:devItemName(slug)}),()=>act(async()=>{await addCounterpart(c,slug);notice=t('Counterpart added.');}));bt.disabled=busy;group.append(bt);}
+ if(group.children.length)row.append(group);
 }
 const raiseDraft=new Map();
 // Eidolon auf die Stufe des Beschwörers heben (Einstellung writeCompanion). Die Wahlen laufen im Modul, PF2e öffnet keine Dialoge.
 function raiseBlock(card,master,c){
- if(companionKind(c)!=='eidolon'||!raiseEnabled()||!c.isOwner)return;
- const b=block(card,t('Raise eidolon level'));
+ const kind=companionKind(c);if(!['eidolon','animal'].includes(kind)||!raiseEnabled()||!c.isOwner)return;
+ const animal=kind==='animal';
+ const b=block(card,t(animal?'Raise companion level':'Raise eidolon level'));
  raisePlan(c,master).then(plan=>{
   if(!plan||!b.isConnected){if(!plan)b.remove();return;}
   const picks=raiseDraft.get(c.id)??{};raiseDraft.set(c.id,picks);
-  b.append(el('p','mp-muted',t(plan.steps.length?'The eidolon is level {from}, its summoner is level {to}. Choose the attributes for the levels in between, then raise it. A backup is made first.':"The eidolon is level {from}, its summoner is level {to}. Raise it to the summoner's level. A backup is made first.",{from:plan.from,to:plan.to})));
-  const go=button(t('Raise to level {level}',{level:plan.to}),()=>act(async()=>{await raiseEidolon(c,master,picks);raiseDraft.delete(c.id);notice=t('Eidolon level raised.');}),'mp-primary');
+  b.append(el('p','mp-muted',t(animal?"The companion is level {from}, its master is level {to}. Raise it to the master's level. A backup is made first.":plan.steps.length?'The eidolon is level {from}, its summoner is level {to}. Choose the attributes for the levels in between, then raise it. A backup is made first.':"The eidolon is level {from}, its summoner is level {to}. Raise it to the summoner's level. A backup is made first.",{from:plan.from,to:plan.to})));
+  const go=button(t('Raise to level {level}',{level:plan.to}),()=>act(async()=>{await raiseEidolon(c,master,picks);raiseDraft.delete(c.id);notice=t(animal?'Companion level raised.':'Eidolon level raised.');}),'mp-primary');
   const refresh=()=>{go.disabled=busy||!checkPicks(plan.steps,picks).ok;};
   for(const s of plan.steps){
    const k=stepKey(s);const row=el('div','mp-eidolon-form');

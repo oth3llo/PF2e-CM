@@ -9,7 +9,8 @@ export const raiseEnabled = () => { try { return globalThis.game?.settings?.get?
 const sourceIdOf = i => i.sourceId ?? i._stats?.compendiumSource ?? null;
 const levelOf = a => a?.system?.details?.level?.value ?? a?.level;
 const wait = ms => new Promise(r => setTimeout(r, ms));
-const eidolonClass = c => c?.items?.find?.(i => i.type === 'class' && i.system?.slug === 'eidolon') ?? null;
+// Eidolon und Tiergefährte: beide haben eine Klasse; beim Tiergefährten gibt es keine Merkmale mit Wahl, es wird nur die Stufe gehoben.
+const eidolonClass = c => c?.items?.find?.(i => i.type === 'class' && ['eidolon', 'animal-companion'].includes(i.system?.slug)) ?? null;
 
 async function loadSource(uuid) {
   const d = await globalThis.fromUuid(uuid); if (!d) throw Error(`Source not found: ${uuid}`);

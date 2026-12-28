@@ -811,7 +811,13 @@ const keys = {
 "{name} is no longer this character's familiar. The familiar stays in the world.":"PF2EMP.FAM_18",
 "Familiar ability could not be changed.":"PF2EMP.FAM_19",
 "Familiar could not be assigned.":"PF2EMP.FAM_20",
-"The change opened a dialog. Nothing was changed.":"PF2EMP.FAM_21"
+"The change opened a dialog. Nothing was changed.":"PF2EMP.FAM_21",
+"Raise companion level":"PF2EMP.FAM_22",
+"The companion is level {from}, its master is level {to}. Raise it to the master's level. A backup is made first.":"PF2EMP.FAM_23",
+"Companion level raised.":"PF2EMP.FAM_24",
+"Add {name}":"PF2EMP.FAM_25",
+"Counterpart added.":"PF2EMP.FAM_26",
+"Companion could not be changed.":"PF2EMP.FAM_27"
 };
 
 export function loc(key) {
