@@ -5,6 +5,7 @@ import {currentLevel,readPlan,classIdentity} from './planner.mjs';
 import {slugOf,accessVerdict} from './access.mjs';
 import {spellNeeds,spellProgress,classSpellcasting,spellKind,hasSpellbook,maxRank} from './spell-needs.mjs';
 import {SUBCLASS_GRANTED} from './spell-tables.mjs';
+import {parseGranted,parseCurriculumRanks} from './focus-spells.mjs';
 
 const safeId=s=>typeof s==='string'&&/^[a-zA-Z0-9_-]+$/.test(s);
 const lower=v=>String(v??'').toLowerCase();
@@ -22,21 +23,23 @@ export function spellFacts(a){
  const pub=a?.class?.system?.publication;
  const slug=i=>slugOf(i);
  let subclass=null;
- for(const i of items){if(!['feat','classfeature'].includes(i.type))continue;const s=slug(i);if(SUBCLASS_GRANTED[s]){const flag=SUBCLASS_GRANTED[s].flag;const sel=flag?(i.flags?.pf2e?.rulesSelections?.[flag]??i.flags?.system?.rulesSelections?.[flag]):null;subclass={slug:s,choice:typeof sel==='string'?sel.split('.').pop().toLowerCase():null};break;}}
+ for(const i of items){if(!['feat','classfeature'].includes(i.type))continue;const s=slug(i);if(SUBCLASS_GRANTED[s]){const flag=SUBCLASS_GRANTED[s].flag;const sel=flag?(i.flags?.pf2e?.rulesSelections?.[flag]??i.flags?.system?.rulesSelections?.[flag]):null;subclass={slug:s,choice:typeof sel==='string'?sel.split('.').pop().toLowerCase():null};if(classSlug==='sorcerer'){const d=i.system?.description?.value;if(typeof d==='string'){const g=parseGranted(d);subclass.ranks=Object.entries(g).filter(([r,u])=>Number(r)<=9&&u.length===1).map(([r])=>Number(r));}}break;}}
  const entries=items.filter(i=>i.type==='spellcastingEntry');
  const kind=spellKind(classSpellcasting(classSlug)?{...classSpellcasting(classSlug),slug:classSlug}:null);
  const wantedType=kind==='repertoire'?['spontaneous','flexible']:['prepared'];
  const main=entries.filter(e=>wantedType.includes(e.system?.prepared?.value));
  const traditions=new Set(main.map(e=>lower(e.system?.tradition?.value)).filter(Boolean));
  const known=new Set(items.filter(i=>i.type==='spell').map(slug));
- return {entryId:main.length===1?main[0].id:null,classSlug,remaster:pub?.remaster===true,battleCreed:items.some(i=>slug(i)==='battle-creed'),subclass,traditions,known,entryCount:main.length,kind};
+ const school=classSlug==='wizard'?items.find(i=>(i.system?.traits?.otherTags??[]).includes('wizard-arcane-school')):null;
+ const curriculum=school?parseCurriculumRanks(school.system?.description?.value):{};
+ return {curriculum,entryId:main.length===1?main[0].id:null,classSlug,remaster:pub?.remaster===true,battleCreed:items.some(i=>slug(i)==='battle-creed'),subclass,traditions,known,entryCount:main.length,kind};
 }
 
 // Offene Zauberwahlen der Stufe, mit den Talenten, die der Plan auf dieser Stufe schon hat (Cantrip Expansion).
 export function levelNeeds(a,level,{facts=spellFacts(a),feats=safePlan(a)}={}){
  if(!facts.classSlug)return null;
  const featSlugs=feats.filter(e=>e.level===level).map(e=>e.identity);
- return spellNeeds({classSlug:facts.classSlug,level,subclass:facts.subclass,remaster:facts.remaster,battleCreed:facts.battleCreed,featSlugs});
+ return spellNeeds({classSlug:facts.classSlug,level,subclass:facts.subclass,remaster:facts.remaster,battleCreed:facts.battleCreed,featSlugs,curriculum:facts.curriculum});
 }
 function safePlan(a){try{return readPlan(a);}catch{return [];}}
 
@@ -45,7 +48,7 @@ export function levelSlotsFor(needs,entries,level){
  const slots=[],used=new Set();
  for(const g of needs?.groups??[]){
   const mine=entries.filter(e=>e.level===level&&e.group===g.id);
-  for(let i=0;i<g.need;i++){const key=`${level}:${g.id}:${i}`;const entry=mine.find(e=>e.key===key)??null;if(entry)used.add(entry.key);slots.push({key,level,group:g.id,groupRank:g.rank,cantrip:g.cantrip,source:g.source,entry});}
+  for(let i=0;i<g.need;i++){const key=`${level}:${g.id}:${i}`;const entry=mine.find(e=>e.key===key)??null;if(entry)used.add(entry.key);slots.push({key,level,group:g.id,groupRank:g.rank,cantrip:g.cantrip,source:g.source,options:g.options,entry});}
  }
  const orphans=entries.filter(e=>e.level===level&&e.group!=='sig'&&!used.has(e.key));
  return {slots,orphans};
@@ -58,8 +61,11 @@ export const isCantripRow=x=>traitsOf(x).includes('cantrip');
 
 // Darf dieser Zauber in diesen Platz? Ja oder nein, mit Grund (englischer Textschlüssel).
 // ctx: {slot:{group,groupRank,cantrip}, traditions:Set, known:Set(Slugs), maxRank}
+// Lehrplan-Liste: UUIDs auf dem Server mit Id, in den Daten mit Namen; beides wird gegen Id und Namen des Zaubers geprüft.
+const inCurriculum=(row,options=[])=>{const id=row?._id??row?.id,name=lower(row?.name);return options.some(u=>{const tail=String(u).split('.').pop();return (id&&tail===id)||lower(tail)===name;});};
 export function spellVerdict(row,ctx,access=accessVerdict){
  if(!row||categoryOf(row)!=='spell'||traitsOf(row).includes('focus'))return {state:'blocked',reason:'Spell does not fit this slot.'};
+ if(ctx.slot.group==='curriculum'&&!inCurriculum(row,ctx.slot.options))return {state:'blocked',reason:'Spell is not in the curriculum for this rank.'};
  const cantrip=isCantripRow(row),rank=spellRankOf(row);
  if(ctx.slot.cantrip!==cantrip&&ctx.slot.group!=='book')return {state:'blocked',reason:cantrip?'This slot takes a ranked spell.':'This slot takes a cantrip.'};
  if(ctx.slot.group==='book'&&cantrip)return {state:'blocked',reason:'This slot takes a ranked spell.'};
@@ -103,7 +109,7 @@ export async function removeSpell(a,key,user=globalThis.game?.user){
 export function levelSpellState(a,level,entries,opts={}){
  const needs=levelNeeds(a,level,opts);if(!needs)return null;
  const mine=entries.filter(e=>e.level===level&&e.classKey===classIdentity(a));
- const progress=spellProgress(needs,mine.map(e=>e.group==='sig'?{slotRank:e.slotRank,signature:true,signatureOnly:true}:{slotRank:e.slotRank,cantrip:e.cantrip}));
+ const progress=spellProgress(needs,mine.map(e=>e.group==='sig'?{slotRank:e.slotRank,signature:true,signatureOnly:true}:{slotRank:e.slotRank,cantrip:e.cantrip,group:e.group}));
  return {needs,progress};
 }
 export const spellStale=(a,e)=>e.classKey!=null&&e.classKey!==classIdentity(a)||e.level<=(currentLevel(a)??20);

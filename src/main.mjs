@@ -598,7 +598,7 @@ function spellPanel(body,a,selected){
  let entries=[];try{entries=readSpellPlan(a);}catch(e){body.append(el('p','mp-plan-blocked',t(e.message)));return;}
  if(!facts.traditions.size)body.append(el('p','mp-plan-blocked',t('Spellcasting entry not found. Tradition unknown.')));
  const {slots,orphans}=levelSlotsFor(needs,entries,selected),live=currentLevel(a);
- const label=s=>s.cantrip?t('Cantrip'):s.group==='book'?t('Spellbook spell'):t('Rank {rank}',{rank:s.groupRank});
+ const label=s=>s.cantrip?t('Cantrip'):s.group==='curriculum'?t('Curriculum spell'):s.group==='book'?t('Spellbook spell'):t('Rank {rank}',{rank:s.groupRank});
  const verdict=(s,row)=>{const v=spellVerdict(row,spellContext(a,s,selected,readSpellPlan(a),facts,needs));return v.reason?{...v,reason:v.reason.includes('{rarity}')?t(v.reason,{rarity:t(v.rarity)}):v.reason}:v;};
  for(const s of slots){
   const row=el('article','mp-plan-slot');row.dataset.state=s.entry?'filled':'empty';row.dataset.ruleKey=s.key;

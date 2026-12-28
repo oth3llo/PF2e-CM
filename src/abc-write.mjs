@@ -6,6 +6,7 @@
 // Abbruch oder Fehler: Wiederherstellung aus der Sicherung (Bestehender Charakter) oder Items entfernen (neuer Actor).
 import {ID} from './adapter.mjs';
 import {classSpellcasting, spellNeeds, SPELLBOOK_CLASSES} from './spell-needs.mjs';
+import {loreItemData} from './focus-spells.mjs';
 
 export const KINDS = ['ancestry', 'heritage', 'background', 'class'];
 export const ATTRS = ['str', 'dex', 'con', 'int', 'wis', 'cha'];
@@ -289,13 +290,14 @@ export function validMore(more, actor = null) {
   return true;
 }
 
-export async function writeLevelOne(actor, {feats = [], skills = [], spell = null, more = [], ask, snapshot, restore, extraUpdate = {}, now = Date.now()} = {}) {
+export async function writeLevelOne(actor, {feats = [], skills = [], spell = null, more = [], lores = [], ask, snapshot, restore, extraUpdate = {}, now = Date.now()} = {}) {
   if (!actor?.isOwner || actor.type !== 'character') throw Error('Character is not editable.');
   if (busy.has(actor.id)) throw Error('Operation failed.');
   const old = markerOf(actor);
   if (old && now - (old.at ?? 0) < MARKER_TIMEOUT_MS) throw Error('A change is already running or was interrupted.');
   if (feats.some(f => !SLOT_KINDS.includes(f?.kind) || typeof f?.uuid !== 'string' || !f.uuid.startsWith('Compendium.'))) throw Error('Choice is not valid.');
   if (!validMore(more, actor)) throw Error('Choice is not valid.');
+  if (!Array.isArray(lores) || lores.some(n => typeof n !== 'string' || !/^[\w' -]{3,60}Lore$/.test(n))) throw Error('Choice is not valid.');
   if (skills.some(k => !BASIC_SKILL_KEYS.includes(k) || (actor.skills?.[k]?.rank ?? 0) !== 0) || new Set(skills).size !== skills.length) throw Error('Choice is not valid.');
   busy.add(actor.id);
   try {
@@ -329,11 +331,6 @@ export async function writeLevelOne(actor, {feats = [], skills = [], spell = nul
         await actor.createEmbeddedDocuments('Item', creates, {keepId: true});
         if (!actor.items.get(entryId)) throw Error('Operation failed.');
       }
-      if (more.some(m => m.kind === 'focus')) {
-        // Der Fokuspool wächst mit den Fokuszaubern von selbst (max); aufgefüllt wird er nicht.
-        const max = Number(actor.system?.resources?.focus?.max ?? 0);
-        if (max > 0) extraUpdate = {...extraUpdate, 'system.resources.focus.value': max};
-      }
       for (const f of feats) {
         const doc = await fromUuid(f.uuid);
         if (!doc || doc.type !== 'feat') throw Error('Choice is not valid.');
@@ -342,6 +339,16 @@ export async function writeLevelOne(actor, {feats = [], skills = [], spell = nul
         const before = actor.items.size;
         await withChoiceDelegate(ask, () => actor.createEmbeddedDocuments('Item', [data]));
         if (actor.items.size <= before) throw Error('Operation failed.');
+      }
+      for (const n of lores) {
+        if (actor.items.some(i => i.type === 'lore' && String(i.name).toLowerCase() === n.toLowerCase())) continue;
+        await actor.createEmbeddedDocuments('Item', [loreItemData(n)]);
+        if (!actor.items.some(i => i.type === 'lore' && i.name === n)) throw Error('Operation failed.');
+      }
+      if (more.some(m => m.kind === 'focus')) {
+        // Der Fokuspool wächst mit den Fokuszaubern von selbst (max); aufgefüllt wird er nicht.
+        const max = Number(actor.system?.resources?.focus?.max ?? 0);
+        if (max > 0) extraUpdate = {...extraUpdate, 'system.resources.focus.value': max};
       }
       const update = {...extraUpdate, [`flags.${ID}.abc`]: null};
       for (const k of skills) update[`system.skills.${k}.rank`] = 1;
