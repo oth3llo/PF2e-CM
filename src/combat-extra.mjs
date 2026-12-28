@@ -48,9 +48,10 @@ export function selfEffectRows(actor){
   const items = [...(actor?.itemTypes?.action??[]),...(actor?.itemTypes?.feat??[])];
   const rows = [];
   for(const item of items){
-    const stance = isStanceAction(item), ref = selfEffectOf(item);
-    if(!stance&&!ref)continue;
+    const ref = selfEffectOf(item);
+    if(!isStanceAction(item)&&!ref)continue;
     const active = ref ? effects.find(e=>sourceOf(e)===ref.uuid&&!e.fromAura) : null;
+    const stance = isStanceAction(item) || isStanceEffect(active);
     const freq = item.system?.frequency;
     rows.push({id:item.id,name:item.name,img:item.img??'',stance,canUse:!!ref,activeId:active?.id??null,
       uses:freq&&Number.isFinite(freq.max)?{value:Number(freq.value),max:Number(freq.max)}:null});
@@ -86,16 +87,18 @@ export async function useSelfEffect(actor,itemId,{ask,keepOthers=false}={}){
   const ref = selfEffectOf(item);
   if(!ref)throw Error('This action has no effect to apply.');
   return locked(actor,async()=>{
-    const stance = isStanceAction(item);
+    let stance = isStanceAction(item);
     const current = Array.from(actor.itemTypes.effect);
     if(current.some(e=>sourceOf(e)===ref.uuid&&!e.fromAura))throw Error('Effect is already active.');
     const freq = item.system?.frequency;
-    if(!stance&&freq&&Number.isFinite(freq.max)&&freq.value<=0)throw Error('No uses left.');
     let effect = null;
     try{effect = await globalThis.fromUuid(ref.uuid);}catch{effect = null;}
     if(!effect||effect.type!=='effect')throw Error('The effect cannot be read.');
+    // Manche Haltungstalente tragen das Merkmal nicht (z. B. Stonestrike Stance): der Effekt verrät sie am Slug.
+    stance = stance || isStanceEffect(effect);
+    if(!stance&&freq&&Number.isFinite(freq.max)&&freq.value<=0)throw Error('No uses left.');
     const token = actor.getActiveTokens?.(true,true)?.[0] ?? null;
-    const source = effectSource(effect,item,actor,token,globalThis.CONFIG?.PF2E?.effectTraits??globalThis.CONFIG?.Item?.documentClasses?.effect?.validTraits??{});
+    const source = effectSource(effect,item,actor,token,effect.constructor?.validTraits??globalThis.CONFIG?.PF2E?.effectTraits??{});
     const before = effectIds(actor);
     let created = null;
     try{

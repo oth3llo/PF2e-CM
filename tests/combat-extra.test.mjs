@@ -150,3 +150,11 @@ test('CMBX-14 flexible, focus and unknown entries are not prepared here; a silen
   a.spellcasting.collections.get('e1').prepareSpell=async()=>null;
   await assert.rejects(()=>prepareSlot(a,'e1',2,0,'s1',null),/failed/);
 });
+
+test('CMBX-15 a stance without the stance trait is recognised by its effect slug and replaces the old stance',async()=>{
+  const old=eff('old','Stance: Crane',{slug:'stance-crane'});
+  const a=fakeActor({effects:[old],items:[action('c','Stonestrike Stance',{ref:'U.stone'})]});
+  globalThis._src='U.stone';globalThis.fromUuid=async()=>eff('src','Stance: Stonestrike',{slug:'stance-stonestrike'});
+  const r=await useSelfEffect(a,'c');
+  assert.deepEqual(r.replaced,['Stance: Crane']);
+});

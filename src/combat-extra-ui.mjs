@@ -65,11 +65,17 @@ export function restBlock(p,a,ctx,off){
   if(blocker)b.append(el('small','mp-muted',t(blocker==='dying'?'Cannot rest while dying.':'Cannot rest during an encounter.')));
 }
 
+// Geöffnete Vorbereitungsgruppen bleiben nach dem Neuzeichnen offen.
+const openGroups=new Set();
+
 /** Vorbereitungsfenster für eine Gruppe vorbereiteter Plätze. data: Ergebnis von getSheetData({prepList:true}). */
 export function prepareControls(panel,a,entryId,entry,group,prepList,ctx,off){
   if(!canPrepare(entry)||!Array.isArray(group.active)||!group.active.length)return;
   const {el,button,act,dialog}=ctx;
+  const key=`${a.id}:${entryId}:${group.id}`;
   const d=el('details','mp-prepare');d.append(el('summary','',t('Prepare spells')));
+  d.open=openGroups.has(key);
+  d.addEventListener('toggle',()=>{if(d.open)openGroups.add(key);else openGroups.delete(key);});
   group.active.forEach((slot,index)=>{
     const row=el('div','mp-prepare-slot');
     const label=slot?.spell?`${slot.spell.name}${slot.expended?` (${t('Expended')})`:''}`:t('Empty');
