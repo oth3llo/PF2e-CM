@@ -1,4 +1,4 @@
-# 0.11.3 (Entwurf)
+# 0.11.3
 
 ## Popups im Moduldesign
 
