@@ -45,7 +45,7 @@ export function signatureRanks(slug,def,level){
 // input: {classSlug, level, subclass:{slug,choice}|null, remaster, battleCreed, featSlugs:[Slugs der Talente dieser Stufe im Plan], known:{rank:count}|null}
 // Rückgabe null, wenn die Klasse nichts wählt (kein Zauberwirker, vorbereitend ohne Zauberbuch, Stufe ohne Tabelle).
 // Sonst {kind,level,maxRank,groups:[{id,rank,cantrip,need,source}],signature:[Rang],total}
-export function spellNeeds({classSlug,level,subclass=null,remaster=false,battleCreed=false,featSlugs=[],known=null}){
+export function spellNeeds({classSlug,level,subclass=null,remaster=false,battleCreed=false,featSlugs=[],known=null,curriculum=null}){
  const def=classSpellcasting(classSlug,{remaster,battleCreed});if(!def||!Number.isInteger(level)||level<1||level>20)return null;
  const withSlug={...def,slug:classSlug},kind=spellKind(withSlug);
  const row=def.slots[level];if(!row)return null;
@@ -54,11 +54,14 @@ export function spellNeeds({classSlug,level,subclass=null,remaster=false,battleC
   groups.push({id:'book',rank:null,cantrip:false,need:2,source:'spellbook'});
   const extra=featSlugs.filter(s=>s===CANTRIP_EXPANSION).length*2;
   if(extra)groups.push({id:'book-cantrip',rank:0,cantrip:true,need:extra,source:'expansion'});
+  // Lehrplan der Schule: beim ersten Platz eines neuen Rangs ein Zauber aus der Liste dieses Rangs (Stufe 1 deckt der Neuanlage-Assistent ab).
+  if(level>1&&curriculum){const prev=def.slots[level-1]??{};for(let r=1;r<=9;r++)if((row[r]??0)>0&&(prev[r]??0)===0&&curriculum[r]?.length)groups.push({id:'curriculum',rank:r,cantrip:false,need:1,source:'curriculum',options:[...curriculum[r]]});}
  }else if(kind==='repertoire'){
-  const prev=def.slots[level-1]??known??{},granted=new Set(subclass?.slug?grantedRanks(subclass.slug,subclass.choice):[]);
+  const prev=def.slots[level-1]??known??{},granted=new Set(Array.isArray(subclass?.ranks)?subclass.ranks:subclass?.slug?grantedRanks(subclass.slug,subclass.choice):[]);
   for(const key of Object.keys(row).map(Number).sort((a,b)=>a-b)){
    const gain=Math.max(0,row[key]-(prev[key]??0));if(!gain)continue;
-   const need=Math.max(0,gain-(granted.has(key)?1:0)+(def.adjust?.[level]?.[key]??0));if(!need)continue;
+   // Die Unterklasse gewährt den Zauber eines Ranges nur, wenn der Rang neu geöffnet wird (Stufe 1 für Zaubertrick und Rang 1), nicht bei jedem weiteren Platz.
+   const opens=(prev[key]??0)===0,need=Math.max(0,gain-(granted.has(key)&&opens?1:0)+(def.adjust?.[level]?.[key]??0));if(!need)continue;
    groups.push({id:key===0?'cantrip':`rank-${key}`,rank:key,cantrip:key===0,need,source:'repertoire'});
   }
  }else return null;
@@ -74,7 +77,7 @@ export function spellProgress(needs,entries=[]){
  if(!needs)return {open:0,groups:[],signatureOpen:[]};
  const mine=entries.filter(e=>e&&!e.signatureOnly);
  const groups=needs.groups.map(g=>{
-  const have=mine.filter(e=>g.id==='book'?!e.cantrip&&e.slotRank>=1:g.id==='book-cantrip'?!!e.cantrip:g.cantrip?!!e.cantrip:!e.cantrip&&e.slotRank===g.rank).length;
+  const have=mine.filter(e=>g.id==='curriculum'?e.group==='curriculum'&&e.slotRank===g.rank:e.group==='curriculum'?false:g.id==='book'?!e.cantrip&&e.slotRank>=1:g.id==='book-cantrip'?!!e.cantrip:g.cantrip?!!e.cantrip:!e.cantrip&&e.slotRank===g.rank).length;
   return {...g,have:Math.min(have,g.need),open:Math.max(0,g.need-have),extra:Math.max(0,have-g.need)};
  });
  const sig=new Set(entries.filter(e=>e?.signature).map(e=>e.slotRank));

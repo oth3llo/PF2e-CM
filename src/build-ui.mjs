@@ -244,6 +244,10 @@ export function openLevelOne(actor, deps, {onDone} = {}) {
   if (setup && hasEntry(setup.kind)) setup = null;
   // Schule, Patron, Eidolon, Apparitionen: was PF2e nicht selbst anlegt (src/l1-extras.mjs). Quellen der Merkmale, die die Klasse gewährt hat.
   const extras = setup && classSlug ? extrasFor(classSlug, actor.items.filter(i => i.type === 'feat').map(i => i.toObject())) : null;
+  // Gewährte Zauber der Blutlinie zählen zur Zahl der Wahlen: sie werden angelegt, der Spieler wählt entsprechend weniger.
+  const grantedL1 = extras?.granted ?? [];
+  if (setup && grantedL1.length) setup = {...setup, cantrips: Math.max(0, setup.cantrips - grantedL1.filter(g => g.rank === 0).length), rank1: Math.max(0, setup.rank1 - grantedL1.filter(g => g.rank === 1).length)};
+  const grantedSet = new Set(grantedL1.map(g => g.uuid));
   const tradFromItems = !!(setup?.needsTradition && extras?.tradition);
   const spells = {tradition: setup?.tradition ?? (tradFromItems ? extras.tradition : null), cantrips: new Map(), rank1: new Map()};
   const more = {picks: {}, apparitions: [], primary: null, list: null};
@@ -299,7 +303,7 @@ export function openLevelOne(actor, deps, {onDone} = {}) {
       const nx = button(t('Next'), () => go(i + 1), 'mp-primary'); nx.disabled = !ready(); row.append(nx);
       const ownedSpells = new Set(actor.items.filter(x => x.type === 'spell').map(x => x.slug ?? x.name));
       if (must) body.append(el('p', 'mp-muted', t('This class always has Harm in its list. Pick it as one of the spells.')));
-      multiPicker(body, 'spell', deps, {filter: r => spellFits(r, {tradition: spells.tradition, cantrip: cant, owned: ownedSpells, also: must}), picked, limit: need, onChange: () => { nx.disabled = !ready(); }});
+      multiPicker(body, 'spell', deps, {filter: r => spellFits(r, {tradition: spells.tradition, cantrip: cant, owned: ownedSpells, also: must}) && !grantedSet.has(r.uuid), picked, limit: need, onChange: () => { nx.disabled = !ready(); }});
       body.append(row);
     } else if (step.type === 'extra') {
       const c = step.c, picked = more.picks[c.id] ?? (more.picks[c.id] = []);
@@ -364,7 +368,7 @@ export function openLevelOne(actor, deps, {onDone} = {}) {
           const mainSlots = {...(setup?.slots ?? {})};
           for (const [rank, n] of Object.entries(extras?.extraSlots ?? {})) mainSlots[rank] = (mainSlots[rank] ?? 0) + n;
           const entries = extras ? extraEntries({classSlug, extras: {...extras, tradition}, apparition}).map(m => ({...m, name: t(m.id === 'focus' ? 'Focus spells' : 'Apparition spells')})) : [];
-          await writeLevelOne(actor, {feats: slots.map(sl => ({kind: sl.kind, uuid: st.feats[sl.key]?.uuid})), skills: st.skills, more: entries,
+          await writeLevelOne(actor, {feats: slots.map(sl => ({kind: sl.kind, uuid: st.feats[sl.key]?.uuid})), skills: st.skills, more: entries, lores: apparition?.lores ?? [],
             spell: setup ? {setup: {...setup, tradition: spells.tradition, slots: mainSlots}, uuids: [...spells.cantrips.keys(), ...spells.rank1.keys(), ...book], name: `${actor.name} ${t('Spells')}`, ability: actor.system?.details?.keyability?.value ?? 'int'} : null, ask: info => askChoice(info, deps), snapshot, restore,
             extraUpdate: {[`flags.${ID}.created.state`]: 'ready'}});
           st.busy = false; if (d.open) d.close(); onDone?.(actor);

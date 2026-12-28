@@ -1,3 +1,45 @@
+# 0.12.0 (Entwurf, nicht veröffentlicht)
+
+## Charakter-Sicherung im Moduldesign
+
+- Das Fenster "Charakter-Sicherung" im Menü der Modulansicht ist ein Blatt im Codex-Stil: unten am Handy, zentriert am Tablet, im Top-Layer (kein Verdecken durch die Hülle mehr), 44/48 px Touch-Ziele, Meldungen als Statuszeile. Die Moduleinstellungen öffnen weiter das Foundry-Fenster mit demselben Inhalt.
+
+## Kampfansicht Teil 2: Haltungen und Effekte, Rast, Zaubervorbereitung
+
+- Kampf-Tab, Block "Haltungen und Effekte": Aktionen und Talente mit Selbsteffekt (Haltungen zuerst) mit "Haltung einnehmen" / "Effekt anwenden" und "beenden". Eine neue Haltung wird zuerst angelegt, danach werden die bisherigen Haltungen entfernt (Aura-Effekte bleiben). Auswahlfragen von PF2e (z. B. Arcane Cascade) erscheinen im Modulfenster; bei Abbruch bleibt die alte Haltung. Aktive Effekte mit Zähler (+/-, nie unter das Minimum), Dauer und Entfernen. Aktionen mit Häufigkeit zählen herunter.
+- Block "Rast": "Nachtruhe" ruft PF2es Rast auf (mit Rückfrage, vorheriger Sicherung, ohne Rückgängig; gesperrt bei sterbend und im laufenden Kampf). "Neu fokussieren" gibt 1 Fokuspunkt zurück.
+- Zauber-Tab: bei vorbereiteten Einträgen "Zauber vorbereiten" je Zaubergrad (Platz belegen, ändern, leeren). Angeboten werden nur Zauber, die schon im Eintrag liegen; flexible Einträge sind ausgenommen.
+
+## Vertraute, Meister-Link und Tiergefährte
+
+- Vertraute: Werte, Meisterattribut, Fähigkeiten hinzufügen und behalten, Zuordnung vertrauter Actors ohne Meister, "Vertrauten lösen". Begleiter-Stufe heben, Gegenstück und Spezialisierung hinzufügen (Einstellung `writeCompanion`, Standard an, mit Sicherung vorher).
+
+## EP eintragen, Stufe freigeben, Schreibschalter standardmäßig an
+
+- Spieler tragen EP im Reiter "Über" ein (Einstellung `writeXp`, Standard an; Sicherung vorher, negative Zahl korrigiert). Die Stufe ergibt sich aus den EP: je volle `xp.max` (1000) eine Stufe. Ohne Freigabe steigt niemand auf.
+- Der GM bekommt beim Start und bei neuen EP ein Fenster "Stufe durch EP erreicht" mit "Freigeben" je Charakter und "Alle freigeben". Freigeben hebt die Zielstufe (`levelTarget`) auf die EP-Stufe, nie darunter. Im Gruppenmodus wechselt es auf "je Charakter" und behält für alle anderen die bisherige Zielstufe.
+- Beim Anwenden einer Stufe zieht das Modul einmal `xp.max` ab, im selben Update wie die Stufe (frisch gelesen, kein Abzug bei Anhebung ohne EP, Rücknahme gibt sie zurück). Ein zweites Gerät, das schon fertig war, wird erkannt und schreibt nichts mehr.
+- Standard an: `writeBuild`, `writeLevelUp`, `writeCompanion`, `writeXp` und `writeCharacterBuild` (alle mit Sicherung vor dem Schreiben). Auf dem Testserver geprüft: Klassenwechsel Kämpfer auf Schurke an einer Kopie und danach Sicherung zurückgespielt, alle 28 Items samt Ids, Stufe, EP, TP, Attribute, Ränge und Besitzrechte wieder wie vorher. Gilt nur für Welten, in denen die Einstellung noch nie gespeichert wurde.
+
+- Münzen: "Münzen ändern" im Gear-Tab (erhalten, ausgeben, mit Wechselgeld durch PF2e).
+- Gegenstände wegwerfen (auch Teilmenge) und verkaufen (halber Preis, Schätze voll). Behälter mit Inhalt, Gewährtes und Unidentifiziertes sind gesperrt.
+- Kaufen im Compendium (Preis wird abgebucht, Stapel wird zusammengelegt). "Zum Inventar hinzufügen" bleibt kostenlos.
+- Eigener Gegenstand (Name, Preis, Last, Menge, Text).
+- Schild: heben/senken (Effekt "Raise a Shield"), Schild-TP Schaden und Reparatur.
+- Gegenstand bearbeiten: Name, Stärkungs-/Wucht-/Widerstands-/Verstärkungsrune, Eigenschaftsrunen mit Platzprüfung, Material und Güte. Spezielle magische Gegenstände sind gesperrt.
+- Aktivieren: schickt die Gegenstandskarte in den Chat (der Zähler wird nicht angefasst, PF2e füllt ihn bei der Rast nicht auf).
+- Alles wird sofort geschrieben, vor jeder Änderung läuft die Sicherung (30-Minuten-Takt). "Rückgängig" nimmt die letzten 10 Änderungen zurück, solange sich der Charakter nicht anders verändert hat.
+
+## Fehlende Klassenzauber
+
+- Befund (PF2e 8.7.2, am Testserver geprüft): Blutlinien, Schulen, Domänen und Apparitionen legen weder Zauber noch Lore-Fertigkeiten an. Die Listen stehen in den Beschreibungen (`src/focus-spells.mjs`), die Domänenzauber im Journal "Domains" (als Tabelle `src/domain-spells.mjs`, 61 Domänen).
+- Stufe 1, Zauberer: Tradition aus der Blutlinie, Fokuszauber (initial) im Fokuseintrag, gewährter Zaubertrick und Zauber des 1. Grades im Repertoire. Der Spieler wählt entsprechend weniger (4 Zaubertricks, 2 Zauber). Elementar, Drache und Dschinn: von der Wahl abhängige Ränge bleiben frei wählbar.
+- Stufe 1, Animist: die Lore-Fertigkeiten der beiden Apparitionen werden als Lore-Items (geübt) angelegt.
+- Stufenaufstieg (Zauberschritt, nur mit `writeLevelUp`): gewährter Blutlinienzauber eines neu geöffneten Rangs, Fokuszauber durch die Talente der Stufe (Advanced/Greater Bloodline, Advanced School Spell, Advanced Domain, Domain Initiate und Expanded Domain Initiate mit vorbelegter Domäne) in den vorhandenen Fokuseintrag passender Tradition, Zusatzplatz je Rang für Magier mit Lehrplan. Alles im Journal der Rücknahme und in der Prüfung nach dem Schreiben.
+- Fehler behoben: Der Zauberbedarf zog den gewährten Zauber der Unterklasse bei jedem weiteren Platz ab, nicht nur beim Öffnen eines Rangs (Zauberer Stufe 2 und 4 wählten nichts).
+- Lehrplanzauber des Magiers (Schule mit Lehrplan, nicht Einheitliche Theorie): Beim ersten Platz eines neuen Rangs (Stufen 3, 5, 7 ... 17) gibt es im Zauberplan einen eigenen Platz "Lehrplanzauber", der nur Zauber aus der Lehrplanliste dieses Rangs annimmt (Liste aus der Schulbeschreibung gelesen). Er wird zusätzlich zu den 2 Zauberbuchzaubern ins Zauberbuch geschrieben.
+- Nicht gebaut: Fokuszauber anderer Klassen (Orakel, Druide, Hexe, Champion u. a.), Domäne beim Klassenwechsel nachtragen, Anzeige der Hinweise (`granted-variable`, `focus-entry-missing`, `focus-domain-pending`) in der Vorschau.
+
 # 0.11.3
 
 ## Popups im Moduldesign

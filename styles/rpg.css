@@ -263,8 +263,22 @@
 #pf2e-mobile-player dialog h2[tabindex="-1"],#pf2e-mobile-player dialog h2[tabindex="-1"]:focus,#pf2e-mobile-player dialog h2[tabindex="-1"]:focus-visible{outline:none;box-shadow:none}
 #pf2e-mobile-player .mp-tabs button.active,#pf2e-mobile-player .mp-tabs button.active:focus,#pf2e-mobile-player .mp-tabs button.active:hover,#pf2e-mobile-player .mp-tabs button.active:active{outline:none;box-shadow:none}
 #pf2e-mobile-player dialog.mp-picker:focus,#pf2e-mobile-player dialog.mp-picker:focus-visible{outline:none}
-/* Sicherungsfenster (Foundry-Fenster) muss ueber der mobilen Ansicht (z-index 10001) liegen und auf ein Handy passen. */
-body.mp-open #pf2e-mobile-player-backup{z-index:10030!important;position:fixed!important;width:min(520px,100vw)!important;max-width:100vw;left:max(0px,calc((100vw - min(520px,100vw))/2))!important;top:6vh!important;max-height:88vh}
+/* 0.11.4: Charakter-Sicherung als Blatt im Moduldesign (Handy unten, Tablet zentriert). Der Inhalt (.mp-backup) dient auch dem Foundry-Fenster aus den Moduleinstellungen, daher Rückfallwerte. */
+.mp-backup{display:grid;gap:var(--mp-space-3,12px);padding:var(--mp-space-3,12px);overflow-wrap:anywhere}
+.mp-backup p{margin:0;line-height:1.5}
+.mp-backup-hint,.mp-backup small{color:var(--mp-text-2,inherit)}
+.mp-backup select,.mp-backup button{min-height:var(--mp-touch,44px);font:inherit}
+.mp-backup>.mp-primary{min-height:var(--mp-touch-main,48px)}
+.mp-backup-message{padding:var(--mp-space-2,8px) var(--mp-space-3,12px);border-left:var(--mp-rule,3px) solid var(--mp-gold,currentColor);background:var(--mp-surface-2,transparent)}
+.mp-backup-row{display:grid;gap:var(--mp-space-2,8px);padding:var(--mp-space-3,12px);background:var(--mp-surface-2,transparent);border:var(--mp-hairline,1px) solid var(--mp-edge,currentColor);border-radius:var(--mp-radius,4px)}
+.mp-backup-actions{display:flex;gap:var(--mp-space-2,8px)}
+.mp-backup-actions button{flex:1 1 0}
+#pf2e-mobile-player dialog.mp-backup-sheet[open]{display:grid;grid-template-rows:auto minmax(0,1fr);overflow:hidden;padding:0}
+#pf2e-mobile-player dialog.mp-backup-sheet .mp-picker-heading{display:flex;align-items:center;justify-content:space-between;padding:var(--mp-space-3) var(--mp-space-4)}
+#pf2e-mobile-player dialog.mp-backup-sheet h2{margin:0;font-family:var(--mp-font-display);font-size:var(--mp-fs-section);color:var(--mp-heading)}
+#pf2e-mobile-player dialog.mp-backup-sheet .mp-dialog-close{min-width:var(--mp-touch);min-height:var(--mp-touch)}
+#pf2e-mobile-player .mp-backup-body{overflow:auto;-webkit-overflow-scrolling:touch;padding-bottom:max(var(--mp-space-4),env(safe-area-inset-bottom))}
+@media (min-width:768px){#pf2e-mobile-player dialog.mp-backup-sheet[open]{width:min(520px,calc(100vw - 32px));max-height:88dvh}}
 /* Zeitstrahl: Zustand je geplanter Stufe. Unterscheidung über Zeichen und Form, Farbe nur zusätzlich:
    fertig = gefüllter Kreis mit Haken, offen = gestrichelter Kreis mit Plus, nicht regelkonform = gefülltes Quadrat mit Ausrufezeichen. */
 #pf2e-mobile-player .mp-level-flag{position:absolute;z-index:1;top:2px;right:2px;width:16px;height:16px;display:grid;place-items:center;font-size:var(--mp-fs-label);line-height:1;font-weight:800;border-radius:50%;box-sizing:border-box}
@@ -335,3 +349,10 @@ html.mp-boot :is(#interface,#board,#hud,#pause,#camera-views,#loading){display:n
 #pf2e-mobile-player .mp-confirm-cancel:active{background:var(--mp-surface-3)}
 @media (min-width:768px){#pf2e-mobile-player dialog.mp-confirm[open]{width:min(440px,calc(100vw - 32px))}}
 #pf2e-mobile-player dialog.mp-picker.mp-confirm[open]{padding-top:var(--mp-space-4);padding-bottom:max(var(--mp-space-5),calc(var(--mp-space-4) + env(safe-area-inset-bottom)))}
+
+/* Kampfansicht Teil 2: Vorbereitungsliste und Haltungszeilen */
+#pf2e-mobile-player .mp-prepare{margin-top:var(--mp-space-2)}
+#pf2e-mobile-player .mp-prepare summary{min-height:44px;display:flex;align-items:center;cursor:pointer}
+#pf2e-mobile-player .mp-prepare-slot{display:flex;flex-wrap:wrap;align-items:center;gap:var(--mp-space-2);padding:var(--mp-space-2) 0}
+#pf2e-mobile-player .mp-prepare-slot>span{flex:1 1 100%}
+#pf2e-mobile-player .mp-prepare-slot>button{flex:0 1 auto;min-height:44px}

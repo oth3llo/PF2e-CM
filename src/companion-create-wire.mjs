@@ -10,7 +10,7 @@ export const ANCESTRY_PACKS={animal:`${PKG}.AC-Ancestries-and-Class`,eidolon:`${
 const CLASS_NAME={eidolon:'Eidolon',animal:'Animal Companion'};
 
 export const canCreateDirectly=()=>Boolean(game.user?.can?.('ACTOR_CREATE'));
-export const allowedSource=(uuid,kind)=>typeof uuid==='string'&&uuid.startsWith(`Compendium.${ANCESTRY_PACKS[kind]}.Item.`);
+export const allowedSource=(uuid,kind)=>kind==='familiar'?(uuid===''||uuid==null):typeof uuid==='string'&&uuid.startsWith(`Compendium.${ANCESTRY_PACKS[kind]}.Item.`);
 
 // Auswahlliste für die Oberfläche: Arten aus dem Compendium-Paket.
 export async function sourceChoices(kind){
@@ -103,6 +103,7 @@ const deps=(log=()=>{})=>({
  prepare:prepareRequest,
  embed:async(actor,uuid,prepared)=>{
   const kind=actor.flags[ID].companion.kind;
+  if(kind==='familiar')return;
   if(kind==='eidolon'&&prepared)return embedEidolon(actor,uuid,prepared);
   if(kind==='eidolon')throw new Error('choices-missing');
   return embedAnimal(actor,uuid);
@@ -130,6 +131,8 @@ export async function requestCompanion(master,{kind,trigger,sourceUuid,name,choi
 export function requestContext(user,req,now=Date.now()){
  const master=game.actors.get(req.masterId);
  const existing=game.actors.filter(a=>a.flags?.[ID]?.companion?.masterId===req.masterId&&!(a.flags[ID].companion.requestId===req.id&&a.flags[ID].companion.state==='creating')).map(a=>({kind:a.flags[ID].companion.kind,requestId:a.flags[ID].companion.requestId}));
+ // Von Hand angelegte Vertraute zählen mit (Meister steht in system.master.id), sonst bekäme der Charakter einen zweiten.
+ for(const a of game.actors)if(a.type==='familiar'&&a.system?.master?.id===req.masterId&&a.flags?.[ID]?.companion?.requestId!==req.id&&!existing.some(e=>e.kind==='familiar'))existing.push({kind:'familiar',requestId:null});
  const flag=user.getFlag(ID,FLAG)??{};
  const doneRecent=Object.values(flag).filter(r=>r.state==='done'&&now-r.ts<3600000).length;
  return {master,ownerIds:ownersOf,allowedSource,existing,senderId:user.id,doneRecent};

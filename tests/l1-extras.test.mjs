@@ -44,7 +44,7 @@ test('SPX-08 witch: tradition and hex cantrip from the patron, familiar spell go
 test('SPX-09 summoner: Evolution Surge and Boost Eidolon, tradition from the eidolon, Charisma',()=>{
  const ei=fx('angel-eidolon');const e=extrasFor('summoner',[ei]);
  assert.equal(e.tradition,'divine');assert.equal(e.ability,'cha');assert.deepEqual(e.focus,[SRD+'Evolution Surge']);assert.deepEqual(e.focusCantrips,[SRD+'Boost Eidolon']);});
-test('SPX-10 other classes have no extras',()=>{for(const c of ['fighter','cleric','bard','sorcerer','magus'])assert.equal(extrasFor(c,[]),null,c);});
+test('SPX-10 other classes have no extras',()=>{for(const c of ['fighter','cleric','bard','magus'])assert.equal(extrasFor(c,[]),null,c);});
 test('SPX-11 animist: two apparitions give two cantrips, two 1st-rank spells and the primary vessel spell',()=>{
  const a=[{uuid:'u1',source:fx('crafter-in-the-vault')},{uuid:'u2',source:fx('lamentation-of-sinister-deals')}];
  const s=apparitionSpells(a,'u2');

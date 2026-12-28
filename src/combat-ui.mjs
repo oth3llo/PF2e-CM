@@ -4,6 +4,7 @@ import {t,conditionLabel} from './i18n.mjs';
 import {combatInfo,vitalState,isDown,snapshot,TRACKED,VALUED,changeHp,fallUnconscious,applyRecovery,rollAndApplyRecovery,applyRecoveryReroll,avoidDeath,heroPoints,stepCondition,undoLast,undoSize,undoLabel,rollInitiative,endTurn} from './combat.mjs';
 import {staminaOn} from './adapter.mjs';
 import {askConfirm} from './confirm.mjs';
+import {stancesBlock,restBlock} from './combat-extra-ui.mjs';
 
 // Hinweis zum zuletzt angewendeten Wurf, kurz sichtbar (60 s).
 let rollNote=null;
@@ -39,6 +40,8 @@ export function combatView(p,a,ctx){
   hpBlock(p,a,ctx,off);
   dyingBlock(p,a,ctx,off);
   conditionBlock(p,a,ctx,off);
+  stancesBlock(p,a,ctx,off);
+  restBlock(p,a,ctx,off);
 }
 
 function encounterBlock(p,a,{el,block,line,button,act,runNative,quickRoll},off){
