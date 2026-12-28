@@ -33,10 +33,12 @@ import {installResolutionFilter} from './mobile-warning.mjs';
 import {inventoryItems,carryOptions,carryItem,containers,stowItem,unstowItem,consumeItem,canInvest,investItem,quantityItem,postItem,inventorySummary} from './inventory.mjs';
 import {compactAttackLabel,isRollDialog,nativeElement,ownActorRoll,visibleRollTotals} from './roll-ui.mjs';
 import {t,loc,conditionLabel,typeLabel,attributeLabel,rankLabel,rankName,statisticLabel,iwrLabel,armorClassShort} from './i18n.mjs';
-import {pairCompanions,companionKind} from './companions.mjs';
+import {pairCompanions,companionKind,isCompanion} from './companions.mjs';
 import {openCreateWizard,openChangeWizard,openLevelOne} from './build-ui.mjs';
 import {registerGmWorker as registerCharacterWorker} from './character-create-wire.mjs';
 import {chooseActor,loginState,informGm,FLAG as LAST_FLAG} from './login-assign.mjs';
+import {orderCharacters,startOptions} from './start-menu.mjs';
+import {canCreateDirectly} from './character-create-wire.mjs';
 import {requestCompanion,sourceChoices,registerGmWorker,eidolonForm} from './companion-create-wire.mjs';
 import {FLAG as REQ_FLAG} from './companion-create.mjs';
 import {masterFits as masterFitsKind} from './companions.mjs';
@@ -44,7 +46,7 @@ import {companionDevRows,devSummary,devItemName} from './companion-dev.mjs';
 import {ID,characters,resource,changeResource,changeTempHP,setTempHP,tempHP,applyHpChange,staminaOn,statistics,roll,conditionChoices,adjustCondition,modifiers,setHP,strikes,executeStrike,postAction,useBasicAction,basicActions} from './adapter.mjs';
 const translateTab=key=>game.i18n?.lang?.startsWith('de')&&key==='Gear'?'Ausrüstung':t(key);
 const tabs=['Build','About','Defense','Offense','Gear','Skills','Spells','Pets','Feats','Actions','Menu'];
-let root, actorId, tab='About', busy=false, notice='', pending=false;
+let root, actorId, screen='start', tab='About', busy=false, notice='', pending=false;
 let skillQuery='', expanded='', quickRoll=true;
 let gearQuery='', gearType='', gearOpen='';
 let exclusive=false;
@@ -220,7 +222,7 @@ async function spellView(p,a){
  };search.addEventListener('input',()=>{spellQuery=search.value;draw();});draw();
 }
 
-function menuView(p){const b=block(p,t('Menu'));b.firstChild.classList.add('mp-with-relief');b.firstChild.prepend(relief('menu'));line(b,t('Version'),game.modules.get(ID)?.version??'0.7.7.1');const lang=el('select');lang.setAttribute('aria-label',t('Language'));for(const [v,label] of [['de','Deutsch'],['en','English']]){const o=el('option','',label);o.value=v;o.selected=game.i18n.lang===v;lang.append(o);}const l=el('label','mp-language');l.append(el('span','',t('Language')),lang);const acts=el('div','mp-menu-actions');b.append(l,acts);acts.append(button(t('Apply language'),async()=>{try{await setPlayerLanguage(lang.value);location.reload();}catch(e){globalThis.ui?.notifications?.error?.(String(e.message??e));}},'mp-primary'));acts.append(button(t('Log out'),()=>{if(confirm(t('Log out?')))game.logOut();},'mp-primary'));if(!exclusive)acts.append(button(t('Return to Foundry'),close,'mp-primary'));acts.append(button(t('Character backup'),()=>openBackupWindow(),'mp-primary'));buildChangeBlock(p);}
+function menuView(p){const b=block(p,t('Menu'));b.firstChild.classList.add('mp-with-relief');b.firstChild.prepend(relief('menu'));line(b,t('Version'),game.modules.get(ID)?.version??'0.7.7.1');const lang=el('select');lang.setAttribute('aria-label',t('Language'));for(const [v,label] of [['de','Deutsch'],['en','English']]){const o=el('option','',label);o.value=v;o.selected=game.i18n.lang===v;lang.append(o);}const l=el('label','mp-language');l.append(el('span','',t('Language')),lang);const acts=el('div','mp-menu-actions');b.append(l,acts);acts.append(button(t('Apply language'),async()=>{try{await setPlayerLanguage(lang.value);location.reload();}catch(e){globalThis.ui?.notifications?.error?.(String(e.message??e));}},'mp-primary'));acts.append(button(t('Back to start menu'),()=>{screen='start';render();},'mp-primary'));acts.append(button(t('Log out'),()=>{if(confirm(t('Log out?')))game.logOut();},'mp-primary'));if(!exclusive)acts.append(button(t('Return to Foundry'),close,'mp-primary'));acts.append(button(t('Character backup'),()=>openBackupWindow(),'mp-primary'));buildChangeBlock(p);}
 const dailyChecked=new Set();
 // Tagessicherung für alle eigenen Charaktere und Begleiter (Eidolon, Tiergefährte, Vertrauter), einmal je Sitzung, nacheinander.
 let dailyRunning=false;
@@ -647,22 +649,48 @@ function plannerView(p,a){
  const allPlans=el('details','mp-panel mp-plan-current');allPlans.append(el('summary','',`${t('Saved plan')} · ${entries.length}`));for(const e of [...entries].sort((a,b)=>a.level-b.level)){const row=line(allPlans,readablePacks().some(x=>x.collection===e.pack)?itemName({name:e.name,sourceId:`Compendium.${e.pack}.Item.${e.id}`}):t('Compendium unavailable.'),`${t('Character level')} ${e.level}`);row.append(iconBtn('trash','Remove',()=>act(()=>removeChoice(a,e.slot))));}p.append(allPlans);
 }
 
+const informButton=()=>button(t('Inform GM'),()=>act(async()=>{const r=await informGm({user:game.user,users:game.users.contents,create:m=>ChatMessage.create(m),text:t('has no character yet and asks for one to be assigned.')});if(!r.ok)throw new Error(r.reason==='recent'?'The GM has been informed already.':'No GM found.');}),'mp-primary');
+// Startmenü (wie Pathbuilder): erscheint bei jedem Start, ersetzt die automatische Übernahme. screen: 'start' | 'load' | null (im Charakter).
+const startList=()=>selectable().filter(a=>!isCompanion(a));
+function loadCharacter(c){actorId=c.id;game.user.setFlag?.(ID,LAST_FLAG,c.id)?.catch?.(()=>{});screen=null;tab='About';notice='';render();}
+function startView(p){
+ const list=startList(),opt=startOptions({ownedCount:list.length,buildWrite:buildWriteEnabled(),canCreate:canCreateDirectly()});
+ const b=block(p,t(screen==='load'?'Choose a character':'Start menu'));b.classList.add('mp-start');
+ if(screen==='load'){
+  const last=game.user.getFlag?.(ID,LAST_FLAG),grid=el('div','mp-start-list');
+  for(const [i,c] of orderCharacters(list,last).entries()){
+   const card=button('',()=>loadCharacter(c),'mp-start-card');
+   if(c.img){const img=el('img','mp-start-portrait');img.src=c.img;img.alt='';card.append(img);}
+   const txt=el('span','mp-start-text');txt.append(el('strong','',c.name),el('small','mp-muted',t('Level {level} · {class}',{level:c.level??c.system?.details?.level?.value??'?',class:c.class?.name??t('Character')})));if(i===0&&c.id===last)txt.append(el('small','mp-gold',t('Last used')));
+   card.append(txt);grid.append(card);
+  }
+  b.append(grid);const acts=el('div','mp-menu-actions');acts.append(button(t('Back'),()=>{screen='start';render();},'mp-primary'));b.append(acts);return;
+ }
+ const acts=el('div','mp-menu-actions mp-start-actions');
+ const create=button(t('New character'),()=>{if(opt.create!=='off')openCreateWizard(wizardDeps(),{onDone:wizardDone});},'mp-primary');create.disabled=opt.create==='off';
+ const load=button(t('Load character'),()=>{const now=startList();if(now.length===1)loadCharacter(now[0]);else{screen='load';render();}},'mp-primary');load.disabled=!opt.load;
+ acts.append(create,load);b.append(acts);
+ if(opt.create==='off'){b.append(el('p','mp-muted',t('Creating characters in the app is switched off. Ask your GM to turn it on or to create a character for you.')));}
+ else if(opt.create==='request')b.append(el('p','mp-muted',t('You cannot create actors yourself. The GM creates the empty character after your request.')));
+ if(!opt.load){b.append(el('p','mp-muted',t('You have no character to load yet.')));if(!game.user.isGM){const more=el('div','mp-menu-actions');more.append(informButton());b.append(more);}}
+ if(notice)b.append(el('p','mp-muted',notice));
+}
 // Spieler ohne Charakter: neuen anlegen oder GM informieren (Paket 1). Das Anlegen folgt mit Paket 2.
 function noCharacterBlock(p){
  const b=block(p,t('Welcome'));
  b.append(el('p','',t('No character is assigned to you yet. Create a new one or let your GM know.')));
  const acts=el('div','mp-menu-actions');
- acts.append(button(t('Inform GM'),()=>act(async()=>{const r=await informGm({user:game.user,users:game.users.contents,create:m=>ChatMessage.create(m),text:t('has no character yet and asks for one to be assigned.')});if(!r.ok)throw new Error(r.reason==='recent'?'The GM has been informed already.':'No GM found.');}),'mp-primary'));
+ acts.append(informButton());
  if(buildWriteEnabled())acts.prepend(button(t('Create character'),()=>openCreateWizard(wizardDeps(),{onDone:wizardDone}),'mp-primary'));
  b.append(acts);
 }
 function buildWriteEnabled(){try{return game.settings.get(ID,'writeCharacterBuild')===true;}catch{return false;}}
 const wizardDeps=()=>({el,button,dialog,pickRow,browseFeat:(a,slot,onChoose)=>browse(a,['feat'],false,{title:`${t(planKind[slot.kind]??'Feat')} · ${t('Character level')} 1`,maxLevel:1,chooseLabel:'Choose feat',predicate:i=>candidateMatches(a,{...slot,level:1},i,{ignoreLevel:true}),leveler:{level:1},evaluate:()=>({state:'met'}),onChoose:(f,pack)=>onChoose({uuid:f.uuid??`Compendium.${pack.collection}.Item.${f.id}`,name:itemName(f)})})});
-function wizardDone(a){if(a?.id)actorId=a.id;notice=t('Updated');schedule();}
+function wizardDone(a){if(a?.id)actorId=a.id;screen=null;notice=t('Updated');schedule();}
 // Angelegter, noch leerer Charakter (GM-Weg oder Abbruch): weiter ausfüllen.
 function unfinishedBlock(p,a){if(!buildWriteEnabled())return;const state=a.flags?.[ID]?.created?.state;const hasClass=a.items.some(i=>i.type==='class');if(state==='levelone'||(state==='creating'&&hasClass)){const b=block(p,t('Character not finished'));b.append(el('p','',t('Feats and skills of level 1 are still to choose.')));b.append(button(t('Continue creating'),()=>openLevelOne(a,wizardDeps(),{onDone:wizardDone}),'mp-primary'));return;}if(state!=='creating')return;const b=block(p,t('Character not finished'));b.append(el('p','',t('This character has no ancestry, background and class yet.')));b.append(button(t('Continue creating'),()=>openCreateWizard(wizardDeps(),{resume:a,onDone:wizardDone}),'mp-primary'));}
 function buildChangeBlock(p){if(!buildWriteEnabled())return;const a=actor();const b=block(p,t('Character build'));const acts=el('div','mp-menu-actions');acts.append(button(t('Create character'),()=>openCreateWizard(wizardDeps(),{onDone:wizardDone})));if(a)for(const k of ['class','ancestry','heritage','background'])acts.append(button(t('Change {kind}',{kind:typeLabel(k)}),()=>openChangeWizard(a,k,wizardDeps(),{onDone:wizardDone})));b.append(acts);}
-function render(){if(!root)return;if(activeSheet){const o=root.querySelector('dialog.mp-sheet');if(o)sheetScroll=o.scrollTop;}rememberView(root.querySelector('main'));root.replaceChildren();const list=selectable();if(!list.some(a=>a.id===actorId))actorId=chooseActor({ids:list.map(x=>x.id),stored:game.user.getFlag?.(ID,LAST_FLAG),userCharacter:game.user.character?.id})??undefined;const a=actor();dailyBackup();const nav=el('nav','mp-tabs');nav.setAttribute('aria-label',t("Character sections"));for(const t of tabs){const b=button(translateTab(t),()=>{tab=t;notice='';expanded='';render();},t===tab?'active':'');b.dataset.codexSection=t;b.setAttribute('aria-current',t===tab?'page':'false');b.prepend(sectionIcon(t));nav.append(b);}if(a)nav.prepend(sideIdentity(a));root.append(nav);nav.querySelector('.active')?.scrollIntoView({block:'nearest',inline:'nearest'});const p=el('main','mp-main');p.dataset.viewKey=JSON.stringify([a?.id,tab]);root.append(p);if(tab==='Menu'||!a){menuView(p);if(!a){if(loginState({ids:list.map(x=>x.id),isGM:game.user.isGM})==='none')noCharacterBlock(p);else p.append(el('p','mp-empty',t("No owned character. Ask your GM to assign ownership.")));}return;}const s=a.system;
+function render(){if(!root)return;if(activeSheet){const o=root.querySelector('dialog.mp-sheet');if(o)sheetScroll=o.scrollTop;}rememberView(root.querySelector('main'));root.replaceChildren();if(screen){const m=el('main','mp-main');m.dataset.viewKey='start';root.append(m);startView(m);return;}const list=selectable();if(!list.some(a=>a.id===actorId))actorId=chooseActor({ids:list.map(x=>x.id),stored:game.user.getFlag?.(ID,LAST_FLAG),userCharacter:game.user.character?.id})??undefined;const a=actor();dailyBackup();const nav=el('nav','mp-tabs');nav.setAttribute('aria-label',t("Character sections"));for(const t of tabs){const b=button(translateTab(t),()=>{tab=t;notice='';expanded='';render();},t===tab?'active':'');b.dataset.codexSection=t;b.setAttribute('aria-current',t===tab?'page':'false');b.prepend(sectionIcon(t));nav.append(b);}if(a)nav.prepend(sideIdentity(a));root.append(nav);nav.querySelector('.active')?.scrollIntoView({block:'nearest',inline:'nearest'});const p=el('main','mp-main');p.dataset.viewKey=JSON.stringify([a?.id,tab]);root.append(p);if(tab==='Menu'||!a){menuView(p);if(!a){if(loginState({ids:list.map(x=>x.id),isGM:game.user.isGM})==='none')noCharacterBlock(p);else p.append(el('p','mp-empty',t("No owned character. Ask your GM to assign ownership.")));}return;}const s=a.system;
  if(tab==='About')unfinishedBlock(p,a);switch(tab){case 'About':{const sel=el('select','mp-select');sel.setAttribute('aria-label',t("Character"));for(const c of list){const o=el('option','',c.name);o.value=c.id;o.selected=c.id===a.id;sel.append(o);}sel.addEventListener('change',()=>{actorId=sel.value;game.user.setFlag?.(ID,LAST_FLAG,actorId)?.catch?.(()=>{});gearOpen='';gearQuery='';gearType='';spellQuery='';lastRoll=null;notice='';render();});const hero=el('div','mp-hero');if(a.img){const img=el('img','mp-portrait');img.src=a.img;img.alt='';hero.append(img);}const identity=el('div','mp-identity');identity.append(el('small','mp-gold',t('Level {level} · {class}',{level:a.level??a.system.details.level.value,class:a.class?.name??t('Character')})),sel);hero.append(identity);p.append(hero);const vitals=el('div','mp-vitals');counter(vitals,a,'hp',t("Hit points"));const ac=el('div','mp-counter mp-ac');const acValue=a.system.attributes.ac?.value??'—';const acLabel=el('small','mp-ac-label',armorClassShort());acLabel.title=t('Armor class');ac.setAttribute('role','group');ac.setAttribute('aria-label',`${t('Armor class')}: ${acValue}`);ac.append(acLabel,el('strong','',acValue));vitals.append(ac);counter(vitals,a,'hero',t("Hero points"));p.append(vitals);const b=block(p,t("Attributes"));const grid=el('div','mp-attributes');for(const [k,v] of Object.entries(s.abilities??{})){const x=el('div','mp-attribute');x.append(el('small','',attributeLabel(k)),el('strong','',signed(v.mod)));grid.append(x);}b.append(grid);const d=block(p,t("Character"));line(d,typeLabel("ancestry"),a.ancestry?.name);line(d,typeLabel("background"),a.background?.name);line(d,typeLabel("class"),a.class?.name);line(d,t("XP"),s.details?.xp?.value);line(d,t("Speed"),s.attributes?.speed?.total??s.attributes?.speed?.value).firstChild.prepend(relief('boot'));break;}
  case 'Defense':defense(p,a);break;
  case 'Skills':{const b=block(p,t("Skill checks"));rollPreference(b);const input=el('input','mp-search');input.type='search';input.placeholder=t("Search skills");input.setAttribute('aria-label',t("Search skills"));input.value=skillQuery;const results=el('div');const draw=()=>{results.replaceChildren();const per=a.getStatistic?.('perception');if(per&&statisticLabel('perception',per.label??t('Perception')).toLocaleLowerCase().includes(skillQuery.toLocaleLowerCase()))statRow(results,a,{slug:'perception',label:per.label??t("Perception"),mod:per.mod,rank:per.rank});statRows(results,a,'skills');};input.addEventListener('input',()=>{skillQuery=input.value;draw();});b.append(input,results);draw();break;}
@@ -675,7 +703,7 @@ function render(){if(!root)return;if(activeSheet){const o=root.querySelector('di
  case 'Actions':actions(p,a);break;}
 if(tab!=='Spells')restoreView(p);if(activeSheet){showSheet();}const totals=visibleRollTotals(lastRoll,actorId);const foot=el('footer','mp-footer');if(totals.length){const result=el('div','mp-roll-result');result.append(el('span','',t('Last visible roll')),el('strong','',totals.join(' / ')));foot.append(result);}if(notice)foot.append(el('div','',notice));if(!totals.length&&!notice)foot.hidden=true;foot.setAttribute('role','status');root.append(foot);}
 function close(){if(exclusive)return;clearRaised();lastRoll=null;root?.remove();root=null;document.body.classList.remove('mp-open');}
-function open(){if(root)return;try{root=el('div','mp-root');root.id='pf2e-mobile-player';root.lang=game.i18n?.lang??'en';document.body.append(root);document.body.classList.add('mp-open');render();}catch(e){console.error(ID,'Mobile Player startup failed',e);root?.remove();root=null;document.body.classList.remove('mp-open');if(!globalThis.__pf2eMpBoot)globalThis.ui?.notifications?.error?.(String(e.message??e));}}
+function open(){if(root)return;try{screen='start';root=el('div','mp-root');root.id='pf2e-mobile-player';root.lang=game.i18n?.lang??'en';document.body.append(root);document.body.classList.add('mp-open');render();}catch(e){console.error(ID,'Mobile Player startup failed',e);root?.remove();root=null;document.body.classList.remove('mp-open');if(!globalThis.__pf2eMpBoot)globalThis.ui?.notifications?.error?.(String(e.message??e));}}
 Hooks.on('createChatMessage',message=>{if(root&&ownActorRoll(message,actorId)){lastRoll=message;schedule();}});
 Hooks.on('updateChatMessage',message=>{if(lastRoll?.id===message.id){lastRoll=message;schedule();}});
 Hooks.on('deleteChatMessage',message=>{if(lastRoll?.id===message.id){lastRoll=null;schedule();}});

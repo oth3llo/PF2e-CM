@@ -682,5 +682,14 @@
   "PF2EMP.RULE_4": "Abstammungstalente nach Abstammung filtern",
   "PF2EMP.RULE_5": "An: Abstammungstalent-Plätze nehmen nur Talente der Abstammung oder des Erbes des Charakters (auch Adoptierte oder Gemischte Abstammung) und Talente ohne Abstammungs-Merkmal. Aus: jedes Abstammungstalent ist planbar. Nur der GM kann das ändern.",
   "PF2EMP.RULE_6": "Eine frühere stufenweise Steigerung dieser Gruppe fehlt am Bogen.",
-  "PF2EMP.SPL2_1": "Diese Klasse hat Harm immer in ihrer Liste. Wähle den Zauber als einen der Zauber."
+  "PF2EMP.SPL2_1": "Diese Klasse hat Harm immer in ihrer Liste. Wähle den Zauber als einen der Zauber.",
+  "PF2EMP.START_1": "Startmenü",
+  "PF2EMP.START_2": "Neuer Charakter",
+  "PF2EMP.START_3": "Charakter laden",
+  "PF2EMP.START_4": "Charakter wählen",
+  "PF2EMP.START_5": "Zuletzt benutzt",
+  "PF2EMP.START_6": "Du hast noch keinen Charakter zum Laden.",
+  "PF2EMP.START_7": "Charaktere in der App anlegen ist ausgeschaltet. Bitte deinen GM, es einzuschalten oder einen Charakter für dich anzulegen.",
+  "PF2EMP.START_8": "Du darfst selbst keine Actors anlegen. Der GM legt nach deiner Anfrage den leeren Charakter an.",
+  "PF2EMP.START_9": "Zurück zum Startmenü"
 }
