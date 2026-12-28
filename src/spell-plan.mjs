@@ -5,6 +5,7 @@ import {currentLevel,readPlan,classIdentity} from './planner.mjs';
 import {slugOf,accessVerdict} from './access.mjs';
 import {spellNeeds,spellProgress,classSpellcasting,spellKind,hasSpellbook,maxRank} from './spell-needs.mjs';
 import {SUBCLASS_GRANTED} from './spell-tables.mjs';
+import {parseGranted} from './focus-spells.mjs';
 
 const safeId=s=>typeof s==='string'&&/^[a-zA-Z0-9_-]+$/.test(s);
 const lower=v=>String(v??'').toLowerCase();
@@ -22,7 +23,7 @@ export function spellFacts(a){
  const pub=a?.class?.system?.publication;
  const slug=i=>slugOf(i);
  let subclass=null;
- for(const i of items){if(!['feat','classfeature'].includes(i.type))continue;const s=slug(i);if(SUBCLASS_GRANTED[s]){const flag=SUBCLASS_GRANTED[s].flag;const sel=flag?(i.flags?.pf2e?.rulesSelections?.[flag]??i.flags?.system?.rulesSelections?.[flag]):null;subclass={slug:s,choice:typeof sel==='string'?sel.split('.').pop().toLowerCase():null};break;}}
+ for(const i of items){if(!['feat','classfeature'].includes(i.type))continue;const s=slug(i);if(SUBCLASS_GRANTED[s]){const flag=SUBCLASS_GRANTED[s].flag;const sel=flag?(i.flags?.pf2e?.rulesSelections?.[flag]??i.flags?.system?.rulesSelections?.[flag]):null;subclass={slug:s,choice:typeof sel==='string'?sel.split('.').pop().toLowerCase():null};if(classSlug==='sorcerer'){const d=i.system?.description?.value;if(typeof d==='string'){const g=parseGranted(d);subclass.ranks=Object.entries(g).filter(([r,u])=>Number(r)<=9&&u.length===1).map(([r])=>Number(r));}}break;}}
  const entries=items.filter(i=>i.type==='spellcastingEntry');
  const kind=spellKind(classSpellcasting(classSlug)?{...classSpellcasting(classSlug),slug:classSlug}:null);
  const wantedType=kind==='repertoire'?['spontaneous','flexible']:['prepared'];

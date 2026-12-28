@@ -35,6 +35,10 @@ Spontanzauberer wählen ab der Signaturzauber-Stufe je neuem Rang einen Zauber a
 
 `src/l1-extras.mjs` (rein) liest die Zauberlisten aus den Beschreibungen der gewaehlten Klassenmerkmale; `writeLevelOne` legt Fokus- und Apparitionseintraege an (`more`). Siehe CHANGELOG, Abschnitt "Zusaetzliche Zauber der Stufe 1". Fokuszauber brauchen einen Eintrag mit `prepared.value: 'focus'`; der Pool waechst mit Fokuszaubern ohne Zaubertrick-Merkmal (PF2e `SpellPF2e.prepareActorData`).
 
+## Fokuszauber und gewährte Zauber (Stand 28.12.2026)
+
+`src/focus-spells.mjs` (rein): `parseFocus`, `parseGranted`, `parseTradition`, `parseApparitionLores`, `focusWanted` (welche Fokuszauber aus Merkmal und Talenten folgen), `domainOf` (die Domänenwahl steht in `system.rules[ChoiceSet].selection`, `flags.pf2e.rulesSelections` gibt es nur am vorbereiteten Item). `prepareSpellStep` nimmt `plannedFeats` (Quellen der Talente der Stufe, vom Kern übergeben), vergleicht `focusWanted` mit und ohne diese Talente und legt nur die Differenz an. Es legt nie einen Zaubereintrag an: fehlt der Fokuseintrag, kommt der Hinweis `focus-entry-missing`. Bedarf und Gewährung des Zauberers kommen aus derselben Quelle (Beschreibung der Blutlinie, `subclass.ranks`).
+
 ## Noch nicht enthalten
 
-Zauberwechsel, Zauber auf Stufe 1 (gehört zu "neue Charaktere"), Blutlinien-Zauber anlegen (nur gemeldet), Anbindung an den Kern der Stufenübernahme (steht aus), Tabelle des Animisten.
+Zauberwechsel, Lehrplanzauber des Magiers ab Stufe 2, Fokuszauber von Orakel, Druide, Hexe und Champion, Gewährte Zauber anderer Klassen als Zauberer (nur gemeldet), Tabelle des Animisten.

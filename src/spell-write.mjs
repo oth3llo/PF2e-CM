@@ -3,25 +3,33 @@
 // Form wie vereinbart: prepare(actor, level) -> {status, preview, creates, itemUpdates, actorUpdate, expected, journal}.
 // Nie hp.value, nie Zaubereinträge löschen oder neu anlegen. Hinter der Welteinstellung `writeBuild` (setzt der Kern voraus).
 import {slugOf} from './access.mjs';
+import {readPlan} from './planner.mjs';
+import {focusWanted,parseGranted,domainOf} from './focus-spells.mjs';
+import {parseSchool} from './l1-extras.mjs';
 import {spellFacts,levelNeeds,levelSlotsFor,readSpellPlan,levelSpellState} from './spell-plan.mjs';
 import {classSpellcasting,spellKind,grantedRanks} from './spell-needs.mjs';
 import {planSlotChange,findSlotEntry,slotUpdate,slotUndoPart,slotRestoreChecked,verifySlots,SLOT_REASON} from './spell-slots.mjs';
 
 const entrySnapshots=actor=>(actor?.items?.contents??[]).filter(i=>i.type==='spellcastingEntry').map(i=>{const src=i._source??i;return {id:i.id,preparedType:src.system?.prepared?.value,flexible:src.system?.prepared?.flexible===true,tradition:src.system?.tradition?.value,slots:src.system?.slots??{}};});
+const uuidEntry=u=>{const m=/^Compendium\.([^.]+\.[^.]+)\.Item\.(.+)$/.exec(String(u));return m?{pack:m[1],id:m[2],uuid:u}:null;};
+const spellCopy=(src,entryId,makeId,uuid)=>{const item=structuredClone(src);item._id=makeId();delete item.ownership;delete item.folder;delete item.sort;item.system={...item.system,location:{...(item.system?.location??{}),value:entryId}};item._stats={...(item._stats??{}),compendiumSource:uuid};return item;};
+const tagged=(items,tag)=>items.find(i=>(i?.system?.traits?.otherTags??[]).includes(tag))??null;
 const newId=()=>globalThis.foundry?.utils?.randomID?.()??Array.from({length:16},()=>'abcdefghijklmnopqrstuvwxyz0123456789'[Math.floor(Math.random()*36)]).join('');
 
 // `load(entry)` holt den Zauber aus dem Kompendium (Rückgabe: Dokument oder Quelle); Standard: fromUuid auf Pack und Id der Wahl.
 const defaultLoad=async e=>{const doc=await globalThis.fromUuid?.(`Compendium.${e.pack}.Item.${e.id}`);return doc?.toObject?.()??doc??null;};
 
-export async function prepareSpellStep(actor,level,{user=globalThis.game?.user,load=defaultLoad,makeId=newId}={}){
+export async function prepareSpellStep(actor,level,{user=globalThis.game?.user,load=defaultLoad,makeId=newId,plannedFeats=[]}={}){
  const facts=spellFacts(actor),notes=[],result={status:'none',preview:[],creates:[],itemUpdates:[],actorUpdate:{},expected:{},journal:{},notes};
  if(!facts.classSlug||!classSpellcasting(facts.classSlug))return result;
  const blocked=(reason,extra={})=>({status:'blocked',reason,...extra,preview:[],creates:[],itemUpdates:[],actorUpdate:{},expected:{},journal:{},notes});
- const entries=entrySnapshots(actor),featSlugs=(actor.items?.contents??[]).filter(i=>i.type==='feat').map(slugOf);
+ const srcItems=(actor.items?.contents??[]).map(i=>i.toObject?.()??i),entries=entrySnapshots(actor),featSlugs=(actor.items?.contents??[]).filter(i=>i.type==='feat').map(slugOf);
  const def=classSpellcasting(facts.classSlug,facts),kind=spellKind({...def,slug:facts.classSlug});
 
  // 1. Plätze (nur Klassen mit geprüfter Tabelle).
- const slots=planSlotChange({classSlug:facts.classSlug,remaster:facts.remaster,battleCreed:facts.battleCreed,level,entries,featSlugs});
+ // Magier mit Lehrplan (nicht Einheitliche Theorie) haben je Rang einen zusätzlichen Platz.
+ const school=facts.classSlug==='wizard'?tagged(srcItems,'wizard-arcane-school'):null,bonus=!!school&&parseSchool(school.system?.description?.value).hasCurriculum;
+ const slots=planSlotChange({classSlug:facts.classSlug,remaster:facts.remaster,battleCreed:facts.battleCreed,level,entries,featSlugs,bonus});
  if(slots.skip){notes.push({code:slots.skip,ranks:slots.ranks});}
  else{
   for(const w of slots.warnings)notes.push({code:w.code,rank:w.rank,max:w.max,table:w.table});
@@ -42,7 +50,6 @@ export async function prepareSpellStep(actor,level,{user=globalThis.game?.user,l
   if(state.progress.signatureOpen.length)return blocked('signature-open',{ranks:state.progress.signatureOpen});
   const target=findSlotEntry(entries,def,level);
   if(!target.entry)return blocked(target.reason);
-  if(facts.subclass){const gr=grantedRanks(facts.subclass.slug,facts.subclass.choice);for(const g of needs.groups)if(g.rank!=null&&g.rank>=0&&gr.includes(g.rank)&&g.source==='repertoire')notes.push({code:'granted-spell-missing',rank:g.rank});}
   const {slots:placed,orphans}=levelSlotsFor(needs,plan,level),known=new Set(facts.known),ids=[];
   if(orphans.length||placed.some(s=>!s.entry))return blocked('spells-mismatch');
   for(const s of placed){
@@ -56,6 +63,22 @@ export async function prepareSpellStep(actor,level,{user=globalThis.game?.user,l
    result.creates.push(item);ids.push(item._id);known.add(e.slug);
    result.preview.push({kind:'spell',name:e.name,rank:e.slotRank,cantrip:!!e.cantrip,group:e.group});
   }
+  if(facts.classSlug!=='sorcerer'&&facts.subclass){const gr=grantedRanks(facts.subclass.slug,facts.subclass.choice);for(const g of needs.groups)if(g.rank!=null&&g.rank>=0&&gr.includes(g.rank)&&g.source==='repertoire')notes.push({code:'granted-spell-missing',rank:g.rank});}
+  // Gewährte Zauber der Blutlinie (Zauberer) für Ränge, die diese Stufe neu öffnet. PF2e legt sie nicht an. Von der Wahl abhängige Ränge (Elementar, Drache, Dschinn) nur melden.
+  if(facts.classSlug==='sorcerer'&&level>1){
+   const b=tagged(srcItems,'sorcerer-bloodline');
+   if(b){
+    const g=parseGranted(b.system?.description?.value),prev=def.slots[level-1]??{},row=def.slots[level]??{};
+    for(const r of Object.keys(row).map(Number).filter(r=>r>0&&r<=9&&row[r]>0&&(prev[r]??0)===0)){
+     const u=g[r];if(u?.length!==1){notes.push({code:'granted-variable',rank:r});continue;}
+     const ref=uuidEntry(u[0]),src=ref?await load({...ref,name:u[0]}):null;
+     if(!src||src.type!=='spell'){notes.push({code:'granted-unresolved',rank:r});continue;}
+     const slug=src.system?.slug??slugOf(src);if(known.has(slug)){notes.push({code:'granted-already-known',rank:r,spell:src.name});continue;}
+     const item=spellCopy(src,target.entry.id,makeId,u[0]);if(Number(src.system?.level?.value??r)<r)item.system.location.heightenedLevel=r;result.creates.push(item);ids.push(item._id);known.add(slug);
+     result.preview.push({kind:'spell',name:src.name,rank:r,cantrip:false,group:'granted'});
+    }
+   }
+  }
   // Signaturzauber: Kennzeichen am Item (angelegter Zauber oder vorhandenes Item).
   const sigs=plan.filter(e=>e.level===level&&e.group==='sig'),signed=[];
   for(const g of sigs){
@@ -68,6 +91,30 @@ export async function prepareSpellStep(actor,level,{user=globalThis.game?.user,l
   if(signed.length)result.journal.signatureItems=signed;
   if(ids.length){result.journal.createdSpells=ids;result.expected.spells={entryId:target.entry.id,ids,slugs:result.creates.map(c=>c.system?.slug??slugOf(c))};}
  }
+
+ // 3. Fokuszauber, die die Talente dieser Stufe bringen (Advanced/Greater Bloodline, Advanced School Spell, Advanced Domain). PF2e legt sie nicht an.
+ // Nur was durch die geplanten Talente neu dazukommt; in einen vorhandenen Fokuseintrag, nie einen neuen Eintrag.
+ {
+  let planned=[];try{planned=readPlan(actor,user).filter(e=>e.level===level).map(e=>e.identity).filter(Boolean);}catch{planned=[];}
+  const before=focusWanted({classSlug:facts.classSlug,items:srcItems}),withPlan=focusWanted({classSlug:facts.classSlug,items:[...srcItems,...plannedFeats.filter(f=>f?.type==='feat')],planned});
+  const fresh=withPlan.spells.filter(w=>!before.spells.some(b=>b.uuid===w.uuid));
+  for(const n of withPlan.notes)if(!before.notes.some(b=>JSON.stringify(b)===JSON.stringify(n)))notes.push(n);
+  // Domänentalente der Stufe: ohne vorbelegte Wahl (rule.selection) ist die Domäne unbekannt, dann nur melden.
+  if(plannedFeats.some(f=>['domain-initiate','expanded-domain-initiate'].includes(f?.system?.slug)&&!domainOf(f))||(!plannedFeats.length&&planned.some(x=>['domain-initiate','expanded-domain-initiate'].includes(x))))notes.push({code:'focus-domain-pending'});
+  const focusEntries=entries.filter(e=>e.preparedType==='focus'),focusIds=[],focusTargets=[];
+  const entryFor=w=>{const byTrad=w.tradition?focusEntries.filter(e=>e.tradition===w.tradition):[];return byTrad.length===1?byTrad[0]:focusEntries.length===1?focusEntries[0]:null;};
+  for(const w of fresh){
+   const fe=entryFor(w);
+   if(!fe){notes.push({code:focusEntries.length?'focus-entry-ambiguous':'focus-entry-missing',source:w.source,rank:w.rank});continue;}
+   const ref=uuidEntry(w.uuid),src=ref?await load({...ref,name:w.uuid}):null;
+   if(!src||src.type!=='spell'){notes.push({code:'focus-spell-unresolved',source:w.source,rank:w.rank});continue;}
+   const slug=src.system?.slug??slugOf(src);
+   if((actor.items?.contents??[]).some(i=>i.type==='spell'&&slugOf(i)===slug&&focusEntries.some(f=>f.id===(i._source??i).system?.location?.value)))continue;
+   const item=spellCopy(src,fe.id,makeId,w.uuid);result.creates.push(item);focusIds.push(item._id);focusTargets.push(fe.id);
+   result.preview.push({kind:'focus',name:src.name,rank:w.rank,source:w.source});
+  }
+  if(focusIds.length){result.journal.createdSpells=[...(result.journal.createdSpells??[]),...focusIds];result.expected.focus={entryId:focusTargets[0],ids:focusIds,entries:focusTargets};}
+ }
  result.level=level;result.status=result.creates.length||result.itemUpdates.length?'ok':'none';
  return result;
 }
@@ -79,6 +126,8 @@ export function verifySpellWrites(actor,prepared){
  if(sl){const r=verifySlots({classSlug:facts.classSlug,remaster:facts.remaster,battleCreed:facts.battleCreed,entryId:sl.entryId,writes:sl.writes,entries:entrySnapshots(actor),allBefore:sl.allBefore,level:prepared.level});problems.push(...r.problems);}
  const sp=prepared?.expected?.spells;
  if(sp)for(const id of sp.ids){const item=actor.items?.get?.(id)??(actor.items?.contents??[]).find(i=>i.id===id);if(!item||item.type!=='spell'){problems.push(`spell-missing:${id}`);continue;}const loc=(item._source??item).system?.location?.value;if(loc!==sp.entryId)problems.push(`spell-entry:${id}`);}
+ const fo=prepared?.expected?.focus;
+ if(fo)for(const id of fo.ids){const item=actor.items?.get?.(id)??(actor.items?.contents??[]).find(i=>i.id===id);if(!item||item.type!=='spell'){problems.push(`focus-missing:${id}`);continue;}if((item._source??item).system?.location?.value!==(fo.entries?.[fo.ids.indexOf(id)]??fo.entryId))problems.push(`focus-entry:${id}`);}
  return {ok:!problems.length,problems};
 }
 

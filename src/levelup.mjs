@@ -167,7 +167,7 @@ export async function applyLevelUp(actor, {user = globalThis.game?.user, now = c
     for (const e of entries) docs[e.slot] = await (deps.resolveDoc ?? defaultResolve)(e);
     step = buildStep(actor, level, plan, entries, docs, deps.newId);
     // Zauberschritt (Plätze, gewählte Zauber, Signaturzauber): liefert nur Daten, der Kern schreibt.
-    const spell = await (deps.prepareSpell ?? prepareSpellStep)(actor, level, {user});
+    const spell = await (deps.prepareSpell ?? prepareSpellStep)(actor, level, {user, plannedFeats: step.creates.filter(c => c?.type === 'feat')});
     if (spell.status === 'blocked') throw Error('Level up is not ready.');
     step.creates.push(...(spell.creates ?? [])); step.createdIds.push(...(spell.creates ?? []).map(c => c._id));
     for (const {feature, stored} of check.featureCreates ?? []) {

@@ -4,25 +4,9 @@
 // Befund PF2e 8.7.2: Schule, Patron und Apparition haben keine GrantItem-Regeln für Zauber; Fokuszauber brauchen einen Zaubereintrag
 // mit prepared.value 'focus'. Der Fokuspool wächst von selbst mit jedem Fokuszauber ohne Zaubertrick-Merkmal (Zauber-Item, prepareActorData).
 
-export const TRADITION_KEYS = ['arcane', 'divine', 'occult', 'primal'];
-const RANK_WORDS = {1: '1st', 2: '2nd', 3: '3rd'};
-
-// Beschreibung in Text mit «uuid»-Marken umwandeln.
-export function marked(html) {
-  return String(html ?? '')
-    .replace(/@UUID\[([^\]]+)\](\{[^}]*\})?/g, ' «$1» ')
-    .replace(/<[^>]+>/g, ' ')
-    .replace(/&nbsp;/g, ' ')
-    .replace(/\s+/g, ' ');
-}
-const uuidsIn = text => [...String(text).matchAll(/«([^»]+)»/g)].map(m => m[1]);
-const run = text => (text.match(/^(?:[\s,;]|«[^»]+»|\bor\b)+/)?.[0] ?? '');
-// Folge von Verweisen direkt nach einer Marke (z. B. "cantrips:").
-function after(text, label) {
-  const m = new RegExp(`${label}\\s*:?\\s*(?=«)`, 'i').exec(text);
-  if (!m) return [];
-  return uuidsIn(run(text.slice(m.index + m[0].length)));
-}
+import {TRADITION_KEYS, RANK_WORDS, marked, uuidsIn, run, after} from './spell-text.mjs';
+import {parseFocus, parseTradition, grantedFor, parseApparitionLores} from './focus-spells.mjs';
+export {TRADITION_KEYS, marked, uuidsIn, after};
 
 // Arcane School des Magiers: Lehrplan (Zaubertricks, 1. Grad) und Schulzauber. Schule der Einheitlichen Theorie hat keinen Lehrplan.
 export function parseSchool(html) {
@@ -90,6 +74,15 @@ export function extrasFor(classSlug, items = []) {
     else if (p.familiar.length > 1) out.choose.push({id: 'familiar-lesson', count: 1, options: p.familiar, rank: 1, target: 'book'});
     return out;
   }
+  if (classSlug === 'sorcerer') {
+    // Blutlinie: Tradition, Fokuszauber (initial) und die gewährten Zauber des Zaubertricks und des 1. Grades (PF2e legt sie nicht an).
+    const b = tagged(items, 'sorcerer-bloodline')[0];
+    const base = {classSlug, ability: 'cha', focusCantrips: [], choose: [], extraSlots: {}};
+    if (!b) return {...base, tradition: null, focus: [], book: [], granted: [], notes: ['bloodline-missing']};
+    const f = parseFocus(descOf(b)), g = grantedFor(descOf(b), [0, 1]);
+    return {...base, tradition: parseTradition(descOf(b)), focus: f.initial ? [f.initial] : [], book: g.uuids.map(x => x.uuid), granted: g.uuids,
+      notes: g.missing.length ? ['granted-variable'] : [], bloodline: b.name};
+  }
   if (classSlug === 'summoner') {
     return {classSlug, ability: 'cha', tradition: traditionFromItems(tagged(items, 'summoner-eidolon')),
       focus: ['Compendium.pf2e.spells-srd.Item.Evolution Surge'], focusCantrips: ['Compendium.pf2e.spells-srd.Item.Boost Eidolon'], book: [], extraSlots: {}, choose: [], notes: []};
@@ -111,7 +104,8 @@ export function apparitionSpells(attuned = [], primaryUuid = null) {
     names.push(a.source?.name ?? a.uuid);
     if (a.uuid === primaryUuid) vessel = p.vessel;
   }
-  return {cantrips, rank1, vessel, names};
+  const lores = [...new Set(attuned.flatMap(a => parseApparitionLores(descOf(a.source))))];
+  return {cantrips, rank1, vessel, names, lores};
 }
 export const apparitionsReady = (attuned, primaryUuid, count = 2) => attuned.length === count && new Set(attuned.map(a => a.uuid)).size === count && attuned.some(a => a.uuid === primaryUuid);
 

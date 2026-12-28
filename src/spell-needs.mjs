@@ -55,10 +55,11 @@ export function spellNeeds({classSlug,level,subclass=null,remaster=false,battleC
   const extra=featSlugs.filter(s=>s===CANTRIP_EXPANSION).length*2;
   if(extra)groups.push({id:'book-cantrip',rank:0,cantrip:true,need:extra,source:'expansion'});
  }else if(kind==='repertoire'){
-  const prev=def.slots[level-1]??known??{},granted=new Set(subclass?.slug?grantedRanks(subclass.slug,subclass.choice):[]);
+  const prev=def.slots[level-1]??known??{},granted=new Set(Array.isArray(subclass?.ranks)?subclass.ranks:subclass?.slug?grantedRanks(subclass.slug,subclass.choice):[]);
   for(const key of Object.keys(row).map(Number).sort((a,b)=>a-b)){
    const gain=Math.max(0,row[key]-(prev[key]??0));if(!gain)continue;
-   const need=Math.max(0,gain-(granted.has(key)?1:0)+(def.adjust?.[level]?.[key]??0));if(!need)continue;
+   // Die Unterklasse gewährt den Zauber eines Ranges nur, wenn der Rang neu geöffnet wird (Stufe 1 für Zaubertrick und Rang 1), nicht bei jedem weiteren Platz.
+   const opens=(prev[key]??0)===0,need=Math.max(0,gain-(granted.has(key)&&opens?1:0)+(def.adjust?.[level]?.[key]??0));if(!need)continue;
    groups.push({id:key===0?'cantrip':`rank-${key}`,rank:key,cantrip:key===0,need,source:'repertoire'});
   }
  }else return null;

@@ -5,6 +5,11 @@ test('Z-A Zauberer Stufe 2: ein neuer Platz Rang 1',()=>{const n=spellNeeds({cla
 test('Z-A Zauberer Stufe 3: neuer Rang 2 mit 3 Plätzen, einer aus der Blutlinie',()=>{
  assert.equal(ids(spellNeeds({classSlug:'sorcerer',level:3})),'rank-2:3');
  const withBloodline=spellNeeds({classSlug:'sorcerer',level:3,subclass:{slug:'bloodline-aberrant'}});assert.equal(ids(withBloodline),'rank-2:2');});
+test('SPX-40 Zauberer: Blutlinie gewährt nur beim Öffnen eines Ranges einen Zauber, spätere Plätze wählt der Spieler',()=>{
+ const sub={slug:'bloodline-aberrant'};
+ assert.equal(ids(spellNeeds({classSlug:'sorcerer',level:2,subclass:sub})),'rank-1:1');
+ assert.equal(ids(spellNeeds({classSlug:'sorcerer',level:4,subclass:sub})),'rank-2:1');
+ assert.equal(ids(spellNeeds({classSlug:'sorcerer',level:1,subclass:sub})),'cantrip:4,rank-1:2');});
 test('Z-A Zauberer: Signaturzauber ab Stufe 3 für jeden vorhandenen Rang, später für neue Ränge',()=>{
  assert.deepEqual(spellNeeds({classSlug:'sorcerer',level:3}).signature,[1,2]);
  assert.deepEqual(spellNeeds({classSlug:'sorcerer',level:5}).signature,[3]);
