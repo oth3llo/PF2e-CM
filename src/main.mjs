@@ -45,6 +45,7 @@ import {FLAG as REQ_FLAG} from './companion-create.mjs';
 import {masterFits as masterFitsKind} from './companions.mjs';
 import {companionDevRows,devSummary,devItemName} from './companion-dev.mjs';
 import {combatView,recoveryRerollFromMessage} from './combat-ui.mjs';
+import {familiarView} from './familiar-ui.mjs';
 import {canHeroReroll,heroReroll,heroPoints} from './combat.mjs';
 import {raiseEnabled,raisePlan,raiseEidolon} from './eidolon-levelup-wire.mjs';
 import {stepKey,checkPicks,ABILITIES,boostCount as BOOST_N} from './eidolon-levelup.mjs';
@@ -125,7 +126,12 @@ function ownerIds(a){return Object.entries(a.ownership??{}).filter(([id,l])=>id!
 function companionLinks(){try{return game.user?.getFlag?.(ID,'companionLinks')??{};}catch{return {};}}
 function pairing(){return pairCompanions(characters(),{owners:ownerIds,links:companionLinks()});}
 function selectable(){const all=characters();const pr=pairCompanions(all,{owners:ownerIds,links:companionLinks()});const hidden=new Set([...pr.byMaster.values()].flat().map(x=>x.actor.id));const list=all.filter(a=>!hidden.has(a.id));return list.length?list:all;}
-async function linkCompanion(companion,masterId){const links={...companionLinks()};if(masterId)links[companion.id]=masterId;else delete links[companion.id];await game.user.setFlag(ID,'companionLinks',links);}
+// Die Zuordnung steht am Begleiter (companionLink), wenn der Spieler ihn besitzt, und zusätzlich im eigenen User-Flag.
+// Löschen braucht "-=": setFlag führt Objekte zusammen, ein fehlender Schlüssel würde nichts entfernen.
+async function linkCompanion(companion,masterId){
+ if(companion.isOwner)await companion.update(masterId?{[`flags.${ID}.companionLink`]:{masterId}}:{[`flags.${ID}.-=companionLink`]:null});
+ await game.user.update(masterId?{[`flags.${ID}.companionLinks.${companion.id}`]:masterId}:{[`flags.${ID}.companionLinks.-=${companion.id}`]:null});
+}
 function actor(){return selectable().find(a=>a.id===actorId);}
 async function act(fn){if(busy)return;busy=true;notice='';try{await fn();notice=t("Updated");}catch(e){notice=t(e?.message??'Operation failed.');console.error(ID,e);}finally{busy=false;render();}}
 function counter(parent,a,key,label){const r=resource(a,key);const box=el('div','mp-counter');box.append(el('small','',label),el('strong','',`${r.value} / ${r.max}`));if(key==='hp'){const tmp=tempHP(a);if(tmp>0)box.append(el('small','mp-temp',`${t('Temp. HP')}: ${tmp}`));}const controls=el('div','mp-controls');for(const d of [-1,1]){const b=glyphBtn(d<0?'minus':'plus',()=>act(()=>changeResource(a,key,d)));b.setAttribute('aria-label',t(d<0?'{label} decrease':'{label} increase',{label}));b.disabled=busy||!Number.isFinite(r.value)||!Number.isFinite(r.max)||(d<0?r.value<=0:r.value>=r.max);controls.append(b);}box.append(controls);parent.append(box);}
@@ -277,10 +283,10 @@ function petsView(p,a){
  if(pick.length){const c=block(p,t('Choose companions'));c.append(el('p','mp-muted',t('Tick the companions that belong to this character.')));
   for(const x of pick){const label=el('label','mp-option');const box=el('input');box.type='checkbox';box.checked=x.on;box.disabled=busy;box.addEventListener('change',()=>act(()=>linkCompanion(x.actor,box.checked?a.id:null)));label.append(box,document.createTextNode(`${x.actor.name} · ${t(companionKindLabel[companionKind(x.actor)]??'Companion')}`));c.append(label);}}
  const b=block(p,t('Companions'));
- line(b,t('Familiar'),a.familiar?.name??t('None'));
  if(!mine.length)b.append(el('p','mp-muted',t('No companion assigned.')));
  for(const c of mine)companionPanel(p,a,c.actor,c.source,mine.length===1);
  createBlock(p,a);
+ familiarView(p,a,{el,block,line,button,act,busy:()=>busy,statRow,resource,changeResource,glyphBtn,rowActions,descriptionButton,itemName,statistics,render});
 }
 function devBlock(card,master,c){
  const rows=companionDevRows(master,c);if(!rows.length)return;const sum=devSummary(rows);
@@ -770,7 +776,7 @@ Hooks.once('init',()=>{
  try{
   game.settings.register(ID,'mobileCleanup',{name:t('Phone view: hide Foundry and skip the map'),hint:t('On phones and tablets players see only the mobile view: the Foundry interface is hidden and the map is not loaded (browser setting Disable canvas). Takes effect after reloading. Turn it off to get the normal Foundry view back on this device.'),scope:'client',config:true,type:Boolean,default:true,onChange:()=>{}});
   game.settings.register(ID,'writeLevelUp',{name:t('Write level up to the character sheet'),hint:t('Players can apply a completed level up to their character: level, feats, ability boosts and skill increases. A backup is made first. Only the GM can change this.'),scope:'world',config:true,type:Boolean,default:false,restricted:true,onChange:()=>schedule()});
-  game.settings.register(ID,'writeCompanion',{name:t('Write eidolon level to the companion'),hint:t('Players can raise their eidolon to the level of its summoner in the module, including the attribute choices. A backup is made first. Only the GM can change this.'),scope:'world',config:true,type:Boolean,default:false,restricted:true,onChange:()=>schedule()});
+  game.settings.register(ID,'writeCompanion',{name:t('Write changes to companions and familiars'),hint:t('Players can raise their eidolon to the level of its summoner in the module, including the attribute choices, and change their familiar (abilities, attribute, assignment). A backup is made first. Only the GM can change this.'),scope:'world',config:true,type:Boolean,default:false,restricted:true,onChange:()=>schedule()});
   game.settings.register(ID,'writeCharacterBuild',{name:t('Create characters and change class or ancestry'),hint:t('Players can create new characters and change class, ancestry, heritage or background of their character in the module. A backup is made first. Only the GM can change this.'),scope:'world',config:true,type:Boolean,default:false,restricted:true,onChange:()=>schedule()});
   game.settings.register(ID,'levelTarget',{scope:'world',config:false,type:Object,default:{mode:'group',groupLevel:null,perActor:{}},onChange:()=>schedule()});
   game.settings.register(ID,'gmSeen',{scope:'world',config:false,type:Object,default:{}});

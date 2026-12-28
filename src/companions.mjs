@@ -13,6 +13,9 @@ export const GRANTING_FEATS={
 // pairing even when the master has no granting feat (a tamed animal needs none).
 const CREATED_FLAG='pf2e-mobile-player';
 export const createdMasterId=c=>{const v=c?.flags?.[CREATED_FLAG]?.companion?.masterId;return typeof v==='string'&&v?v:null;};
+// Zuordnung durch das Abhaken in der Pets-Ansicht, am Begleiter selbst gespeichert (gilt auf jedem Gerät und für den GM).
+// Eigener Schlüssel, damit sie nicht wie ein im Modul angelegter Begleiter ("created") zählt: gültig nur, wenn der Meister unter den Kandidaten ist.
+export const linkedMasterId=c=>{const v=c?.flags?.[CREATED_FLAG]?.companionLink?.masterId;return typeof v==='string'&&v?v:null;};
 const GRANTING_CLASSES={eidolon:['summoner']};
 const traitsOf=a=>Array.from(a?.system?.traits?.value??[]);
 const classSlug=a=>String(a?.class?.slug??'');
@@ -46,7 +49,7 @@ export function resolveMaster(companion,masters,{owners=()=>[],links={}}={}){
  const sharing=mine.size?masters.filter(m=>{const o=owners(m);return !o.length||o.some(u=>mine.has(u));}):masters;
  const candidates=sharing.filter(m=>masterFits(kind,m));
  if(!candidates.length)return {master:null,candidates,source:'none'};
- const linked=candidates.find(m=>m.id===links?.[companion.id]);
+ const linked=candidates.find(m=>m.id===linkedMasterId(companion))??candidates.find(m=>m.id===links?.[companion.id]);
  if(linked)return {master:linked,candidates,source:'manual'};
  if(candidates.length===1)return {master:candidates[0],candidates,source:'only'};
  return {master:null,candidates,source:'choose'};
