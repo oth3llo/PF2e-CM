@@ -17,6 +17,15 @@
 - Beim Anwenden einer Stufe zieht das Modul einmal `xp.max` ab, im selben Update wie die Stufe (frisch gelesen, kein Abzug bei Anhebung ohne EP, Rücknahme gibt sie zurück). Ein zweites Gerät, das schon fertig war, wird erkannt und schreibt nichts mehr.
 - Standard an: `writeBuild`, `writeLevelUp`, `writeCompanion`, `writeXp` und `writeCharacterBuild` (alle mit Sicherung vor dem Schreiben). Auf dem Testserver geprüft: Klassenwechsel Kämpfer auf Schurke an einer Kopie und danach Sicherung zurückgespielt, alle 28 Items samt Ids, Stufe, EP, TP, Attribute, Ränge und Besitzrechte wieder wie vorher. Gilt nur für Welten, in denen die Einstellung noch nie gespeichert wurde.
 
+- Münzen: "Münzen ändern" im Gear-Tab (erhalten, ausgeben, mit Wechselgeld durch PF2e).
+- Gegenstände wegwerfen (auch Teilmenge) und verkaufen (halber Preis, Schätze voll). Behälter mit Inhalt, Gewährtes und Unidentifiziertes sind gesperrt.
+- Kaufen im Compendium (Preis wird abgebucht, Stapel wird zusammengelegt). "Zum Inventar hinzufügen" bleibt kostenlos.
+- Eigener Gegenstand (Name, Preis, Last, Menge, Text).
+- Schild: heben/senken (Effekt "Raise a Shield"), Schild-TP Schaden und Reparatur.
+- Gegenstand bearbeiten: Name, Stärkungs-/Wucht-/Widerstands-/Verstärkungsrune, Eigenschaftsrunen mit Platzprüfung, Material und Güte. Spezielle magische Gegenstände sind gesperrt.
+- Aktivieren: schickt die Gegenstandskarte in den Chat (der Zähler wird nicht angefasst, PF2e füllt ihn bei der Rast nicht auf).
+- Alles wird sofort geschrieben, vor jeder Änderung läuft die Sicherung (30-Minuten-Takt). "Rückgängig" nimmt die letzten 10 Änderungen zurück, solange sich der Charakter nicht anders verändert hat.
+
 # 0.11.3
 
 ## Popups im Moduldesign
