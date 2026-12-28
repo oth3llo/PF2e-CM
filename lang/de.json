@@ -781,5 +781,17 @@
   "PF2EMP.CMB3_5": "Tod mit Heldenpunkten abgewendet. Sterbend endet, der Charakter ist bei 0 TP stabil.",
   "PF2EMP.CMB3_6": "Keine Heldenpunkte mehr.",
   "PF2EMP.CMB3_7": "Nur bei 0 TP möglich.",
-  "PF2EMP.CMB3_8": "Wiederholen ist nicht möglich."
+  "PF2EMP.CMB3_8": "Wiederholen ist nicht möglich.",
+  "PF2EMP.XP_1": "Stufe durch EP erreicht",
+  "PF2EMP.XP_2": "Kein Charakter hat mehr EP, als seine freigegebene Stufe abdeckt.",
+  "PF2EMP.XP_3": "{name}: Stufe {level}, EP für Stufe {derived}",
+  "PF2EMP.XP_4": "Freigeben",
+  "PF2EMP.XP_5": "Alle freigeben",
+  "PF2EMP.XP_6": "Die Freigabe hebt die Zielstufe an. Die Spieler wenden die Stufe selbst an.",
+  "PF2EMP.XP_7": "EP für Stufe {level} erreicht. Der GM gibt die Stufe frei.",
+  "PF2EMP.XP_8": "EP hinzufügen",
+  "PF2EMP.XP_9": "EP eintragen",
+  "PF2EMP.XP_10": "Eine ganze Zahl an EP eingeben.",
+  "PF2EMP.XP_11": "Spieler tragen EP ein",
+  "PF2EMP.XP_12": "Spieler können EP ihres Charakters im Modul eintragen. Die Stufe ergibt sich aus den EP, der GM gibt sie aber frei. Vorher wird eine Sicherung angelegt. Nur der GM kann das ändern."
 }

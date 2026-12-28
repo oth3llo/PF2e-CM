@@ -1,3 +1,12 @@
+# Unveröffentlicht (Entwurf, keine Versionsnummer)
+
+## EP eintragen, Stufe freigeben, Schreibschalter standardmäßig an
+
+- Spieler tragen EP im Reiter "Über" ein (Einstellung `writeXp`, Standard an; Sicherung vorher, negative Zahl korrigiert). Die Stufe ergibt sich aus den EP: je volle `xp.max` (1000) eine Stufe. Ohne Freigabe steigt niemand auf.
+- Der GM bekommt beim Start und bei neuen EP ein Fenster "Stufe durch EP erreicht" mit "Freigeben" je Charakter und "Alle freigeben". Freigeben hebt die Zielstufe (`levelTarget`) auf die EP-Stufe, nie darunter. Im Gruppenmodus wechselt es auf "je Charakter" und behält für alle anderen die bisherige Zielstufe.
+- Beim Anwenden einer Stufe zieht das Modul einmal `xp.max` ab, im selben Update wie die Stufe (frisch gelesen, kein Abzug bei Anhebung ohne EP, Rücknahme gibt sie zurück). Ein zweites Gerät, das schon fertig war, wird erkannt und schreibt nichts mehr.
+- Standard an: `writeBuild`, `writeLevelUp`, `writeCompanion`, `writeXp` und `writeCharacterBuild` (alle mit Sicherung vor dem Schreiben). Auf dem Testserver geprüft: Klassenwechsel Kämpfer auf Schurke an einer Kopie und danach Sicherung zurückgespielt, alle 28 Items samt Ids, Stufe, EP, TP, Attribute, Ränge und Besitzrechte wieder wie vorher. Gilt nur für Welten, in denen die Einstellung noch nie gespeichert wurde.
+
 # 0.11.3
 
 ## Popups im Moduldesign
