@@ -9,6 +9,9 @@ import {inventoryItems} from './inventory.mjs';
 
 export const DENOMS = ['pp', 'gp', 'sp', 'cp'];
 const RATE = {pp: 1000, gp: 100, sp: 10, cp: 1};
+const COIN_SLUGS = {'platinum-pieces': 'pp', 'gold-pieces': 'gp', 'silver-pieces': 'sp', 'copper-pieces': 'cp'};
+/** PF2e 8.7.2 hat kein `item.denomination`; die Münzart steckt im Slug. */
+export const denominationOf = i => i?.denomination ?? COIN_SLUGS[i?.slug] ?? null;
 export const GRADES = ['low', 'standard', 'high'];
 export const RAISE_SLUG = 'effect-raise-a-shield';
 const UNDO_LIMIT = 10;
@@ -82,7 +85,7 @@ async function setCounts(a, target) {
   const items = (a.items?.contents ?? []).filter(i => i.type === 'treasure' && i.isCoinage);
   const updates = [], deletes = [], missing = {};
   for (const d of DENOMS) {
-    const mine = items.filter(i => i.denomination === d);
+    const mine = items.filter(i => denominationOf(i) === d);
     const want = target[d] ?? 0;
     if (want === 0) { deletes.push(...mine.map(i => i.id)); continue; }
     if (!mine.length) { missing[d] = want; continue; }
