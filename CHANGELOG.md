@@ -1,3 +1,9 @@
+# Unveröffentlicht (Entwurf, kein Release)
+
+## Charakter-Sicherung im Moduldesign
+
+- Das Fenster "Charakter-Sicherung" im Menü der Modulansicht ist ein Blatt im Codex-Stil: unten am Handy, zentriert am Tablet, im Top-Layer (kein Verdecken durch die Hülle mehr), 44/48 px Touch-Ziele, Meldungen als Statuszeile. Die Moduleinstellungen öffnen weiter das Foundry-Fenster mit demselben Inhalt.
+
 # 0.11.3
 
 ## Popups im Moduldesign

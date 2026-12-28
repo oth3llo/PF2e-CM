@@ -35,3 +35,8 @@ test('B18 companions are included: familiar, eidolon/animal companion (character
 });
 test('B19 restore works for a familiar actor the same way',async()=>{const d=actorData({type:'familiar',items:[{_id:'f1',name:'Fam',system:{}}]});const {a,u,users}=fake(d);globalThis.game.user=u;await takeSnapshot(a,{now:1,user:u});const entry=listSnapshots('a1',users)[0];a.set(actorData({type:'familiar',items:[]}));const r=await restoreSnapshot(a,entry,{now:2});assert.equal(r.items,1);});
 test('B20 window class builds lazily from an injected base',()=>{class Base{}const C=createBackupApp(Base);assert.ok(new C() instanceof Base);});
+import {readFileSync} from 'node:fs';
+test('B21 backup window is a module sheet in the shell: no inline styles, menu opens the sheet',()=>{
+ const ui=readFileSync(new URL('../src/backup-ui.mjs',import.meta.url),'utf8');const main=readFileSync(new URL('../src/main.mjs',import.meta.url),'utf8');
+ assert.ok(!/style\.cssText/.test(ui));assert.match(ui,/export function openBackupSheet/);assert.match(main,/openBackupSheet\(root\)/);
+});
