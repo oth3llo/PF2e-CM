@@ -863,5 +863,17 @@
   "PF2EMP.FAM_26": "Counterpart added.",
   "PF2EMP.FAM_27": "Companion could not be changed.",
   "PF2EMP.FAM_28": "Specialization",
-  "PF2EMP.FAM_29": "Add specialization"
+  "PF2EMP.FAM_29": "Add specialization",
+  "PF2EMP.XP_1": "Level reached through XP",
+  "PF2EMP.XP_2": "No character has more XP than its approved level.",
+  "PF2EMP.XP_3": "{name}: level {level}, XP for level {derived}",
+  "PF2EMP.XP_4": "Approve",
+  "PF2EMP.XP_5": "Approve all",
+  "PF2EMP.XP_6": "Approving raises the target level. Players apply the level themselves.",
+  "PF2EMP.XP_7": "XP for level {level} reached. The GM approves the level.",
+  "PF2EMP.XP_8": "XP to add",
+  "PF2EMP.XP_9": "Add XP",
+  "PF2EMP.XP_10": "Enter a whole number of XP.",
+  "PF2EMP.XP_11": "Players enter XP",
+  "PF2EMP.XP_12": "Players can add XP to their character in the module. The level follows from the XP, but only the GM approves it. A backup is made first. Only the GM can change this."
 }

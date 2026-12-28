@@ -10,6 +10,7 @@ import {intSkillOwed} from './historical-state.mjs';
 import {knownLanguages} from './languages.mjs';
 import {advancement,boostCount,boostChoices,gradualKey,gradualIndex,sourceBoostBucket} from './advancement.mjs';
 import {guardedWrite} from './backup.mjs';
+import {xpDeduction, XP_PATH} from './xp.mjs';
 import {checkLevelUp} from './levelup-check.mjs';
 import {LEDGER_MAX} from './build-write.mjs';
 import {readTarget} from './target-level.mjs';
@@ -141,6 +142,7 @@ async function rollBack(actor, marker, {restoreLevel}) {
   if (restoreLevel) {
     back['system.details.level.value'] = marker.snapshot.level;
     if (marker.snapshot.touchedBoosts) back[marker.snapshot.boostPath ?? `system.build.attributes.boosts.${marker.to}`] = marker.snapshot.boosts ?? [];
+    if (Number.isInteger(marker.snapshot.xpTaken) && marker.snapshot.xpTaken > 0) back[XP_PATH] = (Number(get(sourceOf(actor), XP_PATH)) || 0) + marker.snapshot.xpTaken;
     for (const [k, v] of Object.entries(marker.snapshot.ranks ?? {})) back[`system.skills.${k}.rank`] = v ?? 0;
     if (Array.isArray(marker.snapshot.languages)) back['system.details.languages.value'] = marker.snapshot.languages;
   }
@@ -179,6 +181,8 @@ export async function applyLevelUp(actor, {user = globalThis.game?.user, now = c
       createdItemIds: step.createdIds, featureSources: (check.preview.classFeatures ?? []).map(f => f.sourceId).filter(Boolean), preIds: (actor.items?.contents ?? []).map(i => i.id),
       spell: spell.status === 'ok' ? spell.journal : null, snapshot: {languages: step.before.languages ?? null, level: step.before.level, boosts: step.before.boosts, touchedBoosts: !!step.before.boostPath && step.before.boostPath in step.update, boostPath: step.before.boostPath ?? null, ranks: step.before.ranks, hp: hp ? {value: hp.value, max: hp.max} : null}};
     await guardedWrite(actor, {reason: 'levelup', risk: 'risky', now}, async () => {
+      // Ein anderes Gerät war schneller (Marker oder neue Stufe): nichts schreiben, vor allem keinen zweiten XP-Abzug.
+      if (markerOf(actor) || currentLevel(actor) !== marker.from) throw Error('Operation failed.');
       await actor.update({[`flags.${ID}.levelup`]: marker});
       await wait(300);
       if (!mine()) lost();
@@ -197,13 +201,16 @@ export async function applyLevelUp(actor, {user = globalThis.game?.user, now = c
         if (!mine()) lost();
       }
       // B2: ein Abschluss-Update. Der Marker bleibt stehen (Phase B2), damit bei einem Fehler danach noch zurückgenommen werden kann.
-      marker = {...marker, phase: 'B2', heartbeat: clock()};
-      const entry = {id: marker.id, kind: 'levelup', at: now, by: user?.id ?? null, level, from: marker.from, hp: marker.snapshot.hp, createdItemIds: step.createdIds, changes: Object.entries(step.update).map(([path, after]) => ({path, after})), spells: spell.preview ?? [], notes: spell.notes ?? []};
+      // XP frisch lesen (zwischen Plan und Schreiben kann der Spieler XP eingetragen haben): eine Stufe kostet einmal `max`.
+      const xp = xpDeduction(actor);
+      if (xp) step.update[XP_PATH] = xp.value;
+      marker = {...marker, phase: 'B2', heartbeat: clock(), snapshot: {...marker.snapshot, xpTaken: xp?.taken ?? null}};
+      const entry = {id: marker.id, kind: 'levelup', at: now, by: user?.id ?? null, level, from: marker.from, hp: marker.snapshot.hp, createdItemIds: step.createdIds, changes: Object.entries(step.update).filter(([path]) => path !== XP_PATH).map(([path, after]) => ({path, after})), spells: spell.preview ?? [], notes: spell.notes ?? []};
       const {prompts} = await withPromptGuard(() => actor.update({...step.update, [`flags.${ID}.levelup`]: marker, [`flags.${ID}.${LEDGER2}`]: [entry, ...levelUpLedgerOf(actor)].slice(0, LEDGER_MAX)}));
       if (prompts.length) throw Error('The level up opened a dialog. Nothing was changed.');
       const src = sourceOf(actor);
       const ok = get(src, 'system.details.level.value') === level && step.createdIds.every(id => actor.items?.get?.(id)) && (marker.preIds ?? []).every(id => actor.items?.get?.(id))
-        && Object.entries(step.update).every(([p, v]) => JSON.stringify(get(src, p)) === JSON.stringify(v));
+        && Object.entries(step.update).every(([p, v]) => p === XP_PATH || JSON.stringify(get(src, p)) === JSON.stringify(v));
       if (!ok || (spell.status === 'ok' && !verifySpellWrites(actor, spell).ok)) throw Error('Written partially. Check the character.');
       await actor.update(clearMarker);
       if (markerOf(actor)) throw Error('Written partially. Check the character.');
