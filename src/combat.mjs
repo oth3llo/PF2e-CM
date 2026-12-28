@@ -239,6 +239,51 @@ export async function rollRecovery(actor,event){
   return actor.rollRecovery(event);
 }
 
+// Erfolgsgrad des Erholungswurfs (0 kritischer Fehlschlag .. 3 kritischer Erfolg) -> Änderung von sterbend.
+const DEGREE_DELTA = {0:2,1:1,2:-1,3:-2};
+export const degreeDelta = d => Object.hasOwn(DEGREE_DELTA,d) ? DEGREE_DELTA[d] : null;
+const lastAuto = new Map();
+const seenMessages = new Set();
+export const REROLL_WINDOW_MS = 10*60*1000;
+
+/**
+ * Würfelt den Erholungswurf und wendet das Ergebnis sofort an. Gibt immer ein Ergebnis zurück:
+ * {applied,delta,degree,plan,reason}. Ändert sich der Charakter während des Wurfs, wird nichts angewendet.
+ */
+export async function rollAndApplyRecovery(actor,event){
+  if(!owned(actor))throw Error('Character is not editable.');
+  const before = snapshot(actor);
+  const roll = await rollRecovery(actor,event);
+  if(!roll)return {applied:false,reason:'no-roll'};
+  const degree = roll.degreeOfSuccess ?? roll.options?.degreeOfSuccess ?? null;
+  const delta = degreeDelta(degree);
+  if(delta===null)return {applied:false,reason:'no-degree',degree};
+  if(!sameSnapshot(before,snapshot(actor)))return {applied:false,reason:'changed',degree,delta};
+  const plan = await applyRecovery(actor,delta);
+  lastAuto.set(actor.id,{at:Date.now(),delta});
+  return {applied:true,degree,delta,plan};
+}
+
+/** Wiederholter Erholungswurf (Heldenpunkt): erstes Ergebnis zurücknehmen, neues anwenden. Jede Nachricht nur einmal. */
+export async function applyRecoveryReroll(actor,message){
+  if(!owned(actor)||!message?.id||seenMessages.has(message.id))return {applied:false,reason:'ignored'};
+  seenMessages.add(message.id);
+  const previous = lastAuto.get(actor.id);
+  if(!previous||Date.now()-previous.at>REROLL_WINDOW_MS)return {applied:false,reason:'no-previous'};
+  const roll = message.rolls?.[0];
+  const degree = roll?.degreeOfSuccess ?? roll?.options?.degreeOfSuccess ?? null;
+  const delta = degreeDelta(degree);
+  if(delta===null)return {applied:false,reason:'no-degree',degree};
+  if(undoLabel(actor)!=='Recovery check')return {applied:false,reason:'undo-failed',degree,delta};
+  try{await undoLast(actor);}catch{return {applied:false,reason:'undo-failed',degree,delta};}
+  lastAuto.delete(actor.id);
+  const state = vitalState(actor.system.attributes);
+  if(state.dying<1)return {applied:false,reason:'undo-failed',degree,delta};
+  const plan = await applyRecovery(actor,delta);
+  lastAuto.set(actor.id,{at:Date.now(),delta});
+  return {applied:true,reroll:true,degree,delta,plan};
+}
+
 export async function stepCondition(actor,slug,direction){
   if(!owned(actor)||![-1,1].includes(direction)||!TRACKED.includes(slug))throw Error('Condition change not allowed.');
   const have = snapshot(actor).conditions[slug];

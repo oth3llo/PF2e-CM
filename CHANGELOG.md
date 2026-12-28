@@ -1,3 +1,14 @@
+# 0.11.1
+
+## Würfe wirken sofort
+
+- Erholungswurf bei sterbend: der Knopf würfelt und wendet das Ergebnis sofort an (kritischer Erfolg -2, Erfolg -1, Fehlschlag +1, kritischer Fehlschlag +2). Bei 0 endet sterbend, verwundet steigt um 1 und der Charakter bleibt bei 0 TP bewusstlos. Sterbend am Maximum zeigt nur "Tot. Sag deinem SL Bescheid.".
+- Der Wurf liest den Erfolgsgrad aus dem Wurfergebnis (inklusive natürliche 20/1). Hat sich der Charakter während des Wurfs geändert oder ist der Grad nicht lesbar, wird nichts angewendet und der Hinweis nennt die Handknöpfe.
+- Wiederholung mit Heldenpunkt: das erste Ergebnis wird zurückgenommen, das neue angewendet (nur bei eigenem Ergebnis der letzten 10 Minuten, jede Nachricht einmal).
+- Die vier Ergebnisknöpfe bleiben eingeklappt unter "Ergebnis von Hand eintragen" (für echte Würfel und Korrekturen).
+- Anhaltender Schaden: Zeile mit Knopf "Erholungswurf" im Kampf-Tab. PF2e würfelt den Flat Check selbst und entfernt den Zustand bei Erfolg.
+- Bewusst nicht automatisch: Fertigkeits- und Rettungswürfe, Angriffe, Schaden, Zauber und Basisaktionen (Ziel oder SL entscheidet, das Modul kennt keinen SG), Stabilisieren eines anderen, Initiative (macht der PF2e-Tracker schon).
+
 # 0.11.0
 
 ## Kampfansicht, Teil 1

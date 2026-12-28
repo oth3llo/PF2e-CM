@@ -761,5 +761,17 @@
   "PF2EMP.CMB_42": "Sterbend",
   "PF2EMP.CMB_43": "Verwundet",
   "PF2EMP.CMB_44": "Verhängnis",
-  "PF2EMP.CMB_45": "Bewusstlos"
+  "PF2EMP.CMB_45": "Bewusstlos",
+  "PF2EMP.CMB2_1": "Erholungswurf: kritischer Erfolg. Sterbend sinkt um 2.",
+  "PF2EMP.CMB2_2": "Erholungswurf: Erfolg. Sterbend sinkt um 1.",
+  "PF2EMP.CMB2_3": "Erholungswurf: Fehlschlag. Sterbend steigt um 1.",
+  "PF2EMP.CMB2_4": "Erholungswurf: kritischer Fehlschlag. Sterbend steigt um 2.",
+  "PF2EMP.CMB2_5": "Der Erholungswurf wurde wiederholt: das erste Ergebnis ist zurückgenommen.",
+  "PF2EMP.CMB2_6": "Der Erfolgsgrad war nicht lesbar. Trage das Ergebnis von Hand ein.",
+  "PF2EMP.CMB2_7": "Der Charakter hat sich inzwischen geändert. Trage das Ergebnis von Hand ein.",
+  "PF2EMP.CMB2_8": "Die Wiederholung ließ sich nicht automatisch anwenden. Prüfe sterbend von Hand.",
+  "PF2EMP.CMB2_9": "Stabilisiert: sterbend endet, verwundet steigt um 1.",
+  "PF2EMP.CMB2_10": "Das Ergebnis wird automatisch angewendet.",
+  "PF2EMP.CMB2_11": "Ergebnis von Hand eintragen",
+  "PF2EMP.CMB2_12": "SG"
 }
