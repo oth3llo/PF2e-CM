@@ -10,6 +10,10 @@
 - Block "Rast": "Nachtruhe" ruft PF2es Rast auf (mit Rückfrage, vorheriger Sicherung, ohne Rückgängig; gesperrt bei sterbend und im laufenden Kampf). "Neu fokussieren" gibt 1 Fokuspunkt zurück.
 - Zauber-Tab: bei vorbereiteten Einträgen "Zauber vorbereiten" je Zaubergrad (Platz belegen, ändern, leeren). Angeboten werden nur Zauber, die schon im Eintrag liegen; flexible Einträge sind ausgenommen.
 
+## Vertraute, Meister-Link und Tiergefährte
+
+- Vertraute: Werte, Meisterattribut, Fähigkeiten hinzufügen und behalten, Zuordnung vertrauter Actors ohne Meister, "Vertrauten lösen". Begleiter-Stufe heben, Gegenstück und Spezialisierung hinzufügen (Einstellung `writeCompanion`, Standard an, mit Sicherung vorher).
+
 ## EP eintragen, Stufe freigeben, Schreibschalter standardmäßig an
 
 - Spieler tragen EP im Reiter "Über" ein (Einstellung `writeXp`, Standard an; Sicherung vorher, negative Zahl korrigiert). Die Stufe ergibt sich aus den EP: je volle `xp.max` (1000) eine Stufe. Ohne Freigabe steigt niemand auf.
