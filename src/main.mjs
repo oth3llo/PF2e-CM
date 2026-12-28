@@ -43,6 +43,8 @@ import {requestCompanion,sourceChoices,registerGmWorker,eidolonForm} from './com
 import {FLAG as REQ_FLAG} from './companion-create.mjs';
 import {masterFits as masterFitsKind} from './companions.mjs';
 import {companionDevRows,devSummary,devItemName} from './companion-dev.mjs';
+import {raiseEnabled,raisePlan,raiseEidolon} from './eidolon-levelup-wire.mjs';
+import {stepKey,checkPicks,ABILITIES,boostCount as BOOST_N} from './eidolon-levelup.mjs';
 import {ID,characters,resource,changeResource,changeTempHP,setTempHP,tempHP,applyHpChange,staminaOn,statistics,roll,conditionChoices,adjustCondition,modifiers,setHP,strikes,executeStrike,postAction,useBasicAction,basicActions} from './adapter.mjs';
 const translateTab=key=>game.i18n?.lang?.startsWith('de')&&key==='Gear'?'Ausrüstung':t(key);
 const tabs=['Build','About','Defense','Offense','Gear','Skills','Spells','Pets','Feats','Actions','Menu'];
@@ -288,6 +290,31 @@ function devBlock(card,master,c){
   if(r.kind==='level')value=`${r.master} / ${r.companion}`;else if(r.kind==='specialization')value=`${r.have} / ${r.expected}`;else if(r.kind==='boost'&&r.state==='open')value=`${r.chosen} / ${r.needed}`;
   const row=line(b,label,value);row.dataset.state=r.state;}
 }
+const raiseDraft=new Map();
+// Eidolon auf die Stufe des Beschwörers heben (Einstellung writeCompanion). Die Wahlen laufen im Modul, PF2e öffnet keine Dialoge.
+function raiseBlock(card,master,c){
+ if(companionKind(c)!=='eidolon'||!raiseEnabled()||!c.isOwner)return;
+ const b=block(card,t('Raise eidolon level'));
+ raisePlan(c,master).then(plan=>{
+  if(!plan||!b.isConnected){if(!plan)b.remove();return;}
+  const picks=raiseDraft.get(c.id)??{};raiseDraft.set(c.id,picks);
+  b.append(el('p','mp-muted',t(plan.steps.length?'The eidolon is level {from}, its summoner is level {to}. Choose the attributes for the levels in between, then raise it. A backup is made first.':"The eidolon is level {from}, its summoner is level {to}. Raise it to the summoner's level. A backup is made first.",{from:plan.from,to:plan.to})));
+  const go=button(t('Raise to level {level}',{level:plan.to}),()=>act(async()=>{await raiseEidolon(c,master,picks);raiseDraft.delete(c.id);notice=t('Eidolon level raised.');}),'mp-primary');
+  const refresh=()=>{go.disabled=busy||!checkPicks(plan.steps,picks).ok;};
+  for(const s of plan.steps){
+   const k=stepKey(s);const row=el('div','mp-eidolon-form');
+   row.append(el('strong','',s.kind==='boosts'?t('Four attribute boosts at level {level}',{level:s.level}):t('One attribute increase at level {level}',{level:s.level})));
+   const n=s.kind==='boosts'?BOOST_N:1;const cur=s.kind==='boosts'?(picks[k]??=Array(n).fill('')):null;
+   const selects=[];
+   const fill=()=>{selects.forEach((sel,i)=>{const mine=s.kind==='boosts'?cur[i]:picks[k]??'';sel.replaceChildren();const none=el('option','',t('Choose…'));none.value='';sel.append(none);
+     for(const a of ABILITIES){if(s.kind==='boosts'&&cur.some((v,j)=>j!==i&&v===a))continue;const o=el('option','',attributeLabel(a));o.value=a;o.selected=a===mine;sel.append(o);}});};
+   for(let i=0;i<n;i++){const label=el('label','mp-filter');const sel=el('select','mp-select');sel.setAttribute('aria-label',s.kind==='boosts'?t('Boost {n}',{n:i+1}):t('Attributes'));
+    sel.addEventListener('change',()=>{if(s.kind==='boosts')cur[i]=sel.value;else if(sel.value)picks[k]=sel.value;else delete picks[k];fill();refresh();});
+    selects.push(sel);label.append(el('span','',s.kind==='boosts'?t('Boost {n}',{n:i+1}):t('Attributes')),sel);row.append(label);}
+   fill();b.append(row);}
+  refresh();b.append(go);
+ }).catch(e=>{console.warn(ID,'eidolon level plan',e);b.remove();});
+}
 function companionPanel(p,master,c,source,openByDefault){
  const card=el('details','mp-panel mp-companion');card.open=companionOpen.has(c.id)||(openByDefault&&!companionOpen.has('closed:'+c.id));
  const sum=el('summary','mp-health-summary');const kind=companionKind(c);
@@ -303,6 +330,7 @@ function companionPanel(p,master,c,source,openByDefault){
  items(block(card,t('Feats')),c,['feat']);
  items(block(card,t('Actions')),c,['action']);
  devBlock(card,master,c);
+ raiseBlock(card,master,c);
  p.append(card);
 }
 function rowActions(row,...buttons){const group=el('div','mp-row-actions');group.append(...buttons);row.append(group);return group;}
@@ -737,6 +765,7 @@ Hooks.once('init',()=>{
  try{
   game.settings.register(ID,'mobileCleanup',{name:t('Phone view: hide Foundry and skip the map'),hint:t('On phones and tablets players see only the mobile view: the Foundry interface is hidden and the map is not loaded (browser setting Disable canvas). Takes effect after reloading. Turn it off to get the normal Foundry view back on this device.'),scope:'client',config:true,type:Boolean,default:true,onChange:()=>{}});
   game.settings.register(ID,'writeLevelUp',{name:t('Write level up to the character sheet'),hint:t('Players can apply a completed level up to their character: level, feats, ability boosts and skill increases. A backup is made first. Only the GM can change this.'),scope:'world',config:true,type:Boolean,default:false,restricted:true,onChange:()=>schedule()});
+  game.settings.register(ID,'writeCompanion',{name:t('Write eidolon level to the companion'),hint:t('Players can raise their eidolon to the level of its summoner in the module, including the attribute choices. A backup is made first. Only the GM can change this.'),scope:'world',config:true,type:Boolean,default:false,restricted:true,onChange:()=>schedule()});
   game.settings.register(ID,'writeCharacterBuild',{name:t('Create characters and change class or ancestry'),hint:t('Players can create new characters and change class, ancestry, heritage or background of their character in the module. A backup is made first. Only the GM can change this.'),scope:'world',config:true,type:Boolean,default:false,restricted:true,onChange:()=>schedule()});
   game.settings.register(ID,'levelTarget',{scope:'world',config:false,type:Object,default:{mode:'group',groupLevel:null,perActor:{}},onChange:()=>schedule()});
   game.settings.register(ID,'gmSeen',{scope:'world',config:false,type:Object,default:{}});
