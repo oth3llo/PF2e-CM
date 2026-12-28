@@ -1,3 +1,15 @@
+# Unveroeffentlicht
+
+## Zusaetzliche Zauber der Stufe 1 (Neuanlage)
+
+- PF2e 8.7.2 vergibt Schul-, Patron-, Apparitions- und Link-Zauber nicht selbst (die Klassenmerkmale haben keine GrantItem-Regeln fuer Zauber). Die Stufe-1-Auswahl legt sie jetzt an (`src/l1-extras.mjs`, Schreiben in `writeLevelOne` ueber `more`). Die Zauberlisten werden zur Laufzeit aus den Beschreibungen der gewaehlten Schule, des Patrons und der Apparitionen gelesen.
+- Magier: Lehrplan der Schule. Ein Zaubertrick und zwei Zauber des 1. Grades aus dem Lehrplan kommen ins Zauberbuch (Regel: Journal Wizard, "Curriculum Spells"), je ein zusaetzlicher Platz bei Zaubertricks und Grad 1, der Schulzauber (initial) als Fokuszauber. Schule der Einheitlichen Theorie: kein Lehrplan, nur Schulzauber.
+- Hexe: Tradition aus dem Patron (kein Handwahl-Schritt mehr), Hex-Zaubertrick im Fokuseintrag, Zauber des Vertrauten aus der Lektion im Zauberbuch (bei Wahl, z. B. Wilding Steward, waehlt der Spieler).
+- Animist: zwei Apparitionen und Hauptgeist waehlen. Spontaner Apparitionseintrag (goettlich, ein Platz Grad 1, Zauber alle als Signaturzauber), Gefaessezauber des Hauptgeistes im Fokuseintrag. Der vorbereitende Eintrag hat jetzt 2 Zaubertricks und 1 Zauber (die Klassentabelle mischt die Apparitionsplaetze darunter und hatte 4 und 2).
+- Beschwoerer: Evolution Surge (Fokuszauber) und Boost Eidolon (Link-Zaubertrick) im Fokuseintrag, Tradition aus dem Eidolon.
+- Fokuspunkte: der Pool waechst mit den Fokuszaubern von selbst, nach dem Anlegen wird er aufgefuellt.
+- Nicht gebaut: Lore-Fertigkeiten der Apparitionen, Fokuszauber anderer Klassen (Blutlinie, Domaene, Orden), Schulzauber ab Stufe 2.
+
 # 0.10.1
 
 ## Startmenue

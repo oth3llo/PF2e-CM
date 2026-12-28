@@ -163,6 +163,8 @@ export function levelOneFeatData(source, kind) {
 
 // ---- Zauber der Stufe 1 (rein) ----
 export const TRADITIONS = ['arcane', 'divine', 'occult', 'primal'];
+// Animist, Stufe 1 (PF2e 8.7.2, Klassenmerkmal Animist & Apparition Spellcasting): vorbereitet 2 Zaubertricks und ein Zauber des 1. Grades. Die Tabelle in spell-tables mischt die Apparitionsplätze darunter.
+const ANIMIST_L1_SLOTS = {0: 2, 1: 1};
 const NO_L1_SPELLS = new Set(['technomancer']); // nicht im PF2e-System 8.7.2
 // Zauberbuch, Vertrautenwissen oder Dirge einer Stufe-1-Klasse (PF2e 8.7.2, Klassenmerkmal "Spellcasting"): Zaubertricks, Zauber des 1. Grades, feste Zauber.
 const BOOKS = {wizard: {cantrips: 10, rank1: 5}, witch: {cantrips: 10, rank1: 5}, magus: {cantrips: 8, rank1: 5}, necromancer: {cantrips: 8, rank1: 5, mustHave: 'harm'}};
@@ -173,7 +175,7 @@ export function spellSetup({classSlug, subclass = null, tradition = null} = {}) 
   if (!def || NO_L1_SPELLS.has(classSlug)) return null;
   const fixed = TRADITIONS.includes(def.tradition) ? def.tradition : null;
   const chosen = fixed ?? (TRADITIONS.includes(tradition) ? tradition : null);
-  const row = def.slots?.[1] ?? {};
+  const row = ANIMIST_L1_SLOTS && classSlug === 'animist' ? ANIMIST_L1_SLOTS : (def.slots?.[1] ?? {});
   const slots = {};
   for (const [rank, n] of Object.entries(row)) slots[Number(rank)] = n;
   const needs = def.type === 'spontaneous' ? spellNeeds({classSlug, level: 1, subclass}) : null;
@@ -263,12 +265,37 @@ export async function writeBuild(actor, steps, {ask, snapshot, restore, extraUpd
 
 // Talente und Fertigkeiten der Stufe 1 schreiben. feats: [{kind, uuid}], skills: [Kürzel]. Ein Vorgang, Sicherung vorab,
 // bei Fehler Wiederherstellung. Fertigkeiten: Rang 0 auf 1, nur Grundfertigkeiten.
-export async function writeLevelOne(actor, {feats = [], skills = [], spell = null, ask, snapshot, restore, extraUpdate = {}, now = Date.now()} = {}) {
+// Zauber per UUID laden. Die Verweise der PF2e-Beschreibungen nennen Namen statt Ids (Compendium.pf2e.spells-srd.Item.Name): erst fromUuid, dann Index nach Name.
+export async function loadSpellDoc(uuid) {
+  let doc = await fromUuid(uuid);
+  if (!doc) {
+    const m = /^Compendium\.([^.]+\.[^.]+)\.Item\.(.+)$/.exec(uuid);
+    const pack = m ? globalThis.game?.packs?.get(m[1]) : null;
+    const hit = pack ? (pack.index.getName?.(m[2]) ?? pack.index.find(e => e.name === m[2])) : null;
+    if (hit) doc = await pack.getDocument(hit._id);
+  }
+  return doc;
+}
+// Zusätzliche Zaubereinträge (Fokus, Apparitionen): [{kind, name, tradition, ability, slots, uuids, signature}]. Gleiche Prüfung wie beim Haupteintrag.
+export function validMore(more, actor = null) {
+  if (!Array.isArray(more)) return false;
+  const hasFocus = !!actor?.items?.some(i => i.type === 'spellcastingEntry' && i.system?.prepared?.value === 'focus');
+  let focus = 0;
+  for (const m of more) {
+    if (!['focus', 'spontaneous'].includes(m?.kind) || !Array.isArray(m.uuids) || !TRADITIONS.includes(m.tradition)) return false;
+    if (m.uuids.some(u => typeof u !== 'string' || !u.startsWith('Compendium.'))) return false;
+    if (m.kind === 'focus' && (hasFocus || ++focus > 1)) return false;
+  }
+  return true;
+}
+
+export async function writeLevelOne(actor, {feats = [], skills = [], spell = null, more = [], ask, snapshot, restore, extraUpdate = {}, now = Date.now()} = {}) {
   if (!actor?.isOwner || actor.type !== 'character') throw Error('Character is not editable.');
   if (busy.has(actor.id)) throw Error('Operation failed.');
   const old = markerOf(actor);
   if (old && now - (old.at ?? 0) < MARKER_TIMEOUT_MS) throw Error('A change is already running or was interrupted.');
   if (feats.some(f => !SLOT_KINDS.includes(f?.kind) || typeof f?.uuid !== 'string' || !f.uuid.startsWith('Compendium.'))) throw Error('Choice is not valid.');
+  if (!validMore(more, actor)) throw Error('Choice is not valid.');
   if (skills.some(k => !BASIC_SKILL_KEYS.includes(k) || (actor.skills?.[k]?.rank ?? 0) !== 0) || new Set(skills).size !== skills.length) throw Error('Choice is not valid.');
   busy.add(actor.id);
   try {
@@ -288,6 +315,24 @@ export async function writeLevelOne(actor, {feats = [], skills = [], spell = nul
         }
         await actor.createEmbeddedDocuments('Item', creates, {keepId: true});
         if (!actor.items.get(entryId)) throw Error('Operation failed.');
+      }
+      for (const m of more) {
+        const entryId = randomId(), creates = [entryData({kind: m.kind, slots: m.slots ?? {}, tradition: m.tradition}, {name: m.name, ability: m.ability, id: entryId})];
+        for (const u of m.uuids) {
+          const doc = await loadSpellDoc(u);
+          if (!doc || doc.type !== 'spell') throw Error('Choice is not valid.');
+          const item = spellItemData(doc.toObject(), entryId, randomId());
+          if (m.signature && !(item.system?.traits?.value ?? []).includes('cantrip')) item.system.location.signature = true;
+          item._stats = {...(item._stats ?? {}), compendiumSource: doc.uuid ?? u};
+          creates.push(item);
+        }
+        await actor.createEmbeddedDocuments('Item', creates, {keepId: true});
+        if (!actor.items.get(entryId)) throw Error('Operation failed.');
+      }
+      if (more.some(m => m.kind === 'focus')) {
+        // Der Fokuspool wächst mit den Fokuszaubern von selbst (max); aufgefüllt wird er nicht.
+        const max = Number(actor.system?.resources?.focus?.max ?? 0);
+        if (max > 0) extraUpdate = {...extraUpdate, 'system.resources.focus.value': max};
       }
       for (const f of feats) {
         const doc = await fromUuid(f.uuid);
