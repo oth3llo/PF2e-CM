@@ -1,3 +1,11 @@
+# 0.11.2
+
+## Wiederholen mit Heldenpunkt, Tod abwenden
+
+- Unter dem letzten sichtbaren Wurf erscheint der Knopf "Mit Heldenpunkt wiederholen (n übrig)" (Fertigkeits-, Wahrnehmungs-, Rettungs-, Angriffs- und Flat-Checks sowie Initiative; nicht bei Schaden, nicht bei schon wiederholten Würfen). Dahinter steckt PF2es `Check.rerollFromMessage`, das den Punkt abzieht. Beim Erholungswurf wirkt das neue Ergebnis automatisch (das erste wird zurückgenommen).
+- "Tod abwenden" (Player Core S. 413): bei 0 TP, im Block "Sterbend und verwundet": alle Heldenpunkte ausgeben (mindestens 1), sterbend endet, der Charakter bleibt bei 0 TP stabil bewusstlos, verwundet ändert sich nicht. Mit Rückfrage und Rückgängig (Heldenpunkte werden zurückgegeben).
+- Rückgängig im Kampf-Tab nimmt jetzt auch ausgegebene Heldenpunkte zurück.
+
 # 0.11.1
 
 ## Würfe wirken sofort

@@ -1,7 +1,7 @@
 // Kampf-Tab: Initiative, Reihenfolge, TP mit Rückgängig, sterbend/verwundet, Zustände.
 // Alle Helfer kommen aus main.mjs (ctx), damit die Ansicht dieselben Bausteine wie die übrigen Tabs nutzt.
 import {t,conditionLabel} from './i18n.mjs';
-import {combatInfo,vitalState,isDown,snapshot,TRACKED,VALUED,changeHp,fallUnconscious,applyRecovery,rollAndApplyRecovery,applyRecoveryReroll,stepCondition,undoLast,undoSize,undoLabel,rollInitiative,endTurn} from './combat.mjs';
+import {combatInfo,vitalState,isDown,snapshot,TRACKED,VALUED,changeHp,fallUnconscious,applyRecovery,rollAndApplyRecovery,applyRecoveryReroll,avoidDeath,heroPoints,stepCondition,undoLast,undoSize,undoLabel,rollInitiative,endTurn} from './combat.mjs';
 import {staminaOn} from './adapter.mjs';
 
 // Hinweis zum zuletzt angewendeten Wurf, kurz sichtbar (60 s).
@@ -104,7 +104,8 @@ function dyingBlock(p,a,{el,block,line,button,act,runNative,quickRoll},off){
   if(dyingNow){
     b.append(el('strong','mp-dying-value',t('Dying {value} of {max}',{value:s.dying,max:s.dyingMax})));
     if(s.dying>=s.dyingMax)b.append(el('p','mp-danger-text',t('Dead. Tell your GM.')));
-    else{
+    avoidDeathButton(b,a,{el,button,act},off);
+    if(s.dying<s.dyingMax){
       const r=button(t('Recovery check'),()=>act(async()=>{const res=await runNative(()=>rollAndApplyRecovery(a));setCombatNote(a.id,recoveryNote(res));}),'mp-primary');r.disabled=off;b.append(r);
       b.append(el('p','mp-muted',t('The result is applied automatically.')));
       const manual=el('details','mp-recovery-manual');manual.append(el('summary','',t('Apply the result by hand')));
@@ -120,6 +121,7 @@ function dyingBlock(p,a,{el,block,line,button,act,runNative,quickRoll},off){
     if(unconscious)b.append(el('p','mp-muted',t('Unconscious at 0 HP, stable.')));
     else{
       b.append(el('strong','',t('Fell to 0 HP')));
+      avoidDeathButton(b,a,{el,button,act},off);
       const grid=el('div','mp-gear-actions');
       for(const [crit,key] of [[false,'Dying (normal hit)'],[true,'Dying (critical hit)']]){
         const x=button(t(key),()=>act(async()=>{const plan=await fallUnconscious(a,crit);if(plan.dead)throw Error('Dead. Tell your GM.');}),'mp-danger');x.disabled=off;grid.append(x);
@@ -171,4 +173,11 @@ function persistentBlock(parent,a,{el,line,button,act,runNative},off){
     const x=button(t('Recovery check'),()=>act(()=>runNative(()=>item.rollRecovery())));
     x.disabled=off||!a.isOwner;r.append(x);
   }
+}
+
+function avoidDeathButton(parent,a,{el,button,act},off){
+  const n=heroPoints(a);
+  const x=button(t('Avoid death'),()=>{if(!confirm(t('Spend all {count} hero points to avoid death?',{count:n})))return;act(async()=>{await avoidDeath(a);setCombatNote(a.id,t('Avoided death with hero points. Dying ends, the character is stable at 0 HP.'));});},'mp-hero-avoid');
+  x.disabled=off||n<1;parent.append(x);
+  parent.append(el('small','mp-muted',n<1?t('No hero points left.'):t('Spends all hero points ({count}). Dying ends, wounded does not change.',{count:n})));
 }

@@ -773,5 +773,13 @@
   "PF2EMP.CMB2_9": "Stabilisiert: sterbend endet, verwundet steigt um 1.",
   "PF2EMP.CMB2_10": "Das Ergebnis wird automatisch angewendet.",
   "PF2EMP.CMB2_11": "Ergebnis von Hand eintragen",
-  "PF2EMP.CMB2_12": "SG"
+  "PF2EMP.CMB2_12": "SG",
+  "PF2EMP.CMB3_1": "Mit Heldenpunkt wiederholen ({count} übrig)",
+  "PF2EMP.CMB3_2": "Tod abwenden",
+  "PF2EMP.CMB3_3": "Alle {count} Heldenpunkte ausgeben, um den Tod abzuwenden?",
+  "PF2EMP.CMB3_4": "Gibt alle Heldenpunkte aus ({count}). Sterbend endet, verwundet ändert sich nicht.",
+  "PF2EMP.CMB3_5": "Tod mit Heldenpunkten abgewendet. Sterbend endet, der Charakter ist bei 0 TP stabil.",
+  "PF2EMP.CMB3_6": "Keine Heldenpunkte mehr.",
+  "PF2EMP.CMB3_7": "Nur bei 0 TP möglich.",
+  "PF2EMP.CMB3_8": "Wiederholen ist nicht möglich."
 }

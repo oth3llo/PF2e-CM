@@ -65,10 +65,11 @@ export function snapshot(actor){
     const c = actor.getCondition?.(slug);
     conditions[slug] = c ? (Number.isFinite(c.value) && c.value!==null ? Number(c.value) : 1) : 0;
   }
-  return {hp:Number(hp.value),temp:Number(hp.temp??0),conditions};
+  return {hp:Number(hp.value),temp:Number(hp.temp??0),hero:heroPoints(actor),conditions};
 }
+export const heroPoints = actor => { const v=Number(actor?.system?.resources?.heroPoints?.value??0); return Number.isFinite(v)?v:0; };
 export function sameSnapshot(a,b){
-  if(a.hp!==b.hp||a.temp!==b.temp)return false;
+  if(a.hp!==b.hp||a.temp!==b.temp||(a.hero??0)!==(b.hero??0))return false;
   return TRACKED.every(slug=>(a.conditions[slug]??0)===(b.conditions[slug]??0));
 }
 export function changedConditions(from,to){
@@ -180,6 +181,7 @@ export async function undoLast(actor){
   if(before.hp!==after.hp||before.temp!==after.temp){
     await actor.update({'system.attributes.hp.value':before.hp,'system.attributes.hp.temp':before.temp});
   }
+  if((before.hero??0)!==(after.hero??0))await actor.update({'system.resources.heroPoints.value':before.hero});
   // sterbend zuerst entfernen/setzen, unconscious zuletzt: PF2e verwaltet es über sterbend
   const order = changedConditions(before,after).sort((a,b)=>(a==='unconscious')-(b==='unconscious'));
   for(const slug of order)await setConditionValue(actor,slug,before.conditions[slug]??0);
@@ -282,6 +284,41 @@ export async function applyRecoveryReroll(actor,message){
   const plan = await applyRecovery(actor,delta);
   lastAuto.set(actor.id,{at:Date.now(),delta});
   return {applied:true,reroll:true,degree,delta,plan};
+}
+
+/**
+ * Tod abwenden (Player Core S. 413): alle Heldenpunkte (mindestens 1) ausgeben, sterbend endet, der Charakter ist bei 0 TP
+ * stabil. Verwundet ändert sich dadurch nicht. PF2e entfernt unconscious mit sterbend mit, deshalb wird es neu gesetzt.
+ */
+export async function avoidDeath(actor){
+  if(!owned(actor))throw Error('Character is not editable.');
+  const state = vitalState(actor.system.attributes);
+  const hero = heroPoints(actor);
+  if(hero<1)throw Error('No hero points left.');
+  if(!isDown(state))throw Error('Only possible at 0 HP.');
+  await recorded(actor,'Avoid death',async()=>{
+    await actor.update({'system.resources.heroPoints.value':0});
+    if(state.dying>0)await setConditionValue(actor,'dying',0);
+    await setConditionValue(actor,'unconscious',1);
+  });
+  return {spent:hero};
+}
+
+// Wurf mit Heldenpunkt wiederholen (PF2e: Check.rerollFromMessage zieht den Punkt ab und ersetzt die Nachricht).
+const REROLLABLE = ['skill-check','perception-check','saving-throw','attack-roll','spell-attack-roll','flat-check','initiative','counteract-check'];
+export function canHeroReroll(actor,message){
+  if(!actor||!message||!owned(actor))return false;
+  if(message.actor?.id!==actor.id)return false;
+  if(!(message.isAuthor||globalThis.game?.user?.isGM))return false;
+  const ctx = message.flags?.pf2e?.context;
+  if(!ctx||!REROLLABLE.includes(ctx.type)||ctx.isReroll)return false;
+  if(!message.rolls?.length)return false;
+  if(heroPoints(actor)<1)return false;
+  return typeof globalThis.game?.pf2e?.Check?.rerollFromMessage==='function';
+}
+export async function heroReroll(actor,message){
+  if(!canHeroReroll(actor,message))throw Error('Reroll not possible.');
+  return globalThis.game.pf2e.Check.rerollFromMessage(message,{resource:'hero-points',keep:'new'});
 }
 
 export async function stepCondition(actor,slug,direction){
