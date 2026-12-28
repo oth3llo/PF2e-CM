@@ -34,9 +34,32 @@ test('PREQ-ADP-1 own phrasings are decided through the adapter at the current le
   'expert in at least one saving throw':'met','at least two stances':'met','at least three stances':'unmet'};
  for(const [t,v] of Object.entries(expect))assert.equal(check(a,t,5),v,t);
 });
-test('PREQ-ADP-2 planned level: languages that are met stay met, everything else stays unknown with cause "future" or "data" (never invented)',()=>{
+test('PREQ-ADP-2 planned level without a projection: what is met today stays met, what is not met stays unknown (never refuted)',()=>{
  const a=setup();
  assert.equal(check(a,'You speak at least three languages.',6),'met');
  assert.match(check(a,'You speak at least four languages.',6),/^unknown/);
- assert.match(check(a,'You have a swim Speed',6),/^unknown/);
+ assert.equal(check(a,'You have a swim Speed',6),'met');
+ assert.match(check(a,'You have a fly Speed',6),/^unknown/);
+ assert.match(check(a,'can cast 4th rank spells',6),/^unknown/);
+});
+
+test('PREQ-ADP-3 planned level with a complete projection: refuted when the projected state says no, met when it says yes',()=>{
+ const a=setup();
+ const projection={classRules:[{key:'ActiveEffectLike',mode:'upgrade',path:'system.proficiencies.attacks.martial.rank',value:3},{key:'BaseSpeed',selector:'fly-speed',value:30}],featRules:[],complete:true,landSpeed:25,classSlug:'wizard'};
+ const ctx=(opts={})=>prerequisiteContext(a,8,{projection,...opts});
+ const st=(t,opts)=>{const c=reviewPrerequisites(feat('x',[t]),ctx(opts)).checks[0];return c.status;};
+ assert.equal(st('master proficiency in a weapon'),'met');
+ // weapon ranks are proven by the projection but never refuted by it (measured: category ranks come out one low)
+ assert.equal(st('legendary proficiency in a weapon'),'unknown');
+ assert.equal(st('expert in at least one saving throw'),'met');
+ assert.equal(st('legendary proficiency in at least one saving throw'),'unmet');
+ assert.equal(st('fly Speed of at least 20 feet'),'met');
+ assert.equal(st('fly Speed of at least 40 feet'),'unmet');
+ assert.equal(st('can cast 4th rank spells'),'met');
+ assert.equal(st('can cast 9th rank spells'),'unmet');
+ // a plan that grants unnamed things cannot refute
+ assert.equal(st('master proficiency in a weapon',{unmodeledGrants:true}),'met');
+ // not modelled types never refute
+ assert.equal(st('Trained in Warfare Lore'),'met');
+ assert.equal(st('Master in Warfare Lore'),'unknown');
 });

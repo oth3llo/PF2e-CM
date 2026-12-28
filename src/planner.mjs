@@ -1,6 +1,7 @@
 import {ID,owned} from './adapter.mjs';
 import {skillChoiceSpecs,optionChoiceSpecs,specOptions,specAllows,SKILLS} from './feat-choices.mjs';
 import {readSecondClass,dualSlots,dualSkillIncreaseCount} from './dual-plan.mjs';
+import {ancestryFeatAllowed} from './ancestry-access.mjs';
 import {ownVariantState,paragonSlots,mythicSlots,mythicCandidateMatches} from './variants.mjs';
 const fields={class:'classFeatLevels',skill:'skillFeatLevels',general:'generalFeatLevels',ancestry:'ancestryFeatLevels'};
 export const currentLevel=a=>Number.isInteger(a?.level)?a.level:Number.isInteger(a?.system?.details?.level?.value)?a.system.details.level.value:null;
@@ -37,7 +38,7 @@ export function candidateMatches(a,slot,item,{ignoreLevel=false}={}){
   return !slug||traits.includes(slug)||traits.includes('archetype');
  }
  if(slot.kind==='general')return s.category==='general'||(s.category==='skill'&&traits.includes('general'));
- if(slot.kind==='ancestry')return s.category==='ancestry'; // heritage and adopted ancestry require review
+ if(slot.kind==='ancestry')return s.category==='ancestry'&&ancestryFeatAllowed(a,item); // ancestry and heritage traits, adopted and mixed ancestry; unknown stays allowed
  return s.category===slot.kind;
 }
 const safeId=s=>typeof s==='string'&&/^[a-zA-Z0-9_-]+$/.test(s);

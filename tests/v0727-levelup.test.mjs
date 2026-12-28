@@ -114,10 +114,10 @@ test('0.7.27-LU-12 a foreign marker after creation: own items go, the foreign ma
  await assert.rejects(applyLevelUp(a,{user,wait:async()=>{},deps:deps([{key:'5:class:0',eligibility:'met'}])}));
  assert.equal(a.items.contents.length,0);assert.equal(markerOf(a).attempt,'other');assert.equal(a._source.system.details.level.value,4);
 });
-test('0.7.27-LU-13 gradual boosts and manual attributes are blocked before anything is written',async()=>{
+test('0.7.27-LU-13 gradual boosts without the earlier boosts of the group, and manual attributes, are blocked before anything is written',async()=>{
  const a=actor(4),user=env(plan5(),[entry]);
  globalThis.game.pf2e.settings.variants.gab=true;
- let r=await checkLevelUp(a,{user,target:{mode:'group',groupLevel:9},deps:deps([{key:'5:class:0',eligibility:'met'}]).check});assert.ok(r.blocked.some(b=>b.reason==='boosts-gradual'));
+ let r=await checkLevelUp(a,{user,target:{mode:'group',groupLevel:9},deps:deps([{key:'5:class:0',eligibility:'met'}]).check});assert.ok(r.blocked.some(b=>b.reason==='boosts-gap'));
  globalThis.game.pf2e.settings.variants.gab=false;a._source.system.abilities={str:{value:18}};
  r=await checkLevelUp(a,{user,target:{mode:'group',groupLevel:9},deps:deps([{key:'5:class:0',eligibility:'met'}]).check});assert.ok(r.blocked.some(b=>b.reason==='boosts-manual'));
  assert.equal(a.calls.length,0);
@@ -203,4 +203,40 @@ test('0.7.27-LU-21 Int boost with the skills missing writes nothing',async()=>{
  const a=actor(4),p=plan5();p.boosts[5]=['str','dex','con','int'];
  const user=env(p,[entry]);
  await assert.rejects(applyLevelUp(a,{user,now:1000,wait:async()=>{},deps:deps([{key:'5:class:0',eligibility:'met'}])}),/not ready/);assert.equal(a.calls.length,0);
+});
+
+const gradualPlan=()=>{const p=empty();p.boosts[4]=['con'];return p;};
+test('RULE-GAB-1 gradual boosts: the level boost lands in the group bucket (key 5) after the earlier ones, nothing else is written',async()=>{
+ const a=actor(3),user=env(gradualPlan(),[]);globalThis.game.pf2e.settings.variants.gab=true;
+ a._source.system.build.attributes.boosts[5]=['str','dex'];
+ const r=await applyLevelUp(a,{user,now:1000,wait:async()=>{},deps:deps([])});
+ assert.equal(r.level,4);assert.equal(a._source.system.details.level.value,4);assert.deepEqual(a._source.system.build.attributes.boosts[5],['str','dex','con']);
+ assert.equal(a._source.system.build.attributes.boosts[4],undefined,'no bucket under the level key');assert.equal(markerOf(a),null);
+});
+test('RULE-GAB-2 gradual boosts: a failed write restores the group bucket',async()=>{
+ const a=actor(3),user=env(gradualPlan(),[]);globalThis.game.pf2e.settings.variants.gab=true;
+ a._source.system.build.attributes.boosts[5]=['str','dex'];
+ const real=a.update.bind(a);let n=0;a.update=async u=>{n++;if(n===3)throw Error('veto');return real(u);};
+ await assert.rejects(applyLevelUp(a,{user,wait:async()=>{},deps:deps([])}));
+ assert.equal(a._source.system.details.level.value,3);assert.deepEqual(a._source.system.build.attributes.boosts[5],['str','dex']);assert.equal(markerOf(a),null);
+});
+test('RULE-GAB-3 gradual boosts: an attribute already raised in the group is refused, a missing earlier boost blocks',async()=>{
+ const a=actor(3),user=env(gradualPlan(),[]);globalThis.game.pf2e.settings.variants.gab=true;
+ a._source.system.build.attributes.boosts[5]=['con','dex'];
+ let r=await checkLevelUp(a,{user,target:{mode:'group',groupLevel:9},deps:deps([]).check});assert.ok(r.blocked.some(b=>b.reason==='boosts-invalid'));
+ a._source.system.build.attributes.boosts[5]=['dex'];
+ r=await checkLevelUp(a,{user,target:{mode:'group',groupLevel:9},deps:deps([]).check});assert.ok(r.blocked.some(b=>b.reason==='boosts-gap'));
+});
+import {featLocation} from '../src/levelup.mjs';
+test('RULE-LOC-1 paragon and mythic calling slots get their own group, other slots keep group-level',()=>{
+ const a=actor(4);env(empty(),[]);
+ a.class.system.ancestryFeatLevels={value:[1,5,9,13,17]};
+ const v={fa:false,gab:false,abp:null,mythic:null,paragon:true,dual:false};
+ assert.equal(featLocation(a,'3:ancestry:0','ancestry',3,v),'bonus-3');
+ assert.equal(featLocation(a,'1:ancestry:0','ancestry',1,v),'ancestry-1','the regular slot keeps its place');
+ assert.equal(featLocation(a,'1:ancestry:1','ancestry',1,v),'bonus-1');
+ globalThis.game.pf2e.settings.campaign={feats:{sections:[{id:'ancestryParagon'}]}};
+ assert.equal(featLocation(a,'3:ancestry:0','ancestry',3,v),'ancestryParagon-3');
+ assert.equal(featLocation(a,'1:mythic-calling:0','mythic-calling',1,v),'mythic-calling');
+ assert.equal(featLocation(a,'5:class:0','class',5,{...v,paragon:false}),'class-5');
 });

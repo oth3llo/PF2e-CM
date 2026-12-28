@@ -1,7 +1,7 @@
 // Stufenaufstieg, Prüfung und Vorschau (ADR-005 Paket 6, S3a). Nur Lesen: schreibt weder auf den Bogen noch ins Plan-Flag.
 // Beantwortet: Darf dieser Charakter jetzt auf Stufe N+1? Was würde geschrieben? Was fehlt?
 import {currentLevel,variantState,levelSlots,skillIncreaseCount,readPlan,classIdentity} from './planner.mjs';
-import {advancement,boostCount,boostChoices,validateBoosts} from './advancement.mjs';
+import {advancement,boostCount,boostChoices,validateBoosts,gradualIndex,gradualKey,sourceBoostBucket} from './advancement.mjs';
 import {choicesComplete,optionsComplete} from './feat-choices.mjs';
 import {skillCap} from './skill-interval.mjs';
 import {intSkillOwed} from './historical-state.mjs';
@@ -10,7 +10,7 @@ import {levelsPending,readTarget} from './target-level.mjs';
 import {readClassChoices,classFeatureStatus} from './class-choices.mjs';
 
 // Gründe (reason) je blockierendem Punkt:
-//   target      keine offene Zielstufe          boosts-open / boosts-invalid / boosts-int / boosts-gradual
+//   target      keine offene Zielstufe          boosts-open / boosts-invalid / boosts-int / boosts-gap
 //   skills-open / skills-invalid                 feat-open / feat-stale / feat-unmet / feat-unknown / feat-choice
 //   class-choice (Klassenmerkmal mit Wahl, die der Plan nicht trägt)   class-unreadable
 // Jede Wahl, die dieser Prüfung nicht sicher bekannt ist, blockiert (Regel: nur vollständig und regelgültig schreiben).
@@ -41,7 +41,8 @@ export async function checkLevelUp(actor,{user=globalThis.game?.user,target=read
  const count=boostCount(level,variants.gab);
  if(count){
   const picks=boostChoices(actor,plan,level,variants);preview.boosts=picks;
-  if(variants.gab)blocked.push({kind:'boosts',reason:'boosts-gradual'});
+  // Gradual boosts are written one per level into the group bucket; the earlier boosts of the group must already be on the sheet (no holes).
+  if(variants.gab&&level>1&&sourceBoostBucket(actor,gradualKey(level)).length<gradualIndex(level))blocked.push({kind:'boosts',reason:'boosts-gap'});
   else if(Object.keys(actor?._source?.system?.abilities??{}).length>0)blocked.push({kind:'boosts',reason:'boosts-manual'});
   else if(picks.length!==count)blocked.push({kind:'boosts',reason:'boosts-open',open:count-picks.length});
   else {
@@ -91,8 +92,10 @@ export async function checkLevelUp(actor,{user=globalThis.game?.user,target=read
   preview.feats.push({slot:slot.key,name:entry.name});
   if(entry.classKey!=null&&entry.classKey!==classIdentity(actor)){blocked.push({kind:'feat',reason:'feat-stale',slot:slot.key,name:entry.name});continue;}
   const row=rows.find(r=>r.key===entry.slot);
-  if(!row||row.unavailable||row.eligibility==='unknown'){blocked.push({kind:'feat',reason:row?.unavailable?'feat-unreadable':'feat-unknown',slot:slot.key,name:entry.name});continue;}
-  if(row.eligibility==='blocked'){blocked.push({kind:'feat',reason:'feat-unmet',slot:slot.key,name:entry.name});continue;}
+  // row.passes comes from the prerequisite policy (world setting); rows without it keep the strict reading.
+  const passes=row?.passes??row?.eligibility==='met';
+  if(!row||row.unavailable||(!passes&&row.eligibility!=='blocked')){blocked.push({kind:'feat',reason:row?.unavailable?'feat-unreadable':'feat-unknown',slot:slot.key,name:entry.name});continue;}
+  if(!passes){blocked.push({kind:'feat',reason:'feat-unmet',slot:slot.key,name:entry.name});continue;}
   const doc=await (deps.resolveDoc??defaultResolve)(entry);
   if(!doc){blocked.push({kind:'feat',reason:'feat-unreadable',slot:slot.key,name:entry.name});continue;}
   const open=openChoiceSets(doc,entry);

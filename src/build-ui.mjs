@@ -1,0 +1,320 @@
+// Oberfläche für Neuanlage und Wechsel (Paket 2 und 3, Entwurf). Schreibt nur über writeBuild (abc-write.mjs).
+// deps aus main.mjs: el, button, dialog(title), pickRow(options,onPick).
+import {t, attributeLabel, typeLabel, statisticLabel} from './i18n.mjs';
+import {readablePacks, searchIndex, indexDisplayNames, packMayHold} from './compendium.mjs';
+import {boostSlots, writeBuild, changeImpact, CANCEL, ATTRS, KINDS, levelOneSlots, skillBudget, featFits, writeLevelOne, BASIC_SKILL_KEYS, spellSetup, spellFits, TRADITIONS} from './abc-write.mjs';
+import {takeSnapshot, listSnapshots, restoreSnapshot} from './backup.mjs';
+import {requestCharacter} from './character-create-wire.mjs';
+import {ID} from './adapter.mjs';
+
+const snapshot = a => takeSnapshot(a, {reason: 'build-change', kind: 'pre'});
+const restore = async (a, snap) => {
+  const entry = listSnapshots(a.id).find(x => x.key === snap.key);
+  if (!entry) throw Error('Backup unavailable.');
+  return restoreSnapshot(a, entry, {keepVitals: false});
+};
+const shortAttr = a => String(attributeLabel(a)).slice(0, 3).toLocaleUpperCase();
+const uuidOf = (pack, row) => `Compendium.${pack.collection}.Item.${row._id}`;
+
+// Zeilen eines Typs aus allen lesbaren Compendien, sortiert nach angezeigtem Namen.
+export async function rowsFor(kind, query = '') {
+  const out = [];
+  for (const pack of readablePacks()) {
+    if (!packMayHold(pack, [kind])) continue;
+    let rows = [];
+    try { rows = await searchIndex(pack, [kind], query); } catch { continue; }
+    for (const row of rows) out.push({row, uuid: uuidOf(pack, row), name: indexDisplayNames(row).primary || row.name});
+  }
+  return out.sort((a, b) => a.name.localeCompare(b.name));
+}
+
+// Eine Frage von PF2e (ChoiceSet) in der Modul-Oberfläche stellen. Antwort: Wert, null oder CANCEL.
+export function askChoice(info, {el, button, dialog}) {
+  return new Promise(resolve => {
+    let done = false;
+    const d = dialog(info.name || t('Choice'));
+    const finish = v => { if (done) return; done = true; resolve(v); if (d.open) d.close(); };
+    d.addEventListener('close', () => finish(CANCEL), {once: true});
+    if (info.prompt) d.append(el('p', 'mp-muted', info.prompt));
+    const list = el('div', 'mp-build-list');
+    let query = '';
+    const draw = () => {
+      list.replaceChildren();
+      for (const c of info.choices.filter(c => !query || c.label.toLocaleLowerCase().includes(query))) list.append(button(c.label, () => finish(c.value)));
+    };
+    if (info.choices.length > 12) {
+      const q = el('input', 'mp-input'); q.type = 'search'; q.placeholder = t('Search');
+      q.addEventListener('input', () => { query = q.value.trim().toLocaleLowerCase(); draw(); });
+      d.append(q);
+    }
+    d.append(list); draw();
+    if (info.allowNoSelection) d.append(button(t('No selection'), () => finish(null)));
+    d.append(button(t('Cancel'), () => finish(CANCEL)));
+  });
+}
+
+// Auswahlliste mit Suche. onPick(entry)
+function pickerList(host, kind, {el, button}, {filter = () => true, onPick, selected = null}) {
+  const q = el('input', 'mp-input'); q.type = 'search'; q.placeholder = t('Search');
+  const list = el('div', 'mp-build-list');
+  let token = 0;
+  const draw = async () => {
+    const mine = ++token;
+    const rows = (await rowsFor(kind, q.value)).filter(x => filter(x.row));
+    if (mine !== token) return;
+    list.replaceChildren();
+    if (!rows.length) list.append(el('p', 'mp-muted', t('Nothing found.')));
+    for (const x of rows.slice(0, 80)) {
+      const b = button(x.name, () => onPick(x), selected === x.uuid ? 'is-on' : '');
+      list.append(b);
+    }
+    if (rows.length > 80) list.append(el('small', 'mp-muted', t('Narrow the search to see more.')));
+  };
+  q.addEventListener('input', draw);
+  host.append(q, list); draw();
+}
+
+// Mehrfachauswahl mit Suche und Obergrenze. picked: Map uuid -> Name (wird verändert), onChange()
+function multiPicker(host, kind, {el, button}, {filter = () => true, picked, limit, onChange}) {
+  const q = el('input', 'mp-input'); q.type = 'search'; q.placeholder = t('Search');
+  const info = el('small', 'mp-muted'), list = el('div', 'mp-build-list');
+  let token = 0;
+  const count = () => { info.textContent = `${picked.size} / ${limit}`; };
+  const draw = async () => {
+    const mine = ++token;
+    const rows = (await rowsFor(kind, q.value)).filter(x => filter(x.row));
+    if (mine !== token) return;
+    list.replaceChildren(); count();
+    for (const x of rows.slice(0, 120)) {
+      const b = button(x.name, () => {
+        if (picked.has(x.uuid)) picked.delete(x.uuid); else if (picked.size < limit) picked.set(x.uuid, x.name);
+        b.classList.toggle('is-on', picked.has(x.uuid)); count(); onChange?.();
+      }, picked.has(x.uuid) ? 'is-on' : '');
+      list.append(b);
+    }
+    if (!rows.length) list.append(el('p', 'mp-muted', t('Nothing found.')));
+  };
+  q.addEventListener('input', draw);
+  host.append(q, info, list); draw();
+}
+
+// Attributswahl je Item: eine Reihe aus sechs Knöpfen je offenem Platz.
+async function slotsOf(entry) {
+  if (!entry) return [];
+  const doc = await fromUuid(entry.uuid);
+  const src = doc?.toObject?.() ?? {};
+  return {src, kind: src.type, slots: boostSlots(src.type, src)};
+}
+const lockedOf = src => Object.values(src?.system?.boosts ?? {}).filter(b => Array.isArray(b?.value) && b.value.length === 1).map(b => b.value[0]);
+
+// Gemeinsamer Ablauf: Wahl der Items, Attribute, Schreiben. kinds: Reihenfolge der Schritte.
+function runWizard(deps, {title, kinds, actor = null, resume = null, name = false, free = false, heading = null, onDone}) {
+  const {el, button, dialog, pickRow} = deps;
+  const d = dialog(title);
+  const body = el('div', 'mp-build-body'); d.append(body);
+  const st = {name: (actor ?? resume)?.name ?? '', entries: {}, picks: {}, sources: {}, free: [], busy: false, error: ''};
+  const steps = [...(name ? ['name'] : []), ...kinds, 'attributes', 'summary'];
+  let i = 0;
+  const go = n => { i = n; draw().catch(e => { st.error = t(e?.message ?? 'Operation failed.'); body.append(el('p', 'mp-plan-review', st.error)); }); };
+  const nav = (next = true) => { const row = el('div', 'mp-menu-actions'); if (i > 0 && !st.busy) row.append(button(t('Back'), () => go(i - 1))); if (next) row.append(button(t('Next'), () => go(i + 1), 'mp-primary')); return row; };
+  async function draw() {
+    body.replaceChildren();
+    if (heading) body.append(heading);
+    const step = steps[i];
+    body.append(el('small', 'mp-gold', `${i + 1} / ${steps.length}`));
+    if (step === 'name') {
+      const n = el('input', 'mp-input'); n.value = st.name; n.maxLength = 60; n.placeholder = t('Name');
+      n.addEventListener('input', () => { st.name = n.value; nx.disabled = !n.value.trim(); });
+      body.append(el('h3', '', t('Name')), n);
+      const row = nav(); const nx = row.querySelector('.mp-primary'); nx.disabled = !st.name.trim(); body.append(row);
+    } else if (KINDS.includes(step)) {
+      body.append(el('h3', '', typeLabel(step)));
+      const anc = st.entries.ancestry;
+      const slug = anc?.row?.system?.slug;
+      pickerList(body, step, deps, {
+        selected: st.entries[step]?.uuid ?? null,
+        filter: step === 'heritage' && slug ? row => !row.system?.ancestry?.slug || row.system.ancestry.slug === slug : () => true,
+        onPick: x => { st.entries[step] = x; st.picks[step] = {}; delete st.sources[step]; go(i + 1); },
+      });
+      if (st.entries[step]) body.append(el('p', '', `${t('Selected')}: ${st.entries[step].name}`), nav());
+      else body.append(nav(false));
+    } else if (step === 'attributes') {
+      body.append(el('h3', '', t('Ability boosts')));
+      let any = false;
+      for (const k of kinds) {
+        const e = st.entries[k]; if (!e) continue;
+        if (!st.sources[k]) st.sources[k] = await slotsOf(e);
+        const {src, slots} = st.sources[k];
+        const chosenIn = () => Object.values(st.picks[k] ?? {});
+        for (const slot of slots) {
+          any = true;
+          const taken = new Set([...lockedOf(src), ...Object.entries(st.picks[k] ?? {}).filter(([key]) => key !== slot.key).map(([, v]) => v)]);
+          body.append(el('small', 'mp-muted', `${e.name}: ${t(k === 'class' ? 'Key attribute' : slot.options.length >= 6 ? 'Free ability boost' : 'Ability boost')}`));
+          body.append(pickRow(slot.options.map(o => ({v: o, label: shortAttr(o), aria: attributeLabel(o), on: st.picks[k]?.[slot.key] === o, disabled: taken.has(o) && k !== 'class'})), o => { st.picks[k] = {...st.picks[k], [slot.key]: o.v}; draw(); }));
+        }
+      }
+      if (free) {
+        any = true;
+        body.append(el('small', 'mp-muted', t('Four free ability boosts at level 1, all different.')));
+        body.append(pickRow(ATTRS.map(a => ({v: a, label: shortAttr(a), aria: attributeLabel(a), on: st.free.includes(a)})), o => { st.free = st.free.includes(o.v) ? st.free.filter(x => x !== o.v) : st.free.length < 4 ? [...st.free, o.v] : st.free; draw(); }));
+      }
+      if (!any) body.append(el('p', 'mp-muted', t('Nothing to choose here.')));
+      const open = kinds.some(k => st.sources[k]?.slots.some(s => !s.options.includes(st.picks[k]?.[s.key]))) || (free && st.free.length !== 4);
+      const row = nav(); row.querySelector('.mp-primary').disabled = open; body.append(row);
+    } else {
+      body.append(el('h3', '', t('Summary')));
+      if (name) body.append(el('p', '', st.name));
+      for (const k of kinds) body.append(el('p', '', `${typeLabel(k)}: ${st.entries[k]?.name ?? '—'}`));
+      if (free) body.append(el('p', '', `${t('Ability boosts')}: ${st.free.map(attributeLabel).join(', ')}`));
+      body.append(el('p', 'mp-muted', t('PF2e may ask further questions of the chosen options. You answer them here. A backup is made first. If you cancel, everything is undone.')));
+      const row = el('div', 'mp-menu-actions');
+      if (!st.busy) row.append(button(t('Back'), () => go(i - 1)));
+      const ok = button(t(actor ? 'Apply change' : 'Create character'), async () => {
+        if (st.busy) return; st.busy = true; ok.disabled = true; st.error = '';
+        try {
+          let target = actor;
+          if (!target && resume) target = resume;
+          if (!target) {
+            const r = await requestCharacter({name: st.name});
+            if (!r.ok) throw Error(r.reason === 'pending' ? 'Character request is waiting for a GM.' : r.reason === 'limit' ? 'You own too many characters.' : r.reason === 'rate' ? 'Too many characters created today.' : 'Character could not be created.');
+            if (!r.direct) { body.replaceChildren(el('p', '', t('Request sent. A GM will create the empty character when online. Open the module again afterwards to continue.'))); st.busy = false; return; }
+            target = r.actor;
+          }
+          const extra = {};
+          if (free) extra['system.build.attributes.boosts.1'] = st.free;
+          if (!actor) extra[`flags.${ID}.created.state`] = 'levelone';
+          await writeBuild(target, kinds.map(k => ({kind: k, uuid: st.entries[k].uuid, picks: st.picks[k] ?? {}})), {ask: info => askChoice(info, deps), snapshot, restore, extraUpdate: extra});
+          st.busy = false; if (d.open) d.close(); if (!actor) openLevelOne(target, deps, {onDone}); else onDone?.(target);
+        } catch (e) {
+          st.busy = false; ok.disabled = false;
+          body.append(el('p', 'mp-plan-review', t(e?.message === 'Cancelled.' ? 'Cancelled. Nothing was changed.' : (e?.message ?? 'Operation failed.'))));
+          console.error(ID, e);
+        }
+      }, 'mp-primary');
+      row.append(ok); body.append(row);
+    }
+  }
+  go(0);
+  return d;
+}
+
+export function openCreateWizard(deps, {onDone, resume = null} = {}) {
+  return runWizard(deps, {title: t('Create character'), kinds: ['ancestry', 'heritage', 'background', 'class'], name: !resume, free: true, actor: null, resume, onDone});
+}
+
+const CHOOSE = {keyAbility: 'Key attribute', classChoices: 'Class choices', classSkills: 'Trained skills of the class', classFeats: 'Class feats', spells: 'Spells', skillIncreases: 'Skill increases',
+  ancestryBoosts: 'Ancestry ability boosts', heritage: 'Heritage', ancestryFeats: 'Ancestry feats', languages: 'Languages', backgroundBoosts: 'Background ability boosts', backgroundSkill: 'Background skill'};
+const REVIEW_AT = {classFeats: 'class', ancestryFeats: 'ancestry'};
+// Bestätigungsfenster: nennt nur, was neu zu wählen ist.
+export function changeNotice(kind, items, level, {el}) {
+  const impact = changeImpact(kind, items, level);
+  const box = el('div', 'mp-build-notice');
+  box.append(el('p', '', t('PF2e removes the old one first. You choose again:')));
+  const ul = el('ul');
+  for (const key of impact.choose) {
+    const names = REVIEW_AT[key] === kind ? impact.review : [];
+    ul.append(el('li', '', `${t(CHOOSE[key])}${names.length ? ` (${names.join(', ')})` : ''}`));
+  }
+  box.append(ul);
+  if (impact.leftover.length) box.append(el('p', 'mp-muted', `${t('Stays on the character, not deleted')}: ${impact.leftover.join(', ')}`));
+  return box;
+}
+
+export function openChangeWizard(actor, kind, deps, {onDone} = {}) {
+  const kinds = kind === 'ancestry' ? ['ancestry', 'heritage'] : [kind];
+  const items = actor.toObject().items ?? [];
+  const notice = changeNotice(kind, items, actor.level ?? 1, deps);
+  return runWizard(deps, {title: t('Change {kind}', {kind: typeLabel(kind)}), kinds, actor, heading: notice, onDone});
+}
+
+// Stufe 1: Talente der Plätze und zusätzliche Fertigkeiten. Schreibt über writeLevelOne, danach gilt der Charakter als fertig.
+export function openLevelOne(actor, deps, {onDone} = {}) {
+  const {el, button, dialog, pickRow} = deps;
+  const cls = actor.class?.toObject?.() ?? null;
+  const slots = cls ? levelOneSlots(cls) : [];
+  const intMod = Number(actor.system?.abilities?.int?.mod ?? 0);
+  const budget = cls ? skillBudget(cls, intMod) : 0;
+  const owned = new Set(actor.items.filter(i => i.type === 'feat').map(i => i.slug ?? i.name));
+  const ctx = {ancestrySlug: actor.ancestry?.slug ?? null, classSlug: actor.class?.slug ?? null, owned};
+  const free = BASIC_SKILL_KEYS.filter(k => (actor.skills?.[k]?.rank ?? 0) === 0);
+  const classSlug = actor.class?.slug ?? null;
+  const hasEntry = kind => actor.items.some(i => i.type === 'spellcastingEntry' && i.system?.prepared?.value === kind);
+  let setup = classSlug ? spellSetup({classSlug}) : null;
+  if (setup && hasEntry(setup.kind)) setup = null;
+  const spells = {tradition: setup?.tradition ?? null, cantrips: new Map(), rank1: new Map()};
+  const d = dialog(t('Level 1 choices'));
+  const body = el('div', 'mp-build-body'); d.append(body);
+  const st = {feats: {}, skills: [], busy: false};
+  const steps = [...slots.map(sl => ({type: 'feat', slot: sl})), ...(budget > 0 ? [{type: 'skills'}] : []),
+    ...(setup?.needsTradition ? [{type: 'tradition'}] : []), ...(setup?.cantrips ? [{type: 'spells', rank: 0}] : []), ...(setup?.rank1 ? [{type: 'spells', rank: 1}] : []), {type: 'summary'}];
+  let i = 0;
+  const go = n => { i = n; draw().catch(e => body.append(el('p', 'mp-plan-review', t(e?.message ?? 'Operation failed.')))); };
+  async function draw() {
+    body.replaceChildren();
+    const step = steps[i];
+    body.append(el('small', 'mp-gold', `${i + 1} / ${steps.length}`));
+    if (step.type === 'feat') {
+      body.append(el('h3', '', t('{kind} feat', {kind: typeLabel(step.slot.kind === 'ancestry' ? 'ancestry' : step.slot.kind === 'class' ? 'class' : 'feat')})));
+      const taken = new Set(Object.entries(st.feats).filter(([k]) => k !== step.slot.key).map(([, v]) => v.uuid));
+      if (deps.browseFeat) {
+        // Wie der Planer: Voraussetzungen strikt ja/nein, nur wählbare Talente lassen sich übernehmen.
+        body.append(button(t('Choose feat'), () => deps.browseFeat(actor, step.slot, x => { st.feats[step.slot.key] = {uuid: x.uuid, name: x.name, kind: step.slot.kind}; go(i + 1); }), 'mp-primary'));
+      } else pickerList(body, 'feat', deps, {selected: st.feats[step.slot.key]?.uuid ?? null, filter: row => featFits(step.slot.kind, row, ctx) && !taken.has(row.uuid),
+        onPick: x => { st.feats[step.slot.key] = {uuid: x.uuid, name: x.name, kind: step.slot.kind}; go(i + 1); }});
+      const row = el('div', 'mp-menu-actions');
+      if (i > 0) row.append(button(t('Back'), () => go(i - 1)));
+      if (st.feats[step.slot.key]) { body.append(el('p', '', `${t('Selected')}: ${st.feats[step.slot.key].name}`)); row.append(button(t('Next'), () => go(i + 1), 'mp-primary')); }
+      body.append(row);
+    } else if (step.type === 'skills') {
+      body.append(el('h3', '', t('Additional trained skills')));
+      body.append(el('small', 'mp-muted', t('Choose {count} skills.', {count: budget})));
+      body.append(pickRow(free.map(k => ({v: k, label: statisticLabel(k, k), on: st.skills.includes(k)})), o => { st.skills = st.skills.includes(o.v) ? st.skills.filter(x => x !== o.v) : st.skills.length < budget ? [...st.skills, o.v] : st.skills; draw(); }));
+      const row = el('div', 'mp-menu-actions');
+      if (i > 0) row.append(button(t('Back'), () => go(i - 1)));
+      const nx = button(t('Next'), () => go(i + 1), 'mp-primary'); nx.disabled = st.skills.length !== budget; row.append(nx); body.append(row);
+    } else if (step.type === 'tradition') {
+      body.append(el('h3', '', t('Magic tradition')));
+      body.append(el('small', 'mp-muted', t('Your bloodline, patron or similar choice sets the tradition. Choose the one it names.')));
+      body.append(pickRow(TRADITIONS.map(x => ({v: x, label: t(x), on: spells.tradition === x})), o => { spells.tradition = o.v; spells.cantrips.clear(); spells.rank1.clear(); draw(); }));
+      const row = el('div', 'mp-menu-actions');
+      if (i > 0) row.append(button(t('Back'), () => go(i - 1)));
+      const nx = button(t('Next'), () => go(i + 1), 'mp-primary'); nx.disabled = !spells.tradition; row.append(nx); body.append(row);
+    } else if (step.type === 'spells') {
+      const cant = step.rank === 0, picked = cant ? spells.cantrips : spells.rank1, need = cant ? setup.cantrips : setup.rank1;
+      body.append(el('h3', '', t(cant ? 'Cantrips' : '1st-rank spells')));
+      const row = el('div', 'mp-menu-actions');
+      if (i > 0) row.append(button(t('Back'), () => go(i - 1)));
+      const must = !cant && setup.mustHave ? setup.mustHave : null;
+      const ready = () => picked.size === need && (!must || [...picked.values()].some(n => String(n).toLowerCase() === must));
+      const nx = button(t('Next'), () => go(i + 1), 'mp-primary'); nx.disabled = !ready(); row.append(nx);
+      const ownedSpells = new Set(actor.items.filter(x => x.type === 'spell').map(x => x.slug ?? x.name));
+      if (must) body.append(el('p', 'mp-muted', t('This class always has Harm in its list. Pick it as one of the spells.')));
+      multiPicker(body, 'spell', deps, {filter: r => spellFits(r, {tradition: spells.tradition, cantrip: cant, owned: ownedSpells, also: must}), picked, limit: need, onChange: () => { nx.disabled = !ready(); }});
+      body.append(row);
+    } else {
+      body.append(el('h3', '', t('Summary')));
+      if (setup) body.append(el('p', '', `${t('Spells')}: ${[...spells.cantrips.values(), ...spells.rank1.values()].join(', ') || t(setup.kind === 'prepared' ? 'Spells are prepared later.' : '—')}`));
+      for (const sl of slots) body.append(el('p', '', `${typeLabel(sl.kind === 'ancestry' || sl.kind === 'class' ? sl.kind : 'feat')}: ${st.feats[sl.key]?.name ?? '—'}`));
+      if (budget) body.append(el('p', '', `${t('Additional trained skills')}: ${st.skills.map(k => statisticLabel(k, k)).join(', ')}`));
+      body.append(el('p', 'mp-muted', t('A backup is made first. If you cancel, everything is undone.')));
+      const row = el('div', 'mp-menu-actions');
+      row.append(button(t('Back'), () => go(i - 1)));
+      const ok = button(t('Finish character'), async () => {
+        if (st.busy) return; st.busy = true; ok.disabled = true;
+        try {
+          await writeLevelOne(actor, {feats: slots.map(sl => ({kind: sl.kind, uuid: st.feats[sl.key]?.uuid})), skills: st.skills,
+            spell: setup ? {setup: {...setup, tradition: spells.tradition}, uuids: [...spells.cantrips.keys(), ...spells.rank1.keys()], name: `${actor.name} ${t('Spells')}`, ability: actor.system?.details?.keyability?.value ?? 'int'} : null, ask: info => askChoice(info, deps), snapshot, restore,
+            extraUpdate: {[`flags.${ID}.created.state`]: 'ready'}});
+          st.busy = false; if (d.open) d.close(); onDone?.(actor);
+        } catch (e) {
+          st.busy = false; ok.disabled = false;
+          body.append(el('p', 'mp-plan-review', t(e?.message === 'Cancelled.' ? 'Cancelled. Nothing was changed.' : (e?.message ?? 'Operation failed.'))));
+          console.error(ID, e);
+        }
+      }, 'mp-primary');
+      row.append(ok); body.append(row);
+    }
+  }
+  go(0);
+  return d;
+}

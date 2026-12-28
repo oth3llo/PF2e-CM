@@ -6,6 +6,10 @@ import {parseAllPrerequisiteNodes} from './leveler-prerequisites-parsers.mjs';
 import {slugify} from './leveler-utils-pf2e-api.mjs';
 import {normalizeSkillSlug} from './leveler-utils-skill-slugs.mjs';
 import {currentBuildState,buildBounds} from './build-state.mjs';
+import {passesRules,dedicationRuleEnabled} from './prerequisite-policy.mjs';
+import {archetypeInfo,dedicationVerdict} from './dedication.mjs';
+import {t} from './i18n.mjs';
+import {projectSide,prefetchProjection,PROJECTED_TYPES,PROJECTED_EXT,PROVEN_EXT} from './build-projection.mjs';
 import {currentLevel,readPlan,staleChoice,variantState} from './planner.mjs';
 import {advancement,abilities,boostChoices,boostCount,hasHistoricalDrafts,draftImpact,skillRanks} from './advancement.mjs';
 import {englishPrerequisiteView} from './english-prerequisites.mjs';
@@ -42,7 +46,7 @@ export function dependsOnReplaced(actor,feat,creation){
  return false;
 }
 function leafTypes(node,map,aliases){if(!node)return;if(node.children){for(const c of node.children)leafTypes(c,map,aliases);}else if(node.child)leafTypes(node.child,map,aliases);else if(typeof node.text==='string'){if(!map.has(node.text))map.set(node.text,new Set());map.get(node.text).add(node.type??'unknown');if(typeof node.slug==='string'){if(!aliases.has(node.text))aliases.set(node.text,new Set());aliases.get(node.text).add(node.slug);}}}
-export function prerequisiteContext(actor,level,{excludeSlot=null,excludeFeat=null,plan=null,adv=null,invalidKeys=new Set(),uncertainKeys=new Set(),catalogue=new Set(),unmodeledGrants=false,grantedFeats=new Set(),skillGrantsUnknown=false,retrainingSkillSafe=false,user=globalThis.game?.user}={}){
+export function prerequisiteContext(actor,level,{excludeSlot=null,excludeFeat=null,plan=null,adv=null,invalidKeys=new Set(),uncertainKeys=new Set(),catalogue=new Set(),unmodeledGrants=false,grantedFeats=new Set(),skillGrantsUnknown=false,retrainingSkillSafe=false,projection=null,plannedArch=null,user=globalThis.game?.user}={}){
  // `user` names whose plan is checked: a GM client reviewing a player's plan must pass the player, not itself.
  const live=currentLevel(actor);const draft=adv??advancement(actor,user);const entries=plan??readPlan(actor,user);
  // A retraining draft that swaps feats without skill or proficiency rules cannot change skill ranks, so it does not
@@ -124,13 +128,46 @@ export function prerequisiteContext(actor,level,{excludeSlot=null,excludeFeat=nu
  const attributesKnown=replay.known||(known.attributes&&level===live&&Object.keys(attributes).length===abilities.length);
  const languages=new Set();if(known.languages)for(const v of actor.system?.details?.languages?.value??[])if(typeof v==='string')languages.add(v);
  const buildKnown=known.proficiencies&&level===live&&!creation.class;let build={};if(buildKnown){try{build=currentBuildState(actor,classFeatures);}catch{build={};}}
- let buildBoundsState=null;if(!buildKnown&&!impact.proficiencies&&Number.isInteger(live)&&!creation.class){try{buildBoundsState=buildBounds(actor,level,live,classFeatures);}catch{buildBoundsState=null;}}
- return {skillGrantsUnknown,buildBounds:buildBoundsState,buildKnown:buildKnown&&Object.keys(build).length>0,state:{level,classSlug,class:classState,classes:classState?[classState]:[],ancestrySlug,heritageSlug,backgroundSlug,ancestryTraits,ancestryFeatTraits:ancestryTraits,heritageAliases,feats,classFeatures,skills,attributes,languages,...build},actor,baseKnown,known,skillBounds,attributesKnown,historic,changed,removedFeats,possibleFeats,catalogue,unmodeledGrants,creationChanged:Object.values(creation).some(Boolean)};
+ let buildBoundsState=null;if(!buildKnown&&!impact.proficiencies&&Number.isInteger(live)&&!creation.class){try{buildBoundsState=buildBounds(actor,level,live,classFeatures,{projection,unmodeled:unmodeledGrants||skillGrantsUnknown,project:projectSide});}catch{buildBoundsState=null;}}
+ // Archetype dedication rule: the feats taken before this level (own and planned), see dedication.mjs.
+ let archetypes=null;
+ if(dedicationRuleEnabled()){
+  const priors=[];let unreadable=false;
+  const info=doc=>{try{return archetypeInfo(englishPrerequisiteView(doc).feat);}catch{return archetypeInfo(doc);}};
+  for(const feat of actual){
+   if(feat.type!=='feat'||feat.id===excludeFeat)continue;
+   const taken=levelTaken(feat);
+   const i=info(feat);
+   // Class features, granted feats and the like carry no `level.taken`; only an archetype feat of unknown level is a gap.
+   if(taken===null){if(i?.archetype)unreadable=true;continue;}
+   if(taken>level||!i?.archetype)continue;
+   if(draft.retraining?.[feat.id]||dependsOnReplaced(actor,feat,creation)){unreadable=true;continue;}
+   priors.push(i);
+  }
+  for(const e of entries){
+   if(e.slot===excludeSlot||e.level>level||staleChoice(actor,e)||invalidKeys.has(e.slot))continue;
+   const i=plannedArch?.get?.(e.slot);if(i)priors.push(i);else unreadable=true;
+   if(uncertainKeys.has(e.slot))unreadable=true;
+  }
+  archetypes={priors,unreadable};
+ }
+ return {archetypes,skillGrantsUnknown,buildBounds:buildBoundsState,buildKnown:buildKnown&&Object.keys(build).length>0,state:{level,classSlug,class:classState,classes:classState?[classState]:[],ancestrySlug,heritageSlug,backgroundSlug,ancestryTraits,ancestryFeatTraits:ancestryTraits,heritageAliases,feats,classFeatures,skills,attributes,languages,...build},actor,baseKnown,known,skillBounds,attributesKnown,historic,changed,removedFeats,possibleFeats,catalogue,unmodeledGrants,creationChanged:Object.values(creation).some(Boolean)};
 }
 // Do not use the upstream top-level `met` boolean as a complete certification: upstream
 // explicitly treats some unknown leaves as non-blocking. Unknown or absent state must
 // remain unknown here, and incomplete drafts must remain editable.
 export function reviewPrerequisites(item,context){
+ const report=reviewBase(item,context),ctx=context?.archetypes;
+ if(!ctx||report.status==='missing')return report;
+ let v;try{v=dedicationVerdict(archetypeInfo(item),ctx.priors,{unreadable:ctx.unreadable});}catch{return report;}
+ if(!v.applies||v.status==='met')return report;
+ const status=v.status==='unmet'?'unmet':'unknown';
+ const check={text:'dedication rule',label:t('Archetype rule: take two other feats of your current archetype before a new dedication.'),type:'dedicationRule',status,...(status==='unknown'?{cause:'data'}:{})};
+ const summary={met:0,unmet:0,unknown:0,...report.summary};summary[status]++;
+ const eligibility=status==='unmet'?'blocked':report.eligibility==='blocked'?'blocked':'unknown';
+ return {...report,status:'review',checks:[...report.checks,check],summary,eligibility};
+}
+function reviewBase(item,context){
  if(item?.isIdentified===false||(item?.system?.identification?.status&&item.system.identification.status!=='identified'))return {status:'missing',checks:[],summary:{met:0,unmet:0,unknown:1}};
  const raw=item?._source?.system?.prerequisites?.value;
  const entries=Array.isArray(raw)&&raw.length?raw:item?.system?.prerequisites?.value??raw;
@@ -160,11 +197,15 @@ export function reviewPrerequisites(item,context){
    // Past level: the lower bound proves, the upper bound refutes, in between stays unknown (see skill-interval.mjs).
    if(skillType&&bounds){const lo=lowRun.get(r.text)===true,hi=highRun.get(r.text)===false;checks.push({text:String(r.text??''),label:view.display(String(r.text??'')),type,status:lo?'met':hi?'unmet':'unknown',...(lo||hi?{}:{cause:'history'})});continue;}
    // Build state at another level: the lower bound proves (ranks and spellcasting only grow, see build-state.mjs), the upper bound refutes.
-   const boundType=['proficiency','weaponFamilyProficiency','lore','sense','spellcastingState','divineFont','deityState','sanctificationState','subclassSpell','companionState'].includes(type)&&!(type==='spellcastingState'&&/innate|ancestry/i.test(String(r.text??'')));
+   const extKind=type==='extension'?nodeExt(nodes,r.text):null;
+   const projectedExt=extKind!=null&&(PROJECTED_EXT.has(extKind)||PROVEN_EXT.has(extKind))&&context.buildBounds?.kind==='future';
+   const boundType=projectedExt||(['proficiency','weaponFamilyProficiency','lore','sense','spellcastingState','divineFont','deityState','sanctificationState','subclassSpell','companionState'].includes(type)&&!(type==='spellcastingState'&&/innate|ancestry/i.test(String(r.text??''))));
    if(boundType&&!context.buildKnown&&context.buildBounds){
     const bb=context.buildBounds,proof=['proficiency','weaponFamilyProficiency'].includes(type)||bb.kind==='future';
     const run=side=>{if(!side)return null;if(!buildRuns.has(side))buildRuns.set(side,new Map(checkPrerequisites(subject,{...context.state,...side}).results.map(x=>[x.text,x.met])));return buildRuns.get(side);};
-    const lo=proof&&run(bb.lo)?.get(r.text)===true,hi=run(bb.hi)?.get(r.text)===false;
+    // Future level: only what the projection models can be refuted (and only when the plan grants nothing unnamed).
+    const hiSide=bb.kind==='future'?((PROJECTED_TYPES.has(type)||PROJECTED_EXT.has(extKind))?bb.projected:null):bb.hi;
+    const lo=(proof||projectedExt)&&run(bb.lo)?.get(r.text)===true,hi=run(hiSide)?.get(r.text)===false;
     checks.push({text:String(r.text??''),label:view.display(String(r.text??'')),type,status:lo?'met':hi?'unmet':'unknown',...(lo||hi?{}:{cause:bb.kind==='future'?'future':'history'})});continue;
    }
    if(['proficiency','weaponFamilyProficiency','lore','deityState','sanctificationState','sense','divineFont','subclassSpell','companionState'].includes(type))usable=!!context.buildKnown;
@@ -172,7 +213,7 @@ export function reviewPrerequisites(item,context){
    if(type==='classHp')usable=!!context.buildKnown&&Number.isFinite(context.state.class?.hp);
    // Own phrasings (prerequisite-extensions.mjs) read the build state of today: decided at the current level, and a
    // met result stays proven later (ranks, speeds, languages and slots only grow in a plan). Never refuted for a future level.
-   if(type==='extension'){const ext=types.get(r.text)&&nodeExt(nodes,r.text);usable=ext==='languageCount'?!!context.known.languages&&(r.met===true||context.state.level===currentLevel(context.actor)):!!context.buildKnown;}
+   if(type==='extension'){const ext=extKind;usable=ext==='languageCount'?!!context.known.languages&&(r.met===true||context.state.level===currentLevel(context.actor)):!!context.buildKnown;}
    if(type==='language')usable=!!context.known.languages&&(r.met===true||context.state.level===currentLevel(context.actor));
    if(type==='ability')usable=context.attributesKnown&&Object.keys(context.state.attributes).length===abilities.length;
    // Missing data, historical attributes/skills, subclass/equipment/spellcasting etc.
@@ -234,18 +275,21 @@ export async function inspectPlanPrerequisites(actor,knownNames=null,user=global
  const catalogue=knownNames??await knownFeatCatalogue();
  const candidates=(await Promise.all(jobs)).sort((a,b)=>(a.level??99)-(b.level??99)||String(a.name).localeCompare(String(b.name)));
  const invalidKeys=new Set(),uncertainKeys=new Set(),result=[];
+ const plannedArch=new Map(candidates.filter(r=>r.planned&&r.doc).map(r=>[r.key,archInfoOf(r.doc,r.level)]));
  for(let level=1;level<=20;level++){
   const retrainSafe=Object.keys(adv.retraining??{}).every(key=>{const row=candidates.find(r=>r.key===key);const orig=(actor.items?.contents??[]).find(i=>i.id===key);const g=grantInfo(row?.doc),og=grantInfo(orig);return row&&row.doc&&!g.unknown&&!g.skills&&!og.unknown&&!og.skills;});
   const group=candidates.filter(r=>r.level===level);const sameLevel=new Set([...uncertainKeys,...group.filter(r=>r.planned).map(r=>r.key)]);const evaluated=[];
   for(const row of group){
    const priors=candidates.filter(r=>r.planned&&r.key!==row.key&&r.level<=level&&!invalidKeys.has(r.key)).map(r=>({r,g:grantInfo(r.doc,r.choices)}));
    const unmodeledGrants=priors.some(x=>x.g.unknown),skillGrantsUnknown=priors.some(x=>x.g.skills),grantedFeats=new Set(priors.flatMap(x=>[...x.g.slugs]));
-   const context=prerequisiteContext(actor,level,{plan:entries,adv,excludeSlot:row.excludeSlot,excludeFeat:row.excludeFeat,invalidKeys,uncertainKeys:sameLevel,catalogue,unmodeledGrants,grantedFeats,skillGrantsUnknown,retrainingSkillSafe:retrainSafe});
+   const context=prerequisiteContext(actor,level,{plan:entries,adv,excludeSlot:row.excludeSlot,excludeFeat:row.excludeFeat,invalidKeys,uncertainKeys:sameLevel,catalogue,unmodeledGrants,grantedFeats,skillGrantsUnknown,retrainingSkillSafe:retrainSafe,plannedArch});
    const report=row.doc?reviewPrerequisites(row.doc,context):missing();
    // Missing/rare/unresolved plan entries must not serve as confirmed prior feats.
    const eligibility=row.stale||report.eligibility==='blocked'?'blocked':row.doc&&(report.status==='none'||report.eligibility==='met')&&(!row.planned||accessVerdict(row.doc).granted)?'met':'unknown';
+   // passes: selectable under the world setting (unreadable checks stay open, a clear no blocks only while enforced); access and a missing document still block.
+   const passes=!!row.doc&&!row.stale&&(!row.planned||accessVerdict(row.doc).granted)&&(report.status==='none'||passesRules(report.eligibility));
    const grants=grantInfo(row.doc,row.choices);
-   evaluated.push({...row,grantUnknown:grants.unknown,grantSkills:grants.skills,grantSlugs:[...grants.slugs],report,eligibility,access:row.doc?accessVerdict(row.doc):null,unavailable:!row.doc});
+   evaluated.push({...row,arch:plannedArch.get(row.key)??null,passes,grantUnknown:grants.unknown,grantSkills:grants.skills,grantSlugs:[...grants.slugs],report,eligibility,access:row.doc?accessVerdict(row.doc):null,unavailable:!row.doc});
   }
   for(const row of evaluated){if(row.eligibility==='blocked')invalidKeys.add(row.key);else if(row.eligibility==='unknown')uncertainKeys.add(row.key);result.push(row);}
  }
@@ -261,9 +305,12 @@ export async function timelineOptions(actor,level,options={}){
  const priors=rows.filter(r=>r.planned&&r.key!==options.excludeSlot&&r.key!==options.excludeFeat&&r.level!=null&&r.level<=level&&!invalidKeys.has(r.key));
  const unmodeledGrants=priors.some(r=>r.grantUnknown!==false),skillGrantsUnknown=priors.some(r=>r.grantSkills!==false),grantedFeats=new Set(priors.flatMap(r=>r.grantSlugs??[]));
  const draft=advancement(actor,options.user);const retrainingSkillSafe=Object.keys(draft.retraining??{}).every(key=>{const row=rows.find(r=>r.key===key);const orig=actor.items?.get?.(key)??(actor.items?.contents??[]).find(i=>i.id===key);const og=grantInfo(orig);return row&&row.grantUnknown===false&&row.grantSkills===false&&!og.unknown&&!og.skills;});
- return {...options,invalidKeys,uncertainKeys,catalogue,unmodeledGrants,grantedFeats,skillGrantsUnknown,retrainingSkillSafe};
+ let projection=null;try{projection=await prefetchProjection(actor,level,currentLevel(actor),rows.filter(r=>r.key!==options.excludeSlot&&r.key!==options.excludeFeat&&!invalidKeys.has(r.key)));}catch(error){console.warn('PF2e Mobile Player: build projection unavailable',error);}
+ const plannedArch=new Map(rows.filter(r=>r.planned&&r.arch&&!invalidKeys.has(r.key)&&r.key!==options.excludeSlot&&r.key!==options.excludeFeat).map(r=>[r.key,r.arch]));
+ return {...options,plannedArch,invalidKeys,uncertainKeys,catalogue,unmodeledGrants,grantedFeats,skillGrantsUnknown,retrainingSkillSafe,projection};
 }
 
+function archInfoOf(doc,level){try{return archetypeInfo(englishPrerequisiteView(doc).feat,{level});}catch{return archetypeInfo(doc,{level});}}
 function nodeExt(nodes,text){let found=null;const walk=n=>{if(!n||found)return;if(n.children)n.children.forEach(walk);else if(n.child)walk(n.child);else if((n.result?.text??n.text)===text&&n.ext)found=n.ext;};nodes.forEach(walk);return found;}
 export function requirementVerdict(tree,checks){
  const visit=n=>{if(!n)return null;if(n.kind==='leaf'){const matching=checks.filter(c=>c.text===(n.result?.text??n.text));return matching.length&&matching.every(c=>c.status==='met')?true:matching.length&&matching.every(c=>c.status==='unmet')?false:null;}if(n.kind==='not'){const x=visit(n.child);return x===null?null:!x;}const vals=(n.children??[]).map(visit);if(!vals.length)return null;if(n.kind==='all')return vals.includes(false)?false:vals.every(x=>x===true)?true:null;if(n.kind==='any')return vals.includes(true)?true:vals.every(x=>x===false)?false:null;return null;};
