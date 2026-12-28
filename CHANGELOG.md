@@ -1,8 +1,14 @@
-# Unveröffentlicht (Entwurf, kein Release)
+# 0.12.0 (Entwurf, nicht veröffentlicht)
 
 ## Charakter-Sicherung im Moduldesign
 
 - Das Fenster "Charakter-Sicherung" im Menü der Modulansicht ist ein Blatt im Codex-Stil: unten am Handy, zentriert am Tablet, im Top-Layer (kein Verdecken durch die Hülle mehr), 44/48 px Touch-Ziele, Meldungen als Statuszeile. Die Moduleinstellungen öffnen weiter das Foundry-Fenster mit demselben Inhalt.
+
+## Kampfansicht Teil 2: Haltungen und Effekte, Rast, Zaubervorbereitung
+
+- Kampf-Tab, Block "Haltungen und Effekte": Aktionen und Talente mit Selbsteffekt (Haltungen zuerst) mit "Haltung einnehmen" / "Effekt anwenden" und "beenden". Eine neue Haltung wird zuerst angelegt, danach werden die bisherigen Haltungen entfernt (Aura-Effekte bleiben). Auswahlfragen von PF2e (z. B. Arcane Cascade) erscheinen im Modulfenster; bei Abbruch bleibt die alte Haltung. Aktive Effekte mit Zähler (+/-, nie unter das Minimum), Dauer und Entfernen. Aktionen mit Häufigkeit zählen herunter.
+- Block "Rast": "Nachtruhe" ruft PF2es Rast auf (mit Rückfrage, vorheriger Sicherung, ohne Rückgängig; gesperrt bei sterbend und im laufenden Kampf). "Neu fokussieren" gibt 1 Fokuspunkt zurück.
+- Zauber-Tab: bei vorbereiteten Einträgen "Zauber vorbereiten" je Zaubergrad (Platz belegen, ändern, leeren). Angeboten werden nur Zauber, die schon im Eintrag liegen; flexible Einträge sind ausgenommen.
 
 # 0.11.3
 

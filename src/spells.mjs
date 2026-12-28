@@ -5,7 +5,7 @@ export async function spellEntries(actor){
  if(!collections?.values)return [];
  return Promise.all(Array.from(collections.values()).map(async collection=>{
   const entry=collection.entry;
-  try {const data=await entry.getSheetData({spells:collection});return {id:collection.id??entry.id,entry,data};}
+  try {const data=await entry.getSheetData({prepList:true});return {id:collection.id??entry.id,entry,data};}
   catch(error){console.warn('PF2e Mobile Player spell entry',error);return {id:collection.id??entry?.id,entry,data:null};}
  }));
 }
