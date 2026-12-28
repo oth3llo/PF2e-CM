@@ -35,6 +35,7 @@
 #pf2e-mobile-player .mp-tabs button[data-codex-section=Spells]{--codex-nav:url("../assets/codex/relief-spark.webp")}
 #pf2e-mobile-player .mp-tabs button[data-codex-section=Feats]{--codex-nav:url("../assets/codex/relief-feats.webp")}
 #pf2e-mobile-player .mp-tabs button[data-codex-section=Actions]{--codex-nav:url("../assets/codex/relief-lightning.webp")}
+#pf2e-mobile-player .mp-tabs button[data-codex-section=Combat]{--codex-nav:url("../assets/codex/relief-d20.webp")}
 #pf2e-mobile-player .mp-tabs button[data-codex-section=Menu]{--codex-nav:url("../assets/codex/relief-menu.webp")}
 #pf2e-mobile-player .mp-tabs button[data-codex-section=Pets]{--codex-nav:url("../assets/codex/relief-pets.webp")}
 #pf2e-mobile-player .mp-tabs button[data-codex-section]{background-image:var(--codex-nav);background-size:var(--codex-nav-size) var(--codex-nav-size);background-position:center 5px;background-repeat:no-repeat}

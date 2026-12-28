@@ -1,0 +1,135 @@
+// Kampf-Tab: Initiative, Reihenfolge, TP mit Rückgängig, sterbend/verwundet, Zustände.
+// Alle Helfer kommen aus main.mjs (ctx), damit die Ansicht dieselben Bausteine wie die übrigen Tabs nutzt.
+import {t,conditionLabel} from './i18n.mjs';
+import {combatInfo,vitalState,isDown,snapshot,TRACKED,VALUED,changeHp,fallUnconscious,applyRecovery,rollRecovery,stepCondition,undoLast,undoSize,undoLabel,rollInitiative,endTurn} from './combat.mjs';
+import {staminaOn} from './adapter.mjs';
+
+const GENERAL = TRACKED.filter(s=>!['dying','wounded','doomed','unconscious'].includes(s));
+
+export function combatView(p,a,ctx){
+  const {el,block,line,button,act,runNative,busy,quickRoll}=ctx;
+  const off = busy();
+  encounterBlock(p,a,ctx,off);
+  hpBlock(p,a,ctx,off);
+  dyingBlock(p,a,ctx,off);
+  conditionBlock(p,a,ctx,off);
+}
+
+function encounterBlock(p,a,{el,block,line,button,act,runNative,quickRoll},off){
+  const b=block(p,t('Encounter'));b.classList.add('mp-combat-encounter');
+  const info=combatInfo(globalThis.game?.combat,a);
+  if(info.state==='none'){b.append(el('p','mp-muted',t('No encounter is running.')));return;}
+  const head=el('div','mp-combat-status');
+  if(info.myTurn)head.classList.add('mp-your-turn');
+  if(info.started){
+    head.append(el('strong','',info.myTurn?t('Your turn'):info.currentFriend&&info.currentName?t('Active: {name}',{name:info.currentName}):t('Active: opponent')));
+    head.append(el('small','mp-muted',t('Round {round}',{round:info.round})));
+  }else head.append(el('strong','',t('The encounter has not started.')));
+  b.append(head);
+  if(info.state==='notIn'){
+    b.append(el('p','mp-muted',t('You are not in the encounter yet.')));
+  }
+  if(info.initiative!==null)line(b,t('Initiative'),String(info.initiative));
+  const row=el('div','mp-menu-actions');
+  if(info.state==='notIn'||info.initiative===null){
+    const roll=button(t('Roll initiative'),()=>act(()=>runNative(()=>rollInitiative(a,{skipDialog:quickRoll()}))),'mp-primary');roll.disabled=off;row.append(roll);
+  }
+  if(info.myTurn){const end=button(t('End turn'),()=>act(()=>endTurn(a)),'mp-primary');end.disabled=off;row.append(end);}
+  if(row.childNodes.length)b.append(row);
+  if(info.tracker.length){
+    const list=el('ol','mp-turn-order');list.setAttribute('aria-label',t('Turn order'));
+    for(const c of info.tracker){
+      const li=el('li','mp-turn'+(c.active?' active':'')+(c.mine?' mine':'')+(c.defeated?' defeated':''));
+      li.append(el('span','mp-turn-name',c.name||t('Opponent')),el('strong','',c.initiative===null?'–':String(c.initiative)));
+      if(c.active)li.setAttribute('aria-current','true');
+      list.append(li);
+    }
+    b.append(list);
+  }
+}
+
+function hpBlock(p,a,{el,block,line,button,act},off){
+  const s=vitalState(a.system.attributes);
+  const b=block(p,t('Hit points'));b.classList.add('mp-combat-hp');
+  const big=el('div','mp-combat-hp-big');
+  big.append(el('strong','',`${s.hp} / ${s.max}`));
+  if(s.temp>0)big.append(el('small','mp-temp',`${t('Temp. HP')}: ${s.temp}`));
+  const bar=el('div','mp-health-bar');const fill=el('div','');fill.style.width=`${s.max>0?Math.max(0,Math.min(100,s.hp/s.max*100)):0}%`;bar.append(fill);
+  b.append(big,bar);
+  const stamina=staminaOn();
+  const form=el('form','mp-hp-form mp-combat-amount');
+  const input=el('input');input.type='number';input.inputMode='numeric';input.step='1';input.min='1';input.max='9999';input.required=true;input.setAttribute('aria-label',t('Amount'));input.placeholder=t('Amount');
+  const mk=(mode,text,cls)=>{const x=button(text,()=>{if(!form.reportValidity())return;act(()=>changeHp(a,input.valueAsNumber,mode));},cls);x.disabled=off||stamina||!(s.max>0);return x;};
+  form.addEventListener('submit',e=>e.preventDefault());
+  form.append(input,mk('damage',t('Damage'),'mp-danger'),mk('heal',t('Healing'),'mp-primary'));
+  b.append(form);
+  if(stamina)b.append(el('small','mp-muted',t('Stamina variant: change HP on the PF2e sheet.')));
+  const n=undoSize(a);
+  const undo=button(n?t('Undo: {label}',{label:t(undoLabel(a))}):t('Undo'),()=>act(()=>undoLast(a)),'mp-undo');
+  undo.disabled=off||!n;b.append(undo);
+}
+
+function dyingBlock(p,a,{el,block,line,button,act,runNative,quickRoll},off){
+  const s=vitalState(a.system.attributes);
+  const dyingNow=s.dying>0;
+  const down=isDown(s);
+  if(!down&&!dyingNow&&s.wounded===0&&s.doomed===0)return;
+  const b=block(p,t('Dying and wounded'));b.classList.add('mp-combat-dying');
+  if(dyingNow){
+    b.append(el('strong','mp-dying-value',t('Dying {value} of {max}',{value:s.dying,max:s.dyingMax})));
+    if(s.dying>=s.dyingMax)b.append(el('p','mp-danger-text',t('Dead. Tell your GM.')));
+    else{
+      const r=button(t('Recovery check'),()=>act(()=>runNative(()=>rollRecovery(a))),'mp-primary');r.disabled=off;b.append(r);
+      b.append(el('p','mp-muted',t('Apply the result of the recovery check:')));
+      const grid=el('div','mp-gear-actions');
+      for(const [delta,key] of [[-2,'Critical success: dying -2'],[-1,'Success: dying -1'],[1,'Failure: dying +1'],[2,'Critical failure: dying +2']]){
+        const x=button(t(key),()=>act(()=>applyRecovery(a,delta)));x.disabled=off;grid.append(x);
+      }
+      b.append(grid);
+    }
+  }else if(down){
+    const unconscious=!!a.getCondition?.('unconscious');
+    if(unconscious)b.append(el('p','mp-muted',t('Unconscious at 0 HP, stable.')));
+    else{
+      b.append(el('strong','',t('Fell to 0 HP')));
+      const grid=el('div','mp-gear-actions');
+      for(const [crit,key] of [[false,'Dying (normal hit)'],[true,'Dying (critical hit)']]){
+        const x=button(t(key),()=>act(async()=>{const plan=await fallUnconscious(a,crit);if(plan.dead)throw Error('Dead. Tell your GM.');}),'mp-danger');x.disabled=off;grid.append(x);
+      }
+      b.append(grid);
+    }
+  }
+  stepper(b,a,'wounded',s.wounded,s.woundedMax,{el,line,act,off});
+  stepper(b,a,'doomed',s.doomed,4,{el,line,act,off});
+}
+
+function stepper(parent,a,slug,value,max,{el,line,act,off}){
+  const r=line(parent,conditionLabel(slug),String(value));
+  for(const d of [-1,1]){
+    const x=el('button','mp-glyph-btn',d<0?'−':'+');x.type='button';
+    x.setAttribute('aria-label',t(d<0?'Decrease {name}':'Increase {name}',{name:conditionLabel(slug)}));
+    x.disabled=off||(d<0?value<=0:value>=max);
+    x.addEventListener('click',()=>act(()=>stepCondition(a,slug,d)));
+    r.append(x);
+  }
+}
+
+function conditionBlock(p,a,{el,block,line,button,act},off){
+  const c=block(p,t('Conditions'));c.classList.add('mp-combat-conditions');
+  const snap=snapshot(a).conditions;
+  const active=GENERAL.filter(s=>snap[s]>0);
+  if(!active.length)c.append(el('p','mp-muted',t('No conditions.')));
+  for(const slug of active){
+    const item=a.getCondition?.(slug);
+    const r=line(c,conditionLabel(slug),VALUED.includes(slug)||Number.isFinite(item?.value)?String(snap[slug]):t('Active'));
+    const locked=!!item?.isLocked;
+    const minus=el('button','mp-glyph-btn','−');minus.type='button';minus.setAttribute('aria-label',t('Decrease {name}',{name:conditionLabel(slug)}));minus.disabled=off||locked;
+    minus.addEventListener('click',()=>act(()=>stepCondition(a,slug,-1)));r.append(minus);
+    if(Number.isFinite(item?.value)){const plus=el('button','mp-glyph-btn','+');plus.type='button';plus.setAttribute('aria-label',t('Increase {name}',{name:conditionLabel(slug)}));plus.disabled=off||locked;plus.addEventListener('click',()=>act(()=>stepCondition(a,slug,1)));r.append(plus);}
+  }
+  const row=el('div','mp-hp-form');
+  const sel=el('select');sel.setAttribute('aria-label',t('Condition to add'));
+  for(const slug of GENERAL){const o=el('option','',conditionLabel(slug));o.value=slug;sel.append(o);}
+  const add=button(t('Add / +1'),()=>act(()=>stepCondition(a,sel.value,1)));add.disabled=off;
+  row.append(sel,add);c.append(row);
+}
