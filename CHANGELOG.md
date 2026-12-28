@@ -1,3 +1,13 @@
+# 0.11.0 (Entwurf, noch nicht freigegeben)
+
+## Kampfansicht, Teil 1
+
+- Neuer Tab "Kampf" (`src/combat.mjs`, `src/combat-ui.mjs`): Initiative würfeln (legt den Combatant ohne Canvas aus dem verknüpften Token an), Rundenanzeige, "Du bist dran", Zug beenden, Reihenfolge (Namen nur für Spielercharaktere).
+- Trefferpunkte mit Schaden und Heilung und modulinternem Rückgängig (bis 10 Schritte pro Charakter, nur im Speicher; verweigert, wenn sich TP oder Zustände inzwischen geändert haben).
+- Sterbend, verwundet, verhängnisvoll: Knopf bei 0 TP (normaler oder kritischer Treffer), Erholungswurf mit Ergebnisknöpfen, Heilung von 0 TP entfernt sterbend und erhöht verwundet. Bei sterbend = Maximum erscheint nur "Tot. Sag deinem SL Bescheid.".
+- Zustände mit Plus und Minus. Rückgängig nimmt TP, sterbend und verwundet als eine Gruppe zurück.
+- Spätere Schritte: Haltungen und Effekte, Rast, Zauber vorbereiten.
+
 # 0.10.1
 
 ## Startmenue
