@@ -162,38 +162,6 @@ function runWizard(deps, {title, kinds, actor = null, resume = null, name = fals
       if (!any) body.append(el('p', 'mp-muted', t('Nothing to choose here.')));
       const open = kinds.some(k => st.sources[k]?.slots.some(s => !s.options.includes(st.picks[k]?.[s.key]))) || (free && st.free.length !== 4);
       const row = nav(); row.querySelector('.mp-primary').disabled = open; body.append(row);
-    } else if (step.type === 'extra') {
-      const c = step.c, picked = more.picks[c.id] ?? (more.picks[c.id] = []);
-      body.append(el('h3', '', t(c.id === 'curriculum-cantrip' ? 'Curriculum cantrip' : c.id === 'curriculum-rank1' ? 'Curriculum spells (1st rank)' : 'Familiar lesson spell')));
-      body.append(el('small', 'mp-muted', t(c.id === 'familiar-lesson' ? 'Choose one. Your familiar learns it.' : 'Choose {count} of the list. They are added to your spellbook.', {count: c.count})));
-      const docs = await Promise.all(c.options.map(async u => ({v: u, label: (await loadSpellDoc(u).catch(() => null))?.name ?? u.split('.').pop()})));
-      body.append(pickRow(docs.map(o => ({...o, on: picked.includes(o.v)})), o => { const at = picked.indexOf(o.v); if (at >= 0) picked.splice(at, 1); else if (picked.length < c.count) picked.push(o.v); draw(); }));
-      const row = el('div', 'mp-menu-actions');
-      if (i > 0) row.append(button(t('Back'), () => go(i - 1)));
-      const nx = button(t('Next'), () => go(i + 1), 'mp-primary'); nx.disabled = picked.length !== c.count; row.append(nx); body.append(row);
-    } else if (step.type === 'apparition') {
-      body.append(el('h3', '', t('Apparitions')));
-      if (!more.list) {
-        body.append(el('small', 'mp-muted', t('Loading apparitions …')));
-        const pack = globalThis.game?.packs?.get('pf2e.classfeatures');
-        const index = pack ? await pack.getIndex({fields: ['system.traits.otherTags']}) : [];
-        more.list = [...index].filter(e => (e.system?.traits?.otherTags ?? []).includes('animist-apparition')).map(e => ({uuid: `Compendium.pf2e.classfeatures.Item.${e._id}`, name: e.name})).sort((a, b) => a.name.localeCompare(b.name));
-        return draw();
-      }
-      body.append(el('small', 'mp-muted', t('Choose two apparitions to attune to.')));
-      body.append(pickRow(more.list.map(a => ({v: a.uuid, label: a.name, on: more.apparitions.some(x => x.uuid === a.uuid)})), o => {
-        const at = more.apparitions.findIndex(x => x.uuid === o.v);
-        if (at >= 0) more.apparitions.splice(at, 1); else if (more.apparitions.length < 2) more.apparitions.push({uuid: o.v, name: o.label});
-        if (!more.apparitions.some(x => x.uuid === more.primary)) more.primary = null;
-        draw();
-      }));
-      if (more.apparitions.length === 2) {
-        body.append(el('small', 'mp-muted', t('Choose the primary apparition.')));
-        body.append(pickRow(more.apparitions.map(a => ({v: a.uuid, label: a.name, on: more.primary === a.uuid})), o => { more.primary = o.v; draw(); }));
-      }
-      const row = el('div', 'mp-menu-actions');
-      if (i > 0) row.append(button(t('Back'), () => go(i - 1)));
-      const nx = button(t('Next'), () => go(i + 1), 'mp-primary'); nx.disabled = !apparitionsReady(more.apparitions, more.primary); row.append(nx); body.append(row);
     } else {
       body.append(el('h3', '', t('Summary')));
       if (name) body.append(el('p', '', st.name));
@@ -287,7 +255,11 @@ export function openLevelOne(actor, deps, {onDone} = {}) {
     ...(extras?.choose ?? []).map(c => ({type: 'extra', c})), ...(extras?.apparitions ? [{type: 'apparition'}] : []), {type: 'summary'}];
   let i = 0;
   const go = n => { i = n; draw().catch(e => body.append(el('p', 'mp-plan-review', t(e?.message ?? 'Operation failed.')))); };
+  let drawToken = 0;
+  const nameCache = new Map();
+  const spellName = async u => { if (!nameCache.has(u)) nameCache.set(u, (await loadSpellDoc(u).catch(() => null))?.name ?? u.split('.').pop()); return nameCache.get(u); };
   async function draw() {
+    const token = ++drawToken;
     body.replaceChildren();
     const step = steps[i];
     body.append(el('small', 'mp-gold', `${i + 1} / ${steps.length}`));
@@ -329,12 +301,48 @@ export function openLevelOne(actor, deps, {onDone} = {}) {
       if (must) body.append(el('p', 'mp-muted', t('This class always has Harm in its list. Pick it as one of the spells.')));
       multiPicker(body, 'spell', deps, {filter: r => spellFits(r, {tradition: spells.tradition, cantrip: cant, owned: ownedSpells, also: must}), picked, limit: need, onChange: () => { nx.disabled = !ready(); }});
       body.append(row);
+    } else if (step.type === 'extra') {
+      const c = step.c, picked = more.picks[c.id] ?? (more.picks[c.id] = []);
+      body.append(el('h3', '', t(c.id === 'curriculum-cantrip' ? 'Curriculum cantrip' : c.id === 'curriculum-rank1' ? 'Curriculum spells (1st rank)' : 'Familiar lesson spell')));
+      body.append(el('small', 'mp-muted', t(c.id === 'familiar-lesson' ? 'Choose one. Your familiar learns it.' : 'Choose {count} of the list. They are added to your spellbook.', {count: c.count})));
+      const docs = await Promise.all(c.options.map(async u => ({v: u, label: await spellName(u)})));
+      if (token !== drawToken) return;
+      body.append(pickRow(docs.map(o => ({...o, on: picked.includes(o.v)})), o => { const at = picked.indexOf(o.v); if (at >= 0) picked.splice(at, 1); else if (picked.length < c.count) picked.push(o.v); draw(); }));
+      const row = el('div', 'mp-menu-actions');
+      if (i > 0) row.append(button(t('Back'), () => go(i - 1)));
+      const nx = button(t('Next'), () => go(i + 1), 'mp-primary'); nx.disabled = picked.length !== c.count; row.append(nx); body.append(row);
+    } else if (step.type === 'apparition') {
+      body.append(el('h3', '', t('Apparitions')));
+      if (!more.list) {
+        body.append(el('small', 'mp-muted', t('Loading apparitions …')));
+        const pack = globalThis.game?.packs?.get('pf2e.classfeatures');
+        const index = pack ? await pack.getIndex({fields: ['system.traits.otherTags']}) : [];
+        if (token !== drawToken) return;
+        more.list = [...index].filter(e => (e.system?.traits?.otherTags ?? []).includes('animist-apparition')).map(e => ({uuid: `Compendium.pf2e.classfeatures.Item.${e._id}`, name: e.name})).sort((a, b) => a.name.localeCompare(b.name));
+        return draw();
+      }
+      body.append(el('small', 'mp-muted', t('Choose two apparitions to attune to.')));
+      body.append(pickRow(more.list.map(a => ({v: a.uuid, label: a.name, on: more.apparitions.some(x => x.uuid === a.uuid)})), o => {
+        const at = more.apparitions.findIndex(x => x.uuid === o.v);
+        if (at >= 0) more.apparitions.splice(at, 1); else if (more.apparitions.length < 2) more.apparitions.push({uuid: o.v, name: o.label});
+        if (!more.apparitions.some(x => x.uuid === more.primary)) more.primary = null;
+        draw();
+      }));
+      if (more.apparitions.length === 2) {
+        body.append(el('small', 'mp-muted', t('Choose the primary apparition.')));
+        body.append(pickRow(more.apparitions.map(a => ({v: a.uuid, label: a.name, on: more.primary === a.uuid})), o => { more.primary = o.v; draw(); }));
+      }
+      const row = el('div', 'mp-menu-actions');
+      if (i > 0) row.append(button(t('Back'), () => go(i - 1)));
+      const nx = button(t('Next'), () => go(i + 1), 'mp-primary'); nx.disabled = !apparitionsReady(more.apparitions, more.primary); row.append(nx); body.append(row);
     } else {
       body.append(el('h3', '', t('Summary')));
       if (setup) body.append(el('p', '', `${t('Spells')}: ${[...spells.cantrips.values(), ...spells.rank1.values()].join(', ') || t(setup.kind === 'prepared' ? 'Spells are prepared later.' : '—')}`));
       if (extras && setup) {
-        const bits = [...(extras.school ? [extras.school] : []), ...(extras.patron ? [extras.patron] : []), ...Object.values(more.picks).flat().map(u => u.split('.').pop()),
-          ...more.apparitions.map(a => a.name + (a.uuid === more.primary ? ' *' : '')), ...[...extras.focus, ...extras.focusCantrips].map(u => u.split('.').pop())];
+        const spellNames = await Promise.all([...Object.values(more.picks).flat(), ...extras.focus, ...extras.focusCantrips, ...extras.book].map(spellName));
+        if (token !== drawToken) return;
+        const bits = [...(extras.school ? [extras.school] : []), ...(extras.patron ? [extras.patron] : []), ...spellNames,
+          ...more.apparitions.map(a => a.name + (a.uuid === more.primary ? ' *' : ''))];
         if (bits.length) body.append(el('p', '', `${t('Extra spells')}: ${bits.join(', ')}`));
       }
       for (const sl of slots) body.append(el('p', '', `${typeLabel(sl.kind === 'ancestry' || sl.kind === 'class' ? sl.kind : 'feat')}: ${st.feats[sl.key]?.name ?? '—'}`));
