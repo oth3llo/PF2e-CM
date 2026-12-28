@@ -2,7 +2,8 @@
 // deps aus main.mjs: el, button, dialog(title), pickRow(options,onPick).
 import {t, attributeLabel, typeLabel, statisticLabel} from './i18n.mjs';
 import {readablePacks, searchIndex, indexDisplayNames, packMayHold} from './compendium.mjs';
-import {boostSlots, writeBuild, changeImpact, CANCEL, ATTRS, KINDS, levelOneSlots, skillBudget, featFits, writeLevelOne, BASIC_SKILL_KEYS, spellSetup, spellFits, TRADITIONS} from './abc-write.mjs';
+import {boostSlots, writeBuild, changeImpact, CANCEL, ATTRS, KINDS, levelOneSlots, skillBudget, featFits, writeLevelOne, BASIC_SKILL_KEYS, spellSetup, spellFits, TRADITIONS, loadSpellDoc} from './abc-write.mjs';
+import {extrasFor, apparitionSpells, apparitionsReady, extraEntries} from './l1-extras.mjs';
 import {takeSnapshot, listSnapshots, restoreSnapshot} from './backup.mjs';
 import {requestCharacter} from './character-create-wire.mjs';
 import {ID} from './adapter.mjs';
@@ -241,15 +242,24 @@ export function openLevelOne(actor, deps, {onDone} = {}) {
   const hasEntry = kind => actor.items.some(i => i.type === 'spellcastingEntry' && i.system?.prepared?.value === kind);
   let setup = classSlug ? spellSetup({classSlug}) : null;
   if (setup && hasEntry(setup.kind)) setup = null;
-  const spells = {tradition: setup?.tradition ?? null, cantrips: new Map(), rank1: new Map()};
+  // Schule, Patron, Eidolon, Apparitionen: was PF2e nicht selbst anlegt (src/l1-extras.mjs). Quellen der Merkmale, die die Klasse gewährt hat.
+  const extras = setup && classSlug ? extrasFor(classSlug, actor.items.filter(i => i.type === 'feat').map(i => i.toObject())) : null;
+  const tradFromItems = !!(setup?.needsTradition && extras?.tradition);
+  const spells = {tradition: setup?.tradition ?? (tradFromItems ? extras.tradition : null), cantrips: new Map(), rank1: new Map()};
+  const more = {picks: {}, apparitions: [], primary: null, list: null};
   const d = dialog(t('Level 1 choices'));
   const body = el('div', 'mp-build-body'); d.append(body);
   const st = {feats: {}, skills: [], busy: false};
   const steps = [...slots.map(sl => ({type: 'feat', slot: sl})), ...(budget > 0 ? [{type: 'skills'}] : []),
-    ...(setup?.needsTradition ? [{type: 'tradition'}] : []), ...(setup?.cantrips ? [{type: 'spells', rank: 0}] : []), ...(setup?.rank1 ? [{type: 'spells', rank: 1}] : []), {type: 'summary'}];
+    ...(setup?.needsTradition && !tradFromItems ? [{type: 'tradition'}] : []), ...(setup?.cantrips ? [{type: 'spells', rank: 0}] : []), ...(setup?.rank1 ? [{type: 'spells', rank: 1}] : []),
+    ...(extras?.choose ?? []).map(c => ({type: 'extra', c})), ...(extras?.apparitions ? [{type: 'apparition'}] : []), {type: 'summary'}];
   let i = 0;
   const go = n => { i = n; draw().catch(e => body.append(el('p', 'mp-plan-review', t(e?.message ?? 'Operation failed.')))); };
+  let drawToken = 0;
+  const nameCache = new Map();
+  const spellName = async u => { if (!nameCache.has(u)) nameCache.set(u, (await loadSpellDoc(u).catch(() => null))?.name ?? u.split('.').pop()); return nameCache.get(u); };
   async function draw() {
+    const token = ++drawToken;
     body.replaceChildren();
     const step = steps[i];
     body.append(el('small', 'mp-gold', `${i + 1} / ${steps.length}`));
@@ -291,9 +301,50 @@ export function openLevelOne(actor, deps, {onDone} = {}) {
       if (must) body.append(el('p', 'mp-muted', t('This class always has Harm in its list. Pick it as one of the spells.')));
       multiPicker(body, 'spell', deps, {filter: r => spellFits(r, {tradition: spells.tradition, cantrip: cant, owned: ownedSpells, also: must}), picked, limit: need, onChange: () => { nx.disabled = !ready(); }});
       body.append(row);
+    } else if (step.type === 'extra') {
+      const c = step.c, picked = more.picks[c.id] ?? (more.picks[c.id] = []);
+      body.append(el('h3', '', t(c.id === 'curriculum-cantrip' ? 'Curriculum cantrip' : c.id === 'curriculum-rank1' ? 'Curriculum spells (1st rank)' : 'Familiar lesson spell')));
+      body.append(el('small', 'mp-muted', t(c.id === 'familiar-lesson' ? 'Choose one. Your familiar learns it.' : 'Choose {count} of the list. They are added to your spellbook.', {count: c.count})));
+      const docs = await Promise.all(c.options.map(async u => ({v: u, label: await spellName(u)})));
+      if (token !== drawToken) return;
+      body.append(pickRow(docs.map(o => ({...o, on: picked.includes(o.v)})), o => { const at = picked.indexOf(o.v); if (at >= 0) picked.splice(at, 1); else if (picked.length < c.count) picked.push(o.v); draw(); }));
+      const row = el('div', 'mp-menu-actions');
+      if (i > 0) row.append(button(t('Back'), () => go(i - 1)));
+      const nx = button(t('Next'), () => go(i + 1), 'mp-primary'); nx.disabled = picked.length !== c.count; row.append(nx); body.append(row);
+    } else if (step.type === 'apparition') {
+      body.append(el('h3', '', t('Apparitions')));
+      if (!more.list) {
+        body.append(el('small', 'mp-muted', t('Loading apparitions …')));
+        const pack = globalThis.game?.packs?.get('pf2e.classfeatures');
+        const index = pack ? await pack.getIndex({fields: ['system.traits.otherTags']}) : [];
+        if (token !== drawToken) return;
+        more.list = [...index].filter(e => (e.system?.traits?.otherTags ?? []).includes('animist-apparition')).map(e => ({uuid: `Compendium.pf2e.classfeatures.Item.${e._id}`, name: e.name})).sort((a, b) => a.name.localeCompare(b.name));
+        return draw();
+      }
+      body.append(el('small', 'mp-muted', t('Choose two apparitions to attune to.')));
+      body.append(pickRow(more.list.map(a => ({v: a.uuid, label: a.name, on: more.apparitions.some(x => x.uuid === a.uuid)})), o => {
+        const at = more.apparitions.findIndex(x => x.uuid === o.v);
+        if (at >= 0) more.apparitions.splice(at, 1); else if (more.apparitions.length < 2) more.apparitions.push({uuid: o.v, name: o.label});
+        if (!more.apparitions.some(x => x.uuid === more.primary)) more.primary = null;
+        draw();
+      }));
+      if (more.apparitions.length === 2) {
+        body.append(el('small', 'mp-muted', t('Choose the primary apparition.')));
+        body.append(pickRow(more.apparitions.map(a => ({v: a.uuid, label: a.name, on: more.primary === a.uuid})), o => { more.primary = o.v; draw(); }));
+      }
+      const row = el('div', 'mp-menu-actions');
+      if (i > 0) row.append(button(t('Back'), () => go(i - 1)));
+      const nx = button(t('Next'), () => go(i + 1), 'mp-primary'); nx.disabled = !apparitionsReady(more.apparitions, more.primary); row.append(nx); body.append(row);
     } else {
       body.append(el('h3', '', t('Summary')));
       if (setup) body.append(el('p', '', `${t('Spells')}: ${[...spells.cantrips.values(), ...spells.rank1.values()].join(', ') || t(setup.kind === 'prepared' ? 'Spells are prepared later.' : '—')}`));
+      if (extras && setup) {
+        const spellNames = await Promise.all([...Object.values(more.picks).flat(), ...extras.focus, ...extras.focusCantrips, ...extras.book].map(spellName));
+        if (token !== drawToken) return;
+        const bits = [...(extras.school ? [extras.school] : []), ...(extras.patron ? [extras.patron] : []), ...spellNames,
+          ...more.apparitions.map(a => a.name + (a.uuid === more.primary ? ' *' : ''))];
+        if (bits.length) body.append(el('p', '', `${t('Extra spells')}: ${bits.join(', ')}`));
+      }
       for (const sl of slots) body.append(el('p', '', `${typeLabel(sl.kind === 'ancestry' || sl.kind === 'class' ? sl.kind : 'feat')}: ${st.feats[sl.key]?.name ?? '—'}`));
       if (budget) body.append(el('p', '', `${t('Additional trained skills')}: ${st.skills.map(k => statisticLabel(k, k)).join(', ')}`));
       body.append(el('p', 'mp-muted', t('A backup is made first. If you cancel, everything is undone.')));
@@ -302,8 +353,19 @@ export function openLevelOne(actor, deps, {onDone} = {}) {
       const ok = button(t('Finish character'), async () => {
         if (st.busy) return; st.busy = true; ok.disabled = true;
         try {
-          await writeLevelOne(actor, {feats: slots.map(sl => ({kind: sl.kind, uuid: st.feats[sl.key]?.uuid})), skills: st.skills,
-            spell: setup ? {setup: {...setup, tradition: spells.tradition}, uuids: [...spells.cantrips.keys(), ...spells.rank1.keys()], name: `${actor.name} ${t('Spells')}`, ability: actor.system?.details?.keyability?.value ?? 'int'} : null, ask: info => askChoice(info, deps), snapshot, restore,
+          let apparition = null;
+          if (extras?.apparitions) {
+            const attuned = await Promise.all(more.apparitions.map(async a => ({uuid: a.uuid, source: (await fromUuid(a.uuid))?.toObject?.() ?? null})));
+            if (attuned.some(a => !a.source)) throw Error('Choice is not valid.');
+            apparition = apparitionSpells(attuned, more.primary);
+          }
+          const tradition = spells.tradition ?? extras?.tradition ?? null;
+          const book = extras ? [...extras.book, ...Object.values(more.picks).flat()] : [];
+          const mainSlots = {...(setup?.slots ?? {})};
+          for (const [rank, n] of Object.entries(extras?.extraSlots ?? {})) mainSlots[rank] = (mainSlots[rank] ?? 0) + n;
+          const entries = extras ? extraEntries({classSlug, extras: {...extras, tradition}, apparition}).map(m => ({...m, name: t(m.id === 'focus' ? 'Focus spells' : 'Apparition spells')})) : [];
+          await writeLevelOne(actor, {feats: slots.map(sl => ({kind: sl.kind, uuid: st.feats[sl.key]?.uuid})), skills: st.skills, more: entries,
+            spell: setup ? {setup: {...setup, tradition: spells.tradition, slots: mainSlots}, uuids: [...spells.cantrips.keys(), ...spells.rank1.keys(), ...book], name: `${actor.name} ${t('Spells')}`, ability: actor.system?.details?.keyability?.value ?? 'int'} : null, ask: info => askChoice(info, deps), snapshot, restore,
             extraUpdate: {[`flags.${ID}.created.state`]: 'ready'}});
           st.busy = false; if (d.open) d.close(); onDone?.(actor);
         } catch (e) {
