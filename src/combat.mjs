@@ -277,6 +277,9 @@ export async function applyRecoveryReroll(actor,message){
   const delta = degreeDelta(degree);
   if(delta===null)return {applied:false,reason:'no-degree',degree};
   if(undoLabel(actor)!=='Recovery check')return {applied:false,reason:'undo-failed',degree,delta};
+  // PF2e hat den Heldenpunkt schon abgezogen: der Punkt bleibt ausgegeben und gehört nicht zum Rückgängig-Eintrag.
+  const top = undo.peek(actor.id);const hero = heroPoints(actor);
+  top.before.hero = hero;top.after.hero = hero;
   try{await undoLast(actor);}catch{return {applied:false,reason:'undo-failed',degree,delta};}
   lastAuto.delete(actor.id);
   const state = vitalState(actor.system.attributes);

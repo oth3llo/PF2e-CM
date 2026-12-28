@@ -102,3 +102,11 @@ test('HERO-4 reroll calls PF2e with the hero point resource',async()=>{
   assert.deepEqual(args,['m9',{resource:'hero-points',keep:'new'}]);
   await assert.rejects(()=>heroReroll(a,{id:'m8',actor:{id:'x'},isAuthor:true,rolls:[{}],flags:{pf2e:{context:{type:'saving-throw'}}}}),/not possible/);
 });
+
+test('HERO-5 recovery reroll with a hero point: the spent point stays spent, first result undone, new one applied',async()=>{
+  const a=heroActor({dying:2,wounded:0,hero:3});a._nextRoll={degreeOfSuccess:2};
+  await rollAndApplyRecovery(a);assert.equal(a._c.dying,1);
+  a.system.resources.heroPoints.value=2;// PF2e zieht den Punkt vor der neuen Nachricht ab
+  const r=await applyRecoveryReroll(a,{id:'h1',rolls:[{degreeOfSuccess:1}]});
+  assert.equal(r.applied,true);assert.equal(a._c.dying,3);assert.equal(a.system.resources.heroPoints.value,2);
+});
