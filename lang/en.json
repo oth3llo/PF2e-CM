@@ -682,5 +682,14 @@
   "PF2EMP.RULE_4": "Filter ancestry feats by ancestry",
   "PF2EMP.RULE_5": "On: ancestry feat slots only accept feats of the character's ancestry or heritage (and adopted or mixed ancestry) and feats without an ancestry trait. Off: every ancestry feat can be planned. Only the GM can change this.",
   "PF2EMP.RULE_6": "An earlier gradual boost of this group is missing on the sheet.",
-  "PF2EMP.SPL2_1": "This class always has Harm in its list. Pick it as one of the spells."
+  "PF2EMP.SPL2_1": "This class always has Harm in its list. Pick it as one of the spells.",
+  "PF2EMP.START_1": "Start menu",
+  "PF2EMP.START_2": "New character",
+  "PF2EMP.START_3": "Load character",
+  "PF2EMP.START_4": "Choose a character",
+  "PF2EMP.START_5": "Last used",
+  "PF2EMP.START_6": "You have no character to load yet.",
+  "PF2EMP.START_7": "Creating characters in the app is switched off. Ask your GM to turn it on or to create a character for you.",
+  "PF2EMP.START_8": "You cannot create actors yourself. The GM creates the empty character after your request.",
+  "PF2EMP.START_9": "Back to start menu"
 }

@@ -1,3 +1,12 @@
+# Unveroeffentlicht
+
+## Startmenue
+
+- Beim Start der mobilen Ansicht erscheint ein Menue mit "Neuer Charakter" und "Charakter laden" (`src/start-menu.mjs`). Es ersetzt die automatische Uebernahme beim Login.
+- "Charakter laden": bei genau einem eigenen Charakter wird er direkt geoeffnet, bei mehreren erscheint eine Liste mit Portrait (zuletzt benutzter zuerst). Begleiter und Eidolons zaehlen nicht mit.
+- "Neuer Charakter" oeffnet den Neuanlage-Assistenten. Ist `writeCharacterBuild` aus, ist der Knopf gesperrt und ein Hinweis nennt den Grund. Ohne Actor-Erstellrecht erklaert ein Hinweis, dass der GM den leeren Charakter anlegt. Ohne eigenen Charakter gibt es "GM informieren".
+- Zurueck ins Startmenue: Tab "Menue", Knopf "Zurueck zum Startmenue".
+
 # 0.10.0
 
 Zusammenfuehrung der Entwuerfe PR 110, 111 und 112. Die neuen Schreibfunktionen (Neuanlage, Wechsel, Stufenaufstieg) bleiben hinter ihren Welteinstellungen, Standard aus.
