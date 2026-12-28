@@ -96,3 +96,8 @@ Falsch: ein neues `div` mit eigenem Hintergrund und Hex-Wert, eigener Rahmenfarb
 ## Würfeln-Button (0.7.11)
 
 `.mp-roll` ist die einzige gefüllte Gold-Schaltfläche in Zeilenhöhe (44 px). Gold gefüllt = Hauptaktion der Zeile. Daneben stehende Nebenaktionen (Info) bleiben Outline, Abstand 8 px. Deaktivierte Buttons: gedämpfte Schrift (`--mp-muted`), gestrichelter Rand, keine Füllung, Deckkraft .8.
+
+## Popups (0.11.3)
+
+- Rückfragen laufen über `askConfirm()` in `src/confirm.mjs` (Promise<boolean>), nie über `window.confirm`. Pflicht: `title`, `confirmLabel`; `danger:true` färbt die Titellinie karmin. Fokus liegt auf Abbrechen. Handy = Blatt unten, ab 768 px zentriert. Test POP-1 verbietet `confirm/alert/prompt` im Code.
+- Native PF2e-Wurfdialoge (`.mp-native-roll`) werden in `codex.css` nur unter `body.mp-open` umgestaltet; die Tokens gelten dafür auch auf `.mp-native-roll` und `.mp-native-window`.

@@ -321,3 +321,17 @@ html.mp-boot :is(#interface,#board,#hud,#pause,#camera-views,#loading){display:n
 #pf2e-mobile-player .mp-recovery-manual summary{min-height:44px;display:flex;align-items:center;color:var(--mp-muted);cursor:pointer}
 #pf2e-mobile-player .mp-hero-avoid{width:100%;min-height:48px;margin:var(--mp-space-2) 0 var(--mp-space-1)}
 #pf2e-mobile-player .mp-hero-reroll{width:100%;min-height:44px;margin-top:var(--mp-space-2)}
+
+/* 0.11.3: Bestätigungsfenster im Moduldesign (ersetzt window.confirm). Handy: Blatt unten, Tablet: zentriert. */
+#pf2e-mobile-player dialog.mp-confirm{padding:var(--mp-space-4) var(--mp-space-4) max(var(--mp-space-5),calc(var(--mp-space-4) + env(safe-area-inset-bottom)));display:grid;gap:var(--mp-space-3);color:var(--mp-text)}
+#pf2e-mobile-player dialog.mp-confirm[open]{display:grid;overflow:auto}
+#pf2e-mobile-player .mp-confirm-title{margin:0;font-family:var(--mp-font-display);font-size:var(--mp-fs-section);color:var(--mp-heading);border-bottom:var(--mp-rule) solid var(--mp-gold);padding-bottom:var(--mp-space-2)}
+#pf2e-mobile-player dialog.mp-confirm.is-danger .mp-confirm-title{border-bottom-color:var(--mp-crimson)}
+#pf2e-mobile-player .mp-confirm-text{margin:0;font-family:var(--mp-font-text);font-size:var(--mp-fs-text);line-height:1.5;overflow-wrap:anywhere}
+#pf2e-mobile-player .mp-confirm-lines{margin:0;padding-left:var(--mp-space-4);display:grid;gap:var(--mp-space-1);font-family:var(--mp-font-text);font-size:var(--mp-fs-meta);color:var(--mp-text-2);overflow-wrap:anywhere}
+#pf2e-mobile-player .mp-confirm-actions{display:flex;gap:var(--mp-space-2);margin-top:var(--mp-space-2)}
+#pf2e-mobile-player .mp-confirm-actions button{flex:1 1 0;min-height:var(--mp-touch-main);font-family:var(--mp-font-label);font-size:var(--mp-fs-text)}
+#pf2e-mobile-player .mp-confirm-cancel{background:transparent;color:var(--mp-text);border:var(--mp-hairline) solid var(--mp-edge);border-radius:var(--mp-radius)}
+#pf2e-mobile-player .mp-confirm-cancel:active{background:var(--mp-surface-3)}
+@media (min-width:768px){#pf2e-mobile-player dialog.mp-confirm[open]{width:min(440px,calc(100vw - 32px))}}
+#pf2e-mobile-player dialog.mp-picker.mp-confirm[open]{padding-top:var(--mp-space-4);padding-bottom:max(var(--mp-space-5),calc(var(--mp-space-4) + env(safe-area-inset-bottom)))}

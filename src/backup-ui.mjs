@@ -2,6 +2,7 @@
 // laufen automatisch (backup.mjs); hier liegen nur Liste, Sichern, Zurückspielen und Herunterladen.
 import {ID} from './adapter.mjs';
 import {t} from './i18n.mjs';
+import {askConfirm} from './confirm.mjs';
 import {takeSnapshot,listSnapshots,unpack,diffSummary,restoreSnapshot,downloadName,canBackup} from './backup.mjs';
 
 const reasons = {manual: 'Manual backup', 'add-item': 'Before adding an item', quantity: 'Before changing a quantity', daily: 'Daily backup', 'before-restore': 'Before restoring'};
@@ -74,7 +75,7 @@ export function createBackupApp(Base = foundry.applications.api.ApplicationV2) {
         const snap = await unpack(e.user.getFlag(ID, e.key).data); const d = diffSummary(actor.toObject(), snap);
         const text = [t('Restore this backup?'), `${t('Items coming back')}: ${d.back.join(', ') || '–'}`, `${t('Items disappearing')}: ${d.gone.join(', ') || '–'}`,
           `${t('Changed quantities')}: ${d.quantity.map(q => `${q.name} ${q.from}→${q.to}`).join(', ') || '–'}`, d.levelChanged ? `${t('Level')}: ${d.level[0]} → ${d.level[1]}` : ''].filter(Boolean).join('\n');
-        if (!confirm(text)) return;
+        if (!await askConfirm({title: t('Restore'), message: t('Restore this backup?'), lines: text.split('\n').slice(1), confirmLabel: t('Restore'), danger: true})) return;
         await restoreSnapshot(actor, e);
       })), btn(t('Download'), async () => {
         try {

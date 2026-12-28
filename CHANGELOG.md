@@ -1,3 +1,10 @@
+# 0.11.3
+
+## Popups im Moduldesign
+
+- Alle Rückfragen der Modulansicht (Tod abwenden, Verbrauchen, Gegenstand hinzufügen, Stufe übernehmen, Änderungen übernehmen, Abmelden, Sicherung wiederherstellen) nutzen ein Modulfenster statt des Browserdialogs: unten als Blatt am Handy, zentriert am Tablet, Abbrechen hat den Fokus, 48 px hohe Knöpfe.
+- Der PF2e-Wurfdialog (Modifikatoren bei Angriff, Fertigkeit, Rettungswurf, Schaden) erscheint in der Modulansicht im Codex-Stil (dunkle Fläche, Gold für die Hauptaktion, 44 px Touch-Ziele). Nur wenn die Modulansicht ihn markiert; der GM-Desktop bleibt unverändert.
+
 # 0.11.2
 
 ## Wiederholen mit Heldenpunkt, Tod abwenden

@@ -58,3 +58,40 @@
 @media (max-height:500px){#pf2e-mobile-player{--codex-nav-size:24px}#pf2e-mobile-player .mp-tabs button{min-height:var(--mp-touch-main);gap:1px;background-position:center 3px}}
 @media (max-width:360px){#pf2e-mobile-player .mp-main>.mp-hero{padding:8px;gap:8px}#pf2e-mobile-player .mp-tabs button{min-width:58px;padding-inline:5px}}
 @media (min-width:768px){#pf2e-mobile-player .mp-main>.mp-hero{padding:16px}#pf2e-mobile-player .mp-portrait{width:80px;height:96px}#pf2e-mobile-player .mp-tabs button{flex:1 0 68px}}
+
+/* 0.11.3: PF2e-Wurfdialog (Modifikatoren für Angriff, Fertigkeit, Rettungswurf, Schaden) im Moduldesign.
+   Nur wenn die Modulansicht den Dialog markiert hat (.mp-native-roll); der GM-Desktop ohne Modul bleibt unberührt. */
+body.mp-open .mp-native-roll.window-app{background:var(--codex-bg-picker),var(--mp-surface-1)!important;color:var(--mp-text)!important;border:3px double var(--mp-gold)!important;border-radius:var(--mp-radius)!important;box-shadow:var(--mp-shadow-sheet)!important;font-family:var(--mp-font-label);color-scheme:dark}
+body.mp-open .mp-native-roll .window-header{background:var(--mp-surface-1)!important;border:0!important;border-bottom:var(--mp-hairline) solid var(--mp-line)!important;color:var(--mp-heading)!important;min-height:var(--mp-touch);padding:0 var(--mp-space-2) 0 var(--mp-space-3);box-shadow:none!important}
+body.mp-open .mp-native-roll .window-title{font-family:var(--mp-font-display);font-size:var(--mp-fs-entry);color:var(--mp-heading)!important;text-shadow:none!important;overflow-wrap:anywhere}
+body.mp-open .mp-native-roll .window-header .header-button{color:var(--mp-text-2)!important;min-height:var(--mp-touch);display:inline-flex;align-items:center;gap:6px;text-shadow:none!important}
+body.mp-open .mp-native-roll.window-app{height:auto!important}
+body.mp-open .mp-native-roll .window-content{border:0!important;border-image:none!important;background:transparent!important;color:var(--mp-text)!important;padding:var(--mp-space-3)!important}
+body.mp-open .mp-native-roll form{color:var(--mp-text);font-size:var(--mp-fs-text)}
+body.mp-open .mp-native-roll hr{border:0!important;border-top:var(--mp-hairline) solid var(--mp-line)!important;margin:var(--mp-space-2) 0}
+body.mp-open .mp-native-roll .dialog-row{color:var(--mp-text)!important;border-color:var(--mp-line)!important;min-height:var(--mp-touch);align-items:center}
+body.mp-open .mp-native-roll .dialog-row.header{font-family:var(--mp-font-label);font-size:var(--mp-fs-label);text-transform:uppercase;letter-spacing:.06em;color:var(--mp-muted)!important;min-height:0}
+body.mp-open .mp-native-roll .dialog-row.off{color:var(--mp-disabled)!important}
+body.mp-open .mp-native-roll .dialog-row .value{font-variant-numeric:tabular-nums;color:var(--mp-gold-bright)}
+body.mp-open .mp-native-roll .dialog-row.off .value{color:var(--mp-disabled)}
+body.mp-open .mp-native-roll .tag{background:var(--mp-surface-3)!important;color:var(--mp-text-2)!important;border:var(--mp-hairline) solid var(--mp-edge)!important;border-radius:var(--mp-radius)!important;font-family:var(--mp-font-label);font-size:var(--mp-fs-label)}
+body.mp-open .mp-native-roll :is(input[type=text],input[type=number],select){background:var(--mp-inset)!important;color:var(--mp-text)!important;border:var(--mp-hairline) solid var(--mp-edge)!important;border-radius:var(--mp-radius)!important;min-height:var(--mp-touch);font-family:var(--mp-font-label);font-size:var(--mp-fs-text);box-shadow:none!important}
+body.mp-open .mp-native-roll :is(input[type=text],input[type=number])::placeholder{color:var(--mp-muted)}
+body.mp-open .mp-native-roll select option{background:var(--mp-surface-2);color:var(--mp-text)}
+body.mp-open .mp-native-roll :is(input[type=checkbox],input[type=radio]){accent-color:var(--mp-gold)}
+body.mp-open .mp-native-roll .roll-twice label,body.mp-open .mp-native-roll .form-group label{color:var(--mp-text)!important;min-height:var(--mp-touch);display:inline-flex;align-items:center;gap:6px}
+body.mp-open .mp-native-roll .toggle{background:var(--mp-surface-3)!important;border:var(--mp-hairline) solid var(--mp-edge)!important;color:var(--mp-text-2)!important}
+body.mp-open .mp-native-roll .toggle:has(input:checked){background:var(--mp-gold)!important;border-color:var(--mp-gold)!important;color:var(--mp-on-gold)!important}
+body.mp-open .mp-native-roll .toggle .widget{background:var(--mp-heading)!important;color:inherit!important}
+body.mp-open .mp-native-roll .dialog-row.header>span{text-transform:uppercase!important}
+body.mp-open .mp-native-roll button{min-height:var(--mp-touch-main);border-radius:var(--mp-radius)!important;font-family:var(--mp-font-label);font-size:var(--mp-fs-text);text-shadow:none!important;box-shadow:none!important}
+body.mp-open .mp-native-roll button.add-modifier{min-height:var(--mp-touch);background:transparent!important;color:var(--mp-gold-bright)!important;border:var(--mp-hairline) solid var(--mp-gold)!important}
+body.mp-open .mp-native-roll button[type=submit]{width:100%;background:var(--mp-gold)!important;border:1px solid var(--mp-gold)!important;color:var(--mp-on-gold)!important;font-weight:700}
+body.mp-open .mp-native-roll button[type=submit]:active{background:var(--mp-gold-bright)!important}
+body.mp-open .mp-native-roll :is(button,input,select,a):focus-visible{outline:2px solid var(--mp-gold-bright)!important;outline-offset:2px}
+body.mp-open .mp-native-roll button[type=submit] *{color:var(--mp-on-gold)!important;background:transparent!important;text-shadow:none!important}
+body.mp-open .mp-native-roll button.add-modifier:is(:hover,:active,:focus){background:var(--mp-surface-3)!important;color:var(--mp-gold-bright)!important}
+body.mp-open .mp-native-roll :is(.add-entry-row,.add-modifier-panel,.add-dice-panel,.add-damage-panel){display:flex!important;flex-wrap:wrap;gap:var(--mp-space-1);min-width:0;box-sizing:border-box;max-width:100%}
+body.mp-open .mp-native-roll :is(.add-entry-row,.add-modifier-panel)>:is(input,select){min-width:0;flex:1 1 72px}
+body.mp-open .mp-native-roll.window-app.dialog button[type=submit] :is(span,i,span.color,span.damage.instance.color){color:var(--mp-on-gold)!important;-webkit-text-fill-color:var(--mp-on-gold)}
+body.mp-open .mp-native-roll :is(.add-entry-row,section) button:not([type=submit]){min-height:var(--mp-touch);background:transparent!important;color:var(--mp-gold-bright)!important;border:var(--mp-hairline) solid var(--mp-gold)!important}

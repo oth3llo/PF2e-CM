@@ -3,6 +3,7 @@
 import {t,conditionLabel} from './i18n.mjs';
 import {combatInfo,vitalState,isDown,snapshot,TRACKED,VALUED,changeHp,fallUnconscious,applyRecovery,rollAndApplyRecovery,applyRecoveryReroll,avoidDeath,heroPoints,stepCondition,undoLast,undoSize,undoLabel,rollInitiative,endTurn} from './combat.mjs';
 import {staminaOn} from './adapter.mjs';
+import {askConfirm} from './confirm.mjs';
 
 // Hinweis zum zuletzt angewendeten Wurf, kurz sichtbar (60 s).
 let rollNote=null;
@@ -177,7 +178,7 @@ function persistentBlock(parent,a,{el,line,button,act,runNative},off){
 
 function avoidDeathButton(parent,a,{el,button,act},off){
   const n=heroPoints(a);
-  const x=button(t('Avoid death'),()=>{if(!confirm(t('Spend all {count} hero points to avoid death?',{count:n})))return;act(async()=>{await avoidDeath(a);setCombatNote(a.id,t('Avoided death with hero points. Dying ends, the character is stable at 0 HP.'));});},'mp-hero-avoid');
+  const x=button(t('Avoid death'),async()=>{if(!await askConfirm({title:t('Avoid death'),message:t('Spend all {count} hero points to avoid death?',{count:n}),confirmLabel:t('Avoid death'),danger:true}))return;act(async()=>{await avoidDeath(a);setCombatNote(a.id,t('Avoided death with hero points. Dying ends, the character is stable at 0 HP.'));});},'mp-hero-avoid');
   x.disabled=off||n<1;parent.append(x);
   parent.append(el('small','mp-muted',n<1?t('No hero points left.'):t('Spends all hero points ({count}). Dying ends, wounded does not change.',{count:n})));
 }
