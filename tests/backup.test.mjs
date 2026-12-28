@@ -38,5 +38,5 @@ test('B20 window class builds lazily from an injected base',()=>{class Base{}con
 import {readFileSync} from 'node:fs';
 test('B21 backup window is a module sheet in the shell: no inline styles, menu opens the sheet',()=>{
  const ui=readFileSync(new URL('../src/backup-ui.mjs',import.meta.url),'utf8');const main=readFileSync(new URL('../src/main.mjs',import.meta.url),'utf8');
- assert.ok(!/style\.cssText/.test(ui));assert.match(ui,/export function openBackupSheet/);assert.match(main,/openBackupSheet\(root\)/);
+ assert.ok(!/style\.cssText/.test(ui));assert.match(ui,/export function openBackupSheet/);assert.match(main,/openBackupSheet\(root,actorId\)/);
 });

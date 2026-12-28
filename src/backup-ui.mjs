@@ -76,7 +76,7 @@ export function buildBackup(state, redraw) {
 }
 
 // Im Modul: Blatt im Moduldesign, liegt im Top-Layer über der Hülle und braucht keine Foundry-Fensterverwaltung.
-export function openBackupSheet(host = document.getElementById('pf2e-mobile-player') ?? document.body) {
+export function openBackupSheet(host = document.getElementById('pf2e-mobile-player') ?? document.body, actorId = null) {
   const old = host.querySelector('dialog.mp-backup-sheet'); if (old) old.close();
   const d = el('dialog', '', 'mp-picker mp-backup-sheet'); d.setAttribute('aria-label', t('Character backup'));
   const heading = el('div', '', 'mp-picker-heading');
@@ -84,7 +84,7 @@ export function openBackupSheet(host = document.getElementById('pf2e-mobile-play
   const x = btn('×', () => d.close()); x.className = 'mp-dialog-close'; x.setAttribute('aria-label', t('Close')); x.title = t('Close');
   heading.append(h, x);
   const body = el('div', '', 'mp-backup-body');
-  const state = {actorId: null, message: '', busy: false};
+  const state = {actorId, message: '', busy: false};
   const redraw = () => body.replaceChildren(buildBackup(state, redraw));
   redraw();
   d.append(heading, body);
