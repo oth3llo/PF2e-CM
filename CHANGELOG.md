@@ -7,7 +7,8 @@
 - Stufe 1, Animist: die Lore-Fertigkeiten der beiden Apparitionen werden als Lore-Items (geübt) angelegt.
 - Stufenaufstieg (Zauberschritt, nur mit `writeLevelUp`): gewährter Blutlinienzauber eines neu geöffneten Rangs, Fokuszauber durch die Talente der Stufe (Advanced/Greater Bloodline, Advanced School Spell, Advanced Domain, Domain Initiate und Expanded Domain Initiate mit vorbelegter Domäne) in den vorhandenen Fokuseintrag passender Tradition, Zusatzplatz je Rang für Magier mit Lehrplan. Alles im Journal der Rücknahme und in der Prüfung nach dem Schreiben.
 - Fehler behoben: Der Zauberbedarf zog den gewährten Zauber der Unterklasse bei jedem weiteren Platz ab, nicht nur beim Öffnen eines Rangs (Zauberer Stufe 2 und 4 wählten nichts).
-- Nicht gebaut: Lehrplanzauber des Magiers ab Stufe 2 (Wahl eines Zaubers des neuen Rangs aus dem Lehrplan), Fokuszauber anderer Klassen (Orakel, Druide, Hexe, Champion u. a.), Domäne beim Klassenwechsel nachtragen, Anzeige der Hinweise (`granted-variable`, `focus-entry-missing`, `focus-domain-pending`) in der Vorschau.
+- Lehrplanzauber des Magiers (Schule mit Lehrplan, nicht Einheitliche Theorie): Beim ersten Platz eines neuen Rangs (Stufen 3, 5, 7 ... 17) gibt es im Zauberplan einen eigenen Platz "Lehrplanzauber", der nur Zauber aus der Lehrplanliste dieses Rangs annimmt (Liste aus der Schulbeschreibung gelesen). Er wird zusätzlich zu den 2 Zauberbuchzaubern ins Zauberbuch geschrieben.
+- Nicht gebaut: Fokuszauber anderer Klassen (Orakel, Druide, Hexe, Champion u. a.), Domäne beim Klassenwechsel nachtragen, Anzeige der Hinweise (`granted-variable`, `focus-entry-missing`, `focus-domain-pending`) in der Vorschau.
 
 # 0.11.3
 

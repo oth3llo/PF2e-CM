@@ -65,11 +65,12 @@ test('SPX-45 planned Domain Initiate is reported, the domain is not guessed',asy
 test('SPX-46 wizard with a curriculum gets one extra slot per rank, unified theory does not',async()=>{
  const school=name=>fx('wizard-arcane-school').find(x=>x.name.includes(name));
  const mk=(sch,slots)=>{const all=[entry('E1','prepared','arcane',slots),{id:'W1',type:'feat',name:sch.name,system:sch.system,toObject:()=>sch}];
-  return {id:'A1',type:'character',isOwner:true,level:3,class:{slug:'wizard',system:{slug:'wizard',publication:{remaster:true}}},items:{contents:all,get:id=>all.find(i=>i.id===id)},user:{getFlag:(i,k)=>k==='spells-A1'?[0,1].map(n=>({key:`3:book:${n}`,level:3,group:'book',slotRank:n+1,spellRank:n+1,cantrip:false,pack:'pf2e.spells-srd',id:'Bk'+n,slug:'bk'+n,name:'Bk'+n,classKey:'wizard'})):[],setFlag:async()=>{}}};};
+  return {id:'A1',type:'character',isOwner:true,level:3,class:{slug:'wizard',system:{slug:'wizard',publication:{remaster:true}}},items:{contents:all,get:id=>all.find(i=>i.id===id)},user:{getFlag:(i,k)=>k==='spells-A1'?[0,1].map(n=>({key:`3:book:${n}`,level:3,group:'book',slotRank:n+1,spellRank:n+1,cantrip:false,pack:'pf2e.spells-srd',id:'Bk'+n,slug:'bk'+n,name:'Bk'+n,classKey:'wizard'})).concat(sch.name.includes('Unified')?[]:[{key:'3:curriculum:0',level:3,group:'curriculum',slotRank:2,spellRank:2,cantrip:false,pack:'pf2e.spells-srd',id:'Cu',slug:'cu',name:'Cu',classKey:'wizard'}]):[],setFlag:async()=>{}}};};
  // Stufe 2 -> 3: Tabelle Rang 1: 3, Rang 2: 2. Mit Lehrplan 4 und 3.
  const a=mk(school('Battle Magic'),{slot1:{max:4,value:4}});
  const r=await prepareSpellStep(a,3,{user:a.user,load,makeId:ids()});
  const up=r.itemUpdates.find(u=>u._id==='E1');assert.equal(up?.['system.slots.slot2.max'],3);
+ assert.equal(r.status,'ok');assert.equal(r.creates.filter(c=>c.type==='spell').length,3);assert.ok(r.preview.some(x=>x.group==='curriculum'));
  const b=mk(school('Unified'),{slot1:{max:3,value:3}});
  const q=await prepareSpellStep(b,3,{user:b.user,load,makeId:ids()});
  assert.equal(q.itemUpdates.find(u=>u._id==='E1')?.['system.slots.slot2.max'],2);});

@@ -95,3 +95,13 @@ export function grantedFor(html, ranks) {
   return {uuids, missing};
 }
 export {uuidsIn};
+
+// Lehrplan der Schule: Zauberlisten je Rang 1..9 ("1st:", "2nd:" ...). Rang 0 (Zaubertricks) wird hier nicht gelesen.
+const ORDINAL=r=>`${r}${r===1?'st':r===2?'nd':r===3?'rd':'th'}`;
+export function parseCurriculumRanks(html){
+  const text=marked(html),at=text.search(/Curriculum/i);
+  if(at<0)return {};
+  const part=text.slice(at),out={};
+  for(let r=1;r<=9;r++){const list=after(part,ORDINAL(r));if(list.length)out[r]=list;}
+  return out;
+}

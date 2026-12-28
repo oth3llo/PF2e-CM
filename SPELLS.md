@@ -41,4 +41,9 @@ Spontanzauberer wählen ab der Signaturzauber-Stufe je neuem Rang einen Zauber a
 
 ## Noch nicht enthalten
 
-Zauberwechsel, Lehrplanzauber des Magiers ab Stufe 2, Fokuszauber von Orakel, Druide, Hexe und Champion, Gewährte Zauber anderer Klassen als Zauberer (nur gemeldet), Tabelle des Animisten.
+Zauberwechsel, Fokuszauber von Orakel, Druide, Hexe und Champion, Gewährte Zauber anderer Klassen als Zauberer (nur gemeldet), Tabelle des Animisten.
+
+
+## Lehrplanzauber ab Stufe 2 (Stand 28.12.2026)
+
+Magier mit Lehrplan wählen beim ersten Platz eines neuen Rangs einen Zauber aus der Lehrplanliste dieses Rangs (`parseCurriculumRanks`, Gruppe `curriculum` in `spellNeeds`). Zählung getrennt von den Zauberbuchzaubern (`group` im Eintrag). Die Prüfung `spellVerdict` verlangt Mitgliedschaft in `slot.options` (Id oder Name). Schreiben läuft über den vorhandenen Zauberschritt. Nicht live auf dem Testserver geprüft (nur Unit-Tests).
