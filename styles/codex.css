@@ -89,3 +89,9 @@ body.mp-open .mp-native-roll button.add-modifier{min-height:var(--mp-touch);back
 body.mp-open .mp-native-roll button[type=submit]{width:100%;background:var(--mp-gold)!important;border:1px solid var(--mp-gold)!important;color:var(--mp-on-gold)!important;font-weight:700}
 body.mp-open .mp-native-roll button[type=submit]:active{background:var(--mp-gold-bright)!important}
 body.mp-open .mp-native-roll :is(button,input,select,a):focus-visible{outline:2px solid var(--mp-gold-bright)!important;outline-offset:2px}
+body.mp-open .mp-native-roll button[type=submit] *{color:var(--mp-on-gold)!important;background:transparent!important;text-shadow:none!important}
+body.mp-open .mp-native-roll button.add-modifier:is(:hover,:active,:focus){background:var(--mp-surface-3)!important;color:var(--mp-gold-bright)!important}
+body.mp-open .mp-native-roll :is(.add-entry-row,.add-modifier-panel,.add-dice-panel,.add-damage-panel){display:flex!important;flex-wrap:wrap;gap:var(--mp-space-1);min-width:0;box-sizing:border-box;max-width:100%}
+body.mp-open .mp-native-roll :is(.add-entry-row,.add-modifier-panel)>:is(input,select){min-width:0;flex:1 1 72px}
+body.mp-open .mp-native-roll.window-app.dialog button[type=submit] :is(span,i,span.color,span.damage.instance.color){color:var(--mp-on-gold)!important;-webkit-text-fill-color:var(--mp-on-gold)}
+body.mp-open .mp-native-roll :is(.add-entry-row,section) button:not([type=submit]){min-height:var(--mp-touch);background:transparent!important;color:var(--mp-gold-bright)!important;border:var(--mp-hairline) solid var(--mp-gold)!important}
