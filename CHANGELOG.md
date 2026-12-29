@@ -1,3 +1,10 @@
+# Unveröffentlicht (nach 0.12.0)
+
+## Einstellungen geordnet
+
+- Moduleinstellungen sind gruppiert (Schreiben, Regeln, Variante, Talentzugang, Gerät) und in dieser Reihenfolge registriert. Namen tragen die Gruppe als Präfix, Hinweise sind vereinheitlicht und ohne den überflüssigen Satz "Nur der GM kann das ändern". Menüs: Test-Öffner zuletzt.
+- Schlüssel, Standardwerte und Scopes sind unverändert, gespeicherte Werte bleiben erhalten. Übersicht in `SETTINGS.md`, Absicherung durch `tests/settings-layout.test.mjs`.
+
 # 0.12.0 (Entwurf, nicht veröffentlicht)
 
 ## Charakter-Sicherung im Moduldesign
