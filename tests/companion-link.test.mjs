@@ -29,3 +29,18 @@ test('CLINK-4 User-Flag bleibt Rückfall, Link am Actor hat Vorrang',()=>{
  assert.equal(resolveMaster(eid('e',link('b')),[a,b],{links:{e:'a'}}).master.id,'b');
  const p=pairCompanions([a,b,eid('e',link('b'))]);assert.equal(p.byMaster.get('b').length,1);assert.equal(p.choose.length,0);
 });
+
+import {isCompanionTemplate,masterFits} from '../src/companions.mjs';
+test('CLINK-3 Begleiter-Vorlagen aus dem Companion-Paket werden im Bau-Picker nicht angeboten',()=>{
+ assert.equal(isCompanionTemplate({name:'Ankylosaurus'},{collection:'pf2e-animal-companions.AC-Ancestries-and-Class'}),true);
+ assert.equal(isCompanionTemplate({name:'Air Elemental'},{collection:'pf2e-animal-companions.AC-Eidolons'}),true);
+ assert.equal(isCompanionTemplate({name:'X',system:{traits:{value:['eidolon']}}},{collection:'other.pack'}),true);
+ assert.equal(isCompanionTemplate({name:'Elf',system:{traits:{value:['elf','humanoid']}}},{collection:'pf2e.ancestries'}),false);
+});
+test('CLINK-4 Begleiter-Regel: Magier nur mit gewährendem Talent, Kommandanten-Begleiter und Tiertrainer zählen',()=>{
+ const w=slugs=>({id:'w',type:'character',class:{slug:'wizard'},items:{contents:slugs.map(feat)}});
+ assert.equal(masterFits('animal',w([])),false);
+ assert.equal(masterFits('animal',w(['commanders-companion'])),true);
+ assert.equal(masterFits('animal',w(['animal-trainer-dedication'])),true);
+ assert.equal(masterFits('animal',w(['arcane-bond'])),false);
+});
