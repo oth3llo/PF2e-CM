@@ -1,7 +1,7 @@
 // Read-only chronological replay. A draft can be incomplete: do not certify
 // a historical modifier just because the current actor has that modifier.
 import {currentLevel,skillIncreaseCount,variantState} from './planner.mjs';
-import {abilities,boostCount,boostChoices,sourceBoostChoices,creationSlotChoices,normalizeBoostBucket} from './advancement.mjs';
+import {abilities,boostCount,boostChoices,sourceBoostChoices,creationSlotChoices,normalizeBoostBucket,isManual,manualMod,bumpMod} from './advancement.mjs';
 import {countSkillChoiceSets} from './feat-choices.mjs';
 import {skillCap} from './skill-interval.mjs';
 const emptyDraft=()=>({boosts:{},skills:{},creation:{items:{},boosts:{},skills:null},retraining:{}});
@@ -162,6 +162,17 @@ export function staticSkillGrants(a,level,live){
 // Count of such trainings at level n, from the replay of the boosts (drafts included). null when the replay is incomplete.
 export function intSkillOwed(a,p,n,variants=variantState()){
  if(!Number.isInteger(n)||n<2||n>20)return null;
+ // Manueller Bogen: keine Rekonstruktion erreichter Stufen. Für Stufen über der aktuellen: Int-Mod der Quelle durch die Wahlen ab live+1 spielen.
+ if(isManual(a)){
+  const live=currentLevel(a);if(!Number.isInteger(live)||n<=live)return null;
+  let mod=manualMod(a,'int'),owed=0;
+  for(let m=live+1;m<=n;m++){
+   const count=boostCount(m,variants.gab);if(!count)continue;
+   const picked=boostChoices(a,p,m,variants);if(!exactList(picked,count))return null;
+   const was=mod;if(picked.includes('int'))mod=bumpMod(mod);if(m===n)owed=Math.max(0,Math.trunc(mod)-Math.trunc(was));
+  }
+  return owed;
+ }
  const before=replayAbilityChoices(a,p,n-1,variants),now=replayAbilityChoices(a,p,n,variants);
  if(!before.complete||!now.complete||!before.raw||!now.raw)return null;
  return Math.max(0,Math.trunc(now.raw.int)-Math.trunc(before.raw.int));

@@ -945,5 +945,7 @@
   "PF2EMP.SET_23": "Feat access · Allowed names",
   "PF2EMP.SET_24": "Feat identifiers (slugs, separated by comma or line break) that players may plan although they are not common.",
   "PF2EMP.SET_25": "Device · Phone view: hide Foundry and skip the map",
-  "PF2EMP.SET_26": "Applies to this device only. On phones and tablets players see only the mobile view: the Foundry interface is hidden and the map is not loaded (browser setting Disable canvas). Takes effect after reloading. Turn it off to get the normal Foundry view back on this device."
+  "PF2EMP.SET_26": "Applies to this device only. On phones and tablets players see only the mobile view: the Foundry interface is hidden and the map is not loaded (browser setting Disable canvas). Takes effect after reloading. Turn it off to get the normal Foundry view back on this device.",
+  "PF2EMP.MAN_1": "Manual attributes: the modifiers above are written directly. If a sheet shows 4 but the real value is 19, enter 4.5 on the PF2e sheet first.",
+  "PF2EMP.MAN_2": "This sheet uses manual attributes. A gradual boost cannot be entered in the middle of a boost group. It works again from the start of the next group."
 }

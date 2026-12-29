@@ -8,7 +8,7 @@ import {ID} from './adapter.mjs';
 import {currentLevel,variantState,readPlan,levelSlots} from './planner.mjs';
 import {intSkillOwed} from './historical-state.mjs';
 import {knownLanguages} from './languages.mjs';
-import {advancement,boostCount,boostChoices,gradualKey,gradualIndex,sourceBoostBucket} from './advancement.mjs';
+import {advancement,boostCount,boostChoices,gradualKey,gradualIndex,sourceBoostBucket,isManual,manualMod,manualBoostWrites} from './advancement.mjs';
 import {guardedWrite} from './backup.mjs';
 import {xpDeduction, XP_PATH} from './xp.mjs';
 import {checkLevelUp} from './levelup-check.mjs';
@@ -65,6 +65,11 @@ export function buildStep(actor, level, plan, entries, docs, newId = randomId) {
     const path = `system.build.attributes.boosts.${gradual ? gradualKey(level) : level}`;
     before.boosts = get(src, path) ?? null; before.boostPath = path;
     update[path] = gradual ? [...sourceBoostBucket(actor, gradualKey(level)).slice(0, gradualIndex(level)), ...boostChoices(actor, plan, level, variants)] : boostChoices(actor, plan, level, variants);
+    // Manuelle Attribute: PF2e rechnet die Boosts nicht ein (das Feld oben ist nur der Spiegel), also die Mods selbst anheben, als absolute Werte.
+    if (isManual(actor)) {
+      before.abilities = {};
+      for (const w of manualBoostWrites(actor, boostChoices(actor, plan, level, variants))) { before.abilities[w.key] = w.before; update[w.path] = w.after; }
+    }
   }
   // Intelligence-Fertigkeiten (vom Check geprüft: genau so viele wie geschuldet, ungeübt, nicht zugleich gesteigert).
   if (boostCount(level, variants.gab) && boostChoices(actor, plan, level, variants).includes('int') && (intSkillOwed(actor, plan, level, variants) ?? 0) > 0) {
@@ -145,6 +150,8 @@ async function rollBack(actor, marker, {restoreLevel}) {
     if (Number.isInteger(marker.snapshot.xpTaken) && marker.snapshot.xpTaken > 0) back[XP_PATH] = (Number(get(sourceOf(actor), XP_PATH)) || 0) + marker.snapshot.xpTaken;
     for (const [k, v] of Object.entries(marker.snapshot.ranks ?? {})) back[`system.skills.${k}.rank`] = v ?? 0;
     if (Array.isArray(marker.snapshot.languages)) back['system.details.languages.value'] = marker.snapshot.languages;
+    // Nur wenn der Bogen noch manuell ist: sonst würde ein Punktpfad-Update ihn unbemerkt auf manuell stellen.
+    if (marker.snapshot.abilities && isManual(actor)) for (const [k, v] of Object.entries(marker.snapshot.abilities)) back[`system.abilities.${k}.mod`] = v ?? 0;
   }
   back[`flags.${ID}.${LEDGER2}`] = levelUpLedgerOf(actor).filter(e => e.id !== marker.id);
   try { await actor.update({...back, ...clearMarker}); } catch (e) { console.warn(ID, 'level up rollback update', e); throw Error('Written partially. Check the character.'); }
@@ -179,7 +186,7 @@ export async function applyLevelUp(actor, {user = globalThis.game?.user, now = c
     const hp = actor.system?.attributes?.hp;
     marker = {id: `${now.toString(36)}-${randomId().slice(0, 4)}`, attempt: randomId(), from: step.before.level, to: level, userId: user?.id ?? null, startedAt: now, heartbeat: now, phase: 'A',
       createdItemIds: step.createdIds, featureSources: (check.preview.classFeatures ?? []).map(f => f.sourceId).filter(Boolean), preIds: (actor.items?.contents ?? []).map(i => i.id),
-      spell: spell.status === 'ok' ? spell.journal : null, snapshot: {languages: step.before.languages ?? null, level: step.before.level, boosts: step.before.boosts, touchedBoosts: !!step.before.boostPath && step.before.boostPath in step.update, boostPath: step.before.boostPath ?? null, ranks: step.before.ranks, hp: hp ? {value: hp.value, max: hp.max} : null}};
+      spell: spell.status === 'ok' ? spell.journal : null, snapshot: {abilities: step.before.abilities ?? null, languages: step.before.languages ?? null, level: step.before.level, boosts: step.before.boosts, touchedBoosts: !!step.before.boostPath && step.before.boostPath in step.update, boostPath: step.before.boostPath ?? null, ranks: step.before.ranks, hp: hp ? {value: hp.value, max: hp.max} : null}};
     await guardedWrite(actor, {reason: 'levelup', risk: 'risky', now}, async () => {
       // Ein anderes Gerät war schneller (Marker oder neue Stufe): nichts schreiben, vor allem keinen zweiten XP-Abzug.
       if (markerOf(actor) || currentLevel(actor) !== marker.from) throw Error('Operation failed.');
@@ -202,6 +209,8 @@ export async function applyLevelUp(actor, {user = globalThis.game?.user, now = c
       }
       // B2: ein Abschluss-Update. Der Marker bleibt stehen (Phase B2), damit bei einem Fehler danach noch zurückgenommen werden kann.
       // XP frisch lesen (zwischen Plan und Schreiben kann der Spieler XP eingetragen haben): eine Stufe kostet einmal `max`.
+      // Manueller Bogen: Modus und Ausgangswerte müssen noch so stehen, sonst würde ein Punktpfad-Update den Bogen umstellen oder falsch anheben.
+      if (marker.snapshot.abilities && (!isManual(actor) || Object.entries(marker.snapshot.abilities).some(([k, v]) => manualMod(actor, k) !== v))) throw Error('Operation failed.');
       const xp = xpDeduction(actor);
       if (xp) step.update[XP_PATH] = xp.value;
       marker = {...marker, phase: 'B2', heartbeat: clock(), snapshot: {...marker.snapshot, xpTaken: xp?.taken ?? null}};

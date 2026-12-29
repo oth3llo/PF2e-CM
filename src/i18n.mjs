@@ -660,6 +660,8 @@ const keys = {
 "A signature spell is not in the spell list of the character.":"PF2EMP.LUSP_7",
 "The spells of this level cannot be read.":"PF2EMP.LUSP_8",
 "The character has no matching spellcasting entry. Add spells by hand on the PF2e sheet.":"PF2EMP.LUSP_9",
+"Manual attributes: the modifiers above are written directly. If a sheet shows 4 but the real value is 19, enter 4,5 on the PF2e sheet first.":"PF2EMP.MAN_1",
+"This sheet uses manual attributes. A gradual boost cannot be entered in the middle of a boost group. The next level at the start of a group works again.":"PF2EMP.MAN_2",
 "Several spellcasting entries fit. Add spells by hand on the PF2e sheet.":"PF2EMP.LUSP_10",
 "Spell slots are not changed automatically ({code}). Check them on the PF2e sheet.":"PF2EMP.LUSP_11",
 "Changes since the last login":"PF2EMP.GMO_1",

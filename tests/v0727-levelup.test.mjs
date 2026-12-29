@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {applyLevelUp,recoverLevelUp,buildStep,markerOf,levelUpLedgerOf} from '../src/levelup.mjs';
 import {checkLevelUp} from '../src/levelup-check.mjs';
 import {ledgerOf} from '../src/build-write.mjs';
-import {replayAbilityChoices} from '../src/historical-state.mjs';
+import {replayAbilityChoices,intSkillOwed} from '../src/historical-state.mjs';
 const keys=['str','dex','con','int','wis','cha'];
 const empty=()=>({boosts:{},skills:{},creation:{items:{},boosts:{},skills:null},retraining:{}});
 const clone=o=>JSON.parse(JSON.stringify(o));
@@ -114,12 +114,10 @@ test('0.7.27-LU-12 a foreign marker after creation: own items go, the foreign ma
  await assert.rejects(applyLevelUp(a,{user,wait:async()=>{},deps:deps([{key:'5:class:0',eligibility:'met'}])}));
  assert.equal(a.items.contents.length,0);assert.equal(markerOf(a).attempt,'other');assert.equal(a._source.system.details.level.value,4);
 });
-test('0.7.27-LU-13 gradual boosts without the earlier boosts of the group, and manual attributes, are blocked before anything is written',async()=>{
+test('0.7.27-LU-13 gradual boosts without the earlier boosts of the group are blocked before anything is written',async()=>{
  const a=actor(4),user=env(plan5(),[entry]);
  globalThis.game.pf2e.settings.variants.gab=true;
  let r=await checkLevelUp(a,{user,target:{mode:'group',groupLevel:9},deps:deps([{key:'5:class:0',eligibility:'met'}]).check});assert.ok(r.blocked.some(b=>b.reason==='boosts-gap'));
- globalThis.game.pf2e.settings.variants.gab=false;a._source.system.abilities={str:{value:18}};
- r=await checkLevelUp(a,{user,target:{mode:'group',groupLevel:9},deps:deps([{key:'5:class:0',eligibility:'met'}]).check});assert.ok(r.blocked.some(b=>b.reason==='boosts-manual'));
  assert.equal(a.calls.length,0);
 });
 
@@ -262,4 +260,40 @@ test('XP-LU-4 a second device that finished first: this run writes nothing and t
  const orig=user.setFlag;user.setFlag=async(...x)=>{a._source.system.details.level.value=5;return orig(...x);};
  await assert.rejects(applyLevelUp(a,{user,wait:async()=>{},deps:deps([{key:'5:class:0',eligibility:'met'}])}));
  assert.equal(a._source.system.details.xp.value,2100);assert.equal(a.items.contents.length,0);
+});
+
+const manualMods=a=>{a._source.system.abilities={str:{mod:4},dex:{mod:3},con:{mod:3},int:{mod:3},wis:{mod:2},cha:{mod:0}};return a;};
+const modsOf=a=>Object.fromEntries(keys.map(k=>[k,a._source.system.abilities[k]?.mod]));
+test('MAN-1 manual attributes: the level up writes the mods (3 to 4, 4 to 4,5) and mirrors the choice, nothing is blocked',async()=>{
+ const a=manualMods(actor(4)),user=env(plan5(),[entry]);
+ const r=await checkLevelUp(a,{user,target:{mode:'group',groupLevel:9},deps:deps([{key:'5:class:0',eligibility:'met'}]).check});
+ assert.equal(r.status,'ready');assert.deepEqual(r.preview.manualBoosts.map(w=>[w.key,w.before,w.after]),[['str',4,4.5],['dex',3,4],['con',3,4],['wis',2,3]]);
+ await applyLevelUp(a,{user,wait:async()=>{},deps:deps([{key:'5:class:0',eligibility:'met'}])});
+ assert.deepEqual(modsOf(a),{str:4.5,dex:4,con:4,int:3,wis:3,cha:0});assert.deepEqual(a._source.system.build.attributes.boosts[5],['str','dex','con','wis']);assert.equal(a._source.system.details.level.value,5);
+});
+test('MAN-2 manual attributes: a failing final update gives the mods back',async()=>{
+ const a=manualMods(actor(4)),user=env(plan5(),[entry]);const real=a.update.bind(a);let n=0;
+ a.update=async u=>{n++;if(n===3)throw Error('veto');return real(u);};
+ await assert.rejects(applyLevelUp(a,{user,wait:async()=>{},deps:deps([{key:'5:class:0',eligibility:'met'}])}));
+ assert.deepEqual(modsOf(a),{str:4,dex:3,con:3,int:3,wis:2,cha:0});assert.equal(a._source.system.details.level.value,4);assert.equal(markerOf(a),null);
+});
+test('MAN-3 manual attributes: a sheet that left manual mode or changed a mod before the final update is not written',async()=>{
+ for(const change of [a=>{a._source.system.abilities={};},a=>{a._source.system.abilities.str.mod=3;}]){
+  const a=manualMods(actor(4)),user=env(plan5(),[entry]);const real=a.createEmbeddedDocuments.bind(a);
+  a.createEmbeddedDocuments=async(...x)=>{await real(...x);change(a);};
+  await assert.rejects(applyLevelUp(a,{user,wait:async()=>{},deps:deps([{key:'5:class:0',eligibility:'met'}])}));
+  assert.equal(a._source.system.details.level.value,4);assert.equal(a.items.contents.length,0);
+  assert.ok(!a.calls.some(c=>c[0]==='update'&&Object.keys(c[1]).some(k=>k.startsWith('system.abilities.'))),'no ability path is written');
+ }
+});
+test('MAN-4 manual attributes: Int owed follows the mod from the source (3 to 4 gives one, 4 to 4,5 none), reached levels stay unknown',()=>{
+ const a=manualMods(actor(4)),p=empty();p.boosts[5]=['int','str','dex','con'];
+ env(p);assert.equal(intSkillOwed(a,p,5),1);
+ a._source.system.abilities.int.mod=4;assert.equal(intSkillOwed(a,p,5),0);
+ assert.equal(intSkillOwed(a,p,4),null);assert.equal(intSkillOwed(a,empty(),5),null,'an unchosen level is unknown');assert.equal(intSkillOwed(a,p,6),0);
+});
+test('MAN-5 manual attributes with gradual boosts: blocked in the middle of a group with its own reason',async()=>{
+ const a=manualMods(actor(4)),user=env(plan5(),[entry]);globalThis.game.pf2e.settings.variants.gab=true;
+ const r=await checkLevelUp(a,{user,target:{mode:'group',groupLevel:9},deps:deps([{key:'5:class:0',eligibility:'met'}]).check});
+ assert.ok(r.blocked.some(b=>b.reason==='boosts-gap-manual'));assert.equal(a.calls.length,0);
 });
