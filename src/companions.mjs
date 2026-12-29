@@ -6,7 +6,7 @@ export const COMPANION_CLASS_SLUGS={eidolon:'eidolon','animal-companion':'animal
 // Feats (and the class) that give a character this kind of companion.
 export const GRANTING_FEATS={
  eidolon:['summoner-dedication'],
- animal:['animal-companion','animal-companion-ranger','faithful-steed','commander-s-companion','beastmaster-dedication','cavalier-dedication','drake-rider-dedication','unicorn-rider-dedication','spirit-companion','demon-hunting-companion'],
+ animal:['animal-companion','animal-companion-ranger','faithful-steed','commanders-companion','animal-trainer-dedication','beastmaster-dedication','cavalier-dedication','drake-rider-dedication','unicorn-rider-dedication','spirit-companion','demon-hunting-companion'],
  minion:['prototype-companion','clockwork-reanimator-dedication','rise-my-creature','mammoth-lord-dedication'],
 };
 // Companions created in the module carry the id of their master (src/companion-create.mjs). That settles the
@@ -28,6 +28,14 @@ export function companionKind(a){
  if(traits.includes('eidolon'))return 'eidolon';
  if(traits.includes('minion'))return traits.includes('animal')?'animal':'minion';
  return null;
+}
+// Ancestry, heritage, class and background entries of the Companion Compendia (animals, eidolons, constructs) are companion
+// templates, not player ancestries. The build pickers must not offer them to a character.
+export const COMPANION_PACK_PREFIX='pf2e-animal-companions.';
+export function isCompanionTemplate(row,pack){
+ if(String(pack?.collection??pack??'').startsWith(COMPANION_PACK_PREFIX))return true;
+ const traits=Array.from(row?.system?.traits?.value??[]);
+ return traits.includes('eidolon')||traits.includes('minion');
 }
 export const isCompanion=a=>companionKind(a)!==null;
 // Whether this character has a class or feat that gives a companion of this kind.

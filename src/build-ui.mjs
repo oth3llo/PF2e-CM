@@ -2,6 +2,7 @@
 // deps aus main.mjs: el, button, dialog(title), pickRow(options,onPick).
 import {t, attributeLabel, typeLabel, statisticLabel} from './i18n.mjs';
 import {readablePacks, searchIndex, indexDisplayNames, packMayHold} from './compendium.mjs';
+import {isCompanionTemplate} from './companions.mjs';
 import {boostSlots, writeBuild, changeImpact, CANCEL, ATTRS, KINDS, levelOneSlots, skillBudget, featFits, writeLevelOne, BASIC_SKILL_KEYS, spellSetup, spellFits, TRADITIONS, loadSpellDoc} from './abc-write.mjs';
 import {extrasFor, apparitionSpells, apparitionsReady, extraEntries} from './l1-extras.mjs';
 import {takeSnapshot, listSnapshots, restoreSnapshot} from './backup.mjs';
@@ -24,7 +25,7 @@ export async function rowsFor(kind, query = '') {
     if (!packMayHold(pack, [kind])) continue;
     let rows = [];
     try { rows = await searchIndex(pack, [kind], query); } catch { continue; }
-    for (const row of rows) out.push({row, uuid: uuidOf(pack, row), name: indexDisplayNames(row).primary || row.name});
+    for (const row of rows) if (!isCompanionTemplate(row, pack)) out.push({row, uuid: uuidOf(pack, row), name: indexDisplayNames(row).primary || row.name});
   }
   return out.sort((a, b) => a.name.localeCompare(b.name));
 }

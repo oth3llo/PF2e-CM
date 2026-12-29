@@ -1,11 +1,18 @@
-# Unveröffentlicht (nach 0.12.0)
+# Unveröffentlicht (nach 0.12.1)
 
 ## Einstellungen geordnet
 
 - Moduleinstellungen sind gruppiert (Schreiben, Regeln, Variante, Talentzugang, Gerät) und in dieser Reihenfolge registriert. Namen tragen die Gruppe als Präfix, Hinweise sind vereinheitlicht und ohne den überflüssigen Satz "Nur der GM kann das ändern". Menüs: Test-Öffner zuletzt.
 - Schlüssel, Standardwerte und Scopes sind unverändert, gespeicherte Werte bleiben erhalten. Übersicht in `SETTINGS.md`, Absicherung durch `tests/settings-layout.test.mjs`.
 
-# 0.12.0 (Entwurf, nicht veröffentlicht)
+# 0.12.1
+
+## Abstammungsliste und Begleiter-Regel
+
+- Neuanlage und Wechsel von Abstammung, Erbe, Hintergrund und Klasse bieten keine Vorlagen aus dem Paket PF2e Companion Compendia mehr an (Tiere wie Ankylosaurus, Eidolons wie Air Elemental, Konstrukte, die Klassen Eidolon und Tiergefährte). Gefiltert wird nach Paket und nach den Merkmalen eidolon/minion.
+- Begleiter-Regel: Der Slug für "Commander's Companion" war falsch (`commander-s-companion`, in PF2e 8.7.2 `commanders-companion`); die Animal Trainer Dedication gewährt einen Tiergefährten und zählt jetzt. Ein Magier bekommt weiterhin keinen Tiergefährten, außer er besitzt ein gewährendes Talent (im Testserver trägt "Magier" ein künstliches Talent "Animal Companion").
+
+# 0.12.0
 
 ## Charakter-Sicherung im Moduldesign
 
