@@ -25,3 +25,9 @@ test('ATF-3 picks of levels the module applied itself are not historical drafts'
   assert.equal(hasHistoricalDrafts(a,{skills:{2:['athletics']},boosts:{}}),true,'a level not applied by the module stays a draft');
   assert.equal(hasHistoricalDrafts({...a,flags:{}},{skills:{3:['athletics']},boosts:{}}),true);
 });
+
+import {changeImpact} from '../src/abc-write.mjs';
+test('ATF-4 granted actions are not reported as staying, physical items are',()=>{
+  const items=[{type:'feat',name:'Fighter Thing',_id:'f1',system:{category:'classfeature'}},{type:'action',name:'Reactive Strike',flags:{pf2e:{grantedBy:{id:'f1'}}}},{type:'weapon',name:'Dagger',flags:{pf2e:{grantedBy:{id:'f1'}}}}];
+  assert.deepEqual(changeImpact('class',items,1).leftover,['Dagger']);
+});
