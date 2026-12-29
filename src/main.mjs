@@ -333,7 +333,7 @@ function evolutionButtons(row,c,r,have){
  if(plan.blocked){row.append(el('p','mp-muted',t('Needs {name} first.',{name:devItemName(plan.prereq)})));return;}
  evolutionInfo(c,r.slug).then(info=>{
   if(!row.isConnected)return;
-  const group=el('div','mp-row-actions');const sels=[];
+  const group=el('div','mp-row-actions');const sels=[];row.classList.add('mp-line-wrap');
   for(const sp of info.specs){
    const sel=el('select','mp-select');sel.setAttribute('aria-label',t(sp.flag==='strike'?'Unarmed attack':'Damage type'));
    const none=el('option','',t('Choose…'));none.value='';sel.append(none);

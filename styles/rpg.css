@@ -369,3 +369,8 @@ html.mp-boot :is(#interface,#board,#hud,#pause,#camera-views,#loading){display:n
 #pf2e-mobile-player .mp-hp-form.mp-custom-item{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--mp-space-2)}
 #pf2e-mobile-player .mp-hp-form.mp-custom-item>*{min-width:0;width:100%;min-height:44px}
 #pf2e-mobile-player .mp-hp-form.mp-custom-item>input[type=text],#pf2e-mobile-player .mp-hp-form.mp-custom-item>textarea,#pf2e-mobile-player .mp-hp-form.mp-custom-item>button{grid-column:1/-1}
+
+/* Zeile mit Auswahlfeldern (Eidolon-Entwicklungstalent): Bedienelemente in eigener Zeile unter dem Namen */
+#pf2e-mobile-player .mp-line.mp-line-wrap{flex-wrap:wrap}
+#pf2e-mobile-player .mp-line.mp-line-wrap>.mp-row-actions{flex:1 1 100%}
+#pf2e-mobile-player .mp-line.mp-line-wrap>.mp-row-actions>select{flex:1 1 0;min-width:0}
