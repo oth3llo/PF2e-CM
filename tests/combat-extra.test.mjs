@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {isStanceEffect,isStanceAction,selfEffectRows,effectRows,useSelfEffect,removeEffect,stepEffect,restBlocker,restForTheNight,refocus,canRefocus,prepCandidates,prepareSlot,canPrepare,effectSource} from '../src/combat-extra.mjs';
+import {isStanceEffect,isStanceAction,selfEffectRows,effectRows,useSelfEffect,removeEffect,stepEffect,restBlocker,restForTheNight,refocus,canRefocus,prepCandidates,prepareSlot,canPrepare,effectSource,isListCaster,listCandidates,addListSpellAndPrepare} from '../src/combat-extra.mjs';
 
 const eff=(id,name,o={})=>({id,type:'effect',name,slug:o.slug,img:'',system:{traits:{value:o.traits??[]},badge:o.badge??null,duration:o.duration,expired:!!o.expired},sourceId:o.src??null,fromAura:!!o.aura,isIdentified:o.identified!==false,toObject(){return {name,type:'effect',system:{traits:{value:[]},rules:[]}};}});
 function fakeActor({effects=[],items=[]}={}){
@@ -157,4 +157,54 @@ test('CMBX-15 a stance without the stance trait is recognised by its effect slug
   globalThis._src='U.stone';globalThis.fromUuid=async()=>eff('src','Stance: Stonestrike',{slug:'stance-stonestrike'});
   const r=await useSelfEffect(a,'c');
   assert.deepEqual(r.replaced,['Stance: Crane']);
+});
+
+const row=(name,rank,{traits=[],trads=['divine'],uuid,category}={})=>({type:'spell',name,uuid:uuid??'Compendium.pf2e.spells-srd.Item.'+name,system:{level:{value:rank},category,traits:{value:traits,traditions:trads}}});
+test('ATP-1 list casters (cleric, druid) offer the whole tradition list: cantrips vs rank, focus, rituals and duplicates are left out',()=>{
+  const rows=[row('Bless',1),row('Heal',1),row('Harm',1,{trads:['divine']}),row('Fireball',3,{trads:['arcane']}),row('Light',1,{traits:['cantrip']}),row('Forbidding Ward',1,{traits:['cantrip','focus']}),row('Rite',4,{category:'ritual'}),row('Spiritual Weapon',2),row('Mind Blank',8)];
+  const names=g=>listCandidates(rows,{tradition:'divine',groupId:g}).map(r=>r.name);
+  assert.deepEqual(names('cantrips'),['Light']);
+  assert.deepEqual(names(1),['Bless','Harm','Heal']);
+  assert.deepEqual(names(2),['Bless','Harm','Heal','Spiritual Weapon']);
+  assert.deepEqual(listCandidates(rows,{tradition:'divine',groupId:1,query:'hea'}).map(r=>r.name),['Heal']);
+  assert.deepEqual(listCandidates(rows,{tradition:'divine',groupId:1,have:new Set([rows[0].uuid])}).map(r=>r.name),['Harm','Heal']);
+  assert.deepEqual(listCandidates(rows,{tradition:null,groupId:1}),[]);
+  assert.deepEqual(listCandidates(rows,{tradition:'divine',groupId:0}),[]);
+});
+function listActor(slug='cleric'){
+  const {a,entry}=prepActor({slots:[{id:null},{id:null}],spells:[]});
+  a.class={slug};entry.tradition='divine';entry.system.tradition={value:'divine'};
+  const col=a.spellcasting.collections.get('e1');
+  col.addSpell=async(doc,{groupId})=>{a.calls.push(['add',doc.uuid,groupId]);const made={id:'n1',type:'spell',sourceId:doc.uuid,baseRank:doc.baseRank,isCantrip:doc.isCantrip};col.set('n1',made);return made;};
+  return {a,entry,col};
+}
+const doc=(name,baseRank,o={})=>({type:'spell',uuid:'Compendium.pf2e.spells-srd.Item.'+name,baseRank,isCantrip:!!o.cantrip,isFocusSpell:!!o.focus,isRitual:false,system:{traits:{traditions:o.trads??['divine']}}});
+test('ATP-2 only cleric and druid count as list casters, the spellbook classes keep the old rule',()=>{
+  const {a,entry}=listActor();
+  assert.equal(isListCaster(a,entry),true);
+  a.class={slug:'druid'};assert.equal(isListCaster(a,entry),false,'druid with a divine entry (archetype) is not a list caster');
+  const t0=entry.tradition;entry.tradition='primal';assert.equal(isListCaster(a,entry),true);entry.tradition=t0;
+  a.class={slug:'animist'};assert.equal(isListCaster(a,entry),true,'animist prepares from the divine list');
+  a.class={slug:'wizard'};assert.equal(isListCaster(a,entry),false);
+  a.class={slug:'cleric'};entry.isFlexible=true;assert.equal(isListCaster(a,entry),false);
+});
+test('ATP-3 adding from the list puts the spell into the entry once, then prepares the slot',async()=>{
+  const {a,col}=listActor();
+  await addListSpellAndPrepare(a,'e1',2,0,doc('Bless',1),null);
+  assert.deepEqual(a.calls.filter(c=>c[0]==='add'),[['add','Compendium.pf2e.spells-srd.Item.Bless',2]]);
+  assert.deepEqual(a.calls.at(-1),['prep','n1',2,0]);
+  await addListSpellAndPrepare(a,'e1',2,1,doc('Bless',1),null);
+  assert.equal(a.calls.filter(c=>c[0]==='add').length,1);
+  assert.deepEqual(a.calls.at(-1),['prep','n1',2,1]);
+  assert.equal(col.size,1);
+});
+test('ATP-4 adding from the list refuses wrong tradition, focus spells, rank and slot mismatches, and spellbook classes',async()=>{
+  const {a}=listActor();
+  await assert.rejects(()=>addListSpellAndPrepare(a,'e1',1,0,doc('Fireball',3,{trads:['arcane']}),null),/does not fit/);
+  await assert.rejects(()=>addListSpellAndPrepare(a,'e1',1,0,doc('Heal',3),null),/does not fit/);
+  await assert.rejects(()=>addListSpellAndPrepare(a,'e1',1,0,doc('Light',1,{cantrip:true}),null),/does not fit/);
+  await assert.rejects(()=>addListSpellAndPrepare(a,'e1',1,0,doc('Ward',1,{focus:true}),null),/unavailable/);
+  assert.equal(a.calls.filter(c=>c[0]==='add').length,0);
+  a.class={slug:'wizard'};
+  await assert.rejects(()=>addListSpellAndPrepare(a,'e1',1,0,doc('Bless',1),null),/cannot be prepared/);
 });

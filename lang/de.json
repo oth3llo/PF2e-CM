@@ -691,7 +691,7 @@
   "PF2EMP.SPX_25": "Dieses Talent lässt dich einen Fokuszauber wählen. Trage deine Wahl auf dem PF2e-Bogen ein.",
   "PF2EMP.SPX_26": "Der Zauber steht nicht in der Liste dieses Talents.",
   "PF2EMP.SPX_27": "Fokuszauber",
-  "PF2EMP.SPX_28": "Fokuszauber w\u00e4hlen",
+  "PF2EMP.SPX_28": "Fokuszauber wählen",
   "PF2EMP.SPX_29": "Weihezauber",
   "PF2EMP.SPX_30": "Wähle einen. Er wird dein Fokuszauber.",
   "PF2EMP.START_1": "Startmenü",
@@ -970,5 +970,12 @@
   "PF2EMP.PERM2_2": "Warte darauf, dass die SL den leeren Charakter anlegt. Bleib auf diesem Bildschirm.",
   "PF2EMP.PERM2_3": "Es ist keine SL online. Der Charakter wird angelegt, sobald sich eine SL anmeldet. Bleib auf diesem Bildschirm oder schließe ihn und mach später weiter.",
   "PF2EMP.PERM2_4": "Charakter angelegt. Deine Wahlen werden geschrieben.",
-  "PF2EMP.PERM2_5": "Keine SL hat geantwortet. Der Charakter wird angelegt, sobald eine SL online ist."
+  "PF2EMP.PERM2_5": "Keine SL hat geantwortet. Der Charakter wird angelegt, sobald eine SL online ist.",
+  "PF2EMP.AT1_1": "Zauberliste",
+  "PF2EMP.AT1_2": "Der Zauber wird in diesen Zaubereintrag aufgenommen und im Platz vorbereitet.",
+  "PF2EMP.AT1_3": "Kein passender Zauber.",
+  "PF2EMP.AT1_4": "Der Zauber konnte nicht hinzugefügt werden.",
+  "PF2EMP.AT2_1": "Die XP-Eingabe ist vom SL abgeschaltet.",
+  "PF2EMP.AT2_2": "Das Ändern von Klasse, Abstammung, Erbe und Hintergrund ist vom SL abgeschaltet.",
+  "PF2EMP.AT3_1": "Der Begleiter konnte nicht erstellt werden ({reason})."
 }

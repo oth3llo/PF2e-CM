@@ -120,8 +120,8 @@ export async function requestCompanion(master,{kind,trigger,sourceUuid,name,choi
  if(canCreateDirectly()){
   const ctx=requestContext(game.user,req);const v=validateRequest(req,ctx);
   if(!v.ok)return {ok:false,reason:v.reason};
-  const r=await execute(req,master,game.user.id,deps());
-  await game.user.setFlag(ID,FLAG,{...flag,[req.id]:{...req,state:r.ok?'done':(r.actor?'open':'failed'),actorId:r.actor?.id,reason:r.reason??''}});
+  const r=await execute(req,master,game.user.isGM?(ownersOf(master)[0]??game.user.id):game.user.id,deps());
+  await game.user.setFlag(ID,FLAG,{...flag,[req.id]:{...req,state:r.ok?'done':(r.actor&&!game.user.isGM?'open':'failed'),actorId:r.actor?.id,reason:r.reason??''}});
   return {ok:r.ok,direct:true,actor:r.actor,reason:r.reason};
  }
  await game.user.setFlag(ID,FLAG,{...flag,[req.id]:req});
@@ -135,7 +135,7 @@ export function requestContext(user,req,now=Date.now()){
  for(const a of game.actors)if(a.type==='familiar'&&a.system?.master?.id===req.masterId&&a.flags?.[ID]?.companion?.requestId!==req.id&&!existing.some(e=>e.kind==='familiar'))existing.push({kind:'familiar',requestId:null});
  const flag=user.getFlag(ID,FLAG)??{};
  const doneRecent=Object.values(flag).filter(r=>r.state==='done'&&now-r.ts<3600000).length;
- return {master,ownerIds:ownersOf,allowedSource,existing,senderId:user.id,doneRecent};
+ return {master,ownerIds:a=>user.isGM?[...new Set([...ownersOf(a),user.id])]:ownersOf(a),allowedSource,existing,senderId:user.id,doneRecent};
 }
 
 // Aktiver GM: arbeitet alle offenen Anfragen ab. Nur ein Weg, kein socketlib (Beratung 23.12.).

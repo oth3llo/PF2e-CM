@@ -215,6 +215,64 @@ export function prepCandidates(prepList,groupId){
   return out.sort((a,b)=>String(a.name).localeCompare(String(b.name)));
 }
 
+// ---- Klassen mit voller Zauberliste (Kleriker, Druide): der Eintrag ist am Anfang leer, PF2e verlangt aber, dass ein
+// vorbereiteter Zauber als Item im Eintrag liegt. Das Modul legt ihn beim Vorbereiten dort an (wie "Zauber hinzufügen" am Bogen).
+export const LIST_CLASSES = ['cleric', 'druid', 'animist'];
+const LIST_TRADITION = {cleric: 'divine', druid: 'primal', animist: 'divine'};
+export const isListCaster = (actor, entry) => {
+  const slug = actor?.class?.slug ?? actor?.system?.details?.class?.slug ?? '';
+  return canPrepare(entry) && LIST_CLASSES.includes(slug) && (entry?.tradition ?? entry?.system?.tradition?.value) === LIST_TRADITION[slug];
+};
+export const entryTradition = entry => entry?.tradition ?? entry?.system?.tradition?.value ?? null;
+
+/** Zeilen aus dem Zauber-Paket (Index), die in einen Platz der Gruppe passen. have: Quell-UUIDs, die schon im Eintrag liegen. */
+export function listCandidates(rows, {tradition, groupId, query = '', have = new Set(), limit = 60} = {}) {
+  if (!tradition || !validGroup(groupId)) return [];
+  const q = String(query ?? '').trim().toLocaleLowerCase();
+  const out = [];
+  for (const r of rows ?? []) {
+    if (r?.type !== 'spell') continue;
+    const traits = r.system?.traits?.value ?? [];
+    const cantrip = traits.includes('cantrip');
+    if ((groupId === 'cantrips') !== cantrip) continue;
+    if (traits.includes('focus') || r.system?.category === 'ritual') continue;
+    if (!(r.system?.traits?.traditions ?? []).includes(tradition)) continue;
+    const rank = Number(r.system?.level?.value);
+    if (!cantrip && !(Number.isFinite(rank) && rank >= 1 && rank <= groupId)) continue;
+    if (have.has(r.uuid)) continue;
+    const name = String(r.name ?? '');
+    const orig = String(r.flags?.babele?.originalName ?? r.originalName ?? '');
+    if (q && !name.toLocaleLowerCase().includes(q) && !orig.toLocaleLowerCase().includes(q)) continue;
+    out.push(r);
+  }
+  return out.sort((a, b) => (Number(a.system?.level?.value) - Number(b.system?.level?.value)) || String(a.name).localeCompare(String(b.name))).slice(0, limit);
+}
+
+/** Zauber der Liste in den Eintrag legen (falls er dort fehlt) und den Platz belegen. doc: Spell-Dokument aus dem Paket. */
+export async function addListSpellAndPrepare(actor, entryId, groupId, index, doc, expectedId = null) {
+  if (!owned(actor)) throw Error('Character is not editable.');
+  if (!validGroup(groupId) || !Number.isInteger(index) || index < 0) throw Error('Spell slot unavailable.');
+  const collection = actor.spellcasting?.collections?.get?.(entryId);
+  const entry = collection?.entry;
+  if (!collection || !isListCaster(actor, entry)) throw Error('Spells of this entry cannot be prepared here.');
+  if (!doc || doc.type !== 'spell' || doc.isFocusSpell || doc.isRitual) throw Error('Spell unavailable.');
+  if ((groupId === 'cantrips') !== !!doc.isCantrip) throw Error('Spell does not fit this slot.');
+  if (groupId !== 'cantrips' && doc.baseRank > groupId) throw Error('Spell does not fit this slot.');
+  const tradition = entryTradition(entry);
+  if (!tradition || !(doc.system?.traits?.traditions ?? []).includes(tradition)) throw Error('Spell does not fit this slot.');
+  const uuid = doc.uuid;
+  const found = () => Array.from(collection.values?.() ?? []).find(sp => sp?.type === 'spell' && (sp.sourceId ?? sp._stats?.compendiumSource) === uuid);
+  let spell = found();
+  if (!spell) {
+    spell = await locked(actor, () => guardedWrite(actor, {reason: 'add-item', risk: 'routine'}, async () => {
+      const made = await collection.addSpell(doc, {groupId});
+      return made ?? found();
+    }));
+  }
+  if (!spell || spell.type !== 'spell') throw Error('Adding the spell failed.');
+  return prepareSlot(actor, entryId, groupId, index, spell.id, expectedId);
+}
+
 /**
  * Einen Platz neu besetzen (spell) oder leeren (spellId null). expectedId schützt vor Änderungen zwischen Anzeige und Tippen.
  */

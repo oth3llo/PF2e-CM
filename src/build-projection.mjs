@@ -5,7 +5,7 @@
 // may grant unnamed things (`unmodeled`) can prove "met" but never refute (the caller drops the upper bound).
 // Modelled: attack, defense, save, perception and class DC ranks; extra speeds; size; highest spell slot rank.
 // Not modelled (stays today's value as lower bound only): languages, senses, lores, deity, spell lists.
-import {rankTarget} from './build-state.mjs';
+import {rankTarget,landSpeed as readLandSpeed} from './build-state.mjs';
 import {classSpellcasting,maxRank} from './spell-needs.mjs';
 
 const DEFENSE=new Set(['unarmored','light','medium','heavy']);
@@ -59,6 +59,5 @@ export async function prefetchProjection(actor,level,live,plannedRows=[],{resolv
  }
  const featRules=[];
  for(const row of plannedRows)if(row?.planned&&row.doc&&Number(row.level)<=level&&row.eligibility!=='blocked')for(const r of row.doc.system?.rules??[])featRules.push(r);
- const landSpeed=Number(actor?.system?.attributes?.speed?.total??actor?.system?.attributes?.speed?.value);
- return {classRules,featRules,complete,landSpeed:Number.isFinite(landSpeed)?landSpeed:null,classSlug:cls.slug??null};
+ return {classRules,featRules,complete,landSpeed:readLandSpeed(actor),classSlug:cls.slug??null};
 }

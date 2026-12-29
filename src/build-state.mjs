@@ -47,6 +47,12 @@ export function divineFontState(actor,classFeatures){
  const items=actor?.items?.contents??actor?.items??[];const slugs=new Set([...(classFeatures??[]),...items.map(i=>i?.slug).filter(Boolean)]);
  if(slugs.has('healing-font'))return 'healing';if(slugs.has('harmful-font'))return 'harmful';return null;
 }
+// Land speed in feet. PF2e 8.7.2 keeps it at system.movement.speeds.land; attributes.speed is only the fallback of older data.
+export function landSpeed(actor){
+ const sys=actor?.system??{};
+ for(const v of [sys.movement?.speeds?.land?.value,sys.movement?.speeds?.land?.total,sys.attributes?.speed?.total,sys.attributes?.speed?.value]){const n=Number(v);if(v!==null&&v!==undefined&&v!==''&&Number.isFinite(n))return n;}
+ return null;
+}
 // Speeds other than land (system.movement.speeds, e.g. swim, fly) with their value in feet.
 export function speedState(actor){
  const map=new Map(),speeds=actor?.system?.movement?.speeds??{};

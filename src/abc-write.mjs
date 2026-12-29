@@ -290,6 +290,9 @@ export function validMore(more, actor = null) {
   return true;
 }
 
+/** Lores the background grants (PF2e: system.trainedSkills.lore). Only names the write path accepts. */
+export const backgroundLores = actor => [...new Set((actor?.background?.system?.trainedSkills?.lore ?? []).filter(n => typeof n === 'string' && /^[\w' -]{3,60}Lore$/.test(n.trim())).map(n => n.trim()))];
+
 export async function writeLevelOne(actor, {feats = [], skills = [], spell = null, more = [], lores = [], ask, snapshot, restore, extraUpdate = {}, now = Date.now()} = {}) {
   if (!actor?.isOwner || actor.type !== 'character') throw Error('Character is not editable.');
   if (busy.has(actor.id)) throw Error('Operation failed.');

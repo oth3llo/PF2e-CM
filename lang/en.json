@@ -970,5 +970,12 @@
   "PF2EMP.PERM2_2": "Waiting for the GM to create the empty character. Stay on this screen.",
   "PF2EMP.PERM2_3": "No GM is online. The character is created as soon as a GM logs in. Stay on this screen or close it and continue later.",
   "PF2EMP.PERM2_4": "Character created. Writing your choices.",
-  "PF2EMP.PERM2_5": "No GM answered. The character is created when a GM is online."
+  "PF2EMP.PERM2_5": "No GM answered. The character is created when a GM is online.",
+  "PF2EMP.AT1_1": "Spell list",
+  "PF2EMP.AT1_2": "The spell is added to this spellcasting entry and prepared in the slot.",
+  "PF2EMP.AT1_3": "No matching spell.",
+  "PF2EMP.AT1_4": "Adding the spell failed.",
+  "PF2EMP.AT2_1": "XP entry is switched off by the GM.",
+  "PF2EMP.AT2_2": "Changing class, ancestry, heritage and background is switched off by the GM.",
+  "PF2EMP.AT3_1": "Companion could not be created ({reason})."
 }
