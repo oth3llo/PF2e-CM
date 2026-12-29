@@ -44,7 +44,7 @@ test('SPX-08 witch: tradition and hex cantrip from the patron, familiar spell go
 test('SPX-09 summoner: Evolution Surge and Boost Eidolon, tradition from the eidolon, Charisma',()=>{
  const ei=fx('angel-eidolon');const e=extrasFor('summoner',[ei]);
  assert.equal(e.tradition,'divine');assert.equal(e.ability,'cha');assert.deepEqual(e.focus,[SRD+'Evolution Surge']);assert.deepEqual(e.focusCantrips,[SRD+'Boost Eidolon']);});
-test('SPX-10 other classes have no extras',()=>{for(const c of ['fighter','cleric','bard','magus'])assert.equal(extrasFor(c,[]),null,c);});
+test('SPX-10 other classes have no extras',()=>{for(const c of ['fighter','cleric','rogue'])assert.equal(extrasFor(c,[]),null,c);});
 test('SPX-11 animist: two apparitions give two cantrips, two 1st-rank spells and the primary vessel spell',()=>{
  const a=[{uuid:'u1',source:fx('crafter-in-the-vault')},{uuid:'u2',source:fx('lamentation-of-sinister-deals')}];
  const s=apparitionSpells(a,'u2');
@@ -96,3 +96,12 @@ test('SPX-18 writeLevelOne rolls back when an extra spell is missing',async()=>{
  const a=actorWithCreate();let restored=false;globalThis.fromUuid=async()=>null;globalThis.game={packs:{get:()=>null}};
  await assert.rejects(writeLevelOne(a,{more:[{kind:'focus',name:'F',tradition:'arcane',ability:'int',slots:{},uuids:[SRD+'Nope']}],snapshot:async()=>({key:'k'}),restore:async()=>{restored=true;}}),/not valid/);
  assert.equal(restored,true);});
+
+test('SPX-63 Stufe 1: Orakel, Druide, Magus, Barde bekommen ihren Fokuszauber, Tradition und Attribut',async()=>{
+ const {readFileSync}=await import('node:fs');
+ const CF=JSON.parse(readFileSync(new URL('./fixtures/focus/class-focus-sources.json',import.meta.url),'utf8')),cf=n=>CF.find(x=>x.name===n);
+ const o=extrasFor('oracle',[cf('Blight')]);assert.deepEqual([o.focus,o.tradition,o.ability],[['Compendium.pf2e.spells-srd.Item.DnVTBGCsai6zqMwL'],'divine','cha']);
+ const d=extrasFor('druid',[cf('Wave Order')]);assert.deepEqual([d.focus,d.tradition,d.ability],[['Compendium.pf2e.spells-srd.Item.zTN6zuruDUKOea6h'],'primal','wis']);
+ assert.equal(extrasFor('magus',[cf('Laughing Shadow')]).focus.length,1);
+ const b=extrasFor('bard',[]);assert.equal(b.focus.length,1);assert.equal(b.focusCantrips.length,1);assert.equal(b.tradition,'occult');
+ assert.deepEqual(extrasFor('oracle',[]).notes,['mystery-missing']);});

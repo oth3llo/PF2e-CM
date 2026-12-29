@@ -49,3 +49,8 @@ Zauberwechsel, Fokuszauber von Orakel, Druide, Hexe und Champion, Gewährte Zaub
 Magier mit Lehrplan wählen beim ersten Platz eines neuen Rangs einen Zauber aus der Lehrplanliste dieses Rangs (`parseCurriculumRanks`, Gruppe `curriculum` in `spellNeeds`). Zählung getrennt von den Zauberbuchzaubern (`group` im Eintrag). Die Prüfung `spellVerdict` verlangt Mitgliedschaft in `slot.options` (Id oder Name). Schreiben läuft über den vorhandenen Zauberschritt. Nicht live auf dem Testserver geprüft (nur Unit-Tests).
 
 Übersetzte Bogen-Elemente: Die Beschreibungen am Bogen stehen in Jules' Welt teils auf Deutsch (Schule des Magiers: Lehrplan, Zaubertricks, `2.:`, Schulenzauber Grundlegend/Vertieft). Diese Labels liest der Parser jetzt zusätzlich (Fixture `tests/fixtures/focus/wizard-school-de.json`, vom Testserver). Blutlinien: Verliehene Zauber, Blutlinienzauber (Anfangszauber, Verbesserter Zauber, Mächtiger Zauber), Tradition Arkan/Göttlich/Okkult/Natur; Texte aus lang-de-pf2e 8.5.1 (auf dem Testserver, Fixture `sorcerer-bloodline-de.json`). Apparitionen sind in lang-de-pf2e 8.5.1 nicht übersetzt (englischer Text), Domänen laufen über den Domänen-Schlüssel und brauchen keine Labels.
+
+
+## Fokuszauber weiterer Klassen (Stand 29.12.2026)
+
+Quellen: Orakel `oracle-mystery` (Zeile "Revelation Spells initial/advanced/greater"), Druide `druid-order` ("Order Spell"), Magus `magus-hybrid-study` ("Conflux Spell"), Barde fest (Counter Performance, Courageous Anthem). Fixture `tests/fixtures/focus/class-focus-sources.json` stammt vom Testserver (PF2e 8.7.2). Wahltalente (`FOCUS_CHOICE_FEATS`) werden nur gemeldet. Offen: Champion, Mönch/Waldläufer/Hexe über die Zauberwahl ihrer Talente.

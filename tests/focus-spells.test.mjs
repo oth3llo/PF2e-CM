@@ -68,7 +68,7 @@ test('SPX-30 cleric: initial domain spell per Domain Initiate choice, advanced d
  assert.equal(domainOf(feat('domain-initiate',{domainInitiate:'Compendium.x.fire-apocryphal'})),'fire');
  // Quelle ohne Regelwahl, nur vorbereitetes Item mit Flag
  assert.equal(domainOf({system:{rules:[]},flags:{pf2e:{rulesSelections:{domainInitiate:'air'}}}}),'air');assert.equal(domainOf({system:{rules:[{key:'ChoiceSet',flag:'domainInitiate'}]},flags:{}}),null);});
-test('SPX-31 other classes want no focus spells here',()=>{for(const c of ['fighter','bard','druid'])assert.deepEqual(focusWanted({classSlug:c,items:[]}),{spells:[],notes:[]});});
+test('SPX-31 other classes want no focus spells here',()=>{for(const c of ['fighter','rogue'])assert.deepEqual(focusWanted({classSlug:c,items:[]}),{spells:[],notes:[]});});
 
 // Schreiben der Stufe 1: Lore und späte Einträge (Kleriker)
 const fakeActor=()=>{const items=[];const a={isOwner:true,type:'character',id:'a1',items:{contents:items,get:id=>items.find(i=>i.id===id),some:f=>items.some(f),get size(){return items.length;},filter:f=>items.filter(f)},
@@ -86,3 +86,20 @@ test('SPX-33 level 1 write rejects invalid lore names',async()=>{
  const {a}=fakeActor();const base={snapshot:async()=>({key:'k'}),restore:async()=>{},ask:async()=>null};
  await assert.rejects(writeLevelOne(a,{...base,lores:['<b>x</b>']}),/Choice is not valid/);
 });
+
+// Orakel, Druide, Magus, Barde
+const CF=JSON.parse(readFileSync(new URL('./fixtures/focus/class-focus-sources.json',import.meta.url),'utf8'));
+const cf=n=>CF.find(x=>x.name===n);
+const SPELL=id=>'Compendium.pf2e.spells-srd.Item.'+id;
+test('SPX-60 Orakel: Anfangszauber aus dem Geheimnis, Advanced und Greater Revelation über die Talente der Stufe',()=>{
+ const items=[cf('Blight')];
+ let r=focusWanted({classSlug:'oracle',items});assert.deepEqual(r.spells.map(s=>s.uuid),[SPELL('DnVTBGCsai6zqMwL')]);assert.equal(r.spells[0].tradition,'divine');
+ r=focusWanted({classSlug:'oracle',items,planned:['advanced-revelation']});assert.deepEqual(r.spells.map(s=>s.uuid),[SPELL('DnVTBGCsai6zqMwL'),SPELL('CBPcGH1FFDG9vf4Z')]);
+ r=focusWanted({classSlug:'oracle',items,planned:['greater-revelation']});assert.equal(r.spells[1].uuid,SPELL('rqoWAxQv4RWbwyAr'));
+ assert.ok(focusWanted({classSlug:'oracle',items:[]}).notes.some(n=>n.code==='mystery-missing'));});
+test('SPX-61 Druide und Magus: der eine Ordens- bzw. Studienzauber, Tradition primal bzw. arcane',()=>{
+ const d=focusWanted({classSlug:'druid',items:[cf('Wave Order')]});assert.deepEqual(d.spells.map(s=>[s.uuid,s.tradition]),[[SPELL('zTN6zuruDUKOea6h'),'primal']]);
+ const m=focusWanted({classSlug:'magus',items:[cf('Laughing Shadow')]});assert.deepEqual(m.spells.map(s=>[s.uuid,s.tradition]),[[SPELL('5p9Y4ACrtRM4gTpN'),'arcane']]);});
+test('SPX-62 Barde: Counter Performance immer, Wahltalente (Qi, Warden, Lektionen) nur als Hinweis',()=>{
+ assert.equal(focusWanted({classSlug:'bard',items:[]}).spells[0].uuid,SPELL('WILXkjU5Yq3yw10r'));
+ const r=focusWanted({classSlug:'monk',items:[],planned:['qi-spells']});assert.deepEqual(r.spells,[]);assert.deepEqual(r.notes,[{code:'focus-choice-needed',feat:'qi-spells'}]);});
