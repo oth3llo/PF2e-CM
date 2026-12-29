@@ -3,7 +3,7 @@
 import {t, attributeLabel, typeLabel, statisticLabel} from './i18n.mjs';
 import {readablePacks, searchIndex, indexDisplayNames, packMayHold} from './compendium.mjs';
 import {isCompanionTemplate} from './companions.mjs';
-import {boostSlots, writeBuild, changeImpact, CANCEL, ATTRS, KINDS, levelOneSlots, skillBudget, featFits, writeLevelOne, BASIC_SKILL_KEYS, spellSetup, spellFits, TRADITIONS, loadSpellDoc} from './abc-write.mjs';
+import {boostSlots, writeBuild, changeImpact, CANCEL, ATTRS, KINDS, levelOneSlots, skillBudget, featFits, writeLevelOne, backgroundLores, BASIC_SKILL_KEYS, spellSetup, spellFits, TRADITIONS, loadSpellDoc} from './abc-write.mjs';
 import {extrasFor, apparitionSpells, apparitionsReady, extraEntries} from './l1-extras.mjs';
 import {takeSnapshot, listSnapshots, restoreSnapshot} from './backup.mjs';
 import {requestCharacter, waitForActor, gmOnline} from './character-create-wire.mjs';
@@ -386,7 +386,7 @@ export function openLevelOne(actor, deps, {onDone} = {}) {
           const mainSlots = {...(setup?.slots ?? {})};
           for (const [rank, n] of Object.entries(extras?.extraSlots ?? {})) mainSlots[rank] = (mainSlots[rank] ?? 0) + n;
           const entries = extras ? extraEntries({classSlug, extras: {...extras, tradition, focus: [...extras.focus, ...focusPicks]}, apparition}).map(m => ({...m, name: t(m.id === 'focus' ? 'Focus spells' : 'Apparition spells')})) : [];
-          await writeLevelOne(actor, {feats: slots.map(sl => ({kind: sl.kind, uuid: st.feats[sl.key]?.uuid})), skills: st.skills, more: entries, lores: apparition?.lores ?? [],
+          await writeLevelOne(actor, {feats: slots.map(sl => ({kind: sl.kind, uuid: st.feats[sl.key]?.uuid})), skills: st.skills, more: entries, lores: [...new Set([...backgroundLores(actor), ...(apparition?.lores ?? [])])],
             spell: setup ? {setup: {...setup, tradition: spells.tradition, slots: mainSlots}, uuids: [...spells.cantrips.keys(), ...spells.rank1.keys(), ...book], name: `${actor.name} ${t('Spells')}`, ability: actor.system?.details?.keyability?.value ?? 'int'} : null, ask: info => askChoice(info, deps), snapshot, restore,
             extraUpdate: {[`flags.${ID}.created.state`]: 'ready'}});
           st.busy = false; if (d.open) d.close(); onDone?.(actor);

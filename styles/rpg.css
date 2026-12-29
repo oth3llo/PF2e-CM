@@ -363,3 +363,9 @@ html.mp-boot :is(#interface,#board,#hud,#pause,#camera-views,#loading){display:n
 #pf2e-mobile-player [data-rarity=rare].mp-feat-level,#pf2e-mobile-player .mp-rarity[data-rarity=rare]{background:var(--mp-rar-rare)}
 #pf2e-mobile-player [data-rarity=unique].mp-feat-level,#pf2e-mobile-player .mp-rarity[data-rarity=unique]{background:var(--mp-rar-unique)}
 #pf2e-mobile-player .mp-rarity{justify-self:start;display:inline-block;padding:1px 6px;border-radius:var(--mp-radius);color:#fff;font-size:12px;font-weight:700;letter-spacing:.04em;line-height:1.4;text-transform:uppercase}
+/* Münz- und Eigener-Gegenstand-Formulare: Felder umbrechen statt auf wenige Pixel zu schrumpfen */
+#pf2e-mobile-player .mp-hp-form.mp-coin-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--mp-space-2)}
+#pf2e-mobile-player .mp-hp-form.mp-coin-form>input{min-width:0;width:100%;min-height:44px}
+#pf2e-mobile-player .mp-hp-form.mp-custom-item{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--mp-space-2)}
+#pf2e-mobile-player .mp-hp-form.mp-custom-item>*{min-width:0;width:100%;min-height:44px}
+#pf2e-mobile-player .mp-hp-form.mp-custom-item>input[type=text],#pf2e-mobile-player .mp-hp-form.mp-custom-item>textarea,#pf2e-mobile-player .mp-hp-form.mp-custom-item>button{grid-column:1/-1}

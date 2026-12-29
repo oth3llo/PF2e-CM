@@ -1,7 +1,8 @@
 // Kampf-Tab Teil 2 (Haltungen und Effekte, Rast) und Vorbereitungsfenster in der Zauberansicht.
 import {t} from './i18n.mjs';
-import {effectRows,selfEffectRows,useSelfEffect,removeEffect,stepEffect,restBlocker,restForTheNight,lastRestAt,canRefocus,refocus,canPrepare,prepCandidates,prepareSlot} from './combat-extra.mjs';
+import {effectRows,selfEffectRows,useSelfEffect,removeEffect,stepEffect,restBlocker,restForTheNight,lastRestAt,canRefocus,refocus,canPrepare,prepCandidates,prepareSlot,isListCaster,entryTradition,listCandidates,addListSpellAndPrepare,sourceOf} from './combat-extra.mjs';
 import {askConfirm} from './confirm.mjs';
+import {readablePacks,packRows,getChoice} from './compendium.mjs';
 import {askChoice} from './build-ui.mjs';
 
 const DURATION_UNITS={rounds:'rounds',minutes:'minutes',hours:'hours',days:'days'};
@@ -85,15 +86,44 @@ export function prepareControls(panel,a,entryId,entry,group,prepList,ctx,off){
     function openPrep(){
       const list=prepCandidates(prepList,group.id);
       const dl=dialog(t('Prepare spells'));
-      if(!list.length)dl.append(el('p','mp-muted',t('No spell of this entry fits. Add spells on the PF2e sheet first.')));
+      const listCaster=isListCaster(a,entry);
+      if(!list.length&&!listCaster)dl.append(el('p','mp-muted',t('No spell of this entry fits. Add spells on the PF2e sheet first.')));
       for(const spell of list){
         const rank=spell.isCantrip?'':t('Rank {rank}',{rank:spell.baseRank});
         dl.append(button(`${spell.name}${rank?` · ${rank}`:''}`,()=>{dl.close();act(()=>prepareSlot(a,entryId,group.id,index,spell.id,slot?.spell?.id??null));},'mp-slot-row'));
       }
+      if(listCaster)listSection(dl,a,entry,entryId,group,index,slot,ctx);
       dl.append(button(t('Cancel'),()=>dl.close()));
     }
     d.append(row);
   });
-  d.append(el('small','mp-muted',t('Only spells that are already in this spellcasting entry are offered.')));
+  if(!isListCaster(a,entry))d.append(el('small','mp-muted',t('Only spells that are already in this spellcasting entry are offered.')));
   panel.append(d);
+}
+
+/** Kleriker und Druide wählen aus der ganzen Traditionsliste: Suchfeld, Treffer legen den Zauber in den Eintrag und belegen den Platz. */
+function listSection(dl,a,entry,entryId,group,index,slot,ctx){
+  const {el,button,act}=ctx;
+  dl.append(el('h3','',t('Spell list')));
+  dl.append(el('small','mp-muted',t('The spell is added to this spellcasting entry and prepared in the slot.')));
+  const q=el('input','mp-input');q.type='search';q.placeholder=t('Search spells');q.setAttribute('aria-label',t('Search spells'));
+  const out=el('div','');dl.append(q,out);
+  const tradition=entryTradition(entry);
+  const have=new Set(Array.from(a.items??[]).filter(i=>i.type==='spell').map(i=>sourceOf(i)).filter(Boolean));
+  let timer=null,seq=0;
+  const render=async()=>{
+    const mine=++seq;out.replaceChildren(el('p','mp-muted',t('Loading…')));
+    let pack,rows;
+    try{pack=readablePacks().find(p=>p.collection==='pf2e.spells-srd');if(!pack)throw Error('Compendium unavailable.');rows=await packRows(pack);}
+    catch(e){if(mine===seq)out.replaceChildren(el('p','mp-plan-blocked',t('Compendium unavailable.')));return;}
+    if(mine!==seq)return;
+    const list=listCandidates(rows,{tradition,groupId:group.id,query:q.value,have});
+    if(!list.length){out.replaceChildren(el('p','mp-muted',t('No matching spell.')));return;}
+    out.replaceChildren(...list.map(r=>{
+      const rank=Number(r.system?.level?.value);const label=`${r.name}${group.id==='cantrips'?'':` · ${t('Rank {rank}',{rank})}`}`;
+      return button(label,()=>{dl.close();act(async()=>{const doc=await getChoice(pack,r._id??r.id,['spell']);return addListSpellAndPrepare(a,entryId,group.id,index,doc,slot?.spell?.id??null);});},'mp-slot-row');
+    }));
+  };
+  q.addEventListener('input',()=>{clearTimeout(timer);timer=setTimeout(render,250);});
+  render();
 }
