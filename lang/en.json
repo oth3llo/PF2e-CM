@@ -382,7 +382,7 @@
   "PF2EMP.V078_7": "Animal companion",
   "PF2EMP.V078_8": "Companion",
   "PF2EMP.CDEV_1": "Comparison with the master",
-  "PF2EMP.CDEV_2": "{missing} missing, {open} choices open. Drag the counterpart from the Companion Compendia onto the companion sheet.",
+  "PF2EMP.CDEV_2": "{missing} missing, {open} choices open.",
   "PF2EMP.CDEV_3": "Everything the master has is on the companion.",
   "PF2EMP.CDEV_4": "Present",
   "PF2EMP.CDEV_5": "Missing",
@@ -977,5 +977,7 @@
   "PF2EMP.AT1_4": "Adding the spell failed.",
   "PF2EMP.AT2_1": "XP entry is switched off by the GM.",
   "PF2EMP.AT2_2": "Changing class, ancestry, heritage and background is switched off by the GM.",
-  "PF2EMP.AT3_1": "Companion could not be created ({reason})."
+  "PF2EMP.AT3_1": "Companion could not be created ({reason}).",
+  "PF2EMP.AT4_1": "Use the buttons on the rows marked Missing.",
+  "PF2EMP.AT4_2": "The GM adds the rest."
 }
