@@ -19,6 +19,7 @@ import {readSecondClass,saveSecondClass} from './dual-plan.mjs';
 import {createGmOverviewApp,showOverviewOnLogin} from './gm-overview-ui.mjs';
 import {levelsPending,readTarget,targetLevelFor} from './target-level.mjs';
 import {timelineStatus} from './level-status.mjs';
+import {spellNoteText} from './spell-notes.mjs';
 import {checkLevelUp} from './levelup-check.mjs';
 import {mountClassChoice} from './class-choice-ui.mjs';
 import {languageOptions,languageContext,knownLanguages,plannedLanguages} from './languages.mjs';
@@ -542,7 +543,7 @@ function levelReadyBlock(p,a){
  const out=el('div');b.append(out);
  if(markerOf(a))b.append(el('p','mp-plan-review',t('A level up is already running or was interrupted.')),button(t('Clean up interrupted level up'),()=>act(()=>recoverLevelUp(a))));
  void checkLevelUp(a).then(r=>{
-  if(r.status==='ready'){out.append(el('p','mp-muted',t(levelUpEnabled()?'The plan for this level is complete.':'The plan for this level is complete. Nothing is written yet.')));if(Number.isInteger(r.preview.hpGain))line(out,t('Hit points'),`+${r.preview.hpGain}`);if(r.preview.manualBoosts?.length){const fmt=n=>String(n).replace('.',',');for(const w of r.preview.manualBoosts)line(out,attributeLabel(w.key),`${fmt(w.before)} → ${fmt(w.after)}`);out.append(el('p','mp-plan-review',t('Manual attributes: the modifiers above are written directly. If a sheet shows 4 but the real value is 19, enter 4,5 on the PF2e sheet first.')));}for(const n of r.preview.spellNotes??[])out.append(el('p','mp-plan-review',t('Spell slots are not changed automatically ({code}). Check them on the PF2e sheet.',{code:n.code})));
+  if(r.status==='ready'){out.append(el('p','mp-muted',t(levelUpEnabled()?'The plan for this level is complete.':'The plan for this level is complete. Nothing is written yet.')));if(Number.isInteger(r.preview.hpGain))line(out,t('Hit points'),`+${r.preview.hpGain}`);if(r.preview.manualBoosts?.length){const fmt=n=>String(n).replace('.',',');for(const w of r.preview.manualBoosts)line(out,attributeLabel(w.key),`${fmt(w.before)} → ${fmt(w.after)}`);out.append(el('p','mp-plan-review',t('Manual attributes: the modifiers above are written directly. If a sheet shows 4 but the real value is 19, enter 4,5 on the PF2e sheet first.')));}for(const n of r.preview.spellNotes??[]){const nt=spellNoteText(n);out.append(el('p','mp-plan-review',t(nt.text,nt.params)));};
    if(levelUpEnabled())out.append(button(t('Apply level'),async()=>{if(!await askConfirm({title:t('Apply level'),message:t('Apply this level to the character sheet? A backup is made first.'),confirmLabel:t('Apply level')}))return;return act(()=>applyLevelUp(a));},'mp-primary'));}
   else for(const x of r.blocked){line(out,x.name??x.featKind??t({boosts:'Ability boosts',skills:'Skill increases',intskills:'Intelligence skills',languages:'Languages'}[x.kind]??'—'),t(levelUpReason[x.reason]??'Operation failed.'));if(x.kind==='class'&&x.uuid&&(x.reason==='class-choice'||x.reason==='class-stale'))mountClassChoice(out,a,{uuid:x.uuid,name:x.name},{el,pickRow,act});}
  }).catch(e=>{console.warn(ID,'level up check',e);out.append(el('p','mp-muted',t('Operation failed.')));});

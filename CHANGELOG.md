@@ -19,6 +19,15 @@
 - Ohne das Recht bleibt der Weg über eine Anfrage an den aktiven GM. Der Assistent wartet jetzt im selben Fenster auf den leeren Charakter und schreibt danach die Wahlen weiter (vorher: Fenster zu, alles neu). Ist kein GM online, sagt er das; schließt der Spieler, erscheint "Charakter nicht fertig" im Tab Info.
 - GM-Weg gehärtet: Anfrage-Schlüssel muss der Anfrage-ID entsprechen, ID-Format und Zeitstempel werden geprüft, Name wird beim Anlegen erneut bereinigt, vorhandener Actor gilt als erledigt statt abgelehnt, Anfragen während eines laufenden Durchlaufs gehen nicht mehr verloren, Chat-Ausgabe ist escaped. Tageslimit 10 statt 3.
 
+
+## Fokuszauber weiterer Klassen
+
+- Stufe 1 (Neuanlage): Orakel (Anfangszauber des Geheimnisses, göttlich, Charisma), Druide (Ordenszauber, Natur, Weisheit), Magus (Konfluxzauber der Studie, arkan, Intelligenz) und Barde (Counter Performance als Fokuszauber, Courageous Anthem als Fokus-Zaubertrick, okkult, Charisma) bekommen ihren Fokuszauber im Fokuseintrag. PF2e 8.7.2 legt keinen davon an (am Testserver geprüft: keine GrantItem-Regel auf Zauber bei Klassenmerkmalen).
+- Stufenaufstieg (Zauberschritt): Advanced Revelation und Greater Revelation des Orakels legen den erweiterten bzw. mächtigen Zauber des Geheimnisses an.
+- Talente mit Zauberwahl (Qi-Zauber, Initiate/Advanced Warden, Lektionen der Hexe) legen nichts selbst an, der Schritt meldet `focus-choice-needed`.
+- Die Hinweise des Zauberschritts erscheinen in der Level-up-Vorschau jetzt mit eigenem Text statt immer als "Zauberplätze werden nicht automatisch geändert".
+- Nicht gebaut: Champion (Weihezauber, Wahl aus drei Zaubern, Klasse ohne Zaubereintrag), Zauberwahl der Talente selbst, Fokuszauber von Orakel-/Druiden-Talenten außer den Offenbarungen, deutsche Beschreibungen von Orakel, Druide und Magus.
+
 # 0.12.2
 
 ## Einstellungen geordnet
