@@ -1,3 +1,13 @@
+# 0.13.3
+
+## Funde aus dem Mechanik-Test
+
+- Stufenaufstieg: Nach einer im Modul angewendeten Stufe zeigt der Dialog "Fertigkeitssteigerungen" die echten Ränge (vorher "—" oder "≈ Geübt").
+- Sicherungen und Stufenprotokoll tragen die richtige Zeit (vorher 1970).
+- Klassenwechsel: Gewährte Aktionen (z. B. Reactive Strike) werden nicht mehr als "bleibt" gemeldet, nur echte Gegenstände.
+- Neuer Begleiter (Tiergefährte, Eidolon) startet mit vollen Trefferpunkten (vorher 12 von 16).
+- Pets-Tab: Der Hinweis verweist nicht mehr auf den PF2e-Bogen. Tiergefährte: "Nutze die Knöpfe bei den Zeilen mit Fehlt." Eidolon: "Den Rest ergänzt die SL."
+
 # 0.13.2
 
 ## Funde aus dem Abschlusstest

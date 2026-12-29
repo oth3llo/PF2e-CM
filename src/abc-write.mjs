@@ -124,7 +124,9 @@ export function changeImpact(kind, items = [], level = 1) {
   }
   // Gegenstände, die ein wegfallendes Merkmal vergeben hat (z. B. Clan-Dolch): PF2e löst sie nur, sie bleiben liegen.
   const gone = new Set(feats.filter(i => out.remove.includes(i.name) && i._id).map(i => i._id));
-  out.leftover = list.filter(i => i?.type !== 'feat' && gone.has(i?.flags?.pf2e?.grantedBy?.id)).map(i => i.name);
+  const PHYSICAL = new Set(['weapon', 'armor', 'shield', 'equipment', 'consumable', 'treasure', 'backpack', 'book', 'ammunition']);
+  // Actions and effects a feature granted are deleted with it by PF2e (seen: Reactive Strike on Fighter to Rogue); only physical items stay.
+  out.leftover = list.filter(i => PHYSICAL.has(i?.type) && gone.has(i?.flags?.pf2e?.grantedBy?.id)).map(i => i.name);
   return out;
 }
 

@@ -118,7 +118,8 @@ export async function withPromptGuard(fn) {
 const clearMarker = {[`flags.${ID}.levelup`]: null};
 const LEDGER2 = 'levelupLedger';
 export const levelUpLedgerOf = a => { const v = sourceOf(a).flags?.[ID]?.[LEDGER2]; return Array.isArray(v) ? v : []; };
-const clock = () => globalThis.game?.time?.serverTime ?? Date.now();
+// game.time.serverTime is not epoch time on Foundry 14.371 (about 20 minutes on the test server), so backups and ledger entries showed 1970. Use the client clock.
+const clock = () => Date.now();
 
 // Rücknahme über den Marker. Löscht zuerst die Items (scheitert das, bleibt der Marker, damit aufgeräumt werden kann),
 // stellt dann Stufe, Boosts und Ränge her, nimmt den Protokolleintrag zurück und löscht den Marker zuletzt.

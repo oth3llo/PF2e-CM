@@ -382,7 +382,7 @@
   "PF2EMP.V078_7": "Tiergefährte",
   "PF2EMP.V078_8": "Begleiter",
   "PF2EMP.CDEV_1": "Abgleich mit dem Meister",
-  "PF2EMP.CDEV_2": "{missing} fehlen, {open} Wahlen offen. Ziehe das Gegenstück aus den Companion Compendia auf den Begleiterbogen.",
+  "PF2EMP.CDEV_2": "{missing} fehlen, {open} Wahlen offen.",
   "PF2EMP.CDEV_3": "Alles, was der Meister hat, steht auch beim Begleiter.",
   "PF2EMP.CDEV_4": "Vorhanden",
   "PF2EMP.CDEV_5": "Fehlt",
@@ -977,5 +977,7 @@
   "PF2EMP.AT1_4": "Der Zauber konnte nicht hinzugefügt werden.",
   "PF2EMP.AT2_1": "Die XP-Eingabe ist vom SL abgeschaltet.",
   "PF2EMP.AT2_2": "Das Ändern von Klasse, Abstammung, Erbe und Hintergrund ist vom SL abgeschaltet.",
-  "PF2EMP.AT3_1": "Der Begleiter konnte nicht erstellt werden ({reason})."
+  "PF2EMP.AT3_1": "Der Begleiter konnte nicht erstellt werden ({reason}).",
+  "PF2EMP.AT4_1": "Nutze die Knöpfe bei den Zeilen mit \"Fehlt\".",
+  "PF2EMP.AT4_2": "Den Rest ergänzt die SL."
 }
