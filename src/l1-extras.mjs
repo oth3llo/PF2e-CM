@@ -5,7 +5,7 @@
 // mit prepared.value 'focus'. Der Fokuspool wächst von selbst mit jedem Fokuszauber ohne Zaubertrick-Merkmal (Zauber-Item, prepareActorData).
 
 import {TRADITION_KEYS, RANK_WORDS, marked, uuidsIn, run, after} from './spell-text.mjs';
-import {ORDINAL_LABEL, labelledSpell, COUNTER_PERFORMANCE, COURAGEOUS_ANTHEM, parseFocus, parseTradition, grantedFor, parseApparitionLores} from './focus-spells.mjs';
+import {ORDINAL_LABEL, ORDER_LABEL, labelledSpell, COUNTER_PERFORMANCE, COURAGEOUS_ANTHEM, parseFocus, parseTradition, grantedFor, parseApparitionLores} from './focus-spells.mjs';
 export {TRADITION_KEYS, marked, uuidsIn, after};
 
 // Arcane School des Magiers: Lehrplan (Zaubertricks, 1. Grad) und Schulzauber. Schule der Einheitlichen Theorie hat keinen Lehrplan.
@@ -90,7 +90,7 @@ export function extrasFor(classSlug, items = []) {
   // Orakel (Geheimnis), Druide (Orden), Magus (Studie), Barde (Kompositionen): der Fokuszauber der Stufe 1 (PF2e legt ihn nicht an).
   const FOCUS_SOURCES = {
     oracle: {tag: 'oracle-mystery', ability: 'cha', tradition: 'divine', missing: 'mystery-missing', pick: d => parseFocus(d).initial},
-    druid: {tag: 'druid-order', ability: 'wis', tradition: 'primal', missing: 'order-missing', pick: d => labelledSpell(d, 'Order Spell')},
+    druid: {tag: 'druid-order', ability: 'wis', tradition: 'primal', missing: 'order-missing', pick: d => labelledSpell(d, ORDER_LABEL)},
     magus: {tag: 'magus-hybrid-study', ability: 'int', tradition: 'arcane', missing: 'study-missing', pick: d => labelledSpell(d, 'Conflux Spell')},
   };
   if (FOCUS_SOURCES[classSlug]) {

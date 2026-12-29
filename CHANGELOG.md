@@ -26,6 +26,7 @@
 - Stufenaufstieg (Zauberschritt): Advanced Revelation und Greater Revelation des Orakels legen den erweiterten bzw. mächtigen Zauber des Geheimnisses an.
 - Talente mit Zauberwahl (Qi-Zauber, Initiate/Advanced Warden, Lektionen der Hexe) legen nichts selbst an, der Schritt meldet `focus-choice-needed`.
 - Die Hinweise des Zauberschritts erscheinen in der Level-up-Vorschau jetzt mit eigenem Text statt immer als "Zauberplätze werden nicht automatisch geändert".
+- Deutsche Beschreibungen (Paket lang-de-pf2e): Offenbarungszauber des Orakels (Grundlagen-, Vertiefter, Mächtiger Zauber) und Ordenszauber des Druiden werden erkannt. Die Studien des Magus sind im deutschen Paket größtenteils unübersetzt ("Conflux Spell" bleibt englisch), dort greift die bestehende Erkennung.
 - Nicht gebaut: Champion (Weihezauber, Wahl aus drei Zaubern, Klasse ohne Zaubereintrag), Zauberwahl der Talente selbst, Fokuszauber von Orakel-/Druiden-Talenten außer den Offenbarungen, deutsche Beschreibungen von Orakel, Druide und Magus.
 
 # 0.12.2

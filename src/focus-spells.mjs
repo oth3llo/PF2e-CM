@@ -11,9 +11,9 @@ const firstUuid = (text, label) => after(text, label)[0] ?? null;
 
 // Fokuszauber der Unterklasse: {initial, advanced, greater} (Blutlinie "Bloodline Spells initial: ... advanced: ... greater: ...").
 export function parseFocus(html) {
-  const text = marked(html), at = text.search(/\b(?:Bloodline|Mystery|Revelation|Domain|School|Order) Spells\b|Blutlinienzauber|Schulenzauber|Domänenzauber/);
+  const text = marked(html), at = text.search(/\b(?:Bloodline|Mystery|Revelation|Domain|School|Order) Spells\b|Blutlinienzauber|Schulenzauber|Domänenzauber|Offenbarungszauber/);
   const seg = at >= 0 ? text.slice(at) : text;
-  return {initial: firstUuid(seg, '(?:initial|Grundlegend|Anfangszauber)'), advanced: firstUuid(seg, '(?:advanced|Vertieft|Verbesserter Zauber)'), greater: firstUuid(seg, '(?:greater|Mächtiger Zauber)')};
+  return {initial: firstUuid(seg, '(?:initial|Grundlagenzauber|Grundlegend|Anfangszauber)'), advanced: firstUuid(seg, '(?:advanced|Vertiefter Zauber|Vertieft|Verbesserter Zauber)'), greater: firstUuid(seg, '(?:greater|Mächtiger Zauber)')};
 }
 
 // Gewährte Zauber der Blutlinie nach Rang (0 = Zaubertrick): {0: [uuid], 1: [uuid], ...}. Steht an einem Rang "variable" oder "see ...",
@@ -44,6 +44,7 @@ export function parseApparitionLores(html) {
 export const loreItemData = name => ({name, type: 'lore', img: 'systems/pf2e/icons/default-icons/lore.svg', system: {proficient: {value: 1}}});
 
 // Einzelner Zauber hinter einem Label ("Order Spell <uuid>" beim Druiden, "Conflux Spell <uuid>" beim Magus).
+export const ORDER_LABEL = '(?:Order Spell|Ordenszauber)';
 export const labelledSpell = (html, label) => after(marked(html), label)[0] ?? null;
 // Zauber, die das Talent mit dem Slug nur zur Wahl stellt (der Spieler entscheidet, das Modul rät nicht).
 export const FOCUS_CHOICE_FEATS = ['qi-spells', 'advanced-qi-spells', 'initiate-warden', 'advanced-warden', 'basic-lesson', 'greater-lesson', 'major-lesson'];
@@ -99,7 +100,7 @@ export function focusWanted({classSlug, items = [], planned = []} = {}) {
     }
   } else if (classSlug === 'druid') {
     const o = tagOf(items, 'druid-order');
-    if (!o) notes.push({code: 'order-missing'}); else take(labelledSpell(descOf(o), 'Order Spell'), o.name, 'initial', 'primal');
+    if (!o) notes.push({code: 'order-missing'}); else take(labelledSpell(descOf(o), ORDER_LABEL), o.name, 'initial', 'primal');
   } else if (classSlug === 'magus') {
     const h = tagOf(items, 'magus-hybrid-study');
     if (!h) notes.push({code: 'study-missing'}); else take(labelledSpell(descOf(h), 'Conflux Spell'), h.name, 'initial', 'arcane');
