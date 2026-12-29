@@ -1,3 +1,8 @@
+# Entwurf (ohne Version, Eidolon-Entwicklungstalente)
+
+- Eidolon: Fehlende Entwicklungstalente des Beschwörers (Alacritous Action, Hulking Size, Energy Heart ...) legt der Spieler im Pets-Tab per Taste auf den Eidolon, ohne PF2e-Bogen. Wahlen (Schadensart, Angriff) im Modul, Talente mit Voraussetzung (z. B. Blood Frenzy nach Bloodletting Claws) erst danach. Braucht die Einstellung für Begleiter-Schreiben.
+- Fix: Nimble Form wurde als "fehlt" gemeldet, obwohl der Eidolon es hatte (Gegenstück heißt nimble-form).
+
 # 0.13.2
 
 ## Funde aus dem Abschlusstest

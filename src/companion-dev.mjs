@@ -12,7 +12,7 @@ const levelOf=a=>{const v=a?.level??a?.system?.details?.level?.value;return Numb
 
 // Summoner evolution feats that have a "(CC)" counterpart in AC-Evolution-Feats. Master slug -> companion slug.
 const CC_EVOLUTION=['advanced-weaponry','alacritous-action','amphibious-form','blood-frenzy','bloodletting-claws','burrowing-form','constricting-hold','defend-summoner','dual-energy-heart','eidolons-retort','eidolons-wrath','energy-heart','energy-resistance','ever-vigilant-senses','expanded-senses','glider-form','grasping-limbs','hulking-size','magical-adept','magical-master','magical-understudy','miniaturize','nimble-form','phase-out','pushing-attack','ranged-combatant','resilient-shell','shrink-down','spell-repelling-form','steed-form','towering-size','vibration-sense','weighty-impact'];
-export const EVOLUTION_COUNTERPART=Object.freeze({...Object.fromEntries(CC_EVOLUTION.map(s=>[s,`${s}-cc`])),'eidolons-trample':'trample-cc','summoner-dedication':'summoner-dedication-adjustment-cc'});
+export const EVOLUTION_COUNTERPART=Object.freeze({...Object.fromEntries(CC_EVOLUTION.map(s=>[s,`${s}-cc`])),'nimble-form':'nimble-form','eidolons-trample':'trample-cc','summoner-dedication':'summoner-dedication-adjustment-cc'});
 
 // Eidolon class features that sit on the eidolon actor, with the level that grants them.
 export const EIDOLON_FEATURES=Object.freeze([

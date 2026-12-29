@@ -55,8 +55,8 @@ import {prepareControls} from './combat-extra-ui.mjs';
 import {landSpeed} from './build-state.mjs';
 import {familiarView} from './familiar-ui.mjs';
 import {familiarsFor} from './familiar-wire.mjs';
-import {addPlan,checkAdd,specializationPlan} from './companion-add.mjs';
-import {addCounterpart,addSpecialization,specializationChoices} from './companion-add-wire.mjs';
+import {addPlan,checkAdd,specializationPlan,evolutionPlan} from './companion-add.mjs';
+import {addCounterpart,addSpecialization,specializationChoices,addEvolution,evolutionInfo} from './companion-add-wire.mjs';
 import {canHeroReroll,heroReroll,heroPoints} from './combat.mjs';
 import {raiseEnabled,raisePlan,raiseEidolon} from './eidolon-levelup-wire.mjs';
 import {stepKey,checkPicks,ABILITIES,boostCount as BOOST_N} from './eidolon-levelup.mjs';
@@ -326,9 +326,31 @@ function specializationButtons(row,c,r,have){
  }).catch(e=>console.warn(ID,'specializations',e));
 }
 // Fehlendes Gegenstück des Meisters auf den Tiergefährten legen (Einstellung writeCompanion).
+const evoPick=new Map();
+// Entwicklungstalent des Eidolons: Wahlen (Schadensart, Angriff) als Auswahlfelder, dann Hinzufügen.
+function evolutionButtons(row,c,r,have){
+ const plan=evolutionPlan(r,have);if(!plan)return;
+ if(plan.blocked){row.append(el('p','mp-muted',t('Needs {name} first.',{name:devItemName(plan.prereq)})));return;}
+ evolutionInfo(c,r.slug).then(info=>{
+  if(!row.isConnected)return;
+  const group=el('div','mp-row-actions');const sels=[];
+  for(const sp of info.specs){
+   const sel=el('select','mp-select');sel.setAttribute('aria-label',t(sp.flag==='strike'?'Unarmed attack':'Damage type'));
+   const none=el('option','',t('Choose…'));none.value='';sel.append(none);
+   for(const o of sp.options){if(r.slug==='dual-energy-heart-cc'&&o.key===info.taken)continue;const op=el('option','',o.label&&!/^PF2E\./.test(o.label)?o.label:(globalThis.game?.i18n?.localize?.(o.label)??o.key));op.value=o.key;op.selected=evoPick.get(`${c.id}:${r.slug}:${sp.flag}`)===o.key;sel.append(op);}
+   sel.dataset.flag=sp.flag;sels.push(sel);group.append(sel);}
+  const picks=()=>Object.fromEntries(sels.map(s=>[s.dataset.flag,s.value]));
+  const go=button(t('Add {name}',{name:info.name}),()=>act(async()=>{const p=picks();for(const s of sels)evoPick.delete(`${c.id}:${r.slug}:${s.dataset.flag}`);await addEvolution(c,r.slug,p);notice=t('Counterpart added.');}));
+  const sync=()=>{go.disabled=busy||sels.some(s=>!s.value);};sync();
+  for(const s of sels)s.addEventListener('change',()=>{evoPick.set(`${c.id}:${r.slug}:${s.dataset.flag}`,s.value);sync();});
+  group.append(go);row.append(group);
+ }).catch(e=>{console.warn(ID,'evolution',e);if(row.isConnected)row.append(el('p','mp-muted',t('This evolution feat needs a choice that cannot be offered here.')));});
+}
 function addButtons(row,c,r){
- if(companionKind(c)!=='animal'||!raiseEnabled()||!c.isOwner)return;
+ if(!raiseEnabled()||!c.isOwner)return;
  const have=new Set(c.items.map(i=>String(i.slug??i.system?.slug??'')));
+ if(companionKind(c)==='eidolon'){if(r.kind==='evolution')evolutionButtons(row,c,r,have);return;}
+ if(companionKind(c)!=='animal')return;
  if(['specialized','specialization'].includes(r.kind))return specializationButtons(row,c,r,have);
  const plan=addPlan(r,have);if(!plan||plan.blocked)return;
  const group=el('div','mp-row-actions');

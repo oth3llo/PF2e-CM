@@ -2,7 +2,8 @@
 // Besitzer, vor dem Schreiben eine Sicherung; öffnet PF2e einen Dialog oder fehlt etwas, werden die neuen Items wieder entfernt.
 import {guardedWrite} from './backup.mjs';
 import {withPromptGuard} from './levelup.mjs';
-import {ADD_PACK,allowedSlug,MATURE,SPECIALIZED} from './companion-add.mjs';
+import {ADD_PACK,allowedSlug,MATURE,SPECIALIZED,EVOLUTION_PACK,evolutionSlugOk,evolutionSpecs,evolutionSelections,EVOLUTION_PREREQ} from './companion-add.mjs';
+import {companionKind} from './companions.mjs';
 import {ANIMAL_SPECIALIZATIONS} from './companion-dev.mjs';
 import {withSelections} from './eidolon-choices.mjs';
 import {raiseEnabled} from './eidolon-levelup-wire.mjs';
@@ -72,6 +73,48 @@ export async function addSpecialization(companion,slug,mode,{now=Date.now()}={})
    const {prompts}=await withPromptGuard(()=>companion.createEmbeddedDocuments('Item',[{...data,_id:id}],{keepId:true}));
    if(prompts.length)throw Error('The change opened a dialog. Nothing was changed.');
    if(!companion.items.get(id)||!companion.items.some(i=>(i.system?.slug??i.slug)===slug))throw Error('Nothing was written.');
+  }catch(e){
+   const extra=companion.items.filter(i=>!before.has(i.id)).map(i=>i.id);
+   if(extra.length)try{await companion.deleteEmbeddedDocuments('Item',extra);}catch(err){console.warn('companion add rollback',err);}
+   throw e;
+  }
+ });
+}
+
+// Entwicklungstalent des Eidolons: Gegenstück aus AC-Evolution-Feats. Wahlen vorbelegt, bei Dialog oder Fehlschlag Rückbau.
+async function evolutionSource(slug){
+ const pack=globalThis.game?.packs?.get(EVOLUTION_PACK);if(!pack||!evolutionSlugOk(slug))throw Error('Companion could not be changed.');
+ const e=Array.from(await pack.getIndex({fields:['system.slug']})).find(i=>i.system?.slug===slug);if(!e)throw Error('Companion could not be changed.');
+ const uuid=`Compendium.${pack.collection}.Item.${e._id}`;const d=await globalThis.fromUuid(uuid);
+ if(!d||d.type!=='feat')throw Error('Companion could not be changed.');
+ const o=d.toObject();o._stats??={};o._stats.compendiumSource=uuid;o._stats.duplicateSource=null;
+ return {uuid,data:o};
+}
+const strikesOf=c=>c.items.filter(i=>i.type==='weapon'&&i.system?.category==='unarmed').map(i=>({key:String(i.slug??i.system?.slug??''),label:i.name})).filter(s=>s.key);
+/** Für die Oberfläche: {name, specs} (specs leer = keine Wahl nötig). Wirft, wenn die Wahl nicht angeboten werden kann. */
+export async function evolutionInfo(companion,slug){
+ const {data}=await evolutionSource(slug);
+ return {name:data.name,specs:evolutionSpecs(data,strikesOf(companion)),taken:takenDamage(companion)};
+}
+const takenDamage=c=>{const i=c.items.find(x=>(x.slug??x.system?.slug)==='energy-heart-cc');return i?.flags?.pf2e?.rulesSelections?.damageChoice??i?.system?.rules?.find?.(r=>r?.key==='ChoiceSet'&&r.flag==='damageChoice')?.selection??null;};
+export async function addEvolution(companion,slug,picks={},{now=Date.now()}={}){
+ if(!raiseEnabled())throw Error('Writing is switched off.');
+ if(!companion?.isOwner||companionKind(companion)!=='eidolon')throw Error('Character is not editable.');
+ const have=new Set(companion.items.map(i=>String(i.slug??i.system?.slug??'')));
+ const pre=EVOLUTION_PREREQ[slug];
+ if(have.has(slug)||(pre&&!have.has(pre)))throw Error('Companion could not be changed.');
+ const {uuid,data}=await evolutionSource(slug);
+ if(companion.items.some(i=>sourceIdOf(i)===uuid))throw Error('Companion could not be changed.');
+ const specs=evolutionSpecs(data,strikesOf(companion));
+ const r=evolutionSelections(specs,picks,{slug,taken:takenDamage(companion)});if(!r.ok)throw Error('Companion could not be changed.');
+ const src=specs.length?withSelections(data,r.selections):data;
+ const before=new Set(companion.items.map(i=>i.id));
+ await guardedWrite(companion,{reason:'companion-add',risk:'risky',now},async()=>{
+  const id=globalThis.foundry.utils.randomID();
+  try{
+   const {prompts}=await withPromptGuard(()=>companion.createEmbeddedDocuments('Item',[{...src,_id:id}],{keepId:true}));
+   if(prompts.length)throw Error('The change opened a dialog. Nothing was changed.');
+   if(!companion.items.get(id))throw Error('Nothing was written.');
   }catch(e){
    const extra=companion.items.filter(i=>!before.has(i.id)).map(i=>i.id);
    if(extra.length)try{await companion.deleteEmbeddedDocuments('Item',extra);}catch(err){console.warn('companion add rollback',err);}
