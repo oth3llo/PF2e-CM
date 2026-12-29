@@ -2,6 +2,15 @@
 
 - Eidolon: Fehlende Entwicklungstalente des Beschwörers (Alacritous Action, Hulking Size, Energy Heart ...) legt der Spieler im Pets-Tab per Taste auf den Eidolon, ohne PF2e-Bogen. Wahlen (Schadensart, Angriff) im Modul, Talente mit Voraussetzung (z. B. Blood Frenzy nach Bloodletting Claws) erst danach. Braucht die Einstellung für Begleiter-Schreiben.
 - Fix: Nimble Form wurde als "fehlt" gemeldet, obwohl der Eidolon es hatte (Gegenstück heißt nimble-form).
+# 0.13.3
+
+## Funde aus dem Mechanik-Test
+
+- Stufenaufstieg: Nach einer im Modul angewendeten Stufe zeigt der Dialog "Fertigkeitssteigerungen" die echten Ränge (vorher "—" oder "≈ Geübt").
+- Sicherungen und Stufenprotokoll tragen die richtige Zeit (vorher 1970).
+- Klassenwechsel: Gewährte Aktionen (z. B. Reactive Strike) werden nicht mehr als "bleibt" gemeldet, nur echte Gegenstände.
+- Neuer Begleiter (Tiergefährte, Eidolon) startet mit vollen Trefferpunkten (vorher 12 von 16).
+- Pets-Tab: Der Hinweis verweist nicht mehr auf den PF2e-Bogen. Tiergefährte: "Nutze die Knöpfe bei den Zeilen mit Fehlt." Eidolon: "Den Rest ergänzt die SL."
 
 # 0.13.2
 

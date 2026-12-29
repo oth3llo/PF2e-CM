@@ -382,7 +382,7 @@
   "PF2EMP.V078_7": "Animal companion",
   "PF2EMP.V078_8": "Companion",
   "PF2EMP.CDEV_1": "Comparison with the master",
-  "PF2EMP.CDEV_2": "{missing} missing, {open} choices open. Drag the counterpart from the Companion Compendia onto the companion sheet.",
+  "PF2EMP.CDEV_2": "{missing} missing, {open} choices open.",
   "PF2EMP.CDEV_3": "Everything the master has is on the companion.",
   "PF2EMP.CDEV_4": "Present",
   "PF2EMP.CDEV_5": "Missing",
@@ -981,5 +981,7 @@
   "PF2EMP.EVO_1": "Needs {name} first.",
   "PF2EMP.EVO_2": "Unarmed attack",
   "PF2EMP.EVO_3": "Damage type",
-  "PF2EMP.EVO_4": "This evolution feat needs a choice that cannot be offered here."
+  "PF2EMP.EVO_4": "This evolution feat needs a choice that cannot be offered here.",
+  "PF2EMP.AT4_1": "Use the buttons on the rows marked Missing.",
+  "PF2EMP.AT4_2": "The GM adds the rest."
 }

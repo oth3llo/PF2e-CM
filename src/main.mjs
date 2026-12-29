@@ -304,7 +304,7 @@ function petsView(p,a){
 function devBlock(card,master,c){
  const rows=companionDevRows(master,c);if(!rows.length)return;const sum=devSummary(rows);
  const b=block(card,t('Comparison with the master'));
- b.append(el('p','mp-muted',sum.missing||sum.open?t('{missing} missing, {open} choices open. Drag the counterpart from the Companion Compendia onto the companion sheet.',{missing:sum.missing,open:sum.open}):t('Everything the master has is on the companion.')));
+ b.append(el('p','mp-muted',sum.missing||sum.open?`${t('{missing} missing, {open} choices open.',{missing:sum.missing,open:sum.open})} ${t(companionKind(c)==='animal'&&raiseEnabled()&&c.isOwner?'Use the buttons on the rows marked Missing.':'The GM adds the rest.')}`:t('Everything the master has is on the companion.')));
  const word={ok:'Present',missing:'Missing',open:'Choice open',none:'Not automated',info:'Note'};
  for(const r of rows){let label;
   if(r.kind==='level')label=t('Level');else if(r.kind==='specialization')label=t('Specializations');else if(r.kind==='boost')label=`${t('Attribute boosts')} ${r.level}`;else if(r.kind==='incredible')label=t('Nimble or savage');else label=devItemName(r.slug??r.master);

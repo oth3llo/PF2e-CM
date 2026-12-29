@@ -382,7 +382,7 @@
   "PF2EMP.V078_7": "Tiergefährte",
   "PF2EMP.V078_8": "Begleiter",
   "PF2EMP.CDEV_1": "Abgleich mit dem Meister",
-  "PF2EMP.CDEV_2": "{missing} fehlen, {open} Wahlen offen. Ziehe das Gegenstück aus den Companion Compendia auf den Begleiterbogen.",
+  "PF2EMP.CDEV_2": "{missing} fehlen, {open} Wahlen offen.",
   "PF2EMP.CDEV_3": "Alles, was der Meister hat, steht auch beim Begleiter.",
   "PF2EMP.CDEV_4": "Vorhanden",
   "PF2EMP.CDEV_5": "Fehlt",
@@ -981,5 +981,7 @@
   "PF2EMP.EVO_1": "Braucht zuerst {name}.",
   "PF2EMP.EVO_2": "Waffenloser Angriff",
   "PF2EMP.EVO_3": "Schadensart",
-  "PF2EMP.EVO_4": "Dieses Entwicklungstalent braucht eine Wahl, die hier nicht angeboten werden kann."
+  "PF2EMP.EVO_4": "Dieses Entwicklungstalent braucht eine Wahl, die hier nicht angeboten werden kann.",
+  "PF2EMP.AT4_1": "Nutze die Knöpfe bei den Zeilen mit \"Fehlt\".",
+  "PF2EMP.AT4_2": "Den Rest ergänzt die SL."
 }
