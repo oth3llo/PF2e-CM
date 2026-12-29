@@ -104,9 +104,11 @@ const deps=(log=()=>{})=>({
  embed:async(actor,uuid,prepared)=>{
   const kind=actor.flags[ID].companion.kind;
   if(kind==='familiar')return;
-  if(kind==='eidolon'&&prepared)return embedEidolon(actor,uuid,prepared);
-  if(kind==='eidolon')throw new Error('choices-missing');
-  return embedAnimal(actor,uuid);
+  if(kind==='eidolon'&&!prepared)throw new Error('choices-missing');
+  if(kind==='eidolon')await embedEidolon(actor,uuid,prepared);else await embedAnimal(actor,uuid);
+  // Der Standardwert der Trefferpunkte (12) entsteht vor der Klasse; ohne Angleichung beginnt der Begleiter verletzt.
+  const hp=actor.system?.attributes?.hp;
+  if(hp&&hp.max>0&&hp.value!==hp.max)await actor.update({'system.attributes.hp.value':hp.max});
  },
  setState:(actor,state)=>actor.update({[`flags.${ID}.companion.state`]:state}),
  log,
