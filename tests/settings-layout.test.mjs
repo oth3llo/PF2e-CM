@@ -6,7 +6,7 @@ const de=JSON.parse(readFileSync(new URL('../lang/de.json',import.meta.url)));
 const i18n=readFileSync(new URL('../src/i18n.mjs',import.meta.url),'utf8');
 const reg=[...main.matchAll(/game\.settings\.register\(ID,([^,]+),\{(.*)\}\);/g)].map(m=>({key:m[1].replace(/'/g,''),body:m[2]}));
 const menus=[...main.matchAll(/game\.settings\.registerMenu\(ID,'([^']+)'/g)].map(m=>m[1]);
-const GROUPS=['Writing','Rules','Variant','Feat access','Device'];
+const GROUPS=['Writing','Rules','Variant','Device'];
 test('SET-1 stored setting keys stay unchanged (no lost values)',()=>{
  assert.deepEqual(reg.map(r=>r.key).sort(),['ANCESTRY_FILTER_KEY','DEDICATION_KEY','ENFORCE_KEY','accessSlugs','accessUncommon','ancestryParagon','dualClass','gmSeen','levelTarget','mobileCleanup','writeBuild','writeCharacterBuild','writeCompanion','writeLevelUp','writeXp'].sort());
  assert.match(main,/ENFORCE_KEY='enforcePrerequisites'|from '\.\/prerequisite-policy/);
@@ -15,7 +15,7 @@ test('SET-2 visible settings are listed grouped, with the group as name prefix',
  const visible=reg.filter(r=>/config:true/.test(r.body));
  let last=-1;
  for(const r of visible){const name=/name:t\('([^']+)'\)/.exec(r.body)[1];const g=GROUPS.findIndex(x=>name.startsWith(x+' · '));assert.ok(g>=0,`${r.key}: prefix`);assert.ok(g>=last,`${r.key}: group order`);last=g;}
- assert.equal(visible.length,13);
+ assert.equal(visible.length,11);
 });
 test('SET-3 hidden bookkeeping settings are not configurable',()=>{
  for(const k of ['gmSeen','levelTarget'])assert.match(reg.find(r=>r.key===k).body,/config:false/);
@@ -28,7 +28,7 @@ test('SET-5 world switches are GM-only by scope, so hints do not repeat it',()=>
 });
 test('SET-6 German names use the same group words',()=>{
  const names=Object.entries(de).filter(([k])=>/^PF2EMP\.SET_\d*[13579]$/.test(k)).map(([,v])=>v);
- assert.equal(names.length,13);
- for(const v of names)assert.match(v,/^(Schreiben|Regeln|Variante|Talentzugang|Gerät) · /);
+ assert.equal(names.length,11);
+ for(const v of names)assert.match(v,/^(Schreiben|Regeln|Variante|Gerät) · /);
  assert.ok(i18n.includes('PF2EMP.SET_1"'));
 });

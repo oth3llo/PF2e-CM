@@ -1,3 +1,11 @@
+# Unveröffentlicht
+
+## Talente jeder Seltenheit wählbar
+
+- Spieler können Talente jeder Seltenheit planen. Die Sperre "Nur mit Freigabe der SL" gilt für Talente nicht mehr. Voraussetzungen und der Schalter "Voraussetzungen erzwingen" bleiben unverändert.
+- Seltenheit ist wie in Pathbuilder erkennbar: Stufenkästchen in der Talentliste orange (ungewöhnlich), dunkelblau (selten) oder violett (einzigartig), dazu das Kürzel Ung, Sel, Einz (englisch Unc, Rare, Uniq), damit es auch ohne Farbsehen lesbar ist. Gewählte Talente tragen die Markierung im Planer und im Detailfenster; bei Plänen, die vor dieser Änderung gespeichert wurden, erscheint sie nach erneutem Wählen.
+- Dasselbe gilt für Zauber (Jules, 29.12.): Seltenheit sperrt keinen Zauber mehr, die Markierung steht in der Zauberliste und im gewählten Platz. Die beiden Einstellungen `accessUncommon` und `accessSlugs` (Talent-/Zauberzugang) haben damit keine Wirkung mehr, sind aus den Moduleinstellungen ausgeblendet und bleiben nur registriert, damit gespeicherte Werte nicht verloren gehen.
+
 # 0.12.2
 
 ## Einstellungen geordnet
