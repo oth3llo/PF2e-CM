@@ -1,3 +1,13 @@
+# Unveröffentlicht (Entwurf, keine Versionsnummer)
+
+## Fokuszauber weiterer Klassen
+
+- Stufe 1 (Neuanlage): Orakel (Anfangszauber des Geheimnisses, göttlich, Charisma), Druide (Ordenszauber, Natur, Weisheit), Magus (Konfluxzauber der Studie, arkan, Intelligenz) und Barde (Counter Performance als Fokuszauber, Courageous Anthem als Fokus-Zaubertrick, okkult, Charisma) bekommen ihren Fokuszauber im Fokuseintrag. PF2e 8.7.2 legt keinen davon an (am Testserver geprüft: keine GrantItem-Regel auf Zauber bei Klassenmerkmalen).
+- Stufenaufstieg (Zauberschritt): Advanced Revelation und Greater Revelation des Orakels legen den erweiterten bzw. mächtigen Zauber des Geheimnisses an.
+- Talente mit Zauberwahl (Qi-Zauber, Initiate/Advanced Warden, Lektionen der Hexe) legen nichts selbst an, der Schritt meldet `focus-choice-needed`.
+- Die Hinweise des Zauberschritts erscheinen in der Level-up-Vorschau jetzt mit eigenem Text statt immer als "Zauberplätze werden nicht automatisch geändert".
+- Nicht gebaut: Champion (Weihezauber, Wahl aus drei Zaubern, Klasse ohne Zaubereintrag), Zauberwahl der Talente selbst, Fokuszauber von Orakel-/Druiden-Talenten außer den Offenbarungen, deutsche Beschreibungen von Orakel, Druide und Magus.
+
 # 0.12.2
 
 ## Einstellungen geordnet

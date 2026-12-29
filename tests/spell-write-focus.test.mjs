@@ -107,3 +107,11 @@ test('SPX-51 sorcerer: needs follow the bloodline text; variable ranks are chose
  const ph=mk('Bloodline: Phoenix');assert.deepEqual(spellFacts(ph).subclass.ranks.includes(2),true);
  const el=mk('Bloodline: Elemental');const f=spellFacts(el);assert.equal(f.subclass.ranks.includes(0),false);
  assert.equal(levelNeeds(el,1,{facts:f,feats:[]}).groups.find(g=>g.id==='cantrip').need,5);});
+test('SPX-64 oracle level 6 with Advanced Revelation in the plan: the advanced revelation spell goes into the divine focus entry',async()=>{
+ const blight=JSON.parse(readFileSync(new URL('./fixtures/focus/class-focus-sources.json',import.meta.url))).find(x=>x.name==='Blight');
+ const all=[entry('E1','spontaneous','divine',{slot1:{max:4,value:4},slot2:{max:4,value:4},slot3:{max:3,value:3}}),entry('F1','focus','divine'),{id:'M1',type:'feat',name:'Blight',system:blight.system,toObject:()=>blight}].map((i,n)=>({id:i.id??'x'+n,...i}));
+ const store={'plan-A1':[planFeat(6,'advanced-revelation')],'spells-A1':[{key:'6:rank-3:0',level:6,group:'rank-3',slotRank:3,spellRank:3,cantrip:false,pack:'pf2e.spells-srd',id:'Pick3',slug:'pick3',name:'Pick3',source:'plan',classKey:'oracle'}]};
+ const a={id:'A1',type:'character',isOwner:true,level:6,class:{slug:'oracle',system:{slug:'oracle',publication:{remaster:true}}},items:{contents:all,get:id=>all.find(i=>i.id===id)},user:{getFlag:(i,k)=>store[k]??[],setFlag:async()=>{}}};
+ const r=await prepareSpellStep(a,6,{user:a.user,load,makeId:ids()});
+ const f=r.creates.filter(c=>c.system.location.value==='F1');
+ assert.equal(f.length,1,JSON.stringify([r.status,r.reason,r.notes]));assert.equal(f[0]._stats.compendiumSource,SRD+'CBPcGH1FFDG9vf4Z');});

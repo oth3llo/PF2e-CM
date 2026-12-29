@@ -5,7 +5,7 @@
 // mit prepared.value 'focus'. Der Fokuspool wächst von selbst mit jedem Fokuszauber ohne Zaubertrick-Merkmal (Zauber-Item, prepareActorData).
 
 import {TRADITION_KEYS, RANK_WORDS, marked, uuidsIn, run, after} from './spell-text.mjs';
-import {ORDINAL_LABEL, parseFocus, parseTradition, grantedFor, parseApparitionLores} from './focus-spells.mjs';
+import {ORDINAL_LABEL, labelledSpell, COUNTER_PERFORMANCE, COURAGEOUS_ANTHEM, parseFocus, parseTradition, grantedFor, parseApparitionLores} from './focus-spells.mjs';
 export {TRADITION_KEYS, marked, uuidsIn, after};
 
 // Arcane School des Magiers: Lehrplan (Zaubertricks, 1. Grad) und Schulzauber. Schule der Einheitlichen Theorie hat keinen Lehrplan.
@@ -86,6 +86,21 @@ export function extrasFor(classSlug, items = []) {
   if (classSlug === 'summoner') {
     return {classSlug, ability: 'cha', tradition: traditionFromItems(tagged(items, 'summoner-eidolon')),
       focus: ['Compendium.pf2e.spells-srd.Item.Evolution Surge'], focusCantrips: ['Compendium.pf2e.spells-srd.Item.Boost Eidolon'], book: [], extraSlots: {}, choose: [], notes: []};
+  }
+  // Orakel (Geheimnis), Druide (Orden), Magus (Studie), Barde (Kompositionen): der Fokuszauber der Stufe 1 (PF2e legt ihn nicht an).
+  const FOCUS_SOURCES = {
+    oracle: {tag: 'oracle-mystery', ability: 'cha', tradition: 'divine', missing: 'mystery-missing', pick: d => parseFocus(d).initial},
+    druid: {tag: 'druid-order', ability: 'wis', tradition: 'primal', missing: 'order-missing', pick: d => labelledSpell(d, 'Order Spell')},
+    magus: {tag: 'magus-hybrid-study', ability: 'int', tradition: 'arcane', missing: 'study-missing', pick: d => labelledSpell(d, 'Conflux Spell')},
+  };
+  if (FOCUS_SOURCES[classSlug]) {
+    const s = FOCUS_SOURCES[classSlug], src = tagged(items, s.tag)[0], base = {classSlug, ability: s.ability, tradition: s.tradition, focusCantrips: [], choose: [], extraSlots: {}, book: []};
+    if (!src) return {...base, focus: [], notes: [s.missing]};
+    const uuid = s.pick(descOf(src));
+    return {...base, focus: uuid ? [uuid] : [], notes: uuid ? [] : ['focus-spell-unresolved'], source: src.name};
+  }
+  if (classSlug === 'bard') {
+    return {classSlug, ability: 'cha', tradition: 'occult', focus: [COUNTER_PERFORMANCE], focusCantrips: [COURAGEOUS_ANTHEM], book: [], extraSlots: {}, choose: [], notes: []};
   }
   if (classSlug === 'animist') {
     return {classSlug, ability: 'wis', tradition: 'divine', focus: [], focusCantrips: [], book: [], extraSlots: {}, choose: [], notes: [], apparitions: {count: 2}};
