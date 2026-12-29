@@ -135,7 +135,7 @@ export function requestContext(user,req,now=Date.now()){
  for(const a of game.actors)if(a.type==='familiar'&&a.system?.master?.id===req.masterId&&a.flags?.[ID]?.companion?.requestId!==req.id&&!existing.some(e=>e.kind==='familiar'))existing.push({kind:'familiar',requestId:null});
  const flag=user.getFlag(ID,FLAG)??{};
  const doneRecent=Object.values(flag).filter(r=>r.state==='done'&&now-r.ts<3600000).length;
- return {master,ownerIds:ownersOf,allowedSource,existing,senderId:user.id,doneRecent};
+ return {master,ownerIds:a=>user.isGM?[...new Set([...ownersOf(a),user.id])]:ownersOf(a),allowedSource,existing,senderId:user.id,doneRecent};
 }
 
 // Aktiver GM: arbeitet alle offenen Anfragen ab. Nur ein Weg, kein socketlib (Beratung 23.12.).
