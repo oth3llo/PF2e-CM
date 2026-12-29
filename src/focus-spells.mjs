@@ -11,9 +11,9 @@ const firstUuid = (text, label) => after(text, label)[0] ?? null;
 
 // Fokuszauber der Unterklasse: {initial, advanced, greater} (Blutlinie "Bloodline Spells initial: ... advanced: ... greater: ...").
 export function parseFocus(html) {
-  const text = marked(html), at = text.search(/\b(?:Bloodline|Mystery|Domain|School|Order) Spells\b|Blutlinienzauber|Schulenzauber|Domänenzauber/);
+  const text = marked(html), at = text.search(/\b(?:Bloodline|Mystery|Revelation|Domain|School|Order) Spells\b|Blutlinienzauber|Schulenzauber|Domänenzauber|Offenbarungszauber/);
   const seg = at >= 0 ? text.slice(at) : text;
-  return {initial: firstUuid(seg, '(?:initial|Grundlegend|Anfangszauber)'), advanced: firstUuid(seg, '(?:advanced|Vertieft|Verbesserter Zauber)'), greater: firstUuid(seg, '(?:greater|Mächtiger Zauber)')};
+  return {initial: firstUuid(seg, '(?:initial|Grundlagenzauber|Grundlegend|Anfangszauber)'), advanced: firstUuid(seg, '(?:advanced|Vertiefter Zauber|Vertieft|Verbesserter Zauber)'), greater: firstUuid(seg, '(?:greater|Mächtiger Zauber)')};
 }
 
 // Gewährte Zauber der Blutlinie nach Rang (0 = Zaubertrick): {0: [uuid], 1: [uuid], ...}. Steht an einem Rang "variable" oder "see ...",
@@ -43,6 +43,14 @@ export function parseApparitionLores(html) {
 }
 export const loreItemData = name => ({name, type: 'lore', img: 'systems/pf2e/icons/default-icons/lore.svg', system: {proficient: {value: 1}}});
 
+// Einzelner Zauber hinter einem Label ("Order Spell <uuid>" beim Druiden, "Conflux Spell <uuid>" beim Magus).
+export const ORDER_LABEL = '(?:Order Spell|Ordenszauber)';
+export const labelledSpell = (html, label) => after(marked(html), label)[0] ?? null;
+// Zauber, die das Talent mit dem Slug nur zur Wahl stellt (der Spieler entscheidet, das Modul rät nicht).
+export const FOCUS_CHOICE_FEATS = ['qi-spells', 'advanced-qi-spells', 'initiate-warden', 'advanced-warden', 'basic-lesson', 'greater-lesson', 'major-lesson'];
+const COUNTER_PERFORMANCE = 'Compendium.pf2e.spells-srd.Item.WILXkjU5Yq3yw10r';
+export const COURAGEOUS_ANTHEM = 'Compendium.pf2e.spells-srd.Item.IAjvwqgiDr3qGYxY';
+export {COUNTER_PERFORMANCE};
 const tagOf = (items, tag) => (items ?? []).find(i => (i?.system?.traits?.otherTags ?? []).includes(tag)) ?? null;
 const slugOfItem = i => i?.system?.slug ?? String(i?.name ?? '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 const descOf = i => i?.system?.description?.value ?? '';
@@ -81,6 +89,23 @@ export function focusWanted({classSlug, items = [], planned = []} = {}) {
       take(p.initial, s.name, 'initial', 'arcane');
       if (slugs.has('advanced-school-spell')) take(p.advanced, s.name, 'advanced', 'arcane');
     }
+  } else if (classSlug === 'oracle') {
+    const m = tagOf(items, 'oracle-mystery');
+    if (!m) notes.push({code: 'mystery-missing'});
+    else {
+      const f = parseFocus(descOf(m));
+      take(f.initial, m.name, 'initial', 'divine');
+      if (slugs.has('advanced-revelation')) take(f.advanced, m.name, 'advanced', 'divine');
+      if (slugs.has('greater-revelation')) take(f.greater, m.name, 'greater', 'divine');
+    }
+  } else if (classSlug === 'druid') {
+    const o = tagOf(items, 'druid-order');
+    if (!o) notes.push({code: 'order-missing'}); else take(labelledSpell(descOf(o), ORDER_LABEL), o.name, 'initial', 'primal');
+  } else if (classSlug === 'magus') {
+    const h = tagOf(items, 'magus-hybrid-study');
+    if (!h) notes.push({code: 'study-missing'}); else take(labelledSpell(descOf(h), 'Conflux Spell'), h.name, 'initial', 'arcane');
+  } else if (classSlug === 'bard') {
+    take(COUNTER_PERFORMANCE, 'composition-spells', 'initial', 'occult');
   } else if (classSlug === 'cleric') {
     const domains = [...new Set(feats.filter(f => ['domain-initiate', 'expanded-domain-initiate'].includes(slugOfItem(f))).map(domainOf).filter(Boolean))];
     for (const d of domains) { const e = domainSpells(d); if (e) take(e.initial, d, 'initial', 'divine'); else notes.push({code: 'domain-unknown', domain: d}); }
@@ -89,6 +114,7 @@ export function focusWanted({classSlug, items = [], planned = []} = {}) {
       else notes.push({code: 'domain-choice-needed'});
     }
   }
+  for (const slug of FOCUS_CHOICE_FEATS) if (slugs.has(slug)) notes.push({code: 'focus-choice-needed', feat: slug});
   return {spells, notes};
 }
 

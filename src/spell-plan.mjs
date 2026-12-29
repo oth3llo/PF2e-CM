@@ -2,7 +2,8 @@
 // Liegt in einem eigenen Benutzer-Flag `spells-<actorId>` (nicht im Plan der Talente), schreibt nie auf den Bogen.
 import {ID,owned} from './adapter.mjs';
 import {currentLevel,readPlan,classIdentity} from './planner.mjs';
-import {slugOf,accessVerdict} from './access.mjs';
+import {slugOf} from './access.mjs';
+import {rarityOf} from './rarity.mjs';
 import {spellNeeds,spellProgress,classSpellcasting,spellKind,hasSpellbook,maxRank} from './spell-needs.mjs';
 import {SUBCLASS_GRANTED} from './spell-tables.mjs';
 import {parseGranted,parseCurriculumRanks} from './focus-spells.mjs';
@@ -63,7 +64,7 @@ export const isCantripRow=x=>traitsOf(x).includes('cantrip');
 // ctx: {slot:{group,groupRank,cantrip}, traditions:Set, known:Set(Slugs), maxRank}
 // Lehrplan-Liste: UUIDs auf dem Server mit Id, in den Daten mit Namen; beides wird gegen Id und Namen des Zaubers geprüft.
 const inCurriculum=(row,options=[])=>{const id=row?._id??row?.id,name=lower(row?.name);return options.some(u=>{const tail=String(u).split('.').pop();return (id&&tail===id)||lower(tail)===name;});};
-export function spellVerdict(row,ctx,access=accessVerdict){
+export function spellVerdict(row,ctx){
  if(!row||categoryOf(row)!=='spell'||traitsOf(row).includes('focus'))return {state:'blocked',reason:'Spell does not fit this slot.'};
  if(ctx.slot.group==='curriculum'&&!inCurriculum(row,ctx.slot.options))return {state:'blocked',reason:'Spell is not in the curriculum for this rank.'};
  const cantrip=isCantripRow(row),rank=spellRankOf(row);
@@ -77,7 +78,6 @@ export function spellVerdict(row,ctx,access=accessVerdict){
   if(ctx.slot.groupRank!=null&&rank>ctx.slot.groupRank)return {state:'blocked',reason:'Spell rank is above this slot.'};
  }
  if(ctx.known?.has(slugOf(row)))return {state:'blocked',reason:'Spell already known or planned.'};
- const acc=access(row);if(!acc.granted)return {state:'blocked',reason:'Access by GM required: {rarity}.',rarity:acc.rarity};
  return {state:'met',reason:''};
 }
 
@@ -97,7 +97,7 @@ export async function saveSpell(a,slot,doc,pack,user=globalThis.game?.user){
  if(verdict.state==='blocked')throw Error(verdict.reason);
  const rank=spellRankOf(doc),cantrip=isCantripRow(doc);
  const value=entries.filter(e=>e.key!==slot.key);
- value.push({key:slot.key,level,group:slot.group,slotRank:cantrip?0:(slot.groupRank??rank),spellRank:rank,cantrip,pack,id,slug:slugOf(doc),name:String(doc.name??''),classKey:classIdentity(a)});
+ value.push({key:slot.key,level,group:slot.group,slotRank:cantrip?0:(slot.groupRank??rank),spellRank:rank,cantrip,pack,id,slug:slugOf(doc),name:String(doc.name??''),...(rarityOf(doc)!=='common'?{rarity:rarityOf(doc)}:{}),classKey:classIdentity(a)});
  await user.setFlag(ID,spellFlagKey(a),value);return value;
 }
 export async function removeSpell(a,key,user=globalThis.game?.user){

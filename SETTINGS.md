@@ -1,6 +1,6 @@
 # Moduleinstellungen (Stand nach 0.12.0)
 
-Foundry zeigt die Einstellungen in Registrierungsreihenfolge und kennt keine Überschriften. Gruppiert wird deshalb über ein Namenspräfix ("Schreiben · ...", "Regeln · ...", "Variante · ...", "Talentzugang · ...", "Gerät · ..."). Die Schlüssel sind gespeichert und dürfen nie umbenannt werden; `tests/settings-layout.test.mjs` hält sie fest.
+Foundry zeigt die Einstellungen in Registrierungsreihenfolge und kennt keine Überschriften. Gruppiert wird deshalb über ein Namenspräfix ("Schreiben · ...", "Regeln · ...", "Variante · ...", "Gerät · ..."). Die Schlüssel sind gespeichert und dürfen nie umbenannt werden; `tests/settings-layout.test.mjs` hält sie fest.
 
 Welteinstellungen sieht und ändert in Foundry nur der GM. Darum steht in den Hinweisen kein "Nur der GM kann das ändern" mehr.
 
@@ -11,15 +11,17 @@ Welteinstellungen sieht und ändert in Foundry nur der GM. Darum steht in den Hi
 | `writeLevelUp` | Schreiben | Welt | an | Stufenaufstieg auf den Bogen schreiben |
 | `writeBuild` | Schreiben | Welt | an | geplante Fertigkeitsränge und freie Steigerungen übernehmen |
 | `writeXp` | Schreiben | Welt | an | Spieler tragen EP ein, GM gibt Stufe frei |
-| `writeCharacterBuild` | Schreiben | Welt | an | neue Charaktere, Klassen-/Abstammungswechsel |
+| `writeCharacterBuild` | Schreiben | Welt | an | Klassen-/Abstammungswechsel (Neuanlage ist davon unabhängig) |
+| `playerCreateCharacters` | Schreiben | Welt | an | setzt das Foundry-Recht "Actors erstellen" für die Spielerrollen (gilt in ganz Foundry); beim Ausschalten wird nur zurückgenommen, was das Modul gesetzt hat. Ohne das Recht läuft die Neuanlage über eine Anfrage an den GM |
+| `createPermissionGrant` | (versteckt) | Welt | leer | Rollen, die das Modul selbst ergänzt hat |
 | `writeCompanion` | Schreiben | Welt | an | Eidolon-Stufe, Vertrauter |
 | `enforcePrerequisites` | Regeln | Welt | an | Talent-Voraussetzungen sperren Talente |
 | `dedicationRule` | Regeln | Welt | an | Zwei-Talente-Regel für Weihe-Talente |
 | `ancestryFilter` | Regeln | Welt | an | Abstammungstalente nach Abstammung filtern |
 | `ancestryParagon` | Variante | Welt | aus | Abstammungs-Paragon |
 | `dualClass` | Variante | Welt | aus | Dual Class |
-| `accessUncommon` | Talentzugang | Welt | aus | alle ungewöhnlichen Talente planbar |
-| `accessSlugs` | Talentzugang | Welt | leer | freigegebene Talent-Kennungen |
+| `accessUncommon` | (ausgeblendet) | Welt | aus | ohne Wirkung; Seltenheit sperrt weder Talente noch Zauber, sie wird nur markiert |
+| `accessSlugs` | (ausgeblendet) | Welt | leer | ohne Wirkung, nur registriert, damit Werte erhalten bleiben |
 | `mobileCleanup` | Gerät | Client | an | Handy-Ansicht ohne Foundry-Oberfläche und Karte |
 
 Menüs (Reihenfolge): Änderungen seit dem letzten Login (GM), Zielstufen (GM), Charakter-Sicherung, Mobile Ansicht öffnen (Test).

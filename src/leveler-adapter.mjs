@@ -11,7 +11,7 @@ import {archetypeInfo,dedicationVerdict} from './dedication.mjs';
 import {t} from './i18n.mjs';
 import {projectSide,prefetchProjection,PROJECTED_TYPES,PROJECTED_EXT,PROVEN_EXT} from './build-projection.mjs';
 import {currentLevel,readPlan,staleChoice,variantState} from './planner.mjs';
-import {advancement,abilities,boostChoices,boostCount,hasHistoricalDrafts,draftImpact,skillRanks} from './advancement.mjs';
+import {advancement,abilities,boostChoices,boostCount,hasHistoricalDrafts,draftImpact,skillRanks,isManual,manualMod} from './advancement.mjs';
 import {englishPrerequisiteView} from './english-prerequisites.mjs';
 import {accessVerdict} from './access.mjs';
 import {boundsFor,skillCap,expertGrantsPossible} from './skill-interval.mjs';
@@ -95,7 +95,7 @@ export function prerequisiteContext(actor,level,{excludeSlot=null,excludeFeat=nu
   }
  if(known.attributes)for(const k of abilities){
   const source=actor.abilities?.[k]??actor.system?.abilities?.[k];
-  const mod=source?.mod;if(!Number.isFinite(mod))continue;
+  const mod=isManual(actor)?manualMod(actor,k):source?.mod;if(!Number.isFinite(mod))continue;
   let value=mod;for(let n=live+1;n<=level;n++)if(boostChoices(actor,draft,n).includes(k))value+=value>=4?0.5:1;
   attributes[k]=Math.trunc(value);
  }

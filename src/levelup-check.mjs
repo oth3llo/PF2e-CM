@@ -1,7 +1,7 @@
 // Stufenaufstieg, Prüfung und Vorschau (ADR-005 Paket 6, S3a). Nur Lesen: schreibt weder auf den Bogen noch ins Plan-Flag.
 // Beantwortet: Darf dieser Charakter jetzt auf Stufe N+1? Was würde geschrieben? Was fehlt?
 import {currentLevel,variantState,levelSlots,skillIncreaseCount,readPlan,classIdentity} from './planner.mjs';
-import {advancement,boostCount,boostChoices,validateBoosts,gradualIndex,gradualKey,sourceBoostBucket} from './advancement.mjs';
+import {advancement,boostCount,boostChoices,validateBoosts,gradualIndex,gradualKey,sourceBoostBucket,isManual,manualMod,manualBoostWrites} from './advancement.mjs';
 import {choicesComplete,optionsComplete} from './feat-choices.mjs';
 import {skillCap} from './skill-interval.mjs';
 import {intSkillOwed} from './historical-state.mjs';
@@ -22,11 +22,12 @@ export function openChoiceSets(doc,entry=null){
  return choiceSetRules(doc).filter(r=>(r.selection===undefined||r.selection===null)&&!(covered.has(typeof r.flag==='string'&&r.flag?r.flag:r.rollOption)));
 }
 
-const abilityMod=(a,k)=>a?.system?.abilities?.[k]?.mod??0;
+const abilityMod=(a,k)=>isManual(a)?Math.trunc(manualMod(a,k)):a?.system?.abilities?.[k]?.mod??0;
 // Rohe Schätzung für die Vorschau: Klassen-TP je Stufe plus Konstitutionsmodifikator (nach den geplanten Boosts, falls Con dabei).
-export function hpGainPreview(a,boosts=[]){
+export function hpGainPreview(a,boosts=[],manual=null){
  const classHp=a?.class?.system?.hp;if(!Number.isInteger(classHp))return null;
- return classHp+abilityMod(a,'con')+(boosts.includes('con')?1:0);
+ const con=manual?.find(w=>w.key==='con');
+ return classHp+abilityMod(a,'con')+(con?Math.trunc(con.after)-Math.trunc(con.before):boosts.includes('con')?1:0);
 }
 
 // deps (für Tests und Foundry): resolveDoc(entry)→Item|null, inspect(actor)→Zeilen aus inspectPlanPrerequisites,
@@ -40,10 +41,9 @@ export async function checkLevelUp(actor,{user=globalThis.game?.user,target=read
  // Attributsplätze
  const count=boostCount(level,variants.gab);
  if(count){
-  const picks=boostChoices(actor,plan,level,variants);preview.boosts=picks;
+  const picks=boostChoices(actor,plan,level,variants);preview.boosts=picks;if(isManual(actor)&&picks.length===count)preview.manualBoosts=manualBoostWrites(actor,picks);
   // Gradual boosts are written one per level into the group bucket; the earlier boosts of the group must already be on the sheet (no holes).
-  if(variants.gab&&level>1&&sourceBoostBucket(actor,gradualKey(level)).length<gradualIndex(level))blocked.push({kind:'boosts',reason:'boosts-gap'});
-  else if(Object.keys(actor?._source?.system?.abilities??{}).length>0)blocked.push({kind:'boosts',reason:'boosts-manual'});
+  if(variants.gab&&level>1&&sourceBoostBucket(actor,gradualKey(level)).length<gradualIndex(level))blocked.push({kind:'boosts',reason:isManual(actor)?'boosts-gap-manual':'boosts-gap'});
   else if(picks.length!==count)blocked.push({kind:'boosts',reason:'boosts-open',open:count-picks.length});
   else {
    let valid=true;
@@ -128,7 +128,7 @@ export async function checkLevelUp(actor,{user=globalThis.game?.user,target=read
   else if(sp.status==='ok')preview.spells=sp.preview;
   if(sp.notes?.length)preview.spellNotes=sp.notes;
  }catch{blocked.push({kind:'spells',reason:'spells-unreadable'});}
- preview.hpGain=hpGainPreview(actor,preview.boosts??[]);
+ preview.hpGain=hpGainPreview(actor,preview.boosts??[],preview.manualBoosts);
  return {status:blocked.length?'blocked':'ready',level,blocked,preview,featureCreates:creates};
 }
 

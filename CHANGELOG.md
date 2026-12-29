@@ -1,3 +1,34 @@
+# 0.13.0
+
+## Manuelle Attribute beim Stufenaufstieg
+
+- Bögen mit manuellen Attributen steigen auf: Die Wahl der Stufen 5/10/15/20 hebt `system.abilities.<k>.mod` direkt an (unter 4 um 1, ab 4 um 0,5), die Wahl wird zusätzlich nach `build.attributes.boosts` gespiegelt. Vorher/Nachher steht in der Vorschau, die Rücknahme stellt die Werte aus dem Marker wieder her.
+- Int-Fertigkeiten und -Sprachen folgen dem Mod der Quelle. Erreichte Stufen bleiben bei manuellen Bögen unberührt (keine Übernahme, keine Rekonstruktion).
+- Mitten in einer Gruppe schrittweiser Boosts bleibt der Aufstieg gesperrt (`boosts-gap-manual`).
+
+## Talente jeder Seltenheit wählbar
+
+- Spieler können Talente jeder Seltenheit planen. Die Sperre "Nur mit Freigabe der SL" gilt für Talente nicht mehr. Voraussetzungen und der Schalter "Voraussetzungen erzwingen" bleiben unverändert.
+- Seltenheit ist wie in Pathbuilder erkennbar: Stufenkästchen in der Talentliste orange (ungewöhnlich), dunkelblau (selten) oder violett (einzigartig), dazu das Kürzel Ung, Sel, Einz (englisch Unc, Rare, Uniq), damit es auch ohne Farbsehen lesbar ist. Gewählte Talente tragen die Markierung im Planer und im Detailfenster; bei Plänen, die vor dieser Änderung gespeichert wurden, erscheint sie nach erneutem Wählen.
+- Dasselbe gilt für Zauber (Jules, 29.12.): Seltenheit sperrt keinen Zauber mehr, die Markierung steht in der Zauberliste und im gewählten Platz. Die beiden Einstellungen `accessUncommon` und `accessSlugs` (Talent-/Zauberzugang) haben damit keine Wirkung mehr, sind aus den Moduleinstellungen ausgeblendet und bleiben nur registriert, damit gespeicherte Werte nicht verloren gehen.
+
+## Neuanlage immer möglich (Entwurf)
+
+- Die Neuanlage hängt nicht mehr an der Einstellung `writeCharacterBuild` (sie steuert nur noch den Klassen- und Abstammungswechsel). Das Startmenü bietet "Neuer Charakter" immer an.
+- Neue Einstellung `playerCreateCharacters` (Schreiben · Neue Charaktere, Standard an): setzt das Foundry-Recht "Actors erstellen" für die Spielerrollen (gilt in ganz Foundry). Beim Ausschalten nimmt das Modul nur zurück, was es selbst ergänzt hat (versteckte Einstellung `createPermissionGrant`). Nur der aktive GM schreibt.
+- Ohne das Recht bleibt der Weg über eine Anfrage an den aktiven GM. Der Assistent wartet jetzt im selben Fenster auf den leeren Charakter und schreibt danach die Wahlen weiter (vorher: Fenster zu, alles neu). Ist kein GM online, sagt er das; schließt der Spieler, erscheint "Charakter nicht fertig" im Tab Info.
+- GM-Weg gehärtet: Anfrage-Schlüssel muss der Anfrage-ID entsprechen, ID-Format und Zeitstempel werden geprüft, Name wird beim Anlegen erneut bereinigt, vorhandener Actor gilt als erledigt statt abgelehnt, Anfragen während eines laufenden Durchlaufs gehen nicht mehr verloren, Chat-Ausgabe ist escaped. Tageslimit 10 statt 3.
+
+
+## Fokuszauber weiterer Klassen
+
+- Stufe 1 (Neuanlage): Orakel (Anfangszauber des Geheimnisses, göttlich, Charisma), Druide (Ordenszauber, Natur, Weisheit), Magus (Konfluxzauber der Studie, arkan, Intelligenz) und Barde (Counter Performance als Fokuszauber, Courageous Anthem als Fokus-Zaubertrick, okkult, Charisma) bekommen ihren Fokuszauber im Fokuseintrag. PF2e 8.7.2 legt keinen davon an (am Testserver geprüft: keine GrantItem-Regel auf Zauber bei Klassenmerkmalen).
+- Stufenaufstieg (Zauberschritt): Advanced Revelation und Greater Revelation des Orakels legen den erweiterten bzw. mächtigen Zauber des Geheimnisses an.
+- Talente mit Zauberwahl (Qi-Zauber, Initiate/Advanced Warden, Lektionen der Hexe) legen nichts selbst an, der Schritt meldet `focus-choice-needed`.
+- Die Hinweise des Zauberschritts erscheinen in der Level-up-Vorschau jetzt mit eigenem Text statt immer als "Zauberplätze werden nicht automatisch geändert".
+- Deutsche Beschreibungen (Paket lang-de-pf2e): Offenbarungszauber des Orakels (Grundlagen-, Vertiefter, Mächtiger Zauber) und Ordenszauber des Druiden werden erkannt. Die Studien des Magus sind im deutschen Paket größtenteils unübersetzt ("Conflux Spell" bleibt englisch), dort greift die bestehende Erkennung.
+- Nicht gebaut: Champion (Weihezauber, Wahl aus drei Zaubern, Klasse ohne Zaubereintrag), Zauberwahl der Talente selbst, Fokuszauber von Orakel-/Druiden-Talenten außer den Offenbarungen, deutsche Beschreibungen von Orakel, Druide und Magus.
+
 # 0.12.2
 
 ## Einstellungen geordnet

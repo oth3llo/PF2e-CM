@@ -179,3 +179,10 @@ export async function saveIntSkills(a,level,values,owed,user=globalThis.game?.us
  if(values===null||!values.length)delete p.intSkills[level];else p.intSkills[level]=[...values];
  await user.setFlag(ID,key(a),p);return p;
 }
+
+// Manuelle Attribute (PF2e 8.7.2): `system.abilities.<k>.mod` steht in den Quelldaten, halbe Werte (4,5) sind erlaubt. Ein Fehlendes mod zählt als 0.
+export const isManual=a=>Object.keys(a?._source?.system?.abilities??{}).length>0;
+export const manualMod=(a,k)=>{const v=Number(a?._source?.system?.abilities?.[k]?.mod);return Number.isFinite(v)?v:0;};
+export const bumpMod=m=>Math.min(10,m>=4?m+.5:m+1);
+// Was eine Wahl auf manuellem Bogen schreibt: je Attribut absoluter Vorher- und Nachherwert (keine Differenzen, damit eine Rücknahme wiederholbar ist).
+export const manualBoostWrites=(a,picks)=>picks.map(k=>{const before=manualMod(a,k);return {key:k,path:`system.abilities.${k}.mod`,before,after:bumpMod(before)};});
