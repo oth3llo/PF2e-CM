@@ -1,3 +1,4 @@
+import {rarityOf} from './rarity.mjs';
 import {ID,owned} from './adapter.mjs';
 import {skillChoiceSpecs,optionChoiceSpecs,specOptions,specAllows,SKILLS} from './feat-choices.mjs';
 import {readSecondClass,dualSlots,dualSkillIncreaseCount} from './dual-plan.mjs';
@@ -64,7 +65,7 @@ export async function saveChoice(a,slot,item,pack,user=globalThis.game?.user){
  const entries=readPlan(a,user),id=item?.id??item?._id;
  if(!safeId(id)||typeof pack!=='string'||!pack||typeof user?.setFlag!=='function')throw Error('Plan storage unavailable.');
  const verdict=validateCandidate(a,slot,item,entries,pack);if(verdict.state==='blocked')throw Error(verdict.reason);
- const value=entries.filter(e=>e.slot!==slot.key);const specs=skillChoiceSpecs(item),opts=optionChoiceSpecs(item);value.push({slot:slot.key,level:slot.level,kind:slot.kind,pack,id,identity:sourceKey(item,pack),classKey:classIdentity(a),name:String(item.name??''),state:verdict.state,...(specs.length?{skillSpecs:specs}:{}),...(opts.length?{optionSpecs:opts}:{}),...(specs.length||opts.length?{choices:{}}:{})});
+ const value=entries.filter(e=>e.slot!==slot.key);const specs=skillChoiceSpecs(item),opts=optionChoiceSpecs(item);value.push({slot:slot.key,level:slot.level,kind:slot.kind,pack,id,identity:sourceKey(item,pack),classKey:classIdentity(a),name:String(item.name??''),...(rarityOf(item)!=='common'?{rarity:rarityOf(item)}:{}),state:verdict.state,...(specs.length?{skillSpecs:specs}:{}),...(opts.length?{optionSpecs:opts}:{}),...(specs.length||opts.length?{choices:{}}:{})});
  await user.setFlag(ID,flagKey(a),value);return value;
 }
 export async function removeChoice(a,slot,user=globalThis.game?.user){
