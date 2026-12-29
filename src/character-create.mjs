@@ -6,7 +6,7 @@ import {ID} from './adapter.mjs';
 import {cleanName} from './companion-create.mjs';
 
 export const FLAG='characterRequests';
-export const MAX_OPEN=1, MAX_PER_DAY=3, MAX_OWNED=25, EXPIRE_MS=30*24*3600*1000;
+export const MAX_OPEN=1, MAX_PER_DAY=10, MAX_OWNED=25, EXPIRE_MS=30*24*3600*1000;
 
 export function makeRequest({name},now=Date.now(),rnd=Math.random){
  return {id:`chr-${now.toString(36)}-${Math.floor(rnd()*1e9).toString(36)}`,name:cleanName(name),ts:now,state:'open'};
@@ -15,6 +15,8 @@ export function makeRequest({name},now=Date.now(),rnd=Math.random){
 export function validateRequest(req,ctx,now=Date.now()){
  const no=reason=>({ok:false,reason});
  if(!req||typeof req!=='object'||typeof req.id!=='string')return no('format');
+ if(!/^chr-[a-z0-9]{1,12}-[a-z0-9]{1,12}$/.test(req.id))return no('format');
+ if(!Number.isFinite(req.ts)||req.ts>now+60000)return no('format');
  if(!req.name)return no('name');
  if(now-req.ts>EXPIRE_MS)return no('expired');
  if((ctx.existing??[]).includes(req.id))return no('duplicate');
@@ -22,11 +24,11 @@ export function validateRequest(req,ctx,now=Date.now()){
  if((ctx.doneRecent??0)>=MAX_PER_DAY)return no('rate');
  return {ok:true};
 }
-export const openRequests=v=>Object.values(v??{}).filter(r=>r?.state==='open');
+export const openRequests=v=>Object.entries(v??{}).filter(([k,r])=>r?.state==='open'&&r.id===k).map(([,r])=>r);
 export const canAddRequest=v=>openRequests(v).length<MAX_OPEN;
 
 export function buildActorData(req,ownerUserId){
- return {name:req.name,type:'character',ownership:{default:0,[ownerUserId]:3},flags:{[ID]:{created:{requestId:req.id,state:'creating'}}}};
+ return {name:cleanName(req.name),type:'character',ownership:{default:0,[ownerUserId]:3},flags:{[ID]:{created:{requestId:req.id,state:'creating'}}}};
 }
 // deps: findByRequest(id)->actor|null, createActor(data)->actor
 export async function execute(req,ownerUserId,deps){
@@ -39,7 +41,9 @@ export async function processAll(users,deps,now=Date.now()){
  for(const user of users){
   for(const req of openRequests(deps.readFlag(user))){
    const flag=deps.readFlag(user);
-   const v=validateRequest(req,deps.context(user,req,now),now);
+   const ctx=deps.context(user,req,now),dup=(ctx.existing??[]).includes(req.id);
+   if(dup){const a=deps.findByRequest(req.id);await deps.writeFlag(user,{...flag,[req.id]:{...req,state:'done',actorId:a?.id}});out.push({id:req.id,state:'done'});continue;}
+   const v=validateRequest(req,ctx,now);
    if(!v.ok){await deps.writeFlag(user,{...flag,[req.id]:{...req,state:'rejected',reason:v.reason}});out.push({id:req.id,state:'rejected',reason:v.reason});continue;}
    try{const r=await execute(req,user.id,deps);await deps.writeFlag(user,{...flag,[req.id]:{...req,state:'done',actorId:r.actor?.id}});out.push({id:req.id,state:'done'});}
    catch(e){await deps.writeFlag(user,{...flag,[req.id]:{...req,state:'failed',reason:String(e?.message??e)}});out.push({id:req.id,state:'failed'});}

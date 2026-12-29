@@ -16,8 +16,8 @@ test('START-3 startOptions: load needs an owned character',()=>{
   assert.equal(startOptions({ownedCount:0}).load,false);
   assert.equal(startOptions({ownedCount:2}).load,true);
 });
-test('START-4 startOptions: create depends on writeCharacterBuild and actor creation right',()=>{
-  assert.equal(startOptions({buildWrite:false,canCreate:true}).create,'off');
-  assert.equal(startOptions({buildWrite:true,canCreate:true}).create,'direct');
-  assert.equal(startOptions({buildWrite:true,canCreate:false}).create,'request');
+test('START-4 startOptions: creating is always possible, directly or by request',()=>{
+  assert.equal(startOptions({canCreate:true}).create,'direct');
+  assert.equal(startOptions({canCreate:false}).create,'request');
+  assert.equal(startOptions({buildWrite:false,canCreate:true}).create,'direct');
 });
