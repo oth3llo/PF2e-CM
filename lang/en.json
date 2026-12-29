@@ -946,5 +946,14 @@
   "PF2EMP.SET_25": "Device · Phone view: hide Foundry and skip the map",
   "PF2EMP.SET_26": "Applies to this device only. On phones and tablets players see only the mobile view: the Foundry interface is hidden and the map is not loaded (browser setting Disable canvas). Takes effect after reloading. Turn it off to get the normal Foundry view back on this device.",
   "PF2EMP.MAN_1": "Manual attributes: the modifiers above are written directly. If a sheet shows 4 but the real value is 19, enter 4.5 on the PF2e sheet first.",
-  "PF2EMP.MAN_2": "This sheet uses manual attributes. A gradual boost cannot be entered in the middle of a boost group. It works again from the start of the next group."
+  "PF2EMP.MAN_2": "This sheet uses manual attributes. A gradual boost cannot be entered in the middle of a boost group. It works again from the start of the next group.",
+  "PF2EMP.PERM_1": "Writing · Class and ancestry change",
+  "PF2EMP.PERM_2": "Players can change class, ancestry, heritage or background of their character in the module. A backup is made first.",
+  "PF2EMP.PERM_3": "Writing · New characters",
+  "PF2EMP.PERM_4": "On: the module gives the player roles the Foundry permission \"Create new actors\". This permission applies in all of Foundry, not only in the module. Off: the module takes back only what it set itself. Players can still ask the GM to create the empty character.",
+  "PF2EMP.PERM2_1": "Stop waiting",
+  "PF2EMP.PERM2_2": "Waiting for the GM to create the empty character. Stay on this screen.",
+  "PF2EMP.PERM2_3": "No GM is online. The character is created as soon as a GM logs in. Stay on this screen or close it and continue later.",
+  "PF2EMP.PERM2_4": "Character created. Writing your choices.",
+  "PF2EMP.PERM2_5": "No GM answered. The character is created when a GM is online."
 }

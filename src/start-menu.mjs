@@ -10,7 +10,7 @@ export function orderCharacters(list = [], lastId = null) {
 }
 
 // Was können die beiden Knöpfe? create: 'direct' (Spieler darf Actors anlegen), 'request' (GM legt den leeren Actor an),
-// 'off' (Einstellung writeCharacterBuild aus: Anlegen in der App nicht möglich, GM informieren).
-export function startOptions({ownedCount = 0, buildWrite = false, canCreate = false} = {}) {
-  return {load: ownedCount > 0, create: !buildWrite ? 'off' : canCreate ? 'direct' : 'request'};
+// Neuanlage ist immer möglich (Jules, 29.12.2026): mit dem Recht direkt, sonst über eine Anfrage an den GM.
+export function startOptions({ownedCount = 0, canCreate = false} = {}) {
+  return {load: ownedCount > 0, create: canCreate ? 'direct' : 'request'};
 }

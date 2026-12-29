@@ -946,5 +946,14 @@
   "PF2EMP.SET_25": "Gerät · Handy-Ansicht: Foundry ausblenden, Karte nicht laden",
   "PF2EMP.SET_26": "Gilt nur für dieses Gerät. Auf Handys und Tablets sehen Spieler nur die mobile Ansicht: Die Foundry-Oberfläche ist ausgeblendet und die Karte wird nicht geladen (Browser-Einstellung „Canvas deaktivieren“). Wirkt nach dem Neuladen. Ausschalten, um auf diesem Gerät wieder die normale Foundry-Ansicht zu bekommen.",
   "PF2EMP.MAN_1": "Manuelle Attribute: Die Modifikatoren oben werden direkt eingetragen. Zeigt der Bogen 4, der echte Wert ist aber 19, vorher am PF2e-Bogen 4,5 eintragen.",
-  "PF2EMP.MAN_2": "Der Bogen nutzt manuelle Attribute. Ein schrittweiser Boost lässt sich nicht mitten in einer Boost-Gruppe eintragen. Ab dem nächsten Gruppenbeginn geht es wieder."
+  "PF2EMP.MAN_2": "Der Bogen nutzt manuelle Attribute. Ein schrittweiser Boost lässt sich nicht mitten in einer Boost-Gruppe eintragen. Ab dem nächsten Gruppenbeginn geht es wieder.",
+  "PF2EMP.PERM_1": "Schreiben · Klassen- und Abstammungswechsel",
+  "PF2EMP.PERM_2": "Spieler können Klasse, Abstammung, Erbe oder Hintergrund ihres Charakters im Modul wechseln. Vorher wird eine Sicherung angelegt.",
+  "PF2EMP.PERM_3": "Schreiben · Neue Charaktere",
+  "PF2EMP.PERM_4": "An: Das Modul gibt den Spielerrollen das Foundry-Recht \"Neue Actors erstellen\". Das Recht gilt in ganz Foundry, nicht nur im Modul. Aus: Das Modul nimmt nur zurück, was es selbst gesetzt hat. Spieler können den GM weiterhin bitten, den leeren Charakter anzulegen.",
+  "PF2EMP.PERM2_1": "Nicht mehr warten",
+  "PF2EMP.PERM2_2": "Warte darauf, dass die SL den leeren Charakter anlegt. Bleib auf diesem Bildschirm.",
+  "PF2EMP.PERM2_3": "Es ist keine SL online. Der Charakter wird angelegt, sobald sich eine SL anmeldet. Bleib auf diesem Bildschirm oder schließe ihn und mach später weiter.",
+  "PF2EMP.PERM2_4": "Charakter angelegt. Deine Wahlen werden geschrieben.",
+  "PF2EMP.PERM2_5": "Keine SL hat geantwortet. Der Charakter wird angelegt, sobald eine SL online ist."
 }

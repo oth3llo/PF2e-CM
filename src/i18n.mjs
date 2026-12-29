@@ -1,6 +1,15 @@
 // UI copy belongs to this module. PF2e rule labels are resolved via Foundry's
 // merged localization dictionary, which includes active translation modules.
 const keys = {
+"Stop waiting":"PF2EMP.PERM2_1",
+"Waiting for the GM to create the empty character. Stay on this screen.":"PF2EMP.PERM2_2",
+"No GM is online. The character is created as soon as a GM logs in. Stay on this screen or close it and continue later.":"PF2EMP.PERM2_3",
+"Character created. Writing your choices.":"PF2EMP.PERM2_4",
+"No GM answered. The character is created when a GM is online.":"PF2EMP.PERM2_5",
+"Writing · Class and ancestry change":"PF2EMP.PERM_1",
+"Players can change class, ancestry, heritage or background of their character in the module. A backup is made first.":"PF2EMP.PERM_2",
+"Writing · New characters":"PF2EMP.PERM_3",
+"On: the module gives the player roles the Foundry permission \"Create new actors\". This permission applies in all of Foundry, not only in the module. Off: the module takes back only what it set itself. Players can still ask the GM to create the empty character.":"PF2EMP.PERM_4",
 "Writing · Level up":"PF2EMP.SET_1",
 "Players can apply a completed level up to their character: level, feats, ability boosts and skill increases. A backup is made first.":"PF2EMP.SET_2",
 "Writing · Planned skill ranks and boosts":"PF2EMP.SET_3",

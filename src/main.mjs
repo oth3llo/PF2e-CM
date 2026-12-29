@@ -43,6 +43,7 @@ import {registerGmWorker as registerCharacterWorker} from './character-create-wi
 import {chooseActor,loginState,informGm,FLAG as LAST_FLAG} from './login-assign.mjs';
 import {orderCharacters,startOptions} from './start-menu.mjs';
 import {canCreateDirectly} from './character-create-wire.mjs';
+import {planPermission} from './permission-sync.mjs';
 import {requestCompanion,sourceChoices,registerGmWorker,eidolonForm} from './companion-create-wire.mjs';
 import {FLAG as REQ_FLAG} from './companion-create.mjs';
 import {masterFits as masterFitsKind} from './companions.mjs';
@@ -733,7 +734,7 @@ const informButton=()=>button(t('Inform GM'),()=>act(async()=>{const r=await inf
 const startList=()=>selectable().filter(a=>!isCompanion(a));
 function loadCharacter(c){actorId=c.id;game.user.setFlag?.(ID,LAST_FLAG,c.id)?.catch?.(()=>{});screen=null;tab='About';notice='';render();}
 function startView(p){
- const list=startList(),opt=startOptions({ownedCount:list.length,buildWrite:buildWriteEnabled(),canCreate:canCreateDirectly()});
+ const list=startList(),opt=startOptions({ownedCount:list.length,canCreate:canCreateDirectly()});
  const b=block(p,t(screen==='load'?'Choose a character':'Start menu'));b.classList.add('mp-start');
  if(screen==='load'){
   const last=game.user.getFlag?.(ID,LAST_FLAG),grid=el('div','mp-start-list');
@@ -746,11 +747,10 @@ function startView(p){
   b.append(grid);const acts=el('div','mp-menu-actions');acts.append(button(t('Back'),()=>{screen='start';render();},'mp-primary'));b.append(acts);return;
  }
  const acts=el('div','mp-menu-actions mp-start-actions');
- const create=button(t('New character'),()=>{if(opt.create!=='off')openCreateWizard(wizardDeps(),{onDone:wizardDone});},'mp-primary');create.disabled=opt.create==='off';
+ const create=button(t('New character'),()=>openCreateWizard(wizardDeps(),{onDone:wizardDone}),'mp-primary');
  const load=button(t('Load character'),()=>{const now=startList();if(now.length===1)loadCharacter(now[0]);else{screen='load';render();}},'mp-primary');load.disabled=!opt.load;
  acts.append(create,load);b.append(acts);
- if(opt.create==='off'){b.append(el('p','mp-muted',t('Creating characters in the app is switched off. Ask your GM to turn it on or to create a character for you.')));}
- else if(opt.create==='request')b.append(el('p','mp-muted',t('You cannot create actors yourself. The GM creates the empty character after your request.')));
+ if(opt.create==='request')b.append(el('p','mp-muted',t('You cannot create actors yourself. The GM creates the empty character after your request.')));
  if(!opt.load){b.append(el('p','mp-muted',t('You have no character to load yet.')));if(!game.user.isGM){const more=el('div','mp-menu-actions');more.append(informButton());b.append(more);}}
  if(notice)b.append(el('p','mp-muted',notice));
 }
@@ -760,15 +760,15 @@ function noCharacterBlock(p){
  b.append(el('p','',t('No character is assigned to you yet. Create a new one or let your GM know.')));
  const acts=el('div','mp-menu-actions');
  acts.append(informButton());
- if(buildWriteEnabled())acts.prepend(button(t('Create character'),()=>openCreateWizard(wizardDeps(),{onDone:wizardDone}),'mp-primary'));
+ acts.prepend(button(t('Create character'),()=>openCreateWizard(wizardDeps(),{onDone:wizardDone}),'mp-primary'));
  b.append(acts);
 }
 function buildWriteEnabled(){try{return game.settings.get(ID,'writeCharacterBuild')===true;}catch{return false;}}
 const wizardDeps=()=>({el,button,dialog,pickRow,browseFeat:(a,slot,onChoose)=>browse(a,['feat'],false,{title:`${t(planKind[slot.kind]??'Feat')} · ${t('Character level')} 1`,maxLevel:1,chooseLabel:'Choose feat',predicate:i=>candidateMatches(a,{...slot,level:1},i,{ignoreLevel:true}),leveler:{level:1},evaluate:()=>({state:'met'}),onChoose:(f,pack)=>onChoose({uuid:f.uuid??`Compendium.${pack.collection}.Item.${f.id}`,name:itemName(f)})})});
 function wizardDone(a){if(a?.id)actorId=a.id;screen=null;notice=t('Updated');schedule();}
 // Angelegter, noch leerer Charakter (GM-Weg oder Abbruch): weiter ausfüllen.
-function unfinishedBlock(p,a){if(!buildWriteEnabled())return;const state=a.flags?.[ID]?.created?.state;const hasClass=a.items.some(i=>i.type==='class');if(state==='levelone'||(state==='creating'&&hasClass)){const b=block(p,t('Character not finished'));b.append(el('p','',t('Feats and skills of level 1 are still to choose.')));b.append(button(t('Continue creating'),()=>openLevelOne(a,wizardDeps(),{onDone:wizardDone}),'mp-primary'));return;}if(state!=='creating')return;const b=block(p,t('Character not finished'));b.append(el('p','',t('This character has no ancestry, background and class yet.')));b.append(button(t('Continue creating'),()=>openCreateWizard(wizardDeps(),{resume:a,onDone:wizardDone}),'mp-primary'));}
-function buildChangeBlock(p){if(!buildWriteEnabled())return;const a=actor();const b=block(p,t('Character build'));const acts=el('div','mp-menu-actions');acts.append(button(t('Create character'),()=>openCreateWizard(wizardDeps(),{onDone:wizardDone})));if(a)for(const k of ['class','ancestry','heritage','background'])acts.append(button(t('Change {kind}',{kind:typeLabel(k)}),()=>openChangeWizard(a,k,wizardDeps(),{onDone:wizardDone})));b.append(acts);}
+function unfinishedBlock(p,a){const state=a.flags?.[ID]?.created?.state;const hasClass=a.items.some(i=>i.type==='class');if(state==='levelone'||(state==='creating'&&hasClass)){const b=block(p,t('Character not finished'));b.append(el('p','',t('Feats and skills of level 1 are still to choose.')));b.append(button(t('Continue creating'),()=>openLevelOne(a,wizardDeps(),{onDone:wizardDone}),'mp-primary'));return;}if(state!=='creating')return;const b=block(p,t('Character not finished'));b.append(el('p','',t('This character has no ancestry, background and class yet.')));b.append(button(t('Continue creating'),()=>openCreateWizard(wizardDeps(),{resume:a,onDone:wizardDone}),'mp-primary'));}
+function buildChangeBlock(p){const a=actor();const b=block(p,t('Character build'));const acts=el('div','mp-menu-actions');acts.append(button(t('Create character'),()=>openCreateWizard(wizardDeps(),{onDone:wizardDone})));if(a&&buildWriteEnabled())for(const k of ['class','ancestry','heritage','background'])acts.append(button(t('Change {kind}',{kind:typeLabel(k)}),()=>openChangeWizard(a,k,wizardDeps(),{onDone:wizardDone})));b.append(acts);}
 function render(){if(!root)return;if(activeSheet){const o=root.querySelector('dialog.mp-sheet');if(o)sheetScroll=o.scrollTop;}rememberView(root.querySelector('main'));root.replaceChildren();if(screen){const m=el('main','mp-main');m.dataset.viewKey='start';root.append(m);startView(m);return;}const list=selectable();if(!list.some(a=>a.id===actorId))actorId=chooseActor({ids:list.map(x=>x.id),stored:game.user.getFlag?.(ID,LAST_FLAG),userCharacter:game.user.character?.id})??undefined;const a=actor();dailyBackup();const nav=el('nav','mp-tabs');nav.setAttribute('aria-label',t("Character sections"));for(const t of tabs){const b=button(translateTab(t),()=>{tab=t;notice='';expanded='';render();},t===tab?'active':'');b.dataset.codexSection=t;b.setAttribute('aria-current',t===tab?'page':'false');b.prepend(sectionIcon(t));nav.append(b);}if(a)nav.prepend(sideIdentity(a));root.append(nav);nav.querySelector('.active')?.scrollIntoView({block:'nearest',inline:'nearest'});const p=el('main','mp-main');p.dataset.viewKey=JSON.stringify([a?.id,tab]);root.append(p);if(tab==='Menu'||!a){menuView(p);if(!a){if(loginState({ids:list.map(x=>x.id),isGM:game.user.isGM})==='none')noCharacterBlock(p);else p.append(el('p','mp-empty',t("No owned character. Ask your GM to assign ownership.")));}return;}const s=a.system;
  if(tab==='About')unfinishedBlock(p,a);switch(tab){case 'About':{const sel=el('select','mp-select');sel.setAttribute('aria-label',t("Character"));for(const c of list){const o=el('option','',c.name);o.value=c.id;o.selected=c.id===a.id;sel.append(o);}sel.addEventListener('change',()=>{actorId=sel.value;game.user.setFlag?.(ID,LAST_FLAG,actorId)?.catch?.(()=>{});gearOpen='';gearQuery='';gearType='';spellQuery='';lastRoll=null;notice='';render();});const hero=el('div','mp-hero');if(a.img){const img=el('img','mp-portrait');img.src=a.img;img.alt='';hero.append(img);}const identity=el('div','mp-identity');identity.append(el('small','mp-gold',t('Level {level} · {class}',{level:a.level??a.system.details.level.value,class:a.class?.name??t('Character')})),sel);hero.append(identity);p.append(hero);const vitals=el('div','mp-vitals');counter(vitals,a,'hp',t("Hit points"));const ac=el('div','mp-counter mp-ac');const acValue=a.system.attributes.ac?.value??'—';const acLabel=el('small','mp-ac-label',armorClassShort());acLabel.title=t('Armor class');ac.setAttribute('role','group');ac.setAttribute('aria-label',`${t('Armor class')}: ${acValue}`);ac.append(acLabel,el('strong','',acValue));vitals.append(ac);counter(vitals,a,'hero',t("Hero points"));p.append(vitals);const b=block(p,t("Attributes"));const grid=el('div','mp-attributes');for(const [k,v] of Object.entries(s.abilities??{})){const x=el('div','mp-attribute');x.append(el('small','',attributeLabel(k)),el('strong','',signed(v.mod)));grid.append(x);}b.append(grid);const d=block(p,t("Character"));line(d,typeLabel("ancestry"),a.ancestry?.name);line(d,typeLabel("background"),a.background?.name);line(d,typeLabel("class"),a.class?.name);xpLine(d,a);line(d,t("Speed"),s.attributes?.speed?.total??s.attributes?.speed?.value).firstChild.prepend(relief('boot'));break;}
  case 'Defense':defense(p,a);break;
@@ -804,7 +804,9 @@ Hooks.once('init',()=>{
   game.settings.register(ID,'writeLevelUp',{name:t('Writing · Level up'),hint:t('Players can apply a completed level up to their character: level, feats, ability boosts and skill increases. A backup is made first.'),scope:'world',config:true,type:Boolean,default:true,restricted:true,onChange:()=>schedule()});
   game.settings.register(ID,'writeBuild',{name:t('Writing · Planned skill ranks and boosts'),hint:t('Players can apply planned skill ranks and free ability boosts of reached levels to their character.'),scope:'world',config:true,type:Boolean,default:true,restricted:true,onChange});
   game.settings.register(ID,'writeXp',{name:t('Writing · XP entry'),hint:t('Players can add XP to their character in the module. The level follows from the XP, but only the GM approves it. A backup is made first.'),scope:'world',config:true,type:Boolean,default:true,restricted:true,onChange:()=>schedule()});
-  game.settings.register(ID,'writeCharacterBuild',{name:t('Writing · New characters, class and ancestry change'),hint:t('Players can create new characters and change class, ancestry, heritage or background of their character in the module. A backup is made first.'),scope:'world',config:true,type:Boolean,default:true,restricted:true,onChange:()=>schedule()});
+  game.settings.register(ID,'writeCharacterBuild',{name:t('Writing · Class and ancestry change'),hint:t('Players can change class, ancestry, heritage or background of their character in the module. A backup is made first.'),scope:'world',config:true,type:Boolean,default:true,restricted:true,onChange:()=>schedule()});
+  game.settings.register(ID,'playerCreateCharacters',{name:t('Writing · New characters'),hint:t('On: the module gives the player roles the Foundry permission "Create new actors". This permission applies in all of Foundry, not only in the module. Off: the module takes back only what it set itself. Players can still ask the GM to create the empty character.'),scope:'world',config:true,type:Boolean,default:true,restricted:true,onChange:()=>{syncCreatePermission().catch(e=>console.warn(ID,'permission sync failed',e));schedule();}});
+  game.settings.register(ID,'createPermissionGrant',{scope:'world',config:false,type:Array,default:[]});
   game.settings.register(ID,'writeCompanion',{name:t('Writing · Eidolon and familiar'),hint:t('Players can raise their eidolon to the level of its summoner in the module, including the attribute choices, and change their familiar (abilities, attribute, assignment). A backup is made first.'),scope:'world',config:true,type:Boolean,default:true,restricted:true,onChange:()=>schedule()});
   game.settings.register(ID,ENFORCE_KEY,{name:t('Rules · Enforce feat prerequisites'),hint:t('On: a feat whose prerequisite is clearly not met cannot be planned. Prerequisites the module cannot read stay selectable with a hint. Off: no feat is blocked by prerequisites, the hint only says what is not met. Rarity does not block feats: players may plan every rarity, it is shown as a marker.'),scope:'world',config:true,type:Boolean,default:true,restricted:true,onChange});
   game.settings.register(ID,DEDICATION_KEY,{name:t('Rules · Archetype dedication rule'),hint:t('On: a new dedication feat needs two other feats of the archetype you already follow. Off: the module does not check this.'),scope:'world',config:true,type:Boolean,default:true,restricted:true,onChange});
@@ -830,7 +832,18 @@ Hooks.once('init',()=>{
  }catch(e){console.warn(ID,'mobile view menu unavailable',e);}
 });
 Hooks.once('setup',safeResolutionFilter);
-function onReady(){if(game.system.id!=='pf2e')return;game.modules.get(ID).api={open,close};registerGmWorker();registerCharacterWorker();safeResolutionFilter();const mode=new URLSearchParams(location.search).get('mobile-player');if(mobileDevice()||mode==='1')document.body.append(button(t("Mobile player"),open,'mp-launcher'));exclusive=shouldAutoOpen(game.user,mobileDevice(),mode);startCleanup(mode);if(exclusive||mode==='1')open();}
+
+// Foundry-Recht ACTOR_CREATE mit der Einstellung 'playerCreateCharacters' abgleichen. Nur der aktive GM schreibt.
+async function syncCreatePermission(){
+ if(!game.user?.isGM||game.users?.activeGM?.id!==game.user.id)return;
+ const enabled=game.settings.get(ID,'playerCreateCharacters')===true;
+ const perms=foundry.utils.deepClone(game.settings.get('core','permissions')??{});
+ const plan=planPermission({enabled,roles:perms.ACTOR_CREATE,granted:game.settings.get(ID,'createPermissionGrant')});
+ if(!plan.changed)return;
+ if(JSON.stringify(plan.roles)!==JSON.stringify([...(perms.ACTOR_CREATE??[])].map(Number).sort()))await game.settings.set('core','permissions',{...perms,ACTOR_CREATE:plan.roles});
+ await game.settings.set(ID,'createPermissionGrant',plan.granted);
+}
+function onReady(){if(game.system.id!=='pf2e')return;game.modules.get(ID).api={open,close};registerGmWorker();registerCharacterWorker();syncCreatePermission().catch(e=>console.warn(ID,'permission sync failed',e));safeResolutionFilter();const mode=new URLSearchParams(location.search).get('mobile-player');if(mobileDevice()||mode==='1')document.body.append(button(t("Mobile player"),open,'mp-launcher'));exclusive=shouldAutoOpen(game.user,mobileDevice(),mode);startCleanup(mode);if(exclusive||mode==='1')open();}
 // Outcome goes to the early boot layer (src/boot.mjs): ready removes the loading view, a failed start keeps Foundry hidden and shows the error view.
 Hooks.once('ready',()=>{if(game.system.id==='pf2e'&&game.user?.isGM)showOverviewOnLogin(createGmOverviewApp()).catch(e=>console.warn(ID,'gm overview failed',e));if(game.system.id==='pf2e'&&game.user?.isGM){const XpApp=createXpApproveApp();let xpTimer=null;const notice=()=>{clearTimeout(xpTimer);xpTimer=setTimeout(()=>{try{showXpNotice(XpApp);}catch(e){console.warn(ID,'xp notice failed',e);}},1500);};notice();Hooks.on('updateActor',(a,changes)=>{if(changes?.system?.details?.xp!==undefined||changes?.system?.details?.level!==undefined)notice();});Hooks.on('updateSetting',s=>{if(s?.key===`${ID}.levelTarget`)notice();});}let ok=true;try{onReady();ok=!exclusive||!!root;}catch(e){console.error(ID,'ready failed',e);ok=false;}const boot=globalThis.__pf2eMpBoot;if(!boot)return;if(ok)boot.ready();else boot.fail(new Error('Mobile view did not start'));});
 function cleanupOptIn(){try{return game.settings.get(ID,'mobileCleanup')!==false;}catch{return true;}}
