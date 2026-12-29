@@ -109,7 +109,7 @@ function listSection(dl,a,entry,entryId,group,index,slot,ctx){
   const q=el('input','mp-input');q.type='search';q.placeholder=t('Search spells');q.setAttribute('aria-label',t('Search spells'));
   const out=el('div','');dl.append(q,out);
   const tradition=entryTradition(entry);
-  const have=new Set(Array.from(a.items??[]).filter(i=>i.type==='spell').map(i=>sourceOf(i)).filter(Boolean));
+  const have=new Set(Array.from(a.items??[]).filter(i=>i.type==='spell'&&i.system?.location?.value===entryId).map(i=>sourceOf(i)).filter(Boolean));
   let timer=null,seq=0;
   const render=async()=>{
     const mine=++seq;out.replaceChildren(el('p','mp-muted',t('Loading…')));

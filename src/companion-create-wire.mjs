@@ -120,8 +120,8 @@ export async function requestCompanion(master,{kind,trigger,sourceUuid,name,choi
  if(canCreateDirectly()){
   const ctx=requestContext(game.user,req);const v=validateRequest(req,ctx);
   if(!v.ok)return {ok:false,reason:v.reason};
-  const r=await execute(req,master,game.user.id,deps());
-  await game.user.setFlag(ID,FLAG,{...flag,[req.id]:{...req,state:r.ok?'done':(r.actor?'open':'failed'),actorId:r.actor?.id,reason:r.reason??''}});
+  const r=await execute(req,master,game.user.isGM?(ownersOf(master)[0]??game.user.id):game.user.id,deps());
+  await game.user.setFlag(ID,FLAG,{...flag,[req.id]:{...req,state:r.ok?'done':(r.actor&&!game.user.isGM?'open':'failed'),actorId:r.actor?.id,reason:r.reason??''}});
   return {ok:r.ok,direct:true,actor:r.actor,reason:r.reason};
  }
  await game.user.setFlag(ID,FLAG,{...flag,[req.id]:req});

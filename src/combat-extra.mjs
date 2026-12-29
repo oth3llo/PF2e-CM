@@ -218,7 +218,11 @@ export function prepCandidates(prepList,groupId){
 // ---- Klassen mit voller Zauberliste (Kleriker, Druide): der Eintrag ist am Anfang leer, PF2e verlangt aber, dass ein
 // vorbereiteter Zauber als Item im Eintrag liegt. Das Modul legt ihn beim Vorbereiten dort an (wie "Zauber hinzufügen" am Bogen).
 export const LIST_CLASSES = ['cleric', 'druid'];
-export const isListCaster = (actor, entry) => canPrepare(entry) && LIST_CLASSES.includes(actor?.class?.slug ?? actor?.system?.details?.class?.slug ?? '');
+const LIST_TRADITION = {cleric: 'divine', druid: 'primal'};
+export const isListCaster = (actor, entry) => {
+  const slug = actor?.class?.slug ?? actor?.system?.details?.class?.slug ?? '';
+  return canPrepare(entry) && LIST_CLASSES.includes(slug) && (entry?.tradition ?? entry?.system?.tradition?.value) === LIST_TRADITION[slug];
+};
 export const entryTradition = entry => entry?.tradition ?? entry?.system?.tradition?.value ?? null;
 
 /** Zeilen aus dem Zauber-Paket (Index), die in einen Platz der Gruppe passen. have: Quell-UUIDs, die schon im Eintrag liegen. */

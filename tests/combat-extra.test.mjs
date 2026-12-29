@@ -182,7 +182,8 @@ const doc=(name,baseRank,o={})=>({type:'spell',uuid:'Compendium.pf2e.spells-srd.
 test('ATP-2 only cleric and druid count as list casters, the spellbook classes keep the old rule',()=>{
   const {a,entry}=listActor();
   assert.equal(isListCaster(a,entry),true);
-  a.class={slug:'druid'};assert.equal(isListCaster(a,entry),true);
+  a.class={slug:'druid'};assert.equal(isListCaster(a,entry),false,'druid with a divine entry (archetype) is not a list caster');
+  const t0=entry.tradition;entry.tradition='primal';assert.equal(isListCaster(a,entry),true);entry.tradition=t0;
   a.class={slug:'wizard'};assert.equal(isListCaster(a,entry),false);
   a.class={slug:'cleric'};entry.isFlexible=true;assert.equal(isListCaster(a,entry),false);
 });
