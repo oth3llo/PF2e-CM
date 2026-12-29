@@ -105,3 +105,10 @@ test('SPX-63 Stufe 1: Orakel, Druide, Magus, Barde bekommen ihren Fokuszauber, T
  assert.equal(extrasFor('magus',[cf('Laughing Shadow')]).focus.length,1);
  const b=extrasFor('bard',[]);assert.equal(b.focus.length,1);assert.equal(b.focusCantrips.length,1);assert.equal(b.tradition,'occult');
  assert.deepEqual(extrasFor('oracle',[]).notes,['mystery-missing']);});
+test('SPX-69 Champion: Weihezauber zur Wahl, Liste nach der Quelle der Gottheit',()=>{
+ const o=f=>extrasFor('champion',[],{font:f}).choose[0].options.map(u=>u.split('.').pop());
+ assert.deepEqual(o(['heal']),['ZL97DcoJ8us6EwAF','zNN9212H2FGfM7VS']);
+ assert.deepEqual(o(['harm']),['ZL97DcoJ8us6EwAF','jFmWSIpJGGebim6y']);
+ assert.equal(o(['heal','harm']).length,3);assert.equal(o(null).length,3);
+ assert.deepEqual(extrasFor('champion',[],{font:null}).notes,['deity-unknown']);
+ const x=extrasFor('champion',[],{font:['heal']});assert.deepEqual([x.tradition,x.ability,x.choose[0].target],['divine','cha','focus']);});

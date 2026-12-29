@@ -3,6 +3,7 @@
 // (Domänen im Journal "Domains", hier als Tabelle in domain-spells.mjs). Rein, kein Foundry-Aufruf.
 import {marked, uuidsIn, after, TRADITION_KEYS} from './spell-text.mjs';
 import {domainSpells, domainKey} from './domain-spells.mjs';
+import {LESSON_HEXES} from './focus-choices.mjs';
 
 // Englisch "2nd:", deutsche Beschreibungen (Welt von Jules) "2.:". Der Text kommt aus dem Bogen und kann übersetzt sein.
 const ORDINAL=r=>`(?<!\\d)(?:${r}${r===1?'st':r===2?'nd':r===3?'rd':'th'}|${r}\\.)`;
@@ -47,7 +48,7 @@ export const loreItemData = name => ({name, type: 'lore', img: 'systems/pf2e/ico
 export const ORDER_LABEL = '(?:Order Spell|Ordenszauber)';
 export const labelledSpell = (html, label) => after(marked(html), label)[0] ?? null;
 // Zauber, die das Talent mit dem Slug nur zur Wahl stellt (der Spieler entscheidet, das Modul rät nicht).
-export const FOCUS_CHOICE_FEATS = ['qi-spells', 'advanced-qi-spells', 'initiate-warden', 'advanced-warden', 'basic-lesson', 'greater-lesson', 'major-lesson'];
+export const FOCUS_CHOICE_FEATS = ['basic-lesson', 'greater-lesson', 'major-lesson'];
 const COUNTER_PERFORMANCE = 'Compendium.pf2e.spells-srd.Item.WILXkjU5Yq3yw10r';
 export const COURAGEOUS_ANTHEM = 'Compendium.pf2e.spells-srd.Item.IAjvwqgiDr3qGYxY';
 export {COUNTER_PERFORMANCE};
@@ -104,6 +105,12 @@ export function focusWanted({classSlug, items = [], planned = []} = {}) {
   } else if (classSlug === 'magus') {
     const h = tagOf(items, 'magus-hybrid-study');
     if (!h) notes.push({code: 'study-missing'}); else take(labelledSpell(descOf(h), 'Conflux Spell'), h.name, 'initial', 'arcane');
+  } else if (classSlug === 'witch') {
+    // Lektionen liegen nach der Wahl am Bogen; ihr Hex-Zauber wird nachgetragen, sobald der nächste Aufstieg läuft.
+    for (const l of items.filter(i => (i?.system?.traits?.otherTags ?? []).includes('witch-lesson'))) {
+      const uuid = LESSON_HEXES[slugOfItem(l)];
+      if (uuid) spells.push({uuid, source: l.name, rank: 'lesson', tradition: null});
+    }
   } else if (classSlug === 'bard') {
     take(COUNTER_PERFORMANCE, 'composition-spells', 'initial', 'occult');
   } else if (classSlug === 'cleric') {

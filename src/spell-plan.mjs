@@ -65,6 +65,12 @@ export const isCantripRow=x=>traitsOf(x).includes('cantrip');
 // Lehrplan-Liste: UUIDs auf dem Server mit Id, in den Daten mit Namen; beides wird gegen Id und Namen des Zaubers geprüft.
 const inCurriculum=(row,options=[])=>{const id=row?._id??row?.id,name=lower(row?.name);return options.some(u=>{const tail=String(u).split('.').pop();return (id&&tail===id)||lower(tail)===name;});};
 export function spellVerdict(row,ctx){
+ // Fokuszauber, den ein Talent zur Wahl stellt: nur die Liste des Talents, ohne Tradition und Rang des Hauptzaubereintrags.
+ if(String(ctx.slot.group??'').startsWith('focus:')){
+  if(!row||categoryOf(row)!=='spell'||!inCurriculum(row,ctx.slot.options))return {state:'blocked',reason:'Spell is not on the list of this feat.'};
+  if(ctx.known?.has(slugOf(row)))return {state:'blocked',reason:'Spell already known or planned.'};
+  return {state:'met',reason:''};
+ }
  if(!row||categoryOf(row)!=='spell'||traitsOf(row).includes('focus'))return {state:'blocked',reason:'Spell does not fit this slot.'};
  if(ctx.slot.group==='curriculum'&&!inCurriculum(row,ctx.slot.options))return {state:'blocked',reason:'Spell is not in the curriculum for this rank.'};
  const cantrip=isCantripRow(row),rank=spellRankOf(row);
@@ -107,7 +113,7 @@ export async function removeSpell(a,key,user=globalThis.game?.user){
 
 // Übersicht je Stufe für Kachel und Prüfung: offene Wahlen und Hinweise (zu viele Wahlen, Klassenwechsel).
 export function levelSpellState(a,level,entries,opts={}){
- const needs=levelNeeds(a,level,opts);if(!needs)return null;
+ const needs=opts.needs??levelNeeds(a,level,opts);if(!needs)return null;
  const mine=entries.filter(e=>e.level===level&&e.classKey===classIdentity(a));
  const progress=spellProgress(needs,mine.map(e=>e.group==='sig'?{slotRank:e.slotRank,signature:true,signatureOnly:true}:{slotRank:e.slotRank,cantrip:e.cantrip,group:e.group}));
  return {needs,progress};

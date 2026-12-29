@@ -102,7 +102,7 @@ test('SPX-61 Druide und Magus: der eine Ordens- bzw. Studienzauber, Tradition pr
  const m=focusWanted({classSlug:'magus',items:[cf('Laughing Shadow')]});assert.deepEqual(m.spells.map(s=>[s.uuid,s.tradition]),[[SPELL('5p9Y4ACrtRM4gTpN'),'arcane']]);});
 test('SPX-62 Barde: Counter Performance immer, Wahltalente (Qi, Warden, Lektionen) nur als Hinweis',()=>{
  assert.equal(focusWanted({classSlug:'bard',items:[]}).spells[0].uuid,SPELL('WILXkjU5Yq3yw10r'));
- const r=focusWanted({classSlug:'monk',items:[],planned:['qi-spells']});assert.deepEqual(r.spells,[]);assert.deepEqual(r.notes,[{code:'focus-choice-needed',feat:'qi-spells'}]);});
+ const r=focusWanted({classSlug:'witch',items:[],planned:['basic-lesson']});assert.deepEqual(r.spells,[]);assert.deepEqual(r.notes,[{code:'focus-choice-needed',feat:'basic-lesson'}]);});
 
 test('FOC-DE German mystery and order descriptions (lang-de-pf2e) parse',()=>{
  const my='<p><strong>Offenbarungszauber</strong></p><ul><li><strong>Grundlagenzauber:</strong> @UUID[Compendium.pf2e.spells-srd.Item.AAA]{Eins}</li><li><strong>Vertiefter Zauber:</strong> @UUID[Compendium.pf2e.spells-srd.Item.BBB]{Zwei}</li><li><strong>Mächtiger Zauber:</strong> @UUID[Compendium.pf2e.spells-srd.Item.CCC]{Drei}</li></ul>';

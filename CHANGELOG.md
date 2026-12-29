@@ -1,3 +1,12 @@
+# Unveröffentlicht (Entwurf, keine Versionsnummer)
+
+## Champion und Wahlzauber
+
+- Neuanlage Champion: Im Stufe-1-Assistenten wählt der Spieler den Weihezauber (Shields of the Spirit, Lay on Hands bei Heilungs-Quelle der Gottheit, Touch of the Void bei Schadens-Quelle). Er kommt in einen neuen Fokuseintrag (göttlich, Charisma). Ist die Gottheit noch nicht gewählt, stehen alle drei zur Wahl.
+- Qi-Zauber (Mönch) und Warden-Zauber (Waldläufer: Initiate, Advanced, Masterful, Peerless Warden): Im Zauberplan der Stufe gibt es für jedes dieser Talente einen Platz "Fokuszauber" mit der Liste des Talents. Beim Aufstieg wird der Zauber in den Fokuseintrag geschrieben. Waldläufer ohne Fokuseintrag bekommen ihn (primal, Weisheit) angelegt, bei Mönchen nur, wenn schon ein Fokuseintrag da ist (Tradition göttlich oder okkult nicht erkennbar), sonst Hinweis.
+- Hexenlektionen: Der Hex-Zauber einer Lektion am Bogen wird beim nächsten Aufstieg in den Fokuseintrag nachgetragen.
+- Der Zauberschritt läuft jetzt auch für Klassen ohne Zauberwirken, wenn der Plan einen Fokuszauber enthält.
+
 # 0.13.0
 
 ## Manuelle Attribute beim Stufenaufstieg

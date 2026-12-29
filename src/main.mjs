@@ -19,6 +19,7 @@ import {readSecondClass,saveSecondClass} from './dual-plan.mjs';
 import {createGmOverviewApp,showOverviewOnLogin} from './gm-overview-ui.mjs';
 import {levelsPending,readTarget,targetLevelFor} from './target-level.mjs';
 import {timelineStatus} from './level-status.mjs';
+import {FOCUS_CHOICES} from './focus-choices.mjs';
 import {spellNoteText} from './spell-notes.mjs';
 import {checkLevelUp} from './levelup-check.mjs';
 import {mountClassChoice} from './class-choice-ui.mjs';
@@ -646,14 +647,16 @@ function spellPanel(body,a,selected){
  const facts=spellFacts(a),needs=levelNeeds(a,selected,{facts});
  if(!needs){body.append(el('p','mp-muted',t('No spell choices at this level.')));return;}
  let entries=[];try{entries=readSpellPlan(a);}catch(e){body.append(el('p','mp-plan-blocked',t(e.message)));return;}
- if(!facts.traditions.size)body.append(el('p','mp-plan-blocked',t('Spellcasting entry not found. Tradition unknown.')));
+ if(!facts.traditions.size&&needs.kind!=='focus')body.append(el('p','mp-plan-blocked',t('Spellcasting entry not found. Tradition unknown.')));
  const {slots,orphans}=levelSlotsFor(needs,entries,selected),live=currentLevel(a);
- const label=s=>s.cantrip?t('Cantrip'):s.group==='curriculum'?t('Curriculum spell'):s.group==='book'?t('Spellbook spell'):t('Rank {rank}',{rank:s.groupRank});
+ const label=s=>s.cantrip?t('Cantrip'):String(s.group).startsWith('focus:')?t('Focus spell'):s.group==='curriculum'?t('Curriculum spell'):s.group==='book'?t('Spellbook spell'):t('Rank {rank}',{rank:s.groupRank});
  const verdict=(s,row)=>spellVerdict(row,spellContext(a,s,selected,readSpellPlan(a),facts,needs));
  for(const s of slots){
   const row=el('article','mp-plan-slot');row.dataset.state=s.entry?'filled':'empty';row.dataset.ruleKey=s.key;
-  const pick=()=>browse(a,['spell'],false,{title:`${label(s)} · ${t('Character level')} ${selected}`,maxLevel:s.cantrip?1:(s.groupRank??needs.maxRank),predicate:i=>i?.type==='spell',evaluate:i=>verdict(s,i),chooseLabel:'Plan spell',unavailableLabel:'Show unavailable spells',onChoose:(doc,pack)=>saveSpell(a,s,doc,pack.collection)});
-  const open=button('',pick,'mp-slot-row');open.disabled=typeof game.user?.setFlag!=='function'||typeof game.user?.getFlag!=='function'||!facts.traditions.size;
+  const pickFocus=()=>{const d=dialog(t('Choose a focus spell'));const feat=String(s.group).slice(6);
+   for(const o of FOCUS_CHOICES[feat]?.options??[]){const b=button('',async()=>{const doc=await fromUuid(o.uuid);if(!doc){d.close();return;}d.close();act(()=>saveSpell(a,s,doc,doc.pack??'pf2e.spells-srd'));},'mp-slot-row');const txt=el('span','mp-identity-text');txt.append(el('strong','',o.name));b.append(txt);d.append(b);}};
+  const pick=String(s.group).startsWith('focus:')?pickFocus:()=>browse(a,['spell'],false,{title:`${label(s)} · ${t('Character level')} ${selected}`,maxLevel:s.cantrip?1:(s.groupRank??needs.maxRank),predicate:i=>i?.type==='spell',evaluate:i=>verdict(s,i),chooseLabel:'Plan spell',unavailableLabel:'Show unavailable spells',onChoose:(doc,pack)=>saveSpell(a,s,doc,pack.collection)});
+  const open=button('',pick,'mp-slot-row');open.disabled=typeof game.user?.setFlag!=='function'||typeof game.user?.getFlag!=='function'||(!facts.traditions.size&&!String(s.group).startsWith('focus:'));
   const txt=el('span','mp-identity-text');txt.append(el('small','mp-slot-kind',label(s)));
   if(s.entry){const known=readablePacks().some(x=>x.collection===s.entry.pack);txt.append(el('strong','',known?itemName({name:s.entry.name,sourceId:`Compendium.${s.entry.pack}.Item.${s.entry.id}`}):t('Compendium unavailable.')));const sm=rarityMarker({rarity:s.entry.rarity});if(sm){const b=el('small','mp-rarity',t(sm.key));b.dataset.rarity=sm.rarity;b.title=t(sm.rarity);txt.append(b);}}else txt.append(el('strong','mp-not-selected',t('Not selected')));
   open.append(txt,el('span','mp-row-chevron'));row.append(open);

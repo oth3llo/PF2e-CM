@@ -54,3 +54,8 @@ Magier mit Lehrplan wählen beim ersten Platz eines neuen Rangs einen Zauber aus
 ## Fokuszauber weiterer Klassen (Stand 29.12.2026)
 
 Quellen: Orakel `oracle-mystery` (Zeile "Revelation Spells initial/advanced/greater"), Druide `druid-order` ("Order Spell"), Magus `magus-hybrid-study` ("Conflux Spell"), Barde fest (Counter Performance, Courageous Anthem). Fixture `tests/fixtures/focus/class-focus-sources.json` stammt vom Testserver (PF2e 8.7.2). Wahltalente (`FOCUS_CHOICE_FEATS`) werden nur gemeldet. Offen: Champion, Mönch/Waldläufer/Hexe über die Zauberwahl ihrer Talente.
+
+
+## Wahl-Fokuszauber (Stand 29.12.2026)
+
+`src/focus-choices.mjs` (aus PF2e 8.7.2 erzeugt): `FOCUS_CHOICES` je Talent-Slug mit Liste, Tradition und Attribut, `LESSON_HEXES` je Hexenlektion. `spellNeeds` legt für Talente der Stufe die Gruppe `focus:<slug>` an, `spellVerdict` prüft nur die Liste, `prepareSpellStep` schreibt in den Fokuseintrag der Tradition und legt ihn bei fester Tradition an (`journal.createdEntries`, Rücknahme löscht ihn). Champion: `devotionOptions` in `l1-extras.mjs`, Wahlschritt `devotion` im Stufe-1-Assistenten (`target: 'focus'`).

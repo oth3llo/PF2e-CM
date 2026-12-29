@@ -3,6 +3,7 @@
 // Zauberbuch = 2 Zauber je Stufe plus 2 Zaubertricks je Cantrip Expansion; Signaturzauber je neuem Rang.
 // Neu gegenüber Leveler: die Zählung ist je Rang aufgeschlüsselt (Gruppen), nicht nur eine Gesamtzahl.
 import {CLASS_SPELLCASTING,SUBCLASS_GRANTED} from './spell-tables.mjs';
+import {FOCUS_CHOICES} from './focus-choices.mjs';
 
 export const SPELLBOOK_CLASSES=['wizard','witch','magus','necromancer','technomancer'];
 export const CANTRIP_EXPANSION='cantrip-expansion';
@@ -46,9 +47,13 @@ export function signatureRanks(slug,def,level){
 // Rückgabe null, wenn die Klasse nichts wählt (kein Zauberwirker, vorbereitend ohne Zauberbuch, Stufe ohne Tabelle).
 // Sonst {kind,level,maxRank,groups:[{id,rank,cantrip,need,source}],signature:[Rang],total}
 export function spellNeeds({classSlug,level,subclass=null,remaster=false,battleCreed=false,featSlugs=[],known=null,curriculum=null}){
- const def=classSpellcasting(classSlug,{remaster,battleCreed});if(!def||!Number.isInteger(level)||level<1||level>20)return null;
+ if(!Number.isInteger(level)||level<1||level>20)return null;
+ // Talente, die einen Fokuszauber zur Wahl stellen (Qi, Warden): ein Platz je Talent, bei jeder Klasse, auch ohne Zauberwirken.
+ const focusGroups=featSlugs.filter(s=>FOCUS_CHOICES[s]).map(s=>({id:`focus:${s}`,rank:null,cantrip:false,need:1,source:'focus',options:FOCUS_CHOICES[s].options.map(o=>o.uuid)}));
+ const def=classSpellcasting(classSlug,{remaster,battleCreed});
+ if(!def)return focusGroups.length?{kind:'focus',level,maxRank:0,groups:focusGroups,signature:[],total:focusGroups.length}:null;
  const withSlug={...def,slug:classSlug},kind=spellKind(withSlug);
- const row=def.slots[level];if(!row)return null;
+ const row=def.slots[level];if(!row)return focusGroups.length?{kind:'focus',level,maxRank:0,groups:focusGroups,signature:[],total:focusGroups.length}:null;
  const max=maxRank(def,level),groups=[];
  if(kind==='spellbook'){
   groups.push({id:'book',rank:null,cantrip:false,need:2,source:'spellbook'});
@@ -64,8 +69,9 @@ export function spellNeeds({classSlug,level,subclass=null,remaster=false,battleC
    const opens=(prev[key]??0)===0,need=Math.max(0,gain-(granted.has(key)&&opens?1:0)+(def.adjust?.[level]?.[key]??0));if(!need)continue;
    groups.push({id:key===0?'cantrip':`rank-${key}`,rank:key,cantrip:key===0,need,source:'repertoire'});
   }
- }else return null;
+ }else if(!focusGroups.length)return null;
  const signature=signatureRanks(classSlug,withSlug,level);
+ groups.push(...focusGroups);
  const total=groups.reduce((n,g)=>n+g.need,0);
  if(!total&&!signature.length)return null;
  return {kind,level,maxRank:max,groups,signature,total};
@@ -77,7 +83,7 @@ export function spellProgress(needs,entries=[]){
  if(!needs)return {open:0,groups:[],signatureOpen:[]};
  const mine=entries.filter(e=>e&&!e.signatureOnly);
  const groups=needs.groups.map(g=>{
-  const have=mine.filter(e=>g.id==='curriculum'?e.group==='curriculum'&&e.slotRank===g.rank:e.group==='curriculum'?false:g.id==='book'?!e.cantrip&&e.slotRank>=1:g.id==='book-cantrip'?!!e.cantrip:g.cantrip?!!e.cantrip:!e.cantrip&&e.slotRank===g.rank).length;
+  const have=mine.filter(e=>g.source==='focus'?e.group===g.id:String(e.group??'').startsWith('focus:')?false:g.id==='curriculum'?e.group==='curriculum'&&e.slotRank===g.rank:e.group==='curriculum'?false:g.id==='book'?!e.cantrip&&e.slotRank>=1:g.id==='book-cantrip'?!!e.cantrip:g.cantrip?!!e.cantrip:!e.cantrip&&e.slotRank===g.rank).length;
   return {...g,have:Math.min(have,g.need),open:Math.max(0,g.need-have),extra:Math.max(0,have-g.need)};
  });
  const sig=new Set(entries.filter(e=>e?.signature).map(e=>e.slotRank));
