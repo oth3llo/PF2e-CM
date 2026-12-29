@@ -356,3 +356,10 @@ html.mp-boot :is(#interface,#board,#hud,#pause,#camera-views,#loading){display:n
 #pf2e-mobile-player .mp-prepare-slot{display:flex;flex-wrap:wrap;align-items:center;gap:var(--mp-space-2);padding:var(--mp-space-2) 0}
 #pf2e-mobile-player .mp-prepare-slot>span{flex:1 1 100%}
 #pf2e-mobile-player .mp-prepare-slot>button{flex:0 1 auto;min-height:44px}
+/* Rarity marker: colour like Pathbuilder plus abbreviation (readable without colour vision). Common feats have none. */
+#pf2e-mobile-player{--mp-rar-uncommon:#b8591a;--mp-rar-rare:#1c2a7a;--mp-rar-unique:#6a2a8a}
+#pf2e-mobile-player .mp-feat-level[data-rarity]{color:#fff;border-color:transparent}
+#pf2e-mobile-player [data-rarity=uncommon].mp-feat-level,#pf2e-mobile-player .mp-rarity[data-rarity=uncommon]{background:var(--mp-rar-uncommon)}
+#pf2e-mobile-player [data-rarity=rare].mp-feat-level,#pf2e-mobile-player .mp-rarity[data-rarity=rare]{background:var(--mp-rar-rare)}
+#pf2e-mobile-player [data-rarity=unique].mp-feat-level,#pf2e-mobile-player .mp-rarity[data-rarity=unique]{background:var(--mp-rar-unique)}
+#pf2e-mobile-player .mp-rarity{justify-self:start;display:inline-block;padding:1px 6px;border-radius:var(--mp-radius);color:#fff;font-size:12px;font-weight:700;letter-spacing:.04em;line-height:1.4;text-transform:uppercase}
