@@ -11,7 +11,9 @@ Welteinstellungen sieht und ändert in Foundry nur der GM. Darum steht in den Hi
 | `writeLevelUp` | Schreiben | Welt | an | Stufenaufstieg auf den Bogen schreiben |
 | `writeBuild` | Schreiben | Welt | an | geplante Fertigkeitsränge und freie Steigerungen übernehmen |
 | `writeXp` | Schreiben | Welt | an | Spieler tragen EP ein, GM gibt Stufe frei |
-| `writeCharacterBuild` | Schreiben | Welt | an | neue Charaktere, Klassen-/Abstammungswechsel |
+| `writeCharacterBuild` | Schreiben | Welt | an | Klassen-/Abstammungswechsel (Neuanlage ist davon unabhängig) |
+| `playerCreateCharacters` | Schreiben | Welt | an | setzt das Foundry-Recht "Actors erstellen" für die Spielerrollen (gilt in ganz Foundry); beim Ausschalten wird nur zurückgenommen, was das Modul gesetzt hat. Ohne das Recht läuft die Neuanlage über eine Anfrage an den GM |
+| `createPermissionGrant` | (versteckt) | Welt | leer | Rollen, die das Modul selbst ergänzt hat |
 | `writeCompanion` | Schreiben | Welt | an | Eidolon-Stufe, Vertrauter |
 | `enforcePrerequisites` | Regeln | Welt | an | Talent-Voraussetzungen sperren Talente |
 | `dedicationRule` | Regeln | Welt | an | Zwei-Talente-Regel für Weihe-Talente |

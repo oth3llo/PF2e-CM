@@ -6,7 +6,7 @@ import {isCompanionTemplate} from './companions.mjs';
 import {boostSlots, writeBuild, changeImpact, CANCEL, ATTRS, KINDS, levelOneSlots, skillBudget, featFits, writeLevelOne, BASIC_SKILL_KEYS, spellSetup, spellFits, TRADITIONS, loadSpellDoc} from './abc-write.mjs';
 import {extrasFor, apparitionSpells, apparitionsReady, extraEntries} from './l1-extras.mjs';
 import {takeSnapshot, listSnapshots, restoreSnapshot} from './backup.mjs';
-import {requestCharacter} from './character-create-wire.mjs';
+import {requestCharacter, waitForActor, gmOnline} from './character-create-wire.mjs';
 import {ID} from './adapter.mjs';
 
 const snapshot = a => takeSnapshot(a, {reason: 'build-change', kind: 'pre'});
@@ -114,7 +114,8 @@ function runWizard(deps, {title, kinds, actor = null, resume = null, name = fals
   const {el, button, dialog, pickRow} = deps;
   const d = dialog(title);
   const body = el('div', 'mp-build-body'); d.append(body);
-  const st = {name: (actor ?? resume)?.name ?? '', entries: {}, picks: {}, sources: {}, free: [], busy: false, error: ''};
+  const st = {name: (actor ?? resume)?.name ?? '', entries: {}, picks: {}, sources: {}, free: [], busy: false, error: '', target: null, w: null};
+  d.addEventListener('close', () => st.w?.cancel());
   const steps = [...(name ? ['name'] : []), ...kinds, 'attributes', 'summary'];
   let i = 0;
   const go = n => { i = n; draw().catch(e => { st.error = t(e?.message ?? 'Operation failed.'); body.append(el('p', 'mp-plan-review', st.error)); }); };
@@ -174,13 +175,26 @@ function runWizard(deps, {title, kinds, actor = null, resume = null, name = fals
       const ok = button(t(actor ? 'Apply change' : 'Create character'), async () => {
         if (st.busy) return; st.busy = true; ok.disabled = true; st.error = '';
         try {
-          let target = actor;
-          if (!target && resume) target = resume;
+          let target = actor ?? st.target ?? resume;
           if (!target) {
             const r = await requestCharacter({name: st.name});
             if (!r.ok) throw Error(r.reason === 'pending' ? 'Character request is waiting for a GM.' : r.reason === 'limit' ? 'You own too many characters.' : r.reason === 'rate' ? 'Too many characters created today.' : 'Character could not be created.');
-            if (!r.direct) { body.replaceChildren(el('p', '', t('Request sent. A GM will create the empty character when online. Open the module again afterwards to continue.'))); st.busy = false; return; }
-            target = r.actor;
+            if (r.direct) target = r.actor;
+            else {
+              const w = st.w = waitForActor(r.requestId);
+              const cancel = button(t('Stop waiting'), () => w.cancel());
+              body.replaceChildren(el('p', '', t(gmOnline() ? 'Waiting for the GM to create the empty character. Stay on this screen.' : 'No GM is online. The character is created as soon as a GM logs in. Stay on this screen or close it and continue later.')), cancel);
+              try { target = await w.promise; }
+              catch (e) {
+                st.busy = false;
+                if (e?.message === 'Cancelled.') { if (d.open) d.close(); return; }
+                throw e;
+              }
+              st.w = null;
+              if (!d.open) return;
+              body.replaceChildren(el('p', '', t('Character created. Writing your choices.')));
+            }
+            st.target = target;
           }
           const extra = {};
           if (free) extra['system.build.attributes.boosts.1'] = st.free;
@@ -189,7 +203,8 @@ function runWizard(deps, {title, kinds, actor = null, resume = null, name = fals
           st.busy = false; if (d.open) d.close(); if (!actor) openLevelOne(target, deps, {onDone}); else onDone?.(target);
         } catch (e) {
           st.busy = false; ok.disabled = false;
-          body.append(el('p', 'mp-plan-review', t(e?.message === 'Cancelled.' ? 'Cancelled. Nothing was changed.' : (e?.message ?? 'Operation failed.'))));
+          const msg = t(e?.message === 'Cancelled.' ? 'Cancelled. Nothing was changed.' : (e?.message ?? 'Operation failed.'));
+          if (!body.contains(ok)) { go(i); setTimeout(() => body.append(el('p', 'mp-plan-review', msg)), 60); } else body.append(el('p', 'mp-plan-review', msg));
           console.error(ID, e);
         }
       }, 'mp-primary');
