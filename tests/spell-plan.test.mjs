@@ -29,7 +29,7 @@ test('Z-B Verdikt: Tradition, Rang, Zaubertrick-Platz, Bekanntes, Seltenheit',()
  assert.equal(spellVerdict(spell('Bless',1,{trad:['arcane']}),{...ctx,known:new Set(['bless'])},open).reason,'Spell already known or planned.');
  assert.equal(spellVerdict(spell('Ritual X',2,{cat:'ritual'}),ctx,open).state,'blocked');
  assert.equal(spellVerdict(spell('Focus Y',2,{traits:['focus']}),ctx,open).state,'blocked');
- assert.equal(spellVerdict(spell('Rare Z',2,{rarity:'rare'}),ctx,()=>({granted:false,rarity:'rare'})).reason,'Access by GM required: {rarity}.');
+ assert.equal(spellVerdict(spell('Rare Z',2,{rarity:'rare'}),ctx).state,'met');
  assert.equal(spellVerdict(spell('X',2),{...ctx,traditions:new Set()},open).state,'blocked');});
 test('Z-B Zaubertrick-Platz nimmt nur Zaubertricks',()=>{
  const ctx={slot:{group:'cantrip',groupRank:0,cantrip:true},traditions:new Set(['arcane']),known:new Set(),maxRank:3};

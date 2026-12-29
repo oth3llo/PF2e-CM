@@ -1,6 +1,6 @@
 # Moduleinstellungen (Stand nach 0.12.0)
 
-Foundry zeigt die Einstellungen in Registrierungsreihenfolge und kennt keine Überschriften. Gruppiert wird deshalb über ein Namenspräfix ("Schreiben · ...", "Regeln · ...", "Variante · ...", "Zauberzugang · ...", "Gerät · ..."). Die Schlüssel sind gespeichert und dürfen nie umbenannt werden; `tests/settings-layout.test.mjs` hält sie fest.
+Foundry zeigt die Einstellungen in Registrierungsreihenfolge und kennt keine Überschriften. Gruppiert wird deshalb über ein Namenspräfix ("Schreiben · ...", "Regeln · ...", "Variante · ...", "Gerät · ..."). Die Schlüssel sind gespeichert und dürfen nie umbenannt werden; `tests/settings-layout.test.mjs` hält sie fest.
 
 Welteinstellungen sieht und ändert in Foundry nur der GM. Darum steht in den Hinweisen kein "Nur der GM kann das ändern" mehr.
 
@@ -18,8 +18,8 @@ Welteinstellungen sieht und ändert in Foundry nur der GM. Darum steht in den Hi
 | `ancestryFilter` | Regeln | Welt | an | Abstammungstalente nach Abstammung filtern |
 | `ancestryParagon` | Variante | Welt | aus | Abstammungs-Paragon |
 | `dualClass` | Variante | Welt | aus | Dual Class |
-| `accessUncommon` | Zauberzugang | Welt | aus | alle ungewöhnlichen Zauber planbar (Talente sind immer frei, Seltenheit nur als Markierung) |
-| `accessSlugs` | Zauberzugang | Welt | leer | freigegebene Zauber-Kennungen |
+| `accessUncommon` | (ausgeblendet) | Welt | aus | ohne Wirkung; Seltenheit sperrt weder Talente noch Zauber, sie wird nur markiert |
+| `accessSlugs` | (ausgeblendet) | Welt | leer | ohne Wirkung, nur registriert, damit Werte erhalten bleiben |
 | `mobileCleanup` | Gerät | Client | an | Handy-Ansicht ohne Foundry-Oberfläche und Karte |
 
 Menüs (Reihenfolge): Änderungen seit dem letzten Login (GM), Zielstufen (GM), Charakter-Sicherung, Mobile Ansicht öffnen (Test).
