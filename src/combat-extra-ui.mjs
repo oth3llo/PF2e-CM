@@ -101,7 +101,7 @@ export function prepareControls(panel,a,entryId,entry,group,prepList,ctx,off){
   panel.append(d);
 }
 
-/** Kleriker und Druide wählen aus der ganzen Traditionsliste: Suchfeld, Treffer legen den Zauber in den Eintrag und belegen den Platz. */
+/** Kleriker, Druide und Animist wählen aus der ganzen Traditionsliste: Suchfeld, Treffer legen den Zauber in den Eintrag und belegen den Platz. */
 function listSection(dl,a,entry,entryId,group,index,slot,ctx){
   const {el,button,act}=ctx;
   dl.append(el('h3','',t('Spell list')));

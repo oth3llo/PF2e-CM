@@ -184,6 +184,7 @@ test('ATP-2 only cleric and druid count as list casters, the spellbook classes k
   assert.equal(isListCaster(a,entry),true);
   a.class={slug:'druid'};assert.equal(isListCaster(a,entry),false,'druid with a divine entry (archetype) is not a list caster');
   const t0=entry.tradition;entry.tradition='primal';assert.equal(isListCaster(a,entry),true);entry.tradition=t0;
+  a.class={slug:'animist'};assert.equal(isListCaster(a,entry),true,'animist prepares from the divine list');
   a.class={slug:'wizard'};assert.equal(isListCaster(a,entry),false);
   a.class={slug:'cleric'};entry.isFlexible=true;assert.equal(isListCaster(a,entry),false);
 });
