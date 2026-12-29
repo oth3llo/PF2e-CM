@@ -52,7 +52,24 @@ const descOf = i => i?.system?.description?.value ?? '';
 // Was die Klasse zusätzlich braucht. items: Quellen der Items des Charakters (nach dem Anlegen der Klasse, damit Schule/Patron/Eidolon da sind).
 // Rückgabe null, wenn die Klasse nichts Zusätzliches hat. Sonst:
 // {classSlug, tradition|null, ability, focus:[uuid], focusCantrips:[uuid], choose:[{id,count,options:[uuid],label}], notes:[code]}
-export function extrasFor(classSlug, items = []) {
+// Weihezauber des Champions: Shields of the Spirit immer, Lay on Hands bei Heilungs-Quelle, Touch of the Void bei Schadens-Quelle der Gottheit.
+export const DEVOTION_SPELLS = {
+  shield: 'Compendium.pf2e.spells-srd.Item.ZL97DcoJ8us6EwAF',
+  heal: 'Compendium.pf2e.spells-srd.Item.zNN9212H2FGfM7VS',
+  harm: 'Compendium.pf2e.spells-srd.Item.jFmWSIpJGGebim6y',
+};
+export function devotionOptions(font) {
+  const f = Array.isArray(font) ? font.map(x => String(x).toLowerCase()) : [];
+  if (!f.length) return {options: Object.values(DEVOTION_SPELLS), deityKnown: false};
+  return {options: [DEVOTION_SPELLS.shield, ...(f.includes('heal') ? [DEVOTION_SPELLS.heal] : []), ...(f.includes('harm') ? [DEVOTION_SPELLS.harm] : [])], deityKnown: true};
+}
+
+export function extrasFor(classSlug, items = [], {font = null} = {}) {
+  if (classSlug === 'champion') {
+    const d = devotionOptions(font);
+    return {classSlug, ability: 'cha', tradition: 'divine', focus: [], focusCantrips: [], book: [], extraSlots: {}, notes: d.deityKnown ? [] : ['deity-unknown'],
+      choose: [{id: 'devotion', count: 1, options: d.options, rank: 1, target: 'focus'}]};
+  }
   if (classSlug === 'wizard') {
     const school = tagged(items, 'wizard-arcane-school')[0];
     if (!school) return {classSlug, ability: 'int', tradition: 'arcane', focus: [], focusCantrips: [], choose: [], book: [], extraSlots: {}, notes: ['school-missing']};

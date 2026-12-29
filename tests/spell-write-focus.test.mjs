@@ -115,3 +115,37 @@ test('SPX-64 oracle level 6 with Advanced Revelation in the plan: the advanced r
  const r=await prepareSpellStep(a,6,{user:a.user,load,makeId:ids()});
  const f=r.creates.filter(c=>c.system.location.value==='F1');
  assert.equal(f.length,1,JSON.stringify([r.status,r.reason,r.notes]));assert.equal(f[0]._stats.compendiumSource,SRD+'CBPcGH1FFDG9vf4Z');});
+// Fokuszauber aus Talentwahl (Qi, Warden) bei Klassen ohne Zauberwirken
+const GW='Compendium.pf2e.spells-srd.Item.IWUe32Y5k2QFd7YQ';
+const wardenPick=()=>({key:'2:focus:initiate-warden:0',level:2,group:'focus:initiate-warden',slotRank:1,spellRank:1,cantrip:false,pack:'pf2e.spells-srd',id:'IWUe32Y5k2QFd7YQ',slug:'gravity-weapon',name:'Gravity Weapon',source:'plan',classKey:'ranger'});
+function martial(slug,items,plan,spells){const all=items.map((i,n)=>({id:i.id??'x'+n,...i}));const store={'plan-A1':plan,'spells-A1':spells};
+ return {id:'A1',type:'character',isOwner:true,level:2,class:{slug,system:{slug,publication:{remaster:true}}},items:{contents:all,get:id=>all.find(i=>i.id===id)},user:{getFlag:(i,k)=>store[k]??[],setFlag:async()=>{}}};}
+const loadGW=async e=>({name:'Gravity Weapon',type:'spell',system:{slug:'gravity-weapon',level:{value:1},location:{value:null},traits:{value:['focus']}}});
+test('SPX-66 ranger level 2 with Initiate Warden: the chosen warden spell creates the primal focus entry and the spell in it, and can be undone',async()=>{
+ const a=martial('ranger',[],[planFeat(2,'initiate-warden')],[wardenPick()]);
+ const r=await prepareSpellStep(a,2,{user:a.user,load:loadGW,makeId:ids()});
+ assert.equal(r.status,'ok',JSON.stringify([r.reason,r.notes]));
+ const ent=r.creates.find(c=>c.type==='spellcastingEntry'),sp=r.creates.find(c=>c.type==='spell');
+ assert.equal(ent.system.prepared.value,'focus');assert.equal(ent.system.tradition.value,'primal');assert.equal(ent.system.ability.value,'wis');
+ assert.equal(sp.system.location.value,ent._id);assert.deepEqual(r.journal.createdEntries,[ent._id]);
+ // nach dem Schreiben prüfen und zurücknehmen
+ const after=martial('ranger',[{...ent,id:ent._id},{...sp,id:sp._id}],[],[]);
+ assert.equal(verifySpellWrites(after,r).ok,true);
+ const rv=revertSpellWrites(after,r.journal);assert.ok(rv.deleteIds.includes(ent._id)&&rv.deleteIds.includes(sp._id));});
+test('SPX-67 monk level 2 with Qi Spells: no focus entry and no tradition, so only a note and nothing is created; with a focus entry the spell goes in',async()=>{
+ const pick={key:'2:focus:qi-spells:0',level:2,group:'focus:qi-spells',slotRank:1,spellRank:1,cantrip:false,pack:'pf2e.spells-srd',id:'ps0nmhclT6aIXgd8',slug:'qi-rush',name:'Qi Rush',source:'plan',classKey:'monk'};
+ const load=async()=>({name:'Qi Rush',type:'spell',system:{slug:'qi-rush',level:{value:1},location:{value:null}}});
+ const a=martial('monk',[],[planFeat(2,'qi-spells')],[pick]);
+ const r=await prepareSpellStep(a,2,{user:a.user,load,makeId:ids()});assert.equal(r.creates.length,0);assert.ok(r.notes.some(n=>n.code==='focus-entry-missing'));
+ const b=martial('monk',[entry('F1','focus','divine')],[planFeat(2,'qi-spells')],[pick]);
+ const q=await prepareSpellStep(b,2,{user:b.user,load,makeId:ids()});assert.equal(q.creates.length,1);assert.equal(q.creates[0].system.location.value,'F1');});
+test('SPX-68 witch with a lesson on the sheet: its hex goes into the focus entry once, the next level-up does not add it again',async()=>{
+ const lesson={type:'feat',name:'Lesson of Dreams',system:{slug:'lesson-of-dreams',traits:{otherTags:['witch-lesson']}}};
+ const load=async()=>({name:'Veil of Dreams',type:'spell',system:{slug:'veil-of-dreams',level:{value:1},location:{value:null},traits:{value:['focus','hex']}}});
+ const bk=[0,1].map(n=>({key:`3:book:${n}`,level:3,group:'book',slotRank:n+1,spellRank:n+1,cantrip:false,pack:'pf2e.spells-srd',id:'Bk'+n,slug:'bk'+n,name:'Bk'+n,classKey:'witch'}));
+ const main=entry('E1','prepared','occult',{slot1:{max:3,value:3},slot2:{max:2,value:2}});
+ const a=martial('witch',[main,entry('F1','focus','occult'),lesson],[],bk);
+ const r=await prepareSpellStep(a,3,{user:a.user,load,makeId:ids()});
+ const hex=r.creates.filter(c=>c.system.location.value==='F1');assert.equal(hex.length,1,JSON.stringify([r.status,r.reason,r.notes]));
+ const b=martial('witch',[main,entry('F1','focus','occult'),lesson,spell('H1','Veil of Dreams',1,'F1')],[],bk);
+ const q=await prepareSpellStep(b,3,{user:b.user,load,makeId:ids()});assert.equal(q.creates.filter(c=>c.system.location.value==='F1').length,0);});

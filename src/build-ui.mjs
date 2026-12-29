@@ -259,7 +259,7 @@ export function openLevelOne(actor, deps, {onDone} = {}) {
   let setup = classSlug ? spellSetup({classSlug}) : null;
   if (setup && hasEntry(setup.kind)) setup = null;
   // Schule, Patron, Eidolon, Apparitionen: was PF2e nicht selbst anlegt (src/l1-extras.mjs). Quellen der Merkmale, die die Klasse gewährt hat.
-  const extras = setup && classSlug ? extrasFor(classSlug, actor.items.filter(i => i.type === 'feat').map(i => i.toObject())) : null;
+  const extras = (setup || (classSlug === 'champion' && !hasEntry('focus'))) && classSlug ? extrasFor(classSlug, actor.items.filter(i => i.type === 'feat').map(i => i.toObject()), {font: actor.deity?.system?.font ?? null}) : null;
   // Gewährte Zauber der Blutlinie zählen zur Zahl der Wahlen: sie werden angelegt, der Spieler wählt entsprechend weniger.
   const grantedL1 = extras?.granted ?? [];
   if (setup && grantedL1.length) setup = {...setup, cantrips: Math.max(0, setup.cantrips - grantedL1.filter(g => g.rank === 0).length), rank1: Math.max(0, setup.rank1 - grantedL1.filter(g => g.rank === 1).length)};
@@ -323,8 +323,8 @@ export function openLevelOne(actor, deps, {onDone} = {}) {
       body.append(row);
     } else if (step.type === 'extra') {
       const c = step.c, picked = more.picks[c.id] ?? (more.picks[c.id] = []);
-      body.append(el('h3', '', t(c.id === 'curriculum-cantrip' ? 'Curriculum cantrip' : c.id === 'curriculum-rank1' ? 'Curriculum spells (1st rank)' : 'Familiar lesson spell')));
-      body.append(el('small', 'mp-muted', t(c.id === 'familiar-lesson' ? 'Choose one. Your familiar learns it.' : 'Choose {count} of the list. They are added to your spellbook.', {count: c.count})));
+      body.append(el('h3', '', t(c.id === 'devotion' ? 'Devotion spell' : c.id === 'curriculum-cantrip' ? 'Curriculum cantrip' : c.id === 'curriculum-rank1' ? 'Curriculum spells (1st rank)' : 'Familiar lesson spell')));
+      body.append(el('small', 'mp-muted', t(c.id === 'devotion' ? 'Choose one. It becomes your focus spell.' : c.id === 'familiar-lesson' ? 'Choose one. Your familiar learns it.' : 'Choose {count} of the list. They are added to your spellbook.', {count: c.count})));
       const docs = await Promise.all(c.options.map(async u => ({v: u, label: await spellName(u)})));
       if (token !== drawToken) return;
       body.append(pickRow(docs.map(o => ({...o, on: picked.includes(o.v)})), o => { const at = picked.indexOf(o.v); if (at >= 0) picked.splice(at, 1); else if (picked.length < c.count) picked.push(o.v); draw(); }));
@@ -358,7 +358,7 @@ export function openLevelOne(actor, deps, {onDone} = {}) {
     } else {
       body.append(el('h3', '', t('Summary')));
       if (setup) body.append(el('p', '', `${t('Spells')}: ${[...spells.cantrips.values(), ...spells.rank1.values()].join(', ') || t(setup.kind === 'prepared' ? 'Spells are prepared later.' : '—')}`));
-      if (extras && setup) {
+      if (extras) {
         const spellNames = await Promise.all([...Object.values(more.picks).flat(), ...extras.focus, ...extras.focusCantrips, ...extras.book].map(spellName));
         if (token !== drawToken) return;
         const bits = [...(extras.school ? [extras.school] : []), ...(extras.patron ? [extras.patron] : []), ...spellNames,
@@ -380,10 +380,12 @@ export function openLevelOne(actor, deps, {onDone} = {}) {
             apparition = apparitionSpells(attuned, more.primary);
           }
           const tradition = spells.tradition ?? extras?.tradition ?? null;
-          const book = extras ? [...extras.book, ...Object.values(more.picks).flat()] : [];
+          const focusIds = new Set((extras?.choose ?? []).filter(c => c.target === 'focus').map(c => c.id));
+          const focusPicks = Object.entries(more.picks).filter(([id]) => focusIds.has(id)).flatMap(([, v]) => v);
+          const book = extras ? [...extras.book, ...Object.entries(more.picks).filter(([id]) => !focusIds.has(id)).flatMap(([, v]) => v)] : [];
           const mainSlots = {...(setup?.slots ?? {})};
           for (const [rank, n] of Object.entries(extras?.extraSlots ?? {})) mainSlots[rank] = (mainSlots[rank] ?? 0) + n;
-          const entries = extras ? extraEntries({classSlug, extras: {...extras, tradition}, apparition}).map(m => ({...m, name: t(m.id === 'focus' ? 'Focus spells' : 'Apparition spells')})) : [];
+          const entries = extras ? extraEntries({classSlug, extras: {...extras, tradition, focus: [...extras.focus, ...focusPicks]}, apparition}).map(m => ({...m, name: t(m.id === 'focus' ? 'Focus spells' : 'Apparition spells')})) : [];
           await writeLevelOne(actor, {feats: slots.map(sl => ({kind: sl.kind, uuid: st.feats[sl.key]?.uuid})), skills: st.skills, more: entries, lores: apparition?.lores ?? [],
             spell: setup ? {setup: {...setup, tradition: spells.tradition, slots: mainSlots}, uuids: [...spells.cantrips.keys(), ...spells.rank1.keys(), ...book], name: `${actor.name} ${t('Spells')}`, ability: actor.system?.details?.keyability?.value ?? 'int'} : null, ask: info => askChoice(info, deps), snapshot, restore,
             extraUpdate: {[`flags.${ID}.created.state`]: 'ready'}});
