@@ -1,3 +1,14 @@
+# 0.13.2
+
+## Funde aus dem Abschlusstest
+
+- Kleriker, Druide und Animist: Beim Vorbereiten gibt es eine Zauberliste mit Suche. Der gewählte Zauber wird im Zaubereintrag angelegt und der Platz belegt (vorher blieb der Eintrag leer).
+- Hintergrund-Lore (z. B. Scribing Lore) wird bei der Neuanlage geschrieben.
+- Über: Geschwindigkeit zeigt den Wert (vorher immer ein Strich).
+- Gear: Münz- und Eigener-Gegenstand-Formulare brechen um, Felder sind auf Handys tippbar.
+- Hinweis, wenn XP-Eingabe oder Klassen-/Abstammungswechsel vom SL abgeschaltet sind.
+- Begleiter: Die SL kann einen Begleiter für einen Spieler anlegen (Spieler wird Besitzer). Bei Ablehnung steht der Grund in der Meldung.
+
 # 0.13.1
 
 ## Champion und Wahlzauber
