@@ -945,5 +945,7 @@
   "PF2EMP.SET_23": "Talentzugang · Freigegebene Namen",
   "PF2EMP.SET_24": "Kennungen (Slugs, getrennt durch Komma oder Zeilenumbruch) von Talenten, die Spieler planen dürfen, obwohl sie nicht häufig sind.",
   "PF2EMP.SET_25": "Gerät · Handy-Ansicht: Foundry ausblenden, Karte nicht laden",
-  "PF2EMP.SET_26": "Gilt nur für dieses Gerät. Auf Handys und Tablets sehen Spieler nur die mobile Ansicht: Die Foundry-Oberfläche ist ausgeblendet und die Karte wird nicht geladen (Browser-Einstellung „Canvas deaktivieren“). Wirkt nach dem Neuladen. Ausschalten, um auf diesem Gerät wieder die normale Foundry-Ansicht zu bekommen."
+  "PF2EMP.SET_26": "Gilt nur für dieses Gerät. Auf Handys und Tablets sehen Spieler nur die mobile Ansicht: Die Foundry-Oberfläche ist ausgeblendet und die Karte wird nicht geladen (Browser-Einstellung „Canvas deaktivieren“). Wirkt nach dem Neuladen. Ausschalten, um auf diesem Gerät wieder die normale Foundry-Ansicht zu bekommen.",
+  "PF2EMP.MAN_1": "Manuelle Attribute: Die Modifikatoren oben werden direkt eingetragen. Zeigt der Bogen 4, der echte Wert ist aber 19, vorher am PF2e-Bogen 4,5 eintragen.",
+  "PF2EMP.MAN_2": "Der Bogen nutzt manuelle Attribute. Ein schrittweiser Boost lässt sich nicht mitten in einer Boost-Gruppe eintragen. Ab dem nächsten Gruppenbeginn geht es wieder."
 }

@@ -1,3 +1,11 @@
+# Unreleased
+
+## Manuelle Attribute beim Stufenaufstieg
+
+- Bögen mit manuellen Attributen steigen auf: Die Wahl der Stufen 5/10/15/20 hebt `system.abilities.<k>.mod` direkt an (unter 4 um 1, ab 4 um 0,5), die Wahl wird zusätzlich nach `build.attributes.boosts` gespiegelt. Vorher/Nachher steht in der Vorschau, die Rücknahme stellt die Werte aus dem Marker wieder her.
+- Int-Fertigkeiten und -Sprachen folgen dem Mod der Quelle. Erreichte Stufen bleiben bei manuellen Bögen unberührt (keine Übernahme, keine Rekonstruktion).
+- Mitten in einer Gruppe schrittweiser Boosts bleibt der Aufstieg gesperrt (`boosts-gap-manual`).
+
 # 0.12.2
 
 ## Einstellungen geordnet
