@@ -17,3 +17,11 @@ test('ATF-2 background lores come from trainedSkills.lore, invalid names are dro
   assert.deepEqual(backgroundLores({background:{system:{trainedSkills:{lore:['Scribing Lore',' Scribing Lore','Bad<Name']}}}}),['Scribing Lore']);
   assert.deepEqual(backgroundLores({}),[]);
 });
+
+import {hasHistoricalDrafts} from '../src/advancement.mjs';
+test('ATF-3 picks of levels the module applied itself are not historical drafts',()=>{
+  const a={level:4,system:{details:{level:{value:4}}},flags:{'pf2e-mobile-player':{levelupLedger:[{kind:'levelup',level:3}]}}};
+  assert.equal(hasHistoricalDrafts(a,{skills:{3:['athletics']},boosts:{}}),false);
+  assert.equal(hasHistoricalDrafts(a,{skills:{2:['athletics']},boosts:{}}),true,'a level not applied by the module stays a draft');
+  assert.equal(hasHistoricalDrafts({...a,flags:{}},{skills:{3:['athletics']},boosts:{}}),true);
+});

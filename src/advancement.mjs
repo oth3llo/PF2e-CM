@@ -59,9 +59,11 @@ export function sourceBoostChoices(a,level,variants=variantState()){
 export function boostChoices(a,plan,level,variants=variantState()){
  return Array.isArray(plan?.boosts?.[level])?[...plan.boosts[level]]:sourceBoostChoices(a,level,variants).values;
 }
+// Levels this module applied to the sheet itself: their stored picks are now on the sheet, not a draft against it.
+const appliedLevels=a=>{const l=a?.flags?.[ID]?.levelupLedger;return new Set(Array.isArray(l)?l.filter(e=>e?.kind==='levelup').map(e=>Number(e.level)):[]);};
 export function hasHistoricalDrafts(a,plan){
- const live=currentLevel(a)??0;
- return Object.entries(plan.boosts??{}).some(([n,v])=>Number(n)<=live&&Array.isArray(v))||Object.entries(plan.skills??{}).some(([n,v])=>Number(n)<=live&&Array.isArray(v))||Object.values(plan.retraining??{}).some(Boolean)||Object.values(plan.creation?.items??{}).some(Boolean)||Object.values(plan.creation?.boosts??{}).some(v=>v&&Object.keys(v).length>0)||Array.isArray(plan.creation?.skills)||Object.entries(plan.intSkills??{}).some(([n,v])=>Number(n)<=live&&Array.isArray(v));
+ const live=currentLevel(a)??0,done=appliedLevels(a);
+ return Object.entries(plan.boosts??{}).some(([n,v])=>Number(n)<=live&&!done.has(Number(n))&&Array.isArray(v))||Object.entries(plan.skills??{}).some(([n,v])=>Number(n)<=live&&!done.has(Number(n))&&Array.isArray(v))||Object.values(plan.retraining??{}).some(Boolean)||Object.values(plan.creation?.items??{}).some(Boolean)||Object.values(plan.creation?.boosts??{}).some(v=>v&&Object.keys(v).length>0)||Array.isArray(plan.creation?.skills)||Object.entries(plan.intSkills??{}).some(([n,v])=>Number(n)<=live&&!done.has(Number(n))&&Array.isArray(v));
 }
 // Which areas of the sheet-based baseline a stored draft actually puts in doubt. A draft must not make a result
 // unknown that is known without it: a Constitution boost says nothing about skill ranks, a skill draft nothing about
