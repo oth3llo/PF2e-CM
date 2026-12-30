@@ -21,3 +21,13 @@ test('world rules are rechecked before storage',async()=>{const {actor,calls}=fi
 test('no automatic application on future level change',async()=>{const {actor}=fixture();await saveChoice(actor,levelSlots(actor,2)[0],feat(),'pf2e.feats');actor.level=2;assert.equal(readPlan(actor).length,1);assert.equal(actor.items.contents.length,0);});
 test('class changes flag a saved choice as stale without modifying actor',async()=>{const {actor}=fixture();const {staleChoice}=await import('../src/planner.mjs');await saveChoice(actor,levelSlots(actor,2)[0],feat(),'pf2e.feats');assert.equal(staleChoice(actor,readPlan(actor)[0]),false);actor.class.system.slug='wizard';assert.equal(staleChoice(actor,readPlan(actor)[0]),true);});
 test('non-slug source identity checks explicit limit for imported feats',()=>{const {actor}=fixture(),slot=levelSlots(actor,2)[0];const candidate=feat('src');delete candidate.system.slug;const ownedFeat={...candidate,id:'embedded',sourceId:'Compendium.pf2e.feats.Item.src'};actor.items.contents=[ownedFeat];assert.equal(validateCandidate(actor,slot,candidate,[],'pf2e.feats').state,'blocked');});
+test('Talent mit Auswahl aus einer Talentliste (Basic Flair) bekommt ein Auswahlfeld aus den Optionen von PF2e',async()=>{
+ const {actor}=fixture(),slot=levelSlots(actor,2)[0];
+ const item=feat('flair');item.system={...item.system,rules:[{key:'ChoiceSet',flag:'basicFlair',prompt:'p',choices:{itemType:'feat',filter:['item:trait:x']}},{key:'GrantItem',uuid:'{item|flags.system.rulesSelections.basicFlair}'}]};
+ const itemChoices=async(a,uuid)=>{assert.match(uuid,/^Compendium\.pf2e\.feats\.Item\./);return {next:{prompt:'Wähle ein Talent',options:[{value:'Compendium.x.Item.1',label:'After You'},{value:'Compendium.x.Item.2',label:'Antagonize'}]}};};
+ await saveChoice(actor,slot,item,'pf2e.feats',undefined,{itemChoices});
+ const e=readPlan(actor)[0];assert.equal(e.optionSpecs.length,1);assert.equal(e.optionSpecs[0].flag,'basicFlair');assert.deepEqual(e.optionSpecs[0].options.map(o=>o.label),['After You','Antagonize']);assert.deepEqual(e.choices,{});
+ // Fehler bei PF2e: wie bisher ohne Auswahlfeld
+ await saveChoice(actor,slot,item,'pf2e.feats',undefined,{itemChoices:async()=>{throw Error('x')}});
+ assert.equal(readPlan(actor)[0].optionSpecs,undefined);
+});
