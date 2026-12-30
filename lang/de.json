@@ -978,6 +978,10 @@
   "PF2EMP.AT2_1": "Die XP-Eingabe ist vom SL abgeschaltet.",
   "PF2EMP.AT2_2": "Das Ändern von Klasse, Abstammung, Erbe und Hintergrund ist vom SL abgeschaltet.",
   "PF2EMP.AT3_1": "Der Begleiter konnte nicht erstellt werden ({reason}).",
+  "PF2EMP.EVO_1": "Braucht zuerst {name}.",
+  "PF2EMP.EVO_2": "Waffenloser Angriff",
+  "PF2EMP.EVO_3": "Schadensart",
+  "PF2EMP.EVO_4": "Dieses Entwicklungstalent braucht eine Wahl, die hier nicht angeboten werden kann.",
   "PF2EMP.AT4_1": "Nutze die Knöpfe bei den Zeilen mit \"Fehlt\".",
   "PF2EMP.AT4_2": "Den Rest ergänzt die SL."
 }

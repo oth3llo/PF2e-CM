@@ -978,6 +978,10 @@
   "PF2EMP.AT2_1": "XP entry is switched off by the GM.",
   "PF2EMP.AT2_2": "Changing class, ancestry, heritage and background is switched off by the GM.",
   "PF2EMP.AT3_1": "Companion could not be created ({reason}).",
+  "PF2EMP.EVO_1": "Needs {name} first.",
+  "PF2EMP.EVO_2": "Unarmed attack",
+  "PF2EMP.EVO_3": "Damage type",
+  "PF2EMP.EVO_4": "This evolution feat needs a choice that cannot be offered here.",
   "PF2EMP.AT4_1": "Use the buttons on the rows marked Missing.",
   "PF2EMP.AT4_2": "The GM adds the rest."
 }
