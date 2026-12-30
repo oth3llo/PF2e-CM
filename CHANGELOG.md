@@ -1,3 +1,7 @@
+# Unreleased
+
+- Stufenaufstieg von zwei Geräten gleichzeitig: Das unterlegene Gerät meldet jetzt "Ein anderes Gerät oder die SL wendet diese Stufe gerade an. Prüfe den Bogen, bevor du es erneut versuchst." statt nur "Operation failed.". Geschrieben wird weiterhin nur einmal.
+
 # 0.13.5
 
 ## Funde aus den offenen 1.0-Tests

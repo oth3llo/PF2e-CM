@@ -166,7 +166,7 @@ export async function applyLevelUp(actor, {user = globalThis.game?.user, now = c
   busy.add(actor.id);
   let marker = null, step = null, level = null;
   const mine = () => markerOf(actor)?.attempt === marker?.attempt;
-  const lost = () => { throw Object.assign(Error('Operation failed.'), {lostMarker: true}); };
+  const lost = () => { throw Object.assign(Error('Another device or the GM is already applying this level. Check the sheet before trying again.'), {lostMarker: true}); };
   try {
     if (markerOf(actor)) throw Error('A level up is already running or was interrupted.');
     const check = await checkLevelUp(actor, {user, target: readTarget(), deps: deps.check});
