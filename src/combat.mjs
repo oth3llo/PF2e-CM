@@ -334,8 +334,11 @@ export async function stepCondition(actor,slug,direction){
 
 // ---------------------------------------------------------------- Initiative
 
-/** Combatant des Actors in game.combat; legt ihn ohne Canvas an (nur wenn ein Token der Kampfszene existiert). */
-export async function ensureCombatant(actor,combat=globalThis.game?.combat){
+/** Aktiver Kampf der Welt vor dem angezeigten: ein alter, nicht gestarteter Kampf darf Initiative und Zug nicht abfangen. */
+export const currentCombat = () => globalThis.game?.combats?.active ?? globalThis.game?.combat ?? null;
+
+/** Combatant des Actors in currentCombat(); legt ihn ohne Canvas an (nur wenn ein Token der Kampfszene existiert). */
+export async function ensureCombatant(actor,combat=currentCombat()){
   if(!owned(actor))throw Error('Character is not editable.');
   if(!combat)throw Error('No active encounter.');
   const existing = Array.from(combat.combatants?.contents ?? combat.combatants ?? []).find(c=>c.actorId===actor.id||c.actor?.id===actor.id);
@@ -356,7 +359,7 @@ export async function rollInitiative(actor,{skipDialog=true}={}){
   return actor.initiative.roll({combatant,skipDialog});
 }
 
-export async function endTurn(actor,combat=globalThis.game?.combat){
+export async function endTurn(actor,combat=currentCombat()){
   if(!owned(actor)||!combat)throw Error('No active encounter.');
   const info = combatInfo(combat,actor);
   if(!info.myTurn)throw Error('It is not your turn.');

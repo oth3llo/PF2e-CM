@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {vitalState,dropPlan,recoveryPlan,stabilizePlan,healPlan,createUndoStack,undoCheck,snapshot,sameSnapshot,combatInfo,changeHp,fallUnconscious,applyRecovery,undoLast,undoSize,stepCondition,ensureCombatant,endTurn} from '../src/combat.mjs';
+import {currentCombat,vitalState,dropPlan,recoveryPlan,stabilizePlan,healPlan,createUndoStack,undoCheck,snapshot,sameSnapshot,combatInfo,changeHp,fallUnconscious,applyRecovery,undoLast,undoSize,stepCondition,ensureCombatant,endTurn} from '../src/combat.mjs';
 
 function fakeActor({hp=20,max=20,temp=0,conds={},locked=[]}={}){
   const a={id:'a1',type:'character',isOwner:true,_c:{...conds},calls:[]};
@@ -138,4 +138,15 @@ test('CMB-16 healing a stable unconscious character at 0 HP wakes it without tou
   assert.equal(a._c.unconscious,undefined);assert.equal(a._c.wounded,1);assert.equal(a.system.attributes.hp.value,4);
   await undoLast(a);
   assert.equal(a._c.unconscious,1);assert.equal(a.system.attributes.hp.value,0);
+});
+
+test('CMB-ACT the active combat wins over an old, shown combat',()=>{
+  const old={id:'old',started:false},act={id:'act',active:true,started:true};
+  globalThis.game={combat:old,combats:{active:act}};
+  assert.equal(currentCombat().id,'act');
+  globalThis.game={combat:old,combats:{}};
+  assert.equal(currentCombat().id,'old');
+  globalThis.game={combats:{}};
+  assert.equal(currentCombat(),null);
+  delete globalThis.game;
 });
