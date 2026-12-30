@@ -11,7 +11,9 @@ const KIND_LABEL = {level: 'Level', class: 'Class', ancestry: 'Ancestry', herita
 
 export function changeLine(c) {
   const name = c.key.includes('.') ? c.key.slice(c.key.indexOf('.') + 1) : '';
-  const val = v => (v === undefined || v === '' ? '–' : c.kind === 'rank' ? rankName(Number(v)) : v);
+  // Talente stehen intern als "Herkunft|Stufe": gezeigt wird die Stufe oder ein Haken, nie der Rohwert.
+  const featVal = v => { const lvl = String(v).split('|')[1]; return lvl ? `${t('Level')} ${lvl}` : '✓'; };
+  const val = v => (v === undefined || v === '' ? '–' : c.kind === 'rank' ? rankName(Number(v)) : c.kind === 'feat' ? featVal(v) : v);
   const head = t(KIND_LABEL[c.kind] ?? c.kind) + (name ? ` ${name}` : '');
   return `${head}: ${val(c.from)} → ${val(c.to)}`;
 }

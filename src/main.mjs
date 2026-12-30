@@ -144,7 +144,7 @@ async function linkCompanion(companion,masterId){
  await game.user.update(masterId?{[`flags.${ID}.companionLinks.${companion.id}`]:masterId}:{[`flags.${ID}.companionLinks.-=${companion.id}`]:null});
 }
 function actor(){return selectable().find(a=>a.id===actorId);}
-async function act(fn){if(busy)return;busy=true;notice='';try{await fn();notice=t("Updated");}catch(e){notice=t(e?.message??'Operation failed.');console.error(ID,e);}finally{busy=false;render();}}
+async function act(fn){if(busy)return;if(globalThis.game?.socket?.connected===false){notice=t('No connection to the server. Nothing was changed.');render();return;}busy=true;notice='';try{await fn();notice=t("Updated");}catch(e){notice=t(e?.message??'Operation failed.');console.error(ID,e);}finally{busy=false;render();}}
 function counter(parent,a,key,label){const r=resource(a,key);const box=el('div','mp-counter');box.append(el('small','',label),el('strong','',`${r.value} / ${r.max}`));if(key==='hp'){const tmp=tempHP(a);if(tmp>0)box.append(el('small','mp-temp',`${t('Temp. HP')}: ${tmp}`));}const controls=el('div','mp-controls');for(const d of [-1,1]){const b=glyphBtn(d<0?'minus':'plus',()=>act(()=>changeResource(a,key,d)));b.setAttribute('aria-label',t(d<0?'{label} decrease':'{label} increase',{label}));b.disabled=busy||!Number.isFinite(r.value)||!Number.isFinite(r.max)||(d<0?r.value<=0:r.value>=r.max);controls.append(b);}box.append(controls);parent.append(box);}
 function profLabel(rank){return `${t('Proficiency rank')} ${rankName(rank)}`;}
 function statRow(p,a,s){const r=line(p,statisticLabel(s.slug,s.label),signed(s.mod));const details=iconBtn('info','Info',()=>{expanded=expanded===s.slug?'':s.slug;render();});details.setAttribute('aria-expanded',String(expanded===s.slug));r.append(details);const b=iconBtn('d20','Roll',()=>act(async()=>{return runNative(()=>roll(a,s.slug,quickRoll));}),'mp-roll');b.disabled=busy;r.append(b);if(expanded===s.slug){const d=el('div','mp-breakdown');const mods=modifiers(a,s.slug);const hasProf=mods.some(m=>m.type==='proficiency');if(Number.isFinite(s.rank)&&!hasProf)line(d,t('Proficiency rank'),rankName(s.rank));if(!mods.length)d.append(el('p','mp-muted',t("No modifier details exposed.")));for(const m of mods)line(d,m.type==='proficiency'&&Number.isFinite(s.rank)?profLabel(s.rank):t(loc(m.label)),`${signed(m.value)}${m.enabled?'':t(" (inactive)")}`);p.append(d);}}
@@ -602,14 +602,14 @@ function skillChoiceSection(body,a,slot,entry){
   body.append(sec);
  }
 }
-function optionLabel(o){const l=globalThis.game?.i18n?.localize?.(o.label);return l&&l!==o.label?l:o.value;}
+function optionLabel(o){if(o.plain)return o.label;const l=globalThis.game?.i18n?.localize?.(o.label);return l&&l!==o.label?l:o.value;}
 // Non-skill choices of a planned feat (resistance type, sense, saving throw ...): one pick row per ChoiceSet.
 function optionChoiceSection(body,a,slot,entry){
  if(!Array.isArray(entry.optionSpecs)||!entry.optionSpecs.length)return;
  for(const spec of entry.optionSpecs){
   const cur=entry.choices?.[spec.flag],sec=el('section','mp-boost-source');
   sec.append(el('strong','',t('Feat choice')));
-  if(spec.prompt){const p=globalThis.game?.i18n?.localize?.(spec.prompt);if(p&&p!==spec.prompt)sec.append(el('small','mp-muted',p));}
+  if(spec.prompt&&spec.plainPrompt)sec.append(el('small','mp-muted',spec.prompt));else if(spec.prompt){const p=globalThis.game?.i18n?.localize?.(spec.prompt);if(p&&p!==spec.prompt)sec.append(el('small','mp-muted',p));}
   if(!cur)sec.append(el('small','mp-plan-review',t('Feat choice open')));
   sec.append(pickRow(specOptions(spec,globalThis.CONFIG?.PF2E).map(o=>({v:o.value,label:optionLabel(o),on:cur===o.value})),o=>act(()=>saveOptionChoice(a,slot.key,spec.flag,cur===o.v?null:o.v))));
   body.append(sec);
@@ -724,7 +724,7 @@ function plannerView(p,a){
   }if(!actual.length)section.append(el('p','mp-muted',t('No acquired feats for this level.')));
  }
  else{if(!slots.length)section.append(el('p','mp-muted',t('No feat slots at this level.')));for(const slot of slots){const saved=entries.find(e=>e.slot===slot.key);const row=el('article','mp-plan-slot');row.dataset.state=saved?'filled':'empty';row.dataset.scrollKey=`plan-${slot.key}`;row.dataset.ruleKey=slot.key;
-  const pickerOpts=()=>({title:`${t(planKind[slot.kind])} · ${t('Character level')} ${slot.level}`,maxLevel:slot.level,predicate:i=>candidateMatches(a,slot,i,{ignoreLevel:true}),leveler:{level:slot.level,excludeSlot:slot.key},evaluate:i=>validateCandidate(a,slot,i,readPlan(a),i.mpPack),onChoose:async(i,pack)=>{await saveChoice(a,slot,i,pack.collection);if(skillChoiceSpecs(i).length)setTimeout(()=>openSheet('slot-'+slot.key,t(planKind[slot.kind]),sheetBuild),50);}});
+  const pickerOpts=()=>({title:`${t(planKind[slot.kind])} · ${t('Character level')} ${slot.level}`,maxLevel:slot.level,predicate:i=>candidateMatches(a,slot,i,{ignoreLevel:true}),leveler:{level:slot.level,excludeSlot:slot.key},evaluate:i=>validateCandidate(a,slot,i,readPlan(a),i.mpPack),onChoose:async(i,pack)=>{const saved=await saveChoice(a,slot,i,pack.collection);if(skillChoiceSpecs(i).length||saved?.find?.(x=>x.slot===slot.key)?.optionSpecs?.length)setTimeout(()=>openSheet('slot-'+slot.key,t(planKind[slot.kind]),sheetBuild),50);}});
   const sheetBuild=(body,a2)=>{const entry=readPlan(a2).find(e=>e.slot===slot.key);if(!entry){body.append(el('p','mp-muted',t('Not selected')));}else{const pk=readablePacks().find(x=>x.collection===entry.pack);body.append(el('strong','mp-sheet-name',pk?itemName({name:entry.name,sourceId:`Compendium.${entry.pack}.Item.${entry.id}`}):t('Compendium unavailable.')));const em=rarityMarker({rarity:entry.rarity});if(em){const b=el('small','mp-rarity',t(em.key));b.dataset.rarity=em.rarity;b.title=t(em.rarity);body.append(b);}}const c=el('div','mp-sheet-actions');c.append(button(t('Change feat'),()=>browse(a2,['feat'],false,pickerOpts()),'mp-primary'));if(entry){c.append(iconBtn('info','Description',async()=>{try{const pk=readablePacks().find(x=>x.collection===entry.pack);showDescription(await getChoice(pk,entry.id,['feat']));}catch(e){notice=t(e.message);render();}}),iconBtn('trash','Remove',()=>act(()=>removeChoice(a2,slot.key)),'mp-danger'));}body.append(c);if(entry){skillChoiceSection(body,a2,slot,entry);optionChoiceSection(body,a2,slot,entry);}};
   const open=button('',()=>{if(!saved){browse(a,['feat'],false,pickerOpts());return;}openSheet('slot-'+slot.key,t(planKind[slot.kind]),sheetBuild);},'mp-slot-row');
   open.disabled=typeof game.user?.setFlag!=='function'||typeof game.user?.getFlag!=='function';

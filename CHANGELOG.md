@@ -1,3 +1,12 @@
+# 0.13.5
+
+## Funde aus den offenen 1.0-Tests
+
+- Talente mit Talentwahl (z. B. Basic Flair und die Basic-Talente der Archetypen): Der Plan zeigt ein Auswahlfeld mit den Optionen von PF2e, die Stufe lässt sich anwenden (vorher "Feat choice open" ohne Auswahl).
+- Ohne Verbindung zum Server meldet das Modul "Keine Verbindung zum Server. Es wurde nichts geändert." und schreibt nichts (vorher lief das Schreiben nach dem Wiederverbinden still nach).
+- Neuer Vertrauter startet mit vollen Trefferpunkten.
+- GM-Überblick: Talente erscheinen als Stufe statt als Rohwert.
+
 # 0.13.4
 
 ## Eidolon

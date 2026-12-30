@@ -182,6 +182,7 @@ const keys = {
 "{missing} missing, {open} choices open.":"PF2EMP.CDEV_2",
 "Use the buttons on the rows marked Missing.":"PF2EMP.AT4_1",
 "The GM adds the rest.":"PF2EMP.AT4_2",
+"No connection to the server. Nothing was changed.":"PF2EMP.AT5_1",
 "Everything the master has is on the companion.":"PF2EMP.CDEV_3",
 "Present":"PF2EMP.CDEV_4",
 "Missing":"PF2EMP.CDEV_5",

@@ -61,11 +61,32 @@ export function validateCandidate(a,slot,item,entries=[],pack=''){
  // Future actor state, choice sets, rarity, archetype chains, ancestry access and GM rules are not simulated.
  return {state:'review',reason:'Prerequisites need review.'};
 }
-export async function saveChoice(a,slot,item,pack,user=globalThis.game?.user){
+// Wahl der Art "Talent aus einer Liste" (ChoiceSet mit itemType), z. B. Basic Flair: die Optionen liefert PF2e selbst.
+// Nur genau eine solche Wahl je Talent; jeder Fehler lässt das Talent wie bisher ohne Auswahlfeld.
+async function itemChoiceSpecs(a,item,pack,known,deps){
+ const rules=Array.isArray(item?.system?.rules)?item.system.rules:[];const open=[];
+ rules.forEach((r,i)=>{
+  if(r?.key!=='ChoiceSet'||(r.selection!==undefined&&r.selection!==null)||r.predicate)return;
+  const c=r.choices;if(!c||typeof c!=='object'||Array.isArray(c)||typeof c.itemType!=='string'||!Array.isArray(c.filter))return;
+  const flag=typeof r.flag==='string'&&r.flag?r.flag:typeof r.rollOption==='string'&&r.rollOption?r.rollOption:`choice${i}`;
+  if(!known.has(flag))open.push({flag});
+ });
+ if(open.length!==1)return [];
+ try{
+  const load=deps.itemChoices??(async(actor,uuid)=>(await import('./choice-options.mjs')).choiceOptions(actor,uuid,{}));
+  const id=item?.id??item?._id;const res=await load(a,`Compendium.${pack}.Item.${id}`);
+  const opts=res?.next?.options;
+  if(res?.desktop||!Array.isArray(opts)||!opts.length||opts.length>300)return [];
+  const options=opts.filter(o=>typeof o?.value==='string'&&o.value).map(o=>({value:o.value,label:String(o.label??o.value),plain:true}));
+  if(!options.length)return [];
+  return [{flag:open[0].flag,prompt:String(res.next.prompt??''),plainPrompt:true,options}];
+ }catch(e){console.warn(ID,'item choice options',e);return [];}
+}
+export async function saveChoice(a,slot,item,pack,user=globalThis.game?.user,deps={}){
  const entries=readPlan(a,user),id=item?.id??item?._id;
  if(!safeId(id)||typeof pack!=='string'||!pack||typeof user?.setFlag!=='function')throw Error('Plan storage unavailable.');
  const verdict=validateCandidate(a,slot,item,entries,pack);if(verdict.state==='blocked')throw Error(verdict.reason);
- const value=entries.filter(e=>e.slot!==slot.key);const specs=skillChoiceSpecs(item),opts=optionChoiceSpecs(item);value.push({slot:slot.key,level:slot.level,kind:slot.kind,pack,id,identity:sourceKey(item,pack),classKey:classIdentity(a),name:String(item.name??''),...(rarityOf(item)!=='common'?{rarity:rarityOf(item)}:{}),state:verdict.state,...(specs.length?{skillSpecs:specs}:{}),...(opts.length?{optionSpecs:opts}:{}),...(specs.length||opts.length?{choices:{}}:{})});
+ const value=entries.filter(e=>e.slot!==slot.key);const specs=skillChoiceSpecs(item),opts=optionChoiceSpecs(item);opts.push(...await itemChoiceSpecs(a,item,pack,new Set([...specs,...opts].map(x=>x.flag)),deps));value.push({slot:slot.key,level:slot.level,kind:slot.kind,pack,id,identity:sourceKey(item,pack),classKey:classIdentity(a),name:String(item.name??''),...(rarityOf(item)!=='common'?{rarity:rarityOf(item)}:{}),state:verdict.state,...(specs.length?{skillSpecs:specs}:{}),...(opts.length?{optionSpecs:opts}:{}),...(specs.length||opts.length?{choices:{}}:{})});
  await user.setFlag(ID,flagKey(a),value);return value;
 }
 export async function removeChoice(a,slot,user=globalThis.game?.user){
