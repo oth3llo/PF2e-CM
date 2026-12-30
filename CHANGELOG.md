@@ -1,6 +1,7 @@
-# Unreleased
+# 0.13.6
 
 - Stufenaufstieg von zwei Geräten gleichzeitig: Das unterlegene Gerät meldet jetzt "Ein anderes Gerät oder die SL wendet diese Stufe gerade an. Prüfe den Bogen, bevor du es erneut versuchst." statt nur "Operation failed.". Geschrieben wird weiterhin nur einmal.
+- Initiative, Zug beenden, Ruhe und Kampfanzeige nutzen den aktiven Kampf der Welt. Ein alter, nicht gestarteter Kampf, den Foundry dem Spieler noch anzeigt, fängt sie nicht mehr ab.
 
 # 0.13.5
 

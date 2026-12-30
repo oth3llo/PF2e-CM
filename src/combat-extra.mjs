@@ -7,7 +7,7 @@
 import {owned} from './adapter.mjs';
 import {withChoiceDelegate} from './abc-write.mjs';
 import {guardedWrite} from './backup.mjs';
-import {vitalState,clearUndo} from './combat.mjs';
+import {vitalState,clearUndo,currentCombat} from './combat.mjs';
 
 const sluggify = s => String(s??'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/['’]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'');
 export const effectSlug = e => e?.slug ?? sluggify(e?.name);
@@ -152,7 +152,7 @@ export async function stepEffect(actor,effectId,direction){
 
 const lastRest = new Map();
 export const lastRestAt = actor => lastRest.get(actor?.id) ?? null;
-export function restBlocker(actor,combat=globalThis.game?.combat){
+export function restBlocker(actor,combat=currentCombat()){
   const s = vitalState(actor?.system?.attributes);
   if(s.dying>0)return 'dying';
   const mine = combat?.started && Array.from(combat.combatants?.contents??combat.combatants??[]).some(c=>(c.actorId===actor.id||c.actor?.id===actor.id)&&!c.isDefeated);
@@ -163,7 +163,7 @@ export function restBlocker(actor,combat=globalThis.game?.combat){
  * Rast für die Nacht (PF2e restForTheNight). Rückfrage und Dialog macht die Oberfläche.
  * Nicht rückgängig zu machen: vorher wird eine Sicherung angelegt, bei Fehlschlag wird nichts geschrieben.
  */
-export async function restForTheNight(actor,{endStances=false,combat=globalThis.game?.combat,guard=guardedWrite}={}){
+export async function restForTheNight(actor,{endStances=false,combat=currentCombat(),guard=guardedWrite}={}){
   if(!owned(actor))throw Error('Character is not editable.');
   const fn = globalThis.game?.pf2e?.actions?.restForTheNight;
   if(typeof fn!=='function')throw Error('PF2e rest is unavailable.');

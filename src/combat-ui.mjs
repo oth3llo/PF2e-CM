@@ -1,7 +1,7 @@
 // Kampf-Tab: Initiative, Reihenfolge, TP mit Rückgängig, sterbend/verwundet, Zustände.
 // Alle Helfer kommen aus main.mjs (ctx), damit die Ansicht dieselben Bausteine wie die übrigen Tabs nutzt.
 import {t,conditionLabel} from './i18n.mjs';
-import {combatInfo,vitalState,isDown,snapshot,TRACKED,VALUED,changeHp,fallUnconscious,applyRecovery,rollAndApplyRecovery,applyRecoveryReroll,avoidDeath,heroPoints,stepCondition,undoLast,undoSize,undoLabel,rollInitiative,endTurn} from './combat.mjs';
+import {currentCombat,combatInfo,vitalState,isDown,snapshot,TRACKED,VALUED,changeHp,fallUnconscious,applyRecovery,rollAndApplyRecovery,applyRecoveryReroll,avoidDeath,heroPoints,stepCondition,undoLast,undoSize,undoLabel,rollInitiative,endTurn} from './combat.mjs';
 import {staminaOn} from './adapter.mjs';
 import {askConfirm} from './confirm.mjs';
 import {stancesBlock,restBlock} from './combat-extra-ui.mjs';
@@ -46,7 +46,7 @@ export function combatView(p,a,ctx){
 
 function encounterBlock(p,a,{el,block,line,button,act,runNative,quickRoll},off){
   const b=block(p,t('Encounter'));b.classList.add('mp-combat-encounter');
-  const info=combatInfo(globalThis.game?.combat,a);
+  const info=combatInfo(currentCombat(),a);
   if(info.state==='none'){b.append(el('p','mp-muted',t('No encounter is running.')));return;}
   const head=el('div','mp-combat-status');
   if(info.myTurn)head.classList.add('mp-your-turn');
