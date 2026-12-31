@@ -382,3 +382,11 @@ html.mp-boot :is(#interface,#board,#hud,#pause,#camera-views,#loading){display:n
 #pf2e-mobile-player .mp-line.mp-line-wrap{flex-wrap:wrap}
 #pf2e-mobile-player .mp-line.mp-line-wrap>.mp-row-actions{flex:1 1 100%}
 #pf2e-mobile-player .mp-line.mp-line-wrap>.mp-row-actions>select{flex:1 1 0;min-width:0}
+
+/* Kompakte Auswahllisten (Kompendium): Zeile antippen = aufklappen und auswählen, feste Fußleiste wirkt auf die gewählte Zeile. */
+#pf2e-mobile-player .mp-gear-option .mp-feat-title strong::before{content:none}
+#pf2e-mobile-player .mp-picker-footer{position:sticky;bottom:0;z-index:3;display:grid;gap:var(--mp-space-2);padding:var(--mp-space-2) var(--mp-space-3) max(var(--mp-space-2),env(safe-area-inset-bottom));background:var(--mp-surface-1);border-top:var(--mp-hairline) solid var(--mp-edge)}
+#pf2e-mobile-player .mp-picker-footer[hidden]{display:none}
+#pf2e-mobile-player .mp-picker-footer-head{display:flex;align-items:baseline;justify-content:space-between;gap:var(--mp-space-3);min-width:0}
+#pf2e-mobile-player .mp-picker-footer-head strong{min-width:0;overflow-wrap:anywhere}
+#pf2e-mobile-player .mp-picker-footer .mp-result-actions{margin-top:0}
