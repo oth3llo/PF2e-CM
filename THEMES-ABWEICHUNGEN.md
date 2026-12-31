@@ -25,3 +25,8 @@ Echtes Safari auf iPhone/iPad (Schriftdarstellung, `border-image` auf Retina, Ra
 ## Rechte
 
 Keine unabhängige Rechteprüfung des Bildmaterials (siehe `assets/themes/README.md`). Klärung vor öffentlicher Weitergabe durch Jules.
+
+## Rahmenränder (Befund Jules, 31.12.2026)
+
+Ursache: (1) Der Hintergrund der Knöpfe lag unter der ganzen Kante und schien in den abgeschrägten Knopfecken als farbiges Quadrat durch. (2) Boxen hatten kaum Rand im Layout, die Rahmengrafik lag über dem Innenabstand, Felder und Inhalt überdeckten sie. (3) Der Schlagschatten der Knöpfe endete an der Knopfkante und ließ einen hellen Rahmen stehen (Pergament). (4) Die Pergament-Knopfgrafiken hatten einen hellen Außenrand (oben 3 px, links 2 px, rechts 1 px), der jetzt transparent ist.
+Behoben in `styles/art-themes.css` (Rand 9 bzw. 11 px an Boxen, Hintergrund nur unter dem Innenbereich, 3-px-Kante an Knöpfen, `drop-shadow` statt `box-shadow`) und in den vier `pergament/*-button.png`. Auch die ChatGPT-Vorlagebilder zeigen die Quadrate hinter den Knopfecken, der Fehler stammt aus der Vorlage. Neue Grafiken sind nicht nötig. Rest: die Boxrahmen (`panel-frame.png`, `hero-frame.png`) haben eingebackene eckige Ecken, das fällt auf den glatten Flächen nicht auf.
