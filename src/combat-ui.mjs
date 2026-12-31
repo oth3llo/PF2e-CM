@@ -80,13 +80,18 @@ function encounterBlock(p,a,{el,block,line,button,act,runNative,quickRoll},off){
 
 function hpBlock(p,a,{el,block,line,button,act},off){
   const s=vitalState(a.system.attributes);
-  const b=block(p,t('Hit points'));b.classList.add('mp-combat-hp');
+  const b=block(p,t('Hit points'));b.classList.add('mp-combat-hp');b.firstChild.classList.add('mp-sr-only');b.setAttribute('aria-label',t('Hit points'));
   const big=el('div','mp-combat-hp-big');
   big.append(el('strong','',`${s.hp} / ${s.max}`));
   if(s.temp>0)big.append(el('small','mp-temp',`${t('Temp. HP')}: ${s.temp}`));
   const sp=staminaOf(a);if(sp)big.append(el('small','mp-temp',`${t('Stamina')}: ${sp.value} / ${sp.max}`));
   const bar=el('div','mp-health-bar');const fill=el('div','');fill.style.width=`${s.max>0?Math.max(0,Math.min(100,s.hp/s.max*100)):0}%`;bar.append(fill);
-  b.append(big,bar);
+  const n=undoSize(a);
+  const undoFull=n?t('Undo: {label}',{label:t(undoLabel(a))}):t('Undo');
+  const undo=button(t('Undo'),()=>act(()=>undoLast(a)),'mp-undo');
+  undo.title=undoFull;undo.setAttribute('aria-label',undoFull);undo.disabled=off||!n;
+  const head=el('div','mp-combat-hp-head');head.append(big,undo);
+  b.append(head,bar);
   const stamina=staminaOn();
   const form=el('form','mp-hp-form mp-combat-amount');
   const input=el('input');input.type='number';input.inputMode='numeric';input.step='1';input.min='1';input.max='9999';input.required=true;input.setAttribute('aria-label',t('Amount'));input.placeholder=t('Amount');
@@ -95,9 +100,6 @@ function hpBlock(p,a,{el,block,line,button,act},off){
   form.append(input,mk('damage',t('Damage'),'mp-damage'),mk('heal',t('Healing'),'mp-heal'));
   b.append(form);
   if(stamina)b.append(el('small','mp-muted',t('Stamina variant: damage reduces temporary HP, then Stamina, then HP.')));
-  const n=undoSize(a);
-  const undo=button(n?t('Undo: {label}',{label:t(undoLabel(a))}):t('Undo'),()=>act(()=>undoLast(a)),'mp-undo');
-  undo.disabled=off||!n;b.append(undo);
 }
 
 function dyingBlock(p,a,{el,block,line,button,act,runNative,quickRoll},off){
