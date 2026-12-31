@@ -1015,6 +1015,8 @@ const keys = {
 "Set Stamina":"PF2EMP.AU_18",
 "Add to spellbook":"PF2EMP.AU_19",
 "Add only spells your character has learned (scroll, teacher, book). The spell goes into your spellbook and is prepared in the slot.":"PF2EMP.AU_20",
+"Regains 1 focus point. Special features may give more: change the focus points in the Spells tab.":"PF2EMP.AU_21",
+"A backup of the character is made first. The rest has no undo button; restore the backup in the menu if needed (current HP and some resources stay as they are).":"PF2EMP.AU_22",
 };
 
 export function loc(key) {

@@ -135,6 +135,8 @@ function sideIdentity(a){const d=el('div','mp-side-id');if(a.img){const img=el('
 const signed=n=>Number.isFinite(n)?`${n>=0?'+':''}${n}`:'—';
 function ownerIds(a){return Object.entries(a.ownership??{}).filter(([id,l])=>id!=='default'&&l>=3&&!game.users?.get(id)?.isGM).map(([id])=>id);}
 function companionLinks(){try{return game.user?.getFlag?.(ID,'companionLinks')??{};}catch{return {};}}
+// Actor-IDs, deren Würfe die Ergebnisleiste zeigt: der Charakter, seine Begleiter und sein Vertrauter.
+function rollActorIds(){const a=actor();if(!a)return actorId?[actorId]:[];const ids=[a.id];try{for(const c of pairing().byMaster.get(a.id)??[])if(c?.actor?.id)ids.push(c.actor.id);for(const f of familiarsFor(a).mine??[])if(f?.id)ids.push(f.id);}catch(e){console.warn(ID,'roll actors',e);}return ids;}
 function pairing(){return pairCompanions(characters(),{owners:ownerIds,links:companionLinks()});}
 function selectable(){const all=characters();const pr=pairCompanions(all,{owners:ownerIds,links:companionLinks()});const hidden=new Set([...pr.byMaster.values()].flat().map(x=>x.actor.id));const list=all.filter(a=>!hidden.has(a.id));return list.length?list:all;}
 // Die Zuordnung steht am Begleiter (companionLink), wenn der Spieler ihn besitzt, und zusätzlich im eigenen User-Flag.
@@ -235,7 +237,7 @@ function inventoryView(p,a){
 
 async function spellView(p,a){
  const top=block(p,t('Spellcasting'));const focus=a.system.resources?.focus;
- if(focus?.max>0)line(top,t('Focus points'),`${focus.value} / ${focus.max}`);
+ if(focus?.max>0){const fr=line(top,t('Focus points'),`${focus.value} / ${focus.max}`);for(const d of [-1,1]){const bt=glyphBtn(d<0?'minus':'plus',()=>act(()=>changeResource(a,'focus',d),{queue:true}),'mp-queue');bt.setAttribute('aria-label',t(d<0?'{label} decrease':'{label} increase',{label:t('Focus points')}));bt.disabled=busy||(d<0?focus.value<=0:focus.value>=focus.max);fr.append(bt);}}
  const search=el('input','mp-search');search.type='search';search.placeholder=t('Search spells');search.setAttribute('aria-label',t('Search spells'));search.value=spellQuery;top.append(search);
  const results=el('div','mp-spell-results');p.append(results);results.append(el('p','mp-muted',t('Loading spells…')));
  const entries=await spellEntries(a);if(!p.isConnected)return;
@@ -821,10 +823,10 @@ function render(){if(!root)return;if(activeSheet){const o=root.querySelector('di
  case 'Pets':petsView(p,a);break;
  case 'Feats':browserButton(p,a,['feat']);items(block(p,t('Feats')),a,['feat']);break;
  case 'Actions':actions(p,a);break;}
-if(tab!=='Spells')restoreView(p);if(activeSheet){showSheet();}const totals=visibleRollTotals(lastRoll,actorId);const foot=el('footer','mp-footer');if(totals.length){const result=el('div','mp-roll-result');result.append(el('span','',t('Last visible roll')),el('strong','',totals.join(' / ')));foot.append(result);if(a&&lastRoll&&canHeroReroll(a,lastRoll)){const rr=button(t('Reroll with hero point ({count} left)',{count:heroPoints(a)}),()=>act(()=>runNative(()=>heroReroll(a,lastRoll))),'mp-hero-reroll');rr.disabled=busy;foot.append(rr);}}if(notice)foot.append(el('div','',notice));if(!totals.length&&!notice)foot.hidden=true;foot.setAttribute('role','status');root.append(foot);}
+if(tab!=='Spells')restoreView(p);if(activeSheet){showSheet();}const totals=visibleRollTotals(lastRoll,rollActorIds());const foot=el('footer','mp-footer');if(totals.length){const result=el('div','mp-roll-result');result.append(el('span','',t('Last visible roll')),el('strong','',totals.join(' / ')));foot.append(result);if(a&&lastRoll&&canHeroReroll(a,lastRoll)){const rr=button(t('Reroll with hero point ({count} left)',{count:heroPoints(a)}),()=>act(()=>runNative(()=>heroReroll(a,lastRoll))),'mp-hero-reroll');rr.disabled=busy;foot.append(rr);}}if(notice)foot.append(el('div','',notice));if(!totals.length&&!notice)foot.hidden=true;foot.setAttribute('role','status');root.append(foot);}
 function close(){if(exclusive)return;clearRaised();lastRoll=null;root?.remove();root=null;document.body.classList.remove('mp-open');}
 function open(){if(root)return;try{screen='start';root=el('div','mp-root');root.id='pf2e-mobile-player';root.lang=game.i18n?.lang??'en';document.body.append(root);document.body.classList.add('mp-open');render();}catch(e){console.error(ID,'Mobile Player startup failed',e);root?.remove();root=null;document.body.classList.remove('mp-open');if(!globalThis.__pf2eMpBoot)globalThis.ui?.notifications?.error?.(String(e.message??e));}}
-Hooks.on('createChatMessage',message=>{if(root&&ownActorRoll(message,actorId)){lastRoll=message;schedule();}});
+Hooks.on('createChatMessage',message=>{if(root&&ownActorRoll(message,rollActorIds())){lastRoll=message;schedule();}});
 Hooks.on('createChatMessage',message=>{const f=message?.flags?.pf2e;if(!root||!message.isAuthor||f?.modifierName!=='dying-recovery'||!f?.context?.isReroll)return;const a=message.actor;if(!a)return;recoveryRerollFromMessage(a,message).catch(e=>console.warn(ID,'recovery reroll',e)).finally(schedule);});
 Hooks.on('updateChatMessage',message=>{if(lastRoll?.id===message.id){lastRoll=message;schedule();}});
 Hooks.on('deleteChatMessage',message=>{if(lastRoll?.id===message.id){lastRoll=null;schedule();}});

@@ -3,15 +3,15 @@ export const clamp = (n,min,max) => Math.min(max,Math.max(min,n));
 export const owned = a => a?.type === 'character' && a.isOwner;
 export const characters = () => (game.actors?.contents ?? []).filter(owned);
 export function resource(a,key) {
-  const r = key === 'hp' ? a.system.attributes.hp : a.system.resources.heroPoints;
+  const r = key === 'hp' ? a.system.attributes.hp : key === 'focus' ? a.system.resources.focus : a.system.resources.heroPoints;
   return {value:Number(r.value),max:Number(r.max)};
 }
 export async function changeResource(a,key,delta) {
   if (!owned(a)) throw Error('Character is not editable.');
-  if (!['hp','hero'].includes(key) || !Number.isSafeInteger(delta)) throw Error('Invalid resource change.');
+  if (!['hp','hero','focus'].includes(key) || !Number.isSafeInteger(delta)) throw Error('Invalid resource change.');
   const {value,max}=resource(a,key);
   if (!Number.isFinite(value)||!Number.isFinite(max)||max<0) throw Error('Resource unavailable.');
-  const path=key==='hp'?'system.attributes.hp.value':'system.resources.heroPoints.value';
+  const path=key==='hp'?'system.attributes.hp.value':key==='focus'?'system.resources.focus.value':'system.resources.heroPoints.value';
   await a.update({[path]:clamp(value+delta,0,max)});
 }
 /** Same arithmetic as PF2e ActorPF2e#calculateHealthDelta: damage drains temporary HP first, HP never leaves 0..max, healing never touches temporary HP. */

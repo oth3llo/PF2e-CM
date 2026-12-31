@@ -38,9 +38,11 @@ export function nativeElement(app, html) {
 }
 
 // Foundry's own chat visibility is authoritative. Never read a hidden roll's totals.
-export function ownActorRoll(message, actorId) {
-  return !!actorId && message?.isAuthor === true && message?.isRoll === true &&
-    (message.speaker?.actor === actorId || message.speakerActor?.id === actorId);
+// actorIds: ein Actor oder eine Liste (Charakter samt Begleitern und Vertrautem; deren Würfe zeigt die Leiste ebenfalls).
+export function ownActorRoll(message, actorIds) {
+  const ids = (Array.isArray(actorIds) ? actorIds : [actorIds]).filter(Boolean);
+  return ids.length > 0 && message?.isAuthor === true && message?.isRoll === true &&
+    (ids.includes(message.speaker?.actor) || ids.includes(message.speakerActor?.id));
 }
 export function visibleRollTotals(message, actorId) {
   if (!ownActorRoll(message, actorId) || message.visible !== true || message.isContentVisible !== true) return [];

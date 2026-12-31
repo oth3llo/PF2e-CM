@@ -1,3 +1,18 @@
+# 0.13.7
+
+## Funde aus dem UI/UX-Audit (Prüfbericht design/Audit-Pruefung-0.13.6.md)
+
+- Zähler (TP, Heldenpunkte, Fokuspunkte, Begleiter-TP): Mehrere schnelle Taps werden nacheinander ausgeführt statt still verworfen. Andere Aktionen während eines laufenden Schreibvorgangs melden "Eine andere Änderung läuft noch" und sind gedämpft.
+- Meldungen: Spezifische Meldungen (z. B. Begleiter angelegt oder Anfrage gesendet) werden nicht mehr von "Aktualisiert" überschrieben. Abbruch der Wiederherstellung meldet nichts mehr als Erfolg.
+- Neuanlage: Beim Wechsel der Abstammung wird das Erbe zurückgesetzt (vorher blieb ein Erbe der alten Abstammung gewählt und wurde geschrieben). Magische Tradition leert die Zauberauswahl nur noch bei echter Änderung. Pflichtzauber (Harm) wird über den Slug erkannt, nicht über den übersetzten Namen. Während des Schreibens lässt sich der Dialog nicht schließen. Fehlermeldungen stapeln sich nicht mehr.
+- Startmenü: Abmelden ist erreichbar. Auf dem Tablet quer nutzt das Startmenü die volle Breite.
+- Zauberbuch: Magier, Hexe, Magus und ähnliche Klassen nehmen gelernte Zauber beim Vorbereiten ins Zauberbuch auf (Liste der Tradition mit Suche), ohne PF2e-Bogen. Die Zaubersuche blendet die Vorbereitung nicht mehr aus. Fokuspunkte lassen sich im Zauber-Tab ändern.
+- Begleiter: Würfe von Begleitern und Vertrautem erscheinen in der Ergebnisleiste. Begleiter-TP haben eine Betragseingabe. Ein offener Begleiter-Antrag sperrt nur den betroffenen Charakter. Fehler beim Laden von Spezialisierungen und Stufenplänen werden angezeigt.
+- Ausdauervariante (Stamina): Schaden und Heilung laufen über die PF2e-Berechnung (temporäre TP, dann Ausdauer, dann TP). Ausdauer wird in Verteidigung und Kampf angezeigt, ist setzbar und im Rückgängig enthalten.
+- Touch und Beschriftung: TP-Plus/Minus 44 px, Münz- und Eigener-Gegenstand-Formular mit dauerhaft sichtbaren Beschriftungen und Validierung, Verkauf startet mit Menge 1 und nennt Stückzahl und Erlös, Kontrast der Ergebnis-Chips, Begleiterformular beschriftet.
+- Sonstiges: Notausstieg schon nach dem ersten Startfehler. Sicherungen vor Änderungen am Charakteraufbau tragen ihren Grund. SL-Zielstufen überschreiben sich bei schnellen Änderungen nicht mehr. Tägliche Sicherung meldet einen Fehler. Nicht auflösbarer Fokuszauber meldet sich. Rast- und Refokus-Text erklärt Sicherung und Fokuspunkte. Zwei Klassen heißt "experimentell".
+- Nicht umgesetzt: Exemplar-Ikons (verkettete ChoiceSets mit eigenen Gegenständen), Archetyp-Zauberer mit mehreren gleichartigen Einträgen und manuelle Attribute importierter Charaktere. Siehe Prüfbericht.
+
 # 0.13.6
 
 - Stufenaufstieg von zwei Geräten gleichzeitig: Das unterlegene Gerät meldet jetzt "Ein anderes Gerät oder die SL wendet diese Stufe gerade an. Prüfe den Bogen, bevor du es erneut versuchst." statt nur "Operation failed.". Geschrieben wird weiterhin nur einmal.

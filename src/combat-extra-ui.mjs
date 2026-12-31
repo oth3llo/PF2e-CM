@@ -52,12 +52,12 @@ export function restBlock(p,a,ctx,off){
   if(focus?.max>0){
     const r=line(b,t('Focus points'),`${focus.value} / ${focus.max}`);
     const x=button(t('Refocus (10 minutes)'),()=>act(()=>refocus(a)));x.disabled=off||!canRefocus(a);r.append(x);
-    b.append(el('small','mp-muted',t('Regains 1 focus point. Special features may give more: adjust it in the PF2e values.')));
+    b.append(el('small','mp-muted',t('Regains 1 focus point. Special features may give more: change the focus points in the Spells tab.')));
   }
   const blocker=restBlocker(a);
   const rest=button(t('Rest for the night'),async()=>{
     const when=lastRestAt(a);
-    const lines=[t('Restores hit points, spell slots, focus points, daily uses and wand charges.'),t('Lowers doomed and drained by 1, removes fatigued, removes temporary items.'),t('Does not advance the world time. Effects, stances, hero points and prepared spells stay as they are.'),t('A backup of the character is made first. The rest cannot be undone.')];
+    const lines=[t('Restores hit points, spell slots, focus points, daily uses and wand charges.'),t('Lowers doomed and drained by 1, removes fatigued, removes temporary items.'),t('Does not advance the world time. Effects, stances, hero points and prepared spells stay as they are.'),t('A backup of the character is made first. The rest has no undo button; restore the backup in the menu if needed (current HP and some resources stay as they are).')];
     if(when)lines.push(t('Last rest in this session: {time}',{time:new Date(when).toLocaleTimeString()}));
     if(!await askConfirm({title:t('Rest for the night'),message:t('Rest now? Ask your GM first if the group does not rest.'),lines,confirmLabel:t('Rest for the night'),danger:true}))return;
     act(()=>restForTheNight(a));

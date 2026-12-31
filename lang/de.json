@@ -1005,5 +1005,7 @@
   "PF2EMP.AU_17": "Neue Ausdauer",
   "PF2EMP.AU_18": "Ausdauer setzen",
   "PF2EMP.AU_19": "Ins Zauberbuch aufnehmen",
-  "PF2EMP.AU_20": "Nimm nur Zauber auf, die dein Charakter gelernt hat (Schriftrolle, Lehrer, Buch). Der Zauber kommt ins Zauberbuch und wird im Platz vorbereitet."
+  "PF2EMP.AU_20": "Nimm nur Zauber auf, die dein Charakter gelernt hat (Schriftrolle, Lehrer, Buch). Der Zauber kommt ins Zauberbuch und wird im Platz vorbereitet.",
+  "PF2EMP.AU_21": "Stellt 1 Fokuspunkt wieder her. Besondere Fähigkeiten geben mehr: Ändere die Fokuspunkte im Zauber-Tab.",
+  "PF2EMP.AU_22": "Zuerst wird eine Sicherung des Charakters angelegt. Die Rast hat keinen Rückgängig-Knopf; bei Bedarf stellst du die Sicherung im Menü wieder her (aktuelle TP und manche Ressourcen bleiben, wie sie sind)."
 }
