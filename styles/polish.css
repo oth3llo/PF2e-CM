@@ -62,3 +62,6 @@
 #pf2e-mobile-player .mp-hp-form button.mp-damage:disabled,#pf2e-mobile-player .mp-hp-form button.mp-heal:disabled{color:var(--mp-muted);border-color:var(--mp-line)}
 /* Seltenheit: nur farbige Markierung, kein Kürzel (Jules, 31.12.2026) */
 #pf2e-mobile-player .mp-rarity:empty{display:inline-block;width:14px;height:14px;padding:0;border-radius:50%;vertical-align:middle;margin:0 0 0 var(--mp-space-2);justify-self:start;border:1px solid var(--mp-edge)}
+#pf2e-mobile-player .mp-rarity:empty[data-rarity=uncommon]{background:var(--mp-rar-dot-uncommon)}
+#pf2e-mobile-player .mp-rarity:empty[data-rarity=rare]{background:var(--mp-rar-dot-rare)}
+#pf2e-mobile-player .mp-rarity:empty[data-rarity=unique]{background:var(--mp-rar-dot-unique)}
