@@ -25,3 +25,24 @@ test('normal and critical damage delegated',async()=>{const [a,s]=fighter();asse
 test('invalid strike requests rejected',async()=>{const [a,s]=fighter();await assert.rejects(executeStrike(a,s,'attack',3));await assert.rejects(executeStrike(a,{},'damage'));s.ready=false;await assert.rejects(executeStrike(a,s,'damage'));a.isOwner=false;await assert.rejects(executeStrike(a,s,'attack'));});
 test('owned action card delegates to item',async()=>{const [a]=fighter();a.items={contents:[{id:'a',type:'action',toMessage:async()=>42}]};assert.equal(await postAction(a,'a'),42);await assert.rejects(postAction(a,'b'));a.isOwner=false;await assert.rejects(postAction(a,'a'));});
 test('basic actions bind selected actor and reject unknown slugs',async()=>{const [a]=fighter();globalThis.game={pf2e:{actions:new Map([['trip',{use:async p=>p.actors}]])}};assert.deepEqual(await useBasicAction(a,'trip'),[a]);await assert.rejects(useBasicAction(a,'unknown'));});
+
+import {staminaOf,staminaUpdates,hpUpdates,applyHpChange,setStamina} from '../src/adapter.mjs';
+function stamActor(){const calls=[];return {type:'character',isOwner:true,calls,hitPoints:{value:20,max:20,temp:0},system:{attributes:{hp:{value:20,max:20,temp:0,sp:{value:10,max:12}}}},
+  calculateHealthDelta({hp,sp,delta}){calls.push({hp,sp,delta});return {updates:{'system.attributes.hp.sp.value':Math.max(0,sp.value-delta)},totalApplied:delta};},
+  async update(v){this.last=v;}};}
+test('AUD-B10 stamina variant: damage and healing go through the PF2e health calculation, never the plain HP rule',async()=>{
+  globalThis.game={pf2e:{settings:{variants:{stamina:true}}}};
+  const a=stamActor();
+  assert.deepEqual(staminaOf(a),{value:10,max:12});
+  await applyHpChange(a,4,'damage');
+  assert.equal(a.calls.at(-1).delta,4);assert.deepEqual(a.last,{'system.attributes.hp.sp.value':6});
+  await applyHpChange(a,3,'heal');assert.equal(a.calls.at(-1).delta,-3);
+  await assert.rejects(()=>applyHpChange(a,0,'damage'),/Invalid/);
+  await setStamina(a,50);assert.deepEqual(a.last,{'system.attributes.hp.sp.value':12});
+  const plain={type:'character',isOwner:true,system:{attributes:{hp:{value:20,max:20,temp:0}}}};
+  assert.throws(()=>staminaUpdates(plain,1,'damage'),/Stamina variant/);
+  globalThis.game={pf2e:{settings:{variants:{stamina:false}}}};
+  assert.equal(staminaOf(a),null);
+  assert.deepEqual(hpUpdates(a,3,'damage',{value:20,max:20,temp:0}),{'system.attributes.hp.value':17});
+  delete globalThis.game;
+});
