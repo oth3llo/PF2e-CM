@@ -43,7 +43,7 @@ import {pairCompanions,companionKind,isCompanion} from './companions.mjs';
 import {openCreateWizard,openChangeWizard,openLevelOne} from './build-ui.mjs';
 import {registerGmWorker as registerCharacterWorker} from './character-create-wire.mjs';
 import {chooseActor,loginState,informGm,FLAG as LAST_FLAG} from './login-assign.mjs';
-import {orderCharacters,startOptions} from './start-menu.mjs';
+import {orderCharacters,startOptions,resumeActorId} from './start-menu.mjs';
 import {canCreateDirectly} from './character-create-wire.mjs';
 import {planPermission} from './permission-sync.mjs';
 import {requestCompanion,sourceChoices,registerGmWorker,eidolonForm} from './companion-create-wire.mjs';
@@ -811,7 +811,7 @@ function noCharacterBlock(p){
 }
 function buildWriteEnabled(){try{return game.settings.get(ID,'writeCharacterBuild')===true;}catch{return false;}}
 const wizardDeps=()=>({el,button,dialog,pickRow,browseFeat:(a,slot,onChoose)=>browse(a,['feat'],false,{title:`${t(planKind[slot.kind]??'Feat')} · ${t('Character level')} 1`,maxLevel:1,chooseLabel:'Choose feat',predicate:i=>candidateMatches(a,{...slot,level:1},i,{ignoreLevel:true}),leveler:{level:1},evaluate:()=>({state:'met'}),onChoose:(f,pack)=>onChoose({uuid:f.uuid??`Compendium.${pack.collection}.Item.${f.id}`,name:itemName(f)})})});
-function wizardDone(a){if(a?.id)actorId=a.id;screen=null;notice=t('Updated');schedule();}
+function wizardDone(a){if(a?.id){actorId=a.id;game.user.setFlag?.(ID,LAST_FLAG,a.id)?.catch?.(()=>{});}screen=null;notice=t('Updated');schedule();}
 // Angelegter, noch leerer Charakter (GM-Weg oder Abbruch): weiter ausfüllen.
 function unfinishedBlock(p,a){const state=a.flags?.[ID]?.created?.state;const hasClass=a.items.some(i=>i.type==='class');if(state==='levelone'||(state==='creating'&&hasClass)){const b=block(p,t('Character not finished'));b.append(el('p','',t('Feats and skills of level 1 are still to choose.')));b.append(button(t('Continue creating'),()=>openLevelOne(a,wizardDeps(),{onDone:wizardDone}),'mp-primary'));return;}if(state!=='creating')return;const b=block(p,t('Character not finished'));b.append(el('p','',t('This character has no ancestry, background and class yet.')));b.append(button(t('Continue creating'),()=>openCreateWizard(wizardDeps(),{resume:a,onDone:wizardDone}),'mp-primary'));}
 function buildChangeBlock(p){const a=actor();const b=block(p,t('Character build'));const acts=el('div','mp-menu-actions');acts.append(button(t('Create character'),()=>openCreateWizard(wizardDeps(),{onDone:wizardDone})));if(a&&!buildWriteEnabled())b.append(el('small','mp-plan-review',t('Changing class, ancestry, heritage and background is switched off by the GM.')));if(a&&buildWriteEnabled())for(const k of ['class','ancestry','heritage','background'])acts.append(button(t('Change {kind}',{kind:typeLabel(k)}),()=>openChangeWizard(a,k,wizardDeps(),{onDone:wizardDone})));b.append(acts);}
@@ -831,7 +831,7 @@ function render(){if(!root)return;if(activeSheet){const o=root.querySelector('di
  case 'Actions':actions(p,a);break;}
 if(tab!=='Spells')restoreView(p);if(activeSheet){showSheet();}const totals=visibleRollTotals(lastRoll,rollActorIds());const foot=el('footer','mp-footer');if(totals.length){const result=el('div','mp-roll-result');result.append(el('span','',t('Last visible roll')),el('strong','',totals.join(' / ')));foot.append(result);if(a&&lastRoll&&canHeroReroll(a,lastRoll)){const rr=button(t('Reroll with hero point ({count} left)',{count:heroPoints(a)}),()=>act(()=>runNative(()=>heroReroll(a,lastRoll))),'mp-hero-reroll');rr.disabled=busy;foot.append(rr);}}if(notice)foot.append(el('div','',notice));if(!totals.length&&!notice)foot.hidden=true;foot.setAttribute('role','status');root.append(foot);}
 function close(){if(exclusive)return;clearRaised();lastRoll=null;root?.remove();root=null;document.body.classList.remove('mp-open');}
-function open(){if(root)return;try{screen='start';root=el('div','mp-root');root.id='pf2e-mobile-player';root.lang=game.i18n?.lang??'en';document.body.append(root);document.body.classList.add('mp-open');render();}catch(e){console.error(ID,'Mobile Player startup failed',e);root?.remove();root=null;document.body.classList.remove('mp-open');if(!globalThis.__pf2eMpBoot)globalThis.ui?.notifications?.error?.(String(e.message??e));}}
+function open(){if(root)return;try{screen='start';{const last=resumeActorId(startList(),game.user.getFlag?.(ID,LAST_FLAG));if(last){actorId=last;screen=null;tab='About';}}root=el('div','mp-root');root.id='pf2e-mobile-player';root.lang=game.i18n?.lang??'en';document.body.append(root);document.body.classList.add('mp-open');render();}catch(e){console.error(ID,'Mobile Player startup failed',e);root?.remove();root=null;document.body.classList.remove('mp-open');if(!globalThis.__pf2eMpBoot)globalThis.ui?.notifications?.error?.(String(e.message??e));}}
 Hooks.on('createChatMessage',message=>{if(root&&ownActorRoll(message,rollActorIds())){lastRoll=message;schedule();}});
 Hooks.on('createChatMessage',message=>{const f=message?.flags?.pf2e;if(!root||!message.isAuthor||f?.modifierName!=='dying-recovery'||!f?.context?.isReroll)return;const a=message.actor;if(!a)return;recoveryRerollFromMessage(a,message).catch(e=>console.warn(ID,'recovery reroll',e)).finally(schedule);});
 Hooks.on('updateChatMessage',message=>{if(lastRoll?.id===message.id){lastRoll=message;schedule();}});
