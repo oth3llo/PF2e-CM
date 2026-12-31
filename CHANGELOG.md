@@ -4,6 +4,16 @@
 
 - Beim Start lädt das Modul direkt den zuletzt benutzten Charakter, wenn er noch existiert und dem Spieler zugänglich ist. Gibt es keinen, erscheint wie bisher das Startmenü. Über Menü > "Zurück zum Startmenü" bleibt es erreichbar (Neuer Charakter, anderer Charakter). Ein neu angelegter Charakter gilt danach als zuletzt benutzt.
 
+# 0.14.0
+
+## Kein Klassenmerkmal und kein Talent braucht mehr den PF2e-Bogen
+
+- Verschachtelte Wahlen: Gewährt ein Klassenmerkmal oder Talent ein weiteres Merkmal mit eigener Frage (Gate's Threshold der Kineticists, Runelord, Bloodrager, Battle Creed, First Doctrine des Cloistered Clerics, Wand-Initiate, Energized Spark und weitere; Archetyp-Dedikationen; im Emulator mit Cleric Dedication und der Deity-Frage geprüft), beantwortet das Modul die Frage von PF2e beim Anlegen in seiner eigenen Maske. Vorher blieb das Merkmal gesperrt ("am Desktop-Bogen wählen") oder der Aufstieg brach beim ersten PF2e-Dialog ab. Ein Abbruch in der Maske nimmt den ganzen Aufstieg zurück.
+- Das gilt auch für Eidolon-Entwicklungstalente, Begleiter und Vertraute (dort brach bisher der erste PF2e-Dialog ab).
+- Ein Talent mit solcher Frage ist im Planer wieder wählbar (vorher als "nur am Bogen" gesperrt; geändert im Code, im Emulator nicht eigens geklickt).
+- Manuelle Attribute mit schrittweisen Steigerungen: Fehlen die früheren Boosts der Gruppe im Spiegelfeld des Bogens, füllt der Plan sie auf, wenn er für jede frühere Stufe der Gruppe genau eine Wahl kennt. Sonst bleibt die bisherige Sperre.
+- Bestandsaufnahme: Alle 882 Klassenmerkmale und 296 Talente mit Wahlen wurden gegen das PF2e-Kompendium gezählt (Wegwerf-Actor am Testserver). Unter den Dialogen, die PF2e beim Anlegen öffnet, bleibt nur "Wahl aus eigenen Gegenständen ohne passenden Gegenstand" (Exemplar-Ikonen, Implements): der Charakter muss den Gegenstand erst haben. Offen bleiben Hinweise im Zauberschritt (Blutlinien-Zauber von Drache, Elementar und Dschinn, fortgeschrittene Domäne bei mehreren Domänen, Fokuseintrag fehlt); siehe plans/Bogen-Bestandsaufnahme-0.14.0.md.
+
 # 0.13.9
 
 ## Seltenheit und offene Punkte

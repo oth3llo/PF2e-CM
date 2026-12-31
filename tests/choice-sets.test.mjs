@@ -44,11 +44,12 @@ test("0.7.27-CS-L5A-04 query and drops-only are desktop with their reason", () =
   assert.equal(classifyChoiceRules([{ key: "ChoiceSet", allowedDrops: { label: "x" } }]).rules[0].reason, "drops-only");
 });
 
-test("0.7.27-CS-L5A-05 GrantItem whose item has a ChoiceSet is desktop; other grants do not count", () => {
+test("0.7.27-CS-L5A-05 GrantItem whose item has a ChoiceSet is asked live (not desktop); other grants do not count", () => {
   const rules = [assurance, { key: "GrantItem", uuid: "Compendium.pf2e.feats.Item.abc" }, { key: "GrantItem", uuid: "Compendium.pf2e.feats.Item.plain" }];
   const c = classifyChoiceRules(rules, { grantedChoiceUuids: ["Compendium.pf2e.feats.Item.abc"] });
-  assert.equal(c.mode, "desktop");
-  assert.deepEqual(c.rules.map((r) => [r.index, r.kind, r.mode, r.reason ?? null]), [[0, "choiceSet", "pick", null], [1, "grantItem", "desktop", "granted-choice"]]);
+  assert.equal(c.mode, "pick");
+  assert.deepEqual(c.rules.map((r) => [r.index, r.kind, r.mode, r.reason ?? null]), [[0, "choiceSet", "pick", null], [1, "grantItem", "live", "granted-choice"]]);
+  assert.equal(classifyChoiceRules([rules[1]], { grantedChoiceUuids: ["Compendium.pf2e.feats.Item.abc"] }).mode, "live");
 });
 
 test("0.7.27-CS-L5A-06 a ChoiceSet that already carries a selection is not asked", () => {

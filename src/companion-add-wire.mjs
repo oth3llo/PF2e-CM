@@ -1,7 +1,7 @@
 // Foundry-Anbindung: Gegenstück des Meisters auf den Tiergefährten legen (Logik: companion-add.mjs). Einstellung writeCompanion,
 // Besitzer, vor dem Schreiben eine Sicherung; öffnet PF2e einen Dialog oder fehlt etwas, werden die neuen Items wieder entfernt.
 import {guardedWrite} from './backup.mjs';
-import {withPromptGuard} from './levelup.mjs';
+import {withLevelUpPrompts} from './levelup.mjs';
 import {ADD_PACK,allowedSlug,MATURE,SPECIALIZED,EVOLUTION_PACK,evolutionSlugOk,evolutionSpecs,evolutionSelections,EVOLUTION_PREREQ} from './companion-add.mjs';
 import {companionKind} from './companions.mjs';
 import {ANIMAL_SPECIALIZATIONS} from './companion-dev.mjs';
@@ -29,7 +29,7 @@ export async function addCounterpart(companion,slug,{now=Date.now()}={}){
  await guardedWrite(companion,{reason:'companion-add',risk:'risky',now},async()=>{
   const id=globalThis.foundry.utils.randomID();
   try{
-   const {prompts}=await withPromptGuard(()=>companion.createEmbeddedDocuments('Item',[{...data,_id:id}],{keepId:true}));
+   const {prompts}=await withLevelUpPrompts(undefined,()=>companion.createEmbeddedDocuments('Item',[{...data,_id:id}],{keepId:true}));
    if(prompts.length)throw Error('The change opened a dialog. Nothing was changed.');
    if(!companion.items.get(id))throw Error('Nothing was written.');
   }catch(e){
@@ -70,7 +70,7 @@ export async function addSpecialization(companion,slug,mode,{now=Date.now()}={})
  await guardedWrite(companion,{reason:'companion-add',risk:'risky',now},async()=>{
   const id=globalThis.foundry.utils.randomID();
   try{
-   const {prompts}=await withPromptGuard(()=>companion.createEmbeddedDocuments('Item',[{...data,_id:id}],{keepId:true}));
+   const {prompts}=await withLevelUpPrompts(undefined,()=>companion.createEmbeddedDocuments('Item',[{...data,_id:id}],{keepId:true}));
    if(prompts.length)throw Error('The change opened a dialog. Nothing was changed.');
    if(!companion.items.get(id)||!companion.items.some(i=>(i.system?.slug??i.slug)===slug))throw Error('Nothing was written.');
   }catch(e){
@@ -112,7 +112,7 @@ export async function addEvolution(companion,slug,picks={},{now=Date.now()}={}){
  await guardedWrite(companion,{reason:'companion-add',risk:'risky',now},async()=>{
   const id=globalThis.foundry.utils.randomID();
   try{
-   const {prompts}=await withPromptGuard(()=>companion.createEmbeddedDocuments('Item',[{...src,_id:id}],{keepId:true}));
+   const {prompts}=await withLevelUpPrompts(undefined,()=>companion.createEmbeddedDocuments('Item',[{...src,_id:id}],{keepId:true}));
    if(prompts.length)throw Error('The change opened a dialog. Nothing was changed.');
    if(!companion.items.get(id))throw Error('Nothing was written.');
   }catch(e){
