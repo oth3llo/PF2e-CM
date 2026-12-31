@@ -8,7 +8,7 @@ const TEXT = {
   'focus-entry-missing': 'No focus spell entry found for the new focus spell. Add it on the PF2e sheet.',
   'focus-entry-ambiguous': 'Several focus spell entries found. Add the new focus spell on the PF2e sheet.',
   'focus-domain-pending': 'The domain of the new feat is not chosen yet. Add its focus spell after the level-up.',
-  'domain-choice-needed': 'Several domains: choose which domain the advanced spell belongs to on the PF2e sheet.',
+  'domain-choice-needed': 'Several domains: the module asks which domain the advanced spell belongs to when you apply the level.',
   'focus-spell-unresolved': 'A new focus spell could not be found. Add it on the PF2e sheet.',
   'focus-choice-needed': 'This feat lets you choose a focus spell. Add your choice on the PF2e sheet.',
 };

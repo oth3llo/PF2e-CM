@@ -1,8 +1,15 @@
-# Ungereleast (Entwurf)
+# 0.14.1
 
 ## Start mit dem letzten Charakter
 
 - Beim Start lädt das Modul direkt den zuletzt benutzten Charakter, wenn er noch existiert und dem Spieler zugänglich ist. Gibt es keinen, erscheint wie bisher das Startmenü. Über Menü > "Zurück zum Startmenü" bleibt es erreichbar (Neuer Charakter, anderer Charakter). Ein neu angelegter Charakter gilt danach als zuletzt benutzt.
+
+## Zauberschritt ohne Hinweis auf den PF2e-Bogen
+
+- Sorcerer mit Blutlinie Drache, Elementar oder Dschinn: Die Rangzauber der gewählten Variante (Tradition, Element, Dschinn-Art) werden beim Anlegen und Aufstieg selbst hinzugefügt. Vorher stand dort der Hinweis, die Zauber am Bogen einzutragen. Gegen die vollen Beschreibungen vom Testserver geprüft (Fixture sorcerer-bloodline-variants.json).
+- Kleriker mit Advanced Domain und mehreren Domänen: Das Modul fragt beim Übernehmen der Stufe, zu welcher Domäne der fortgeschrittene Zauber gehört. Abbruch nimmt den Aufstieg vor dem Schreiben zurück.
+- Geplante Talente mit offener Auswahl (z. B. Witch Basic Lesson mit Filter-Wahl): Sie blockieren den Aufstieg nicht mehr, sondern werden beim Übernehmen in der Modul-Maske gefragt. Nur Fragen, die PF2e nur aus eigenen Gegenständen beantworten kann, bleiben gesperrt.
+- Weiter offen (selten): fehlender Fokuszauber-Eintrag wird nicht neu angelegt, Hexenlektion-Fokuszauber kommt erst beim nächsten Aufstieg. Nur per Unit-Test geprüft, nicht im Emulator.
 
 # 0.14.0
 

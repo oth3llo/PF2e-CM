@@ -8,6 +8,7 @@ import {writeLevelOne,validMore} from '../src/abc-write.mjs';
 // Fixtures: Beschreibungen aus PF2e 8.7.2 (pf2e.classfeatures), am 28.12.2026 am Testserver ausgelesen.
 const fx=n=>JSON.parse(readFileSync(new URL(`./fixtures/focus/${n}.json`,import.meta.url)));
 const bl=n=>fx('sorcerer-bloodline').find(b=>b.name===`Bloodline: ${n}`);
+const blFull=n=>fx('sorcerer-bloodline-variants').find(b=>b.name===`Bloodline: ${n}`);
 const SRD='Compendium.pf2e.spells-srd.Item.';
 
 test('SPX-20 bloodline: initial, advanced and greater focus spell come from "Bloodline Spells"',()=>{
@@ -63,7 +64,10 @@ test('SPX-30 cleric: initial domain spell per Domain Initiate choice, advanced d
  const a=focusWanted({classSlug:'cleric',items:[di]});assert.deepEqual(a.spells.map(s=>[s.source,s.rank,s.uuid]),[['fire','initial',DOMAIN_SPELLS.fire[0]]]);
  const b=focusWanted({classSlug:'cleric',items:[di],planned:['advanced-domain']});assert.equal(b.spells[1].uuid,DOMAIN_SPELLS.fire[1]);
  const two=focusWanted({classSlug:'cleric',items:[di,feat('expanded-domain-initiate',{domainInitiate:'air'})],planned:['advanced-domain']});
- assert.equal(two.spells.length,2);assert.deepEqual(two.notes,[{code:'domain-choice-needed'}]);
+ assert.equal(two.spells.length,2);assert.deepEqual(two.notes,[{code:'domain-choice-needed',domains:['fire','air']}]);
+ const chosen=focusWanted({classSlug:'cleric',items:[di,feat('expanded-domain-initiate',{domainInitiate:'air'})],planned:['advanced-domain'],domainChoice:'air'});
+ assert.deepEqual(chosen.notes,[]);assert.equal(chosen.spells[2].uuid,DOMAIN_SPELLS.air[1]);assert.equal(chosen.spells[2].rank,'advanced');
+ assert.deepEqual(focusWanted({classSlug:'cleric',items:[di,feat('expanded-domain-initiate',{domainInitiate:'air'})],planned:['advanced-domain'],domainChoice:'earth'}).notes.map(n=>n.code),['domain-choice-needed'],'a domain the character does not have is refused');
  assert.deepEqual(focusWanted({classSlug:'cleric',items:[]}).spells,[]);
  assert.equal(domainOf(feat('domain-initiate',{domainInitiate:'Compendium.x.fire-apocryphal'})),'fire');
  // Quelle ohne Regelwahl, nur vorbereitetes Item mit Flag
@@ -109,3 +113,16 @@ test('FOC-DE German mystery and order descriptions (lang-de-pf2e) parse',()=>{
  assert.deepEqual(parseFocus(my),{initial:SRD+'AAA',advanced:SRD+'BBB',greater:SRD+'CCC'});
  assert.equal(labelledSpell('<p><strong>Ordenszauber</strong> @UUID[Compendium.pf2e.spells-srd.Item.DDD]{Flut}</p>',ORDER_LABEL),SRD+'DDD');
  assert.equal(labelledSpell('<p><strong>Order Spell</strong> @UUID[Compendium.pf2e.spells-srd.Item.EEE]{Surf}</p>',ORDER_LABEL),SRD+'EEE');});
+import {parseGrantedVariant,bloodlineVariant} from '../src/focus-spells.mjs';
+test('0.14.0-SORC-5 real descriptions: every variant of Draconic, Elemental and Genie yields its ranks',()=>{
+ const need={Draconic:{variants:['arcane','divine','occult','primal'],ranks:[2,5,8]},Genie:{variants:['faydhaan','ifrit','jaathoom','jabali','janni'],ranks:[2,5,8]},Elemental:{variants:['air','earth','fire','metal','water','wood'],ranks:[0,1,3,6]}};
+ for(const [name,{variants,ranks}] of Object.entries(need))for(const v of variants){
+  const g=parseGrantedVariant(blFull(name).system.description.value,v);
+  for(const r of ranks)assert.equal(g[r]?.length,1,`${name} ${v} rank ${r}: ${JSON.stringify(g)}`);
+  assert.deepEqual(Object.keys(g).map(Number).filter(r=>!ranks.includes(r)),[],`${name} ${v} has no extra ranks`);
+ }
+ const el=extrasFor('sorcerer',[{...blFull('Elemental'),system:{...blFull('Elemental').system,traits:bl('Elemental').system.traits,rules:[{key:'ChoiceSet',flag:'elementalBloodline',selection:{slug:'air'}}]}}]);
+ assert.equal(el.granted.length,2);assert.deepEqual(el.notes,[]);
+ const dr=extrasFor('sorcerer',[{...blFull('Draconic'),system:{...blFull('Draconic').system,traits:bl('Draconic').system.traits,rules:[{key:'ChoiceSet',flag:'dragonBloodline',selection:{slug:'brine',tradition:'primal'}}]}}]);
+ assert.equal(dr.tradition,'primal');assert.deepEqual(dr.notes,[]);
+});

@@ -99,7 +99,14 @@ export async function checkLevelUp(actor,{user=globalThis.game?.user,target=read
   const doc=await (deps.resolveDoc??defaultResolve)(entry);
   if(!doc){blocked.push({kind:'feat',reason:'feat-unreadable',slot:slot.key,name:entry.name});continue;}
   const open=openChoiceSets(doc,entry);
-  if(open.length)blocked.push({kind:'feat',reason:'feat-choice',slot:slot.key,name:entry.name,open:open.length});
+  if(open.length){
+   // Offene Wahlen, die der Plan nicht trägt: lösbar am Handy, wenn PF2e Optionen liefert. Das Modul stellt die Frage dann beim Anlegen
+   // (Frage in seiner Maske); nur wirklich nicht beantwortbare Wahlen (Ablegen per Drag and Drop ohne Liste, Fehler) sperren.
+   let mode='desktop';
+   try{const cls=await (deps.classifyFeat??defaultClassifyFeat)(actor,`Compendium.${entry.pack}.Item.${entry.id}`);mode=cls?.mode??'desktop';}catch{mode='desktop';}
+   if(mode==='desktop')blocked.push({kind:'feat',reason:'feat-choice',slot:slot.key,name:entry.name,open:open.length});
+   else (preview.liveChoices??=[]).push(entry.name);
+  }
  }
  // Klassenmerkmale der Stufe: ohne Wahl legt PF2e sie selbst an, mit offener Wahl brauchen wir sie vorab (S2), sonst gesperrt.
  let features=[];
@@ -141,6 +148,7 @@ async function defaultPending(actor,level){
  const granted=await actor.class.createGrantedItems({level});
  return granted.filter(f=>Number(f.system?.level?.value)>level-1&&!have.some(h=>h.sourceId===f.sourceId));
 }
+async function defaultClassifyFeat(actor,uuid){const {inspectFeatChoices}=await import('./choice-options.mjs');return inspectFeatChoices(actor,uuid);}
 async function defaultClassify(actor,uuid){const {inspectFeatChoices}=await import('./choice-options.mjs');return inspectFeatChoices(actor,uuid);}
 async function defaultValid(actor,uuid,stored){const {storedChoicesStillValid}=await import('./choice-options.mjs');return storedChoicesStillValid(actor,uuid,stored);}
 async function defaultSpell(actor,level,opts){const {prepareSpellStep}=await import('./spell-write.mjs');return prepareSpellStep(actor,level,opts);}

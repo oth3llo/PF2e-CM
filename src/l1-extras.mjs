@@ -5,7 +5,7 @@
 // mit prepared.value 'focus'. Der Fokuspool wächst von selbst mit jedem Fokuszauber ohne Zaubertrick-Merkmal (Zauber-Item, prepareActorData).
 
 import {TRADITION_KEYS, RANK_WORDS, marked, uuidsIn, run, after} from './spell-text.mjs';
-import {ORDINAL_LABEL, ORDER_LABEL, labelledSpell, COUNTER_PERFORMANCE, COURAGEOUS_ANTHEM, parseFocus, parseTradition, grantedFor, parseApparitionLores} from './focus-spells.mjs';
+import {ORDINAL_LABEL, ORDER_LABEL, labelledSpell, COUNTER_PERFORMANCE, COURAGEOUS_ANTHEM, parseFocus, parseTradition, grantedFor, parseApparitionLores, bloodlineVariant} from './focus-spells.mjs';
 export {TRADITION_KEYS, marked, uuidsIn, after};
 
 // Arcane School des Magiers: Lehrplan (Zaubertricks, 1. Grad) und Schulzauber. Schule der Einheitlichen Theorie hat keinen Lehrplan.
@@ -96,8 +96,8 @@ export function extrasFor(classSlug, items = [], {font = null} = {}) {
     const b = tagged(items, 'sorcerer-bloodline')[0];
     const base = {classSlug, ability: 'cha', focusCantrips: [], choose: [], extraSlots: {}};
     if (!b) return {...base, tradition: null, focus: [], book: [], granted: [], notes: ['bloodline-missing']};
-    const f = parseFocus(descOf(b)), g = grantedFor(descOf(b), [0, 1]);
-    return {...base, tradition: parseTradition(descOf(b)), focus: f.initial ? [f.initial] : [], book: g.uuids.map(x => x.uuid), granted: g.uuids,
+    const variant = bloodlineVariant(b), f = parseFocus(descOf(b)), g = grantedFor(descOf(b), [0, 1], variant);
+    return {...base, tradition: parseTradition(descOf(b)) ?? (TRADITION_KEYS.includes(variant) ? variant : null), focus: f.initial ? [f.initial] : [], book: g.uuids.map(x => x.uuid), granted: g.uuids,
       notes: g.missing.length ? ['granted-variable'] : [], bloodline: b.name};
   }
   if (classSlug === 'summoner') {
