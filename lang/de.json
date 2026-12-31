@@ -1003,5 +1003,7 @@
   "PF2EMP.AU_15": "Ausdauer",
   "PF2EMP.AU_16": "Ausdauervariante: Schaden trifft erst temporäre TP, dann Ausdauer, dann TP.",
   "PF2EMP.AU_17": "Neue Ausdauer",
-  "PF2EMP.AU_18": "Ausdauer setzen"
+  "PF2EMP.AU_18": "Ausdauer setzen",
+  "PF2EMP.AU_19": "Ins Zauberbuch aufnehmen",
+  "PF2EMP.AU_20": "Nimm nur Zauber auf, die dein Charakter gelernt hat (Schriftrolle, Lehrer, Buch). Der Zauber kommt ins Zauberbuch und wird im Platz vorbereitet."
 }

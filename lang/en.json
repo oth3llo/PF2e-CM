@@ -1003,5 +1003,7 @@
   "PF2EMP.AU_15": "Stamina",
   "PF2EMP.AU_16": "Stamina variant: damage reduces temporary HP, then Stamina, then HP.",
   "PF2EMP.AU_17": "New Stamina",
-  "PF2EMP.AU_18": "Set Stamina"
+  "PF2EMP.AU_18": "Set Stamina",
+  "PF2EMP.AU_19": "Add to spellbook",
+  "PF2EMP.AU_20": "Add only spells your character has learned (scroll, teacher, book). The spell goes into your spellbook and is prepared in the slot."
 }

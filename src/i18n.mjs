@@ -1013,6 +1013,8 @@ const keys = {
 "Stamina variant: damage reduces temporary HP, then Stamina, then HP.":"PF2EMP.AU_16",
 "New Stamina":"PF2EMP.AU_17",
 "Set Stamina":"PF2EMP.AU_18",
+"Add to spellbook":"PF2EMP.AU_19",
+"Add only spells your character has learned (scroll, teacher, book). The spell goes into your spellbook and is prepared in the slot.":"PF2EMP.AU_20",
 };
 
 export function loc(key) {

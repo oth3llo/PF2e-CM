@@ -1,6 +1,6 @@
 // Kampf-Tab Teil 2 (Haltungen und Effekte, Rast) und Vorbereitungsfenster in der Zauberansicht.
 import {t} from './i18n.mjs';
-import {effectRows,selfEffectRows,useSelfEffect,removeEffect,stepEffect,restBlocker,restForTheNight,lastRestAt,canRefocus,refocus,canPrepare,prepCandidates,prepareSlot,isListCaster,entryTradition,listCandidates,addListSpellAndPrepare,sourceOf} from './combat-extra.mjs';
+import {effectRows,selfEffectRows,useSelfEffect,removeEffect,stepEffect,restBlocker,restForTheNight,lastRestAt,canRefocus,refocus,canPrepare,prepCandidates,prepareSlot,isListCaster,isBookCaster,canAddFromList,entryTradition,listCandidates,addListSpellAndPrepare,sourceOf} from './combat-extra.mjs';
 import {askConfirm} from './confirm.mjs';
 import {readablePacks,packRows,getChoice} from './compendium.mjs';
 import {askChoice} from './build-ui.mjs';
@@ -86,7 +86,7 @@ export function prepareControls(panel,a,entryId,entry,group,prepList,ctx,off){
     function openPrep(){
       const list=prepCandidates(prepList,group.id);
       const dl=dialog(t('Prepare spells'));
-      const listCaster=isListCaster(a,entry);
+      const listCaster=canAddFromList(a,entry);
       if(!list.length&&!listCaster)dl.append(el('p','mp-muted',t('No spell of this entry fits. Add spells on the PF2e sheet first.')));
       for(const spell of list){
         const rank=spell.isCantrip?'':t('Rank {rank}',{rank:spell.baseRank});
@@ -97,15 +97,16 @@ export function prepareControls(panel,a,entryId,entry,group,prepList,ctx,off){
     }
     d.append(row);
   });
-  if(!isListCaster(a,entry))d.append(el('small','mp-muted',t('Only spells that are already in this spellcasting entry are offered.')));
+  if(!canAddFromList(a,entry))d.append(el('small','mp-muted',t('Only spells that are already in this spellcasting entry are offered.')));
   panel.append(d);
 }
 
 /** Kleriker, Druide und Animist wählen aus der ganzen Traditionsliste: Suchfeld, Treffer legen den Zauber in den Eintrag und belegen den Platz. */
 function listSection(dl,a,entry,entryId,group,index,slot,ctx){
   const {el,button,act}=ctx;
-  dl.append(el('h3','',t('Spell list')));
-  dl.append(el('small','mp-muted',t('The spell is added to this spellcasting entry and prepared in the slot.')));
+  const book=isBookCaster(a,entry);
+  dl.append(el('h3','',t(book?'Add to spellbook':'Spell list')));
+  dl.append(el('small','mp-muted',t(book?'Add only spells your character has learned (scroll, teacher, book). The spell goes into your spellbook and is prepared in the slot.':'The spell is added to this spellcasting entry and prepared in the slot.')));
   const q=el('input','mp-input');q.type='search';q.placeholder=t('Search spells');q.setAttribute('aria-label',t('Search spells'));
   const out=el('div','');dl.append(q,out);
   const tradition=entryTradition(entry);

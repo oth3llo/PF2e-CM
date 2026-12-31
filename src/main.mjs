@@ -247,7 +247,7 @@ async function spellView(p,a){
  for(const {row,index} of filtered){const spell=row.spell, rank=spellRank(row,group);const card=el('article','mp-spell-card');card.dataset.scrollKey=JSON.stringify([id,group.id,index,spell.id,rank]);const identity=el('div','mp-spell-identity');if(spell.img){const img=el('img');img.src=spell.img;img.alt='';identity.append(img);}const text=el('div','mp-spell-name');text.append(el('strong','',itemName(spell)));const meta=[rank?t('Rank {rank}',{rank}):'',row.signature?t('Signature spell'):'',row.expended&&!spell.atWill?t('Expended'):'',row.uses?`${row.uses.value} / ${row.uses.max}`:''].filter(Boolean);text.append(el('small','mp-muted',meta.join(' · ')));identity.append(text);card.append(identity);
  const controls=el('div','mp-spell-controls');const cast=button(t('Cast spell'),()=>nativeRoll(()=>castRow(a,id,group.id,index,spell.id,rank)));cast.classList.add('mp-primary','mp-with-relief');cast.prepend(relief('spark'));cast.disabled=busy||!canCastRow(a,entry,group,row);card.classList.toggle('mp-expended',!canCastRow(a,entry,group,row));const info=iconBtn('chat','Post to chat',()=>act(()=>spell.toMessage()));info.disabled=busy||typeof spell.toMessage!=='function';controls.append(cast,info,descriptionButton(spell));card.append(controls);panel.append(card);}
  if(!spellQuery&&data.isPrepared&&!data.isFlexible){const empty=active.filter(r=>!r).length;if(empty)panel.append(el('p','mp-muted',t('Empty prepared slots: {count}',{count:empty})));}
- if(!spellQuery)prepareControls(panel,a,id,entry,group,data.prepList,{el,button,act,dialog},busy);
+ prepareControls(panel,a,id,entry,group,data.prepList,{el,button,act,dialog},busy);
  }
  }
  };search.addEventListener('input',()=>{spellQuery=search.value;draw();});draw();
