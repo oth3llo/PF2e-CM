@@ -41,9 +41,10 @@ function classifyChoiceSet(rule) {
   if (Array.isArray(choices)) return { mode: CHOICE_MODE.PICK };
   if (typeof choices === "string" && choices.length > 0) return { mode: CHOICE_MODE.PICK };
   if (isObject(choices)) {
-    // "query" is ignored by PF2e since Foundry 11; "ownedItems" lists items of the actor.
+    // "query" is ignored by PF2e since Foundry 11.
     if ("query" in choices) return { mode: CHOICE_MODE.DESKTOP, reason: DESKTOP_REASON.QUERY };
-    if (choices.ownedItems) return { mode: CHOICE_MODE.DESKTOP, reason: DESKTOP_REASON.OWNED_ITEMS };
+    // "ownedItems": PF2e lists the actor's own matching items itself (inflateChoices); an empty list falls back to desktop in choice-options.mjs.
+    if (choices.ownedItems) return { mode: CHOICE_MODE.PICK };
     if (choices.config || Array.isArray(choices.filter) || choices.attacks || choices.unarmedAttacks) {
       return { mode: CHOICE_MODE.PICK };
     }

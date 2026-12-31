@@ -13,6 +13,14 @@ export function mountClassChoice(host, actor, item, {el, pickRow, act, options =
   async function step() {
     box.replaceChildren(el('small', 'mp-muted', t('Loading…')));
     const r = await options(actor, item.uuid, selections);
+    if (r.desktop && r.reason === 'empty' && Object.keys(selections).length) {
+      // Eine frühere Antwort ("vorhandenen Gegenstand nutzen") führt ins Leere: nochmal von vorn wählen lassen.
+      const again = el('button', 'mp-primary', t('Choose again'));
+      again.type = 'button';
+      again.addEventListener('click', () => { for (const k of Object.keys(selections)) delete selections[k]; step().catch(e => box.replaceChildren(el('small', 'mp-plan-review', t(e?.message ?? 'Operation failed.')))); });
+      box.replaceChildren(el('small', 'mp-plan-review', t('No matching item in your inventory. Choose again and pick a new item instead.')), again);
+      return;
+    }
     if (r.desktop) { box.replaceChildren(el('small', 'mp-plan-review', t('This choice cannot be made on the phone. Choose on the desktop sheet.'))); return; }
     Object.assign(selections, r.skipped ?? {});
     if (!r.next) { await act(() => save(actor, item.uuid, item.name, selections)); return; }

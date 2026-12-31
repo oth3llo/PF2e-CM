@@ -51,3 +51,24 @@ test('0.7.28-S2-flag UUID keys with dots survive a Foundry-style flag store (arr
  assert.equal(back[uuid].choiceSelections[0].value,'axe');
  await removeClassChoice(a,uuid,user);assert.deepEqual(readClassChoices(a,user),{});
 });
+
+test('AUD-B07 an empty owned-item list after an earlier answer offers to choose again',async()=>{
+ globalThis.game={i18n:{lang:'en',localize:k=>k}};
+ const mk=(tag,cls,text)=>({tag,cls,text,children:[],listeners:{},append(...c){this.children.push(...c);},replaceChildren(...c){this.children=c;},remove(){},addEventListener(e,f){this.listeners[e]=f;}});
+ const answers=[
+  {skipped:{},next:{index:3,flag:'origin',prompt:'',options:[{value:'existing',label:'Existing'},{value:'new',label:'New'}]}},
+  {desktop:true,reason:'empty'},
+  {skipped:{},next:{index:3,flag:'origin',prompt:'',options:[{value:'existing',label:'Existing'},{value:'new',label:'New'}]}},
+ ];
+ let picks=null,calls=[];
+ const host=mk('div');
+ const box=mountClassChoice(host,{id:'a'},{uuid:'U',name:'Ikon'},{el:mk,pickRow:(opts,on)=>{picks={opts,on};return mk('row');},act:async fn=>{await fn();},
+  options:async(a,u,sel)=>{calls.push(Object.keys(sel).length);return answers.shift();},save:async()=>{}});
+ const tick=()=>new Promise(r=>setImmediate(r));
+ box.children.find(c=>c.tag==='button').listeners.click();await tick();
+ picks.on({v:'existing'});await tick();await tick();
+ const again=box.children.find(c=>c.tag==='button');
+ assert.ok(again,'choose again button');
+ again.listeners.click();await tick();await tick();
+ assert.deepEqual(calls,[0,1,0],'selections are cleared before asking again');
+});

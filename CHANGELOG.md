@@ -1,3 +1,13 @@
+# 0.13.9
+
+## Seltenheit und offene Punkte
+
+- Seltenheit: Die Kürzel (UNG, SEL und so weiter) sind überall entfernt. Eine farbige Markierung zeigt die Seltenheit, der Name steht beim Berühren und für Vorlesehilfen dabei, in der Kompendiumzeile steht das Wort weiterhin in der Metazeile.
+- Exemplar-Ikonen: Die Wahl "vorhandenen Gegenstand nutzen" lässt sich jetzt am Handy treffen. PF2e liefert die passenden eigenen Gegenstände selbst (Schwert für Gleaming Blade, Bogen für Unfailing Bow und so weiter), vorgelagerte Fragen ("neuer oder vorhandener Gegenstand", "Waffe oder unbewaffnet") werden der Reihe nach gestellt. Hat der Charakter keinen passenden Gegenstand, erscheint ein Hinweis mit "Neu wählen". Im Emulator mit einem Test-Exemplar geprüft (Optionen, Reihenfolge, Überspringen); das Schreiben beim Stufenaufstieg selbst nutzt den bestehenden Weg und ist hier nur per Test belegt.
+- Noch am PF2e-Bogen: 17 Klassenmerkmale, die ein anderes Merkmal mit eigener Wahl gewähren (Gate's Threshold-Reihe, Runelord, Bloodrager, Battle Creed, First Doctrine (Cloistered Cleric) und weitere).
+- Archetyp-Zauberer: Zwei Zaubereinträge gleicher Art und Tradition werden anhand der Plätze unterschieden; ein Test belegt den Fall, ein Echtcharakter mit Archetyp wurde nicht geprüft.
+- Manuelle Attribute: Der Weg mit manuellen Attributen ist seit 0.13.0 im Modul; nur die Kombination mit schrittweisen Attributssteigerungen (nicht genutzt) bleibt am Bogen.
+
 # 0.13.8
 
 ## Klarheit statt Material (Prüfung design/Design-Audit-Pruefung-0.13.7.md, Pakete A und B)
