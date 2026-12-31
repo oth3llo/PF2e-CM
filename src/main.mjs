@@ -148,14 +148,14 @@ async function linkCompanion(companion,masterId){
 function actor(){return selectable().find(a=>a.id===actorId);}
 // Aktion ausführen. Zwei Eingaben gleichzeitig: Zähler-Schritte (queue) werden nacheinander ausgeführt, alles andere wird sichtbar abgewiesen statt still verworfen.
 // fn darf ACT_CANCEL zurückgeben (z. B. Bestätigung abgelehnt): dann steht keine Erfolgsmeldung da.
-const ACT_CANCEL=Symbol('cancelled');const actQueue=[];
+const ACT_CANCEL=Symbol('cancelled');const actQueue=[];let busyNotice='';
 async function act(fn,{queue=false}={}){
- if(busy){if(queue){actQueue.push(fn);return;}notice=t('Another change is still running. Wait a moment.');render();return;}
+ if(busy){if(queue){actQueue.push(fn);return;}notice=t('Another change is still running. Wait a moment.');busyNotice=notice;render();return;}
  if(globalThis.game?.socket?.connected===false){actQueue.length=0;notice=t('No connection to the server. Nothing was changed.');render();return;}
- busy=true;notice='';root?.classList.add('mp-busy');
- try{const r=await fn();notice=r===ACT_CANCEL?'':(notice||t("Updated"));}catch(e){notice=t(e?.message??'Operation failed.');console.error(ID,e);actQueue.length=0;}finally{busy=false;root?.classList.remove('mp-busy');render();const next=actQueue.shift();if(next)act(next,{queue:true});}
+ busy=true;notice='';busyNotice='';root?.classList.add('mp-busy');
+ try{const r=await fn();if(notice&&notice===busyNotice)notice='';busyNotice='';notice=r===ACT_CANCEL?'':(notice||t("Updated"));}catch(e){notice=t(e?.message??'Operation failed.');console.error(ID,e);actQueue.length=0;}finally{busy=false;root?.classList.remove('mp-busy');render();const next=actQueue.shift();if(next)act(next,{queue:true});}
 }
-function counter(parent,a,key,label){const r=resource(a,key);const box=el('div','mp-counter');box.append(el('small','',label),el('strong','',`${r.value} / ${r.max}`));if(key==='hp'){const tmp=tempHP(a);if(tmp>0)box.append(el('small','mp-temp',`${t('Temp. HP')}: ${tmp}`));}const controls=el('div','mp-controls');for(const d of [-1,1]){const b=glyphBtn(d<0?'minus':'plus',()=>act(()=>changeResource(a,key,d),{queue:true}),'mp-queue');b.setAttribute('aria-label',t(d<0?'{label} decrease':'{label} increase',{label}));b.disabled=busy||!Number.isFinite(r.value)||!Number.isFinite(r.max)||(d<0?r.value<=0:r.value>=r.max);controls.append(b);}box.append(controls);parent.append(box);}
+function counter(parent,a,key,label){const r=resource(a,key);const box=el('div','mp-counter');box.append(el('small','',label),el('strong','',`${r.value} / ${r.max}`));if(key==='hp'){const tmp=tempHP(a);if(tmp>0)box.append(el('small','mp-temp',`${t('Temp. HP')}: ${tmp}`));}const controls=el('div','mp-controls');for(const d of [-1,1]){const b=glyphBtn(d<0?'minus':'plus',()=>act(()=>changeResource(a,key,d),{queue:true}),'mp-queue');b.setAttribute('aria-label',t(d<0?'{label} decrease':'{label} increase',{label}));b.disabled=!Number.isFinite(r.value)||!Number.isFinite(r.max)||(d<0?r.value<=0:r.value>=r.max);controls.append(b);}box.append(controls);parent.append(box);}
 function profLabel(rank){return `${t('Proficiency rank')} ${rankName(rank)}`;}
 function statRow(p,a,s){const r=line(p,statisticLabel(s.slug,s.label),signed(s.mod));const details=iconBtn('info','Info',()=>{expanded=expanded===s.slug?'':s.slug;render();});details.setAttribute('aria-expanded',String(expanded===s.slug));r.append(details);const b=iconBtn('d20','Roll',()=>act(async()=>{return runNative(()=>roll(a,s.slug,quickRoll));}),'mp-roll');b.disabled=busy;r.append(b);if(expanded===s.slug){const d=el('div','mp-breakdown');const mods=modifiers(a,s.slug);const hasProf=mods.some(m=>m.type==='proficiency');if(Number.isFinite(s.rank)&&!hasProf)line(d,t('Proficiency rank'),rankName(s.rank));if(!mods.length)d.append(el('p','mp-muted',t("No modifier details exposed.")));for(const m of mods)line(d,m.type==='proficiency'&&Number.isFinite(s.rank)?profLabel(s.rank):t(loc(m.label)),`${signed(m.value)}${m.enabled?'':t(" (inactive)")}`);p.append(d);}}
 function statRows(p,a,kind){for(const s of statistics(a,kind)){if(kind==='skills'&&!statisticLabel(s.slug,s.label).toLocaleLowerCase().includes(skillQuery.toLocaleLowerCase()))continue;statRow(p,a,s);}}
@@ -170,7 +170,7 @@ function amountRow(a,hp,{note=true}={}){
 function hpRow(a,o){
  const row=el('div','mp-hp-row'+(o.temp?' mp-hp-row-temp':''));row.append(el('small','mp-muted',o.label));
  const form=el('form','mp-hp-form');const input=el('input');input.type='number';input.inputMode='numeric';input.step='1';input.required=true;input.min=String(o.min);input.max=String(o.max);input.value=String(o.value);input.setAttribute('aria-label',o.aria);
- const steps=[-1,1].map(d=>{const b=glyphBtn(d<0?'minus':'plus',()=>act(()=>o.delta(d),{queue:true}),'mp-step mp-queue');b.type='button';b.setAttribute('aria-label',t(d<0?'{label} decrease':'{label} increase',{label:o.label}));b.disabled=busy||!o.valid||(d<0?o.value<=o.min:o.value>=o.max);return b;});
+ const steps=[-1,1].map(d=>{const b=glyphBtn(d<0?'minus':'plus',()=>act(()=>o.delta(d),{queue:true}),'mp-step mp-queue');b.type='button';b.setAttribute('aria-label',t(d<0?'{label} decrease':'{label} increase',{label:o.label}));b.disabled=!o.valid||(d<0?o.value<=o.min:o.value>=o.max);return b;});
  const submit=el('button','mp-set',t('Set'));submit.type='submit';submit.setAttribute('aria-label',o.setLabel);submit.disabled=busy;
  form.append(steps[0],input,steps[1],submit);form.addEventListener('submit',e=>{e.preventDefault();if(form.reportValidity())act(()=>o.set(input.valueAsNumber));});
  row.append(form);return row;
@@ -237,7 +237,7 @@ function inventoryView(p,a){
 
 async function spellView(p,a){
  const top=block(p,t('Spellcasting'));const focus=a.system.resources?.focus;
- if(focus?.max>0){const fr=line(top,t('Focus points'),`${focus.value} / ${focus.max}`);for(const d of [-1,1]){const bt=glyphBtn(d<0?'minus':'plus',()=>act(()=>changeResource(a,'focus',d),{queue:true}),'mp-queue');bt.setAttribute('aria-label',t(d<0?'{label} decrease':'{label} increase',{label:t('Focus points')}));bt.disabled=busy||(d<0?focus.value<=0:focus.value>=focus.max);fr.append(bt);}}
+ if(focus?.max>0){const fr=line(top,t('Focus points'),`${focus.value} / ${focus.max}`);for(const d of [-1,1]){const bt=glyphBtn(d<0?'minus':'plus',()=>act(()=>changeResource(a,'focus',d),{queue:true}),'mp-queue');bt.setAttribute('aria-label',t(d<0?'{label} decrease':'{label} increase',{label:t('Focus points')}));bt.disabled=(d<0?focus.value<=0:focus.value>=focus.max);fr.append(bt);}}
  const search=el('input','mp-search');search.type='search';search.placeholder=t('Search spells');search.setAttribute('aria-label',t('Search spells'));search.value=spellQuery;top.append(search);
  const results=el('div','mp-spell-results');p.append(results);results.append(el('p','mp-muted',t('Loading spells…')));
  const entries=await spellEntries(a);if(!p.isConnected)return;
@@ -401,7 +401,7 @@ function companionPanel(p,master,c,source,openByDefault){
  card.addEventListener('toggle',()=>{if(!card.isConnected)return;if(card.open){companionOpen.add(c.id);companionOpen.delete('closed:'+c.id);}else{companionOpen.delete(c.id);companionOpen.add('closed:'+c.id);}});
  const v=el('div','mp-companion-vitals');line(v,t('Armor class'),c.system.attributes.ac?.value??'—');
  const hp=resource(c,'hp');const hr=line(v,t('Hit points'),`${hp.value} / ${hp.max}`);
- for(const d of [-1,1]){const bt=glyphBtn(d<0?'minus':'plus',()=>act(()=>changeResource(c,'hp',d),{queue:true}),'mp-queue');bt.setAttribute('aria-label',t(d<0?'{label} decrease':'{label} increase',{label:t('Hit points')}));bt.disabled=busy||!Number.isFinite(hp.value)||!Number.isFinite(hp.max)||(d<0?hp.value<=0:hp.value>=hp.max);hr.append(bt);}
+ for(const d of [-1,1]){const bt=glyphBtn(d<0?'minus':'plus',()=>act(()=>changeResource(c,'hp',d),{queue:true}),'mp-queue');bt.setAttribute('aria-label',t(d<0?'{label} decrease':'{label} increase',{label:t('Hit points')}));bt.disabled=!Number.isFinite(hp.value)||!Number.isFinite(hp.max)||(d<0?hp.value<=0:hp.value>=hp.max);hr.append(bt);}
  if(c.isOwner)v.append(amountRow(c,hp,{note:false}));
  card.append(v);
  const at=block(card,t('Attributes'));for(const k of ['str','dex','con','int','wis','cha'])line(at,attributeLabel(k),signed(c.system.abilities?.[k]?.mod??0));
