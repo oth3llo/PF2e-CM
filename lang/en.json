@@ -1007,5 +1007,20 @@
   "PF2EMP.AU_19": "Add to spellbook",
   "PF2EMP.AU_20": "Add only spells your character has learned (scroll, teacher, book). The spell goes into your spellbook and is prepared in the slot.",
   "PF2EMP.AU_21": "Regains 1 focus point. Special features may give more: change the focus points in the Spells tab.",
-  "PF2EMP.AU_22": "A backup of the character is made first. The rest has no undo button; restore the backup in the menu if needed (current HP and some resources stay as they are)."
+  "PF2EMP.AU_22": "A backup of the character is made first. The rest has no undo button; restore the backup in the menu if needed (current HP and some resources stay as they are).",
+  "PF2EMP.AU_23": "All categories",
+  "PF2EMP.AU_24": "All subcategories",
+  "PF2EMP.AU_25": "Any rarity",
+  "PF2EMP.AU_26": "Any trait",
+  "PF2EMP.AU_27": "Any tradition",
+  "PF2EMP.AU_28": "Any level",
+  "PF2EMP.AU_29": "1 action",
+  "PF2EMP.AU_30": "{count} actions",
+  "PF2EMP.AU_31": "Reaction",
+  "PF2EMP.AU_32": "Free action",
+  "PF2EMP.AU_33": "Jump to {name}",
+  "PF2EMP.AU_34": "Damage or healing",
+  "PF2EMP.AU_35": "Set values directly",
+  "PF2EMP.AU_36": "Already in the encounter:",
+  "PF2EMP.AU_37": "The encounter is set up but has not started. Roll initiative to join."
 }

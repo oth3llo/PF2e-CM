@@ -7,7 +7,7 @@
  /* Text */
  --mp-text:#e1d6bf; --mp-text-2:#c9c0ad; --mp-muted:#b0aa9c; --mp-disabled:#6f6c63;
  /* Accents: bronze marks selection, primary action and rank. Karmin marks traits and danger. Blue marks magic only. */
- --mp-gold:#b79a64; --mp-gold-bright:#e2c88b; --mp-heading:#e8d8b0; --mp-on-gold:#17130c;
+ --mp-gold:#b79a64; --mp-gold-bright:#e2c88b; --mp-heading:#e8d8b0; --mp-on-gold:#17130c; --mp-mask:#000;
  --mp-crimson:#9c4848; --mp-crimson-bg:#2a1b1d; --mp-magic:#8fb0e0; --mp-magic-bg:#18202e;
  /* Status: always paired with an icon or word, never colour alone. */
  --mp-ok:#9bb28f; --mp-warn:#d4a23c; --mp-err:#e08a7e;

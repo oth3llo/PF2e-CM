@@ -53,9 +53,9 @@ function encounterBlock(p,a,{el,block,line,button,act,runNative,quickRoll},off){
   if(info.started){
     head.append(el('strong','',info.myTurn?t('Your turn'):info.currentFriend&&info.currentName?t('Active: {name}',{name:info.currentName}):t('Active: opponent')));
     head.append(el('small','mp-muted',t('Round {round}',{round:info.round})));
-  }else head.append(el('strong','',t('The encounter has not started.')));
+  }else head.append(el('strong','',t(info.state==='notIn'?'The encounter is set up but has not started. Roll initiative to join.':'The encounter has not started.')));
   b.append(head);
-  if(info.state==='notIn'){
+  if(info.state==='notIn'&&info.started){
     b.append(el('p','mp-muted',t('You are not in the encounter yet.')));
   }
   if(info.initiative!==null)line(b,t('Initiative'),String(info.initiative));
@@ -66,6 +66,7 @@ function encounterBlock(p,a,{el,block,line,button,act,runNative,quickRoll},off){
   if(info.myTurn){const end=button(t('End turn'),()=>act(()=>endTurn(a)),'mp-primary');end.disabled=off;row.append(end);}
   if(row.childNodes.length)b.append(row);
   if(info.tracker.length){
+    b.append(el('small','mp-muted mp-turn-heading',t(info.state==='notIn'?'Already in the encounter:':'Turn order')));
     const list=el('ol','mp-turn-order');list.setAttribute('aria-label',t('Turn order'));
     for(const c of info.tracker){
       const li=el('li','mp-turn'+(c.active?' active':'')+(c.mine?' mine':'')+(c.defeated?' defeated':''));
@@ -91,7 +92,7 @@ function hpBlock(p,a,{el,block,line,button,act},off){
   const input=el('input');input.type='number';input.inputMode='numeric';input.step='1';input.min='1';input.max='9999';input.required=true;input.setAttribute('aria-label',t('Amount'));input.placeholder=t('Amount');
   const mk=(mode,text,cls)=>{const x=button(text,()=>{if(!form.reportValidity())return;act(()=>changeHp(a,input.valueAsNumber,mode));},cls);x.disabled=off||!(s.max>0);return x;};
   form.addEventListener('submit',e=>e.preventDefault());
-  form.append(input,mk('damage',t('Damage'),'mp-danger'),mk('heal',t('Healing'),'mp-primary'));
+  form.append(input,mk('damage',t('Damage'),'mp-damage'),mk('heal',t('Healing'),'mp-heal'));
   b.append(form);
   if(stamina)b.append(el('small','mp-muted',t('Stamina variant: damage reduces temporary HP, then Stamina, then HP.')));
   const n=undoSize(a);
