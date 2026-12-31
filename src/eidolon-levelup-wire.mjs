@@ -2,7 +2,7 @@
 // Einstellung writeCompanion (Welt, Standard aus). Vor dem Schreiben immer eine Sicherung (guardedWrite, risky).
 import {ID} from './adapter.mjs';
 import {guardedWrite} from './backup.mjs';
-import {withPromptGuard} from './levelup.mjs';
+import {withLevelUpPrompts} from './levelup.mjs';
 import {featureKind, targetLevel, choiceSteps, checkPicks, stepKey, sourceWithPick} from './eidolon-levelup.mjs';
 
 export const raiseEnabled = () => { try { return globalThis.game?.settings?.get?.(ID, 'writeCompanion') === true; } catch { return false; } };
@@ -42,10 +42,10 @@ export async function raiseEidolon(c, master, picks, {now = Date.now()} = {}) {
       const creates = plan.steps.filter(s => s.level === level && !c.items.some(i => sourceIdOf(i) === s.uuid))
         .map(s => { const d = sourceWithPick(s.src, s.kind, picks[stepKey(s)]); d._id = globalThis.foundry.utils.randomID(); return d; });
       if (creates.length) {
-        const {prompts} = await withPromptGuard(() => c.createEmbeddedDocuments('Item', creates, {keepId: true}));
+        const {prompts} = await withLevelUpPrompts(undefined,()=> c.createEmbeddedDocuments('Item', creates, {keepId: true}));
         if (prompts.length) throw Error('The level change opened a dialog. Nothing further was changed.');
       }
-      const {prompts} = await withPromptGuard(() => c.update({'system.details.level.value': level}));
+      const {prompts} = await withLevelUpPrompts(undefined,()=> c.update({'system.details.level.value': level}));
       if (prompts.length) throw Error('The level change opened a dialog. Nothing further was changed.');
       await wait(400);
     }

@@ -35,7 +35,8 @@ export async function removeClassChoice(actor, uuid, user = globalThis.game?.use
 // 'open' (Wahl fehlt), 'stale' (gespeicherte Wahl passt nicht mehr zu PF2e), 'ready' (Wahl da, kann angelegt werden).
 export async function classFeatureStatus(actor, uuid, {classify, valid, stored = null}) {
   const classification = await classify(actor, uuid);
-  if (classification.mode === CHOICE_MODE.NONE) return {status: 'none', classification};
+  // LIVE: nur verschachtelte Wahlen, die das Modul beim Anlegen selbst stellt; wie 'none' ohne vorab gespeicherte Wahl.
+  if (classification.mode === CHOICE_MODE.NONE || classification.mode === CHOICE_MODE.LIVE) return {status: 'none', classification};
   if (classification.mode === CHOICE_MODE.DESKTOP) return {status: 'desktop', classification};
   if (!stored || !choiceSetComplete(stored, classification)) return {status: 'open', classification};
   if (!(await valid(actor, uuid, stored))) return {status: 'stale', classification};

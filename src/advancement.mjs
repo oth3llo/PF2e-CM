@@ -42,6 +42,17 @@ export function normalizeBoostBucket(value){
 export const gradualKey=level=>Math.ceil(level/5)*5;
 export const gradualIndex=level=>level-(gradualKey(level)-3);
 export const sourceBoostBucket=(a,key)=>normalizeBoostBucket(boostSource(a)[key]);
+// Manuelle Attribute: Das Feld der Boosts ist nur ein Spiegel, die Werte stehen als absolute Mods am Bogen. Fehlen die früheren
+// Boosts der Gruppe im Spiegel, füllt sie der Plan auf (je eine Wahl pro früherer Stufe). null, wenn der Plan sie nicht kennt.
+// Gibt sonst die Boosts der Gruppe vor der Stufe zurück (so viele wie gradualIndex(level)).
+export function gradualGroupBefore(actor,plan,level,variants){
+ const key=gradualKey(level),idx=gradualIndex(level),have=sourceBoostBucket(actor,key);
+ if(have.length>=idx)return have.slice(0,idx);
+ if(!isManual(actor))return null;
+ const fill=[...have];
+ for(let lv=key-3+have.length;lv<level;lv+=1){const c=boostChoices(actor,plan,lv,variants);if(c.length!==1)return null;fill.push(c[0]);}
+ return fill;
+}
 const boostSource=a=>a?.system?.build?.attributes?.boosts??a?._source?.system?.build?.attributes?.boosts??{};
 export function sourceBoostChoices(a,level,variants=variantState()){
  if(!Number.isInteger(level)||level<1||level>(currentLevel(a)??0))return {values:[],known:false,inferred:false};
