@@ -525,7 +525,19 @@ function boostGrid(a,plan,kind,slots){
  if(plan.creation.boosts[kind])g.append(iconBtn('undo','Reset draft',()=>act(()=>resetCreationBoosts(a,kind))));
  return g;
 }
-function identitySheet(body,a,kind){
+function changeAction(body,a,kind,dlg){
+ if(!a.isOwner)return;
+ if(!buildWriteEnabled()){body.append(el('small','mp-plan-review',t('Changing class, ancestry, heritage and background is switched off by the GM.')));return;}
+ const sw=el('div','mp-sheet-actions');sw.append(button(t('Change {kind}',{kind:typeLabel(kind)}),()=>{dlg?.close?.();openChangeWizard(a,kind,wizardDeps(),{onDone:wizardDone});}));body.append(sw);
+}
+function currentBuildRows(parent,a){
+ for(const k of ['ancestry','heritage','background','class']){
+  const r=el('button','mp-line mp-build-row');r.type='button';r.append(el('span','',typeLabel(k)),el('strong','',a[k]?itemName(a[k]):'—'),el('span','mp-row-chevron'));
+  r.addEventListener('click',()=>openSheet('cur-'+k,typeLabel(k),(body,a2,d)=>{body.append(el('strong','mp-sheet-name',a2[k]?itemName(a2[k]):'—'));const c=el('div','mp-sheet-actions');if(a2[k])c.append(descriptionButton(a2[k]));if(c.childElementCount)body.append(c);changeAction(body,a2,k,d);}));
+  parent.append(r);
+ }
+}
+function identitySheet(body,a,kind,dlg){
  const plan=advancement(a);const saved=plan.creation.items[kind];const actual=a[kind];
  const name=saved?itemName({name:saved.name,sourceId:`Compendium.${saved.pack}.Item.${saved.id}`}):actual?itemName(actual):'—';
  body.append(el('strong','mp-sheet-name',name));
@@ -534,6 +546,7 @@ function identitySheet(body,a,kind){
  if(saved)controls.append(button(t('Reset to character'),()=>act(()=>resetCreationItem(a,kind))));
  if(actual)controls.append(descriptionButton(actual));
  body.append(controls);
+ changeAction(body,a,kind,dlg);
  const slots=creationSlotChoices(a,plan,kind);if(slots.length){body.append(el('small','mp-muted',t('Source ability boosts')),boostGrid(a,plan,kind,slots));}
 }
 function creationOpenBoosts(a,plan){let n=0;for(const kind of ['ancestry','background','class'])n+=creationSlotChoices(a,plan,kind).filter(s=>!s.selected).length;return n;}
@@ -547,7 +560,7 @@ function creationView(p,a,plan){
   const text=el('span','mp-identity-text');text.append(el('small','',typeLabel(kind)),el('strong','',name));if(hasImg)row.append(img);row.append(text);
   if(open)row.append(el('span','mp-open-badge',t('{count} open',{count:open})));row.append(el('span','mp-row-chevron'));
   row.setAttribute('aria-label',`${typeLabel(kind)}: ${name}${open?' · '+t('{count} open',{count:open}):''}`);
-  row.addEventListener('click',()=>openSheet('id-'+kind,typeLabel(kind),(body,a2)=>identitySheet(body,a2,kind)));
+  row.addEventListener('click',()=>openSheet('id-'+kind,typeLabel(kind),(body,a2,d)=>identitySheet(body,a2,kind,d)));
   b.append(row);
  }
 }
@@ -768,7 +781,7 @@ function plannerView(p,a){
  levelReadyBlock(p,a);
  applyBlock(p,a,plan);
  const noLevel=featsWithoutLevel(a);if(noLevel.length){const box=el('details','mp-panel mp-plan-current');box.append(el('summary','',`${t('Feats without a level')} · ${noLevel.length}`),el('p','mp-muted',t('The sheet does not record at which level these feats were taken, so no level view lists them.')));for(const i of noLevel){const r=line(box,itemName(i),typeLabel(i.type));r.classList.add('mp-document-row');r.append(descriptionButton(i));}p.append(box);}
- const current=el('details','mp-panel mp-plan-current');current.append(el('summary','',t('Current build')));for(const k of ['ancestry','heritage','background','class'])line(current,typeLabel(k),a[k]?itemName(a[k]):'—');p.append(current);
+ const current=el('details','mp-panel mp-plan-current');current.append(el('summary','',t('Current build')));currentBuildRows(current,a);p.append(current);
  const all=el('details','mp-panel mp-plan-current');all.append(el('summary','',t('Acquired feats')));items(all,a,['feat']);p.append(all);
  const allPlans=el('details','mp-panel mp-plan-current');allPlans.append(el('summary','',`${t('Saved plan')} · ${entries.length}`));for(const e of [...entries].sort((a,b)=>a.level-b.level)){const row=line(allPlans,readablePacks().some(x=>x.collection===e.pack)?itemName({name:e.name,sourceId:`Compendium.${e.pack}.Item.${e.id}`}):t('Compendium unavailable.'),`${t('Character level')} ${e.level}`);row.append(iconBtn('trash','Remove',()=>act(()=>removeChoice(a,e.slot))));}p.append(allPlans);
 }
@@ -814,7 +827,7 @@ const wizardDeps=()=>({el,button,dialog,pickRow,browseFeat:(a,slot,onChoose)=>br
 function wizardDone(a){if(a?.id)actorId=a.id;screen=null;notice=t('Updated');schedule();}
 // Angelegter, noch leerer Charakter (GM-Weg oder Abbruch): weiter ausfüllen.
 function unfinishedBlock(p,a){const state=a.flags?.[ID]?.created?.state;const hasClass=a.items.some(i=>i.type==='class');if(state==='levelone'||(state==='creating'&&hasClass)){const b=block(p,t('Character not finished'));b.append(el('p','',t('Feats and skills of level 1 are still to choose.')));b.append(button(t('Continue creating'),()=>openLevelOne(a,wizardDeps(),{onDone:wizardDone}),'mp-primary'));return;}if(state!=='creating')return;const b=block(p,t('Character not finished'));b.append(el('p','',t('This character has no ancestry, background and class yet.')));b.append(button(t('Continue creating'),()=>openCreateWizard(wizardDeps(),{resume:a,onDone:wizardDone}),'mp-primary'));}
-function buildChangeBlock(p){const a=actor();const b=block(p,t('Character build'));const acts=el('div','mp-menu-actions');acts.append(button(t('Create character'),()=>openCreateWizard(wizardDeps(),{onDone:wizardDone})));if(a&&!buildWriteEnabled())b.append(el('small','mp-plan-review',t('Changing class, ancestry, heritage and background is switched off by the GM.')));if(a&&buildWriteEnabled())for(const k of ['class','ancestry','heritage','background'])acts.append(button(t('Change {kind}',{kind:typeLabel(k)}),()=>openChangeWizard(a,k,wizardDeps(),{onDone:wizardDone})));b.append(acts);}
+function buildChangeBlock(p){const a=actor();const b=block(p,t('Character build'));const acts=el('div','mp-menu-actions');acts.append(button(t('Create character'),()=>openCreateWizard(wizardDeps(),{onDone:wizardDone})));b.append(acts);}
 // Hinweis auf weitere Reiter: Verlauf am Rand, solange links oder rechts noch etwas verborgen ist.
 function navFade(nav){const upd=()=>{nav.dataset.moreStart=String(nav.scrollLeft>4);nav.dataset.moreEnd=String(nav.scrollLeft+nav.clientWidth<nav.scrollWidth-4);};nav.addEventListener('scroll',upd,{passive:true});requestAnimationFrame(upd);}
 function render(){if(!root)return;if(activeSheet){const o=root.querySelector('dialog.mp-sheet');if(o)sheetScroll=o.scrollTop;}rememberView(root.querySelector('main'));root.replaceChildren();if(screen){const m=el('main','mp-main');m.dataset.viewKey='start';root.append(m);startView(m);return;}const list=selectable();if(!list.some(a=>a.id===actorId))actorId=chooseActor({ids:list.map(x=>x.id),stored:game.user.getFlag?.(ID,LAST_FLAG),userCharacter:game.user.character?.id})??undefined;const a=actor();dailyBackup();const nav=el('nav','mp-tabs');nav.setAttribute('aria-label',t("Character sections"));for(const t of tabs){const b=button(translateTab(t),()=>{tab=t;notice='';expanded='';render();},t===tab?'active':'');b.dataset.codexSection=t;b.setAttribute('aria-current',t===tab?'page':'false');b.prepend(sectionIcon(t));nav.append(b);}if(a)nav.prepend(sideIdentity(a));root.append(nav);navFade(nav);nav.querySelector('.active')?.scrollIntoView({block:'nearest',inline:'nearest'});const p=el('main','mp-main');p.dataset.viewKey=JSON.stringify([a?.id,tab]);root.append(p);if(tab==='Menu'||!a){menuView(p);if(!a){if(loginState({ids:list.map(x=>x.id),isGM:game.user.isGM})==='none')noCharacterBlock(p);else p.append(el('p','mp-empty',t("No owned character. Ask your GM to assign ownership.")));}return;}const s=a.system;

@@ -1,3 +1,8 @@
+# Unveröffentlicht
+
+- Klasse, Abstammung, Erbe und Hintergrund wechseln läuft über den Entwicklungstab: Zeile antippen (Stufe 1: Zeilen im Entwurf, sonst unter "Aktueller Aufbau"), dann "… wechseln". Die vier Knöpfe im Menü sind weg, dort bleibt "Charakter anlegen".
+- Zweizeilige Texte in den Bildknöpfen (z. B. "Zurück zum Startmenü", "Charakter-Sicherung") bleiben innerhalb des Rahmens.
+
 # 0.14.0
 
 ## Kein Klassenmerkmal und kein Talent braucht mehr den PF2e-Bogen
