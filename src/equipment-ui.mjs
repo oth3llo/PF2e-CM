@@ -12,13 +12,16 @@ const GRADE_LABEL={low:'Low grade',standard:'Standard grade',high:'High grade'};
 
 function numberInput(el,label,value,min=0){const i=el('input');i.type='number';i.inputMode='numeric';i.min=String(min);i.step='1';if(value!==undefined)i.value=String(value);i.setAttribute('aria-label',label);i.placeholder=label;return i;}
 
+/** Eingabefeld mit dauerhaft sichtbarer Beschriftung (Platzhalter verschwinden nach der Eingabe). */
+function field(el,label,input,full=false){const w=el('label','mp-field'+(full?' mp-field-full':''));w.append(el('small','mp-muted',label),input);return w;}
+
 /** Münzen ändern und Rückgängig. Wird unter der Münzanzeige eingehängt. */
 export function coinControls(parent,a,{el,button,act}){
   const wrap=el('details','mp-defense-options');wrap.append(el('summary','',t('Change coins')));
   const form=el('form','mp-hp-form mp-coin-form');form.addEventListener('submit',e=>e.preventDefault());
   const inputs=Object.fromEntries(DENOMS.map(d=>[d,numberInput(el,d.toUpperCase(),undefined)]));
   const read=()=>Object.fromEntries(DENOMS.map(d=>[d,inputs[d].value]));
-  form.append(...DENOMS.map(d=>inputs[d]),button(t('Receive'),()=>act(()=>receiveCoins(a,read())),'mp-primary'),button(t('Spend'),()=>act(()=>spendCoins(a,read()))));
+  form.append(...DENOMS.map(d=>field(el,d.toUpperCase(),inputs[d])),button(t('Receive'),()=>{if(form.reportValidity())act(()=>receiveCoins(a,read()));},'mp-primary'),button(t('Spend'),()=>{if(form.reportValidity())act(()=>spendCoins(a,read()));}));
   wrap.append(form);parent.append(wrap);
   undoButton(parent,a,{button,act});
 }
@@ -38,7 +41,7 @@ export function customItemForm(parent,a,{el,button,act}){
   const text=el('textarea');text.rows=2;text.maxLength=2000;text.placeholder=t('Description');text.setAttribute('aria-label',t('Description'));
   const submit=button(t('Create'),()=>{if(!form.reportValidity())return;act(()=>createCustomItem(a,{name:name.value,price:Object.fromEntries(Object.entries(price).map(([k,v])=>[k,v.value])),bulk:bulk.value.trim().toUpperCase(),quantity:qty.valueAsNumber||1,description:text.value}));},'mp-primary');
   form.addEventListener('submit',e=>e.preventDefault());
-  form.append(name,...Object.values(price),qty,bulk,text,submit);wrap.append(form);parent.append(wrap);
+  form.append(field(el,t('Name'),name,true),...Object.entries(price).map(([k,v])=>field(el,`${t('Price')} ${k.toUpperCase()}`,v)),field(el,t('Quantity'),qty),field(el,t('Bulk'),bulk),field(el,t('Description'),text,true),submit);wrap.append(form);parent.append(wrap);
 }
 
 /** Kaufen-Knopf für eine Zeile im Compendium. getDoc liefert das Dokument. */
@@ -61,13 +64,13 @@ export function gearExtras(detail,i,a,{el,button,act,busy,itemName}){
   const why=removeProblem(a,i);
   if(!why){
     const row=el('form','mp-hp-form');row.addEventListener('submit',e=>e.preventDefault());
-    const amount=qty>1?numberInput(el,t('Amount'),qty,1):null;if(amount){amount.max=String(qty);amount.required=true;row.append(amount);}
+    const amount=qty>1?numberInput(el,t('Amount'),1,1):null;if(amount){amount.max=String(qty);amount.required=true;row.append(field(el,`${t('Amount')} (1–${qty})`,amount));}
     const n=()=>amount?amount.valueAsNumber:undefined;
-    const value=unidentified(i)?0:sellValue(i,n());
-    const sell=button(t('Sell'),async()=>{if(amount&&!row.reportValidity())return;const c=copperToCoins(sellValue(i,n()));if(await askConfirm({title:t('Sell'),message:t('Sell {name} for {price}?',{name:itemName(i),price:coinText(c)}),confirmLabel:t('Sell')}))act(()=>sellItem(a,i.id,n()));});
-    sell.disabled=busy||value<=0;if(value>0)sell.title=coinText(copperToCoins(value));
-    const drop=button(t('Discard'),async()=>{if(amount&&!row.reportValidity())return;if(await askConfirm({title:t('Discard'),message:t('Discard {name}?',{name:itemName(i)}),confirmLabel:t('Discard'),danger:true}))act(()=>discardItem(a,i.id,n()));},'mp-danger');drop.disabled=busy;
-    row.append(sell,drop);detail.append(row);
+    const valueNow=()=>unidentified(i)?0:sellValue(i,n());const value=valueNow();const priceNote=el('small','mp-muted');
+    const sell=button(t('Sell'),async()=>{if(amount&&!row.reportValidity())return;const c=copperToCoins(sellValue(i,n()));if(await askConfirm({title:t('Sell'),message:amount?t('Sell {count}× {name} for {price}?',{count:n(),name:itemName(i),price:coinText(c)}):t('Sell {name} for {price}?',{name:itemName(i),price:coinText(c)}),confirmLabel:t('Sell')}))act(()=>sellItem(a,i.id,n()));});
+    const refresh=()=>{const v=Number.isFinite(n())||!amount?valueNow():0;sell.disabled=busy||!(v>0);priceNote.textContent=v>0?t('Sells for {price}',{price:coinText(copperToCoins(v))}):'';};refresh();if(amount)amount.addEventListener('input',refresh);
+    const drop=button(t('Discard'),async()=>{if(amount&&!row.reportValidity())return;if(await askConfirm({title:t('Discard'),message:amount?t('Discard {count}× {name}?',{count:n(),name:itemName(i)}):t('Discard {name}?',{name:itemName(i)}),confirmLabel:t('Discard'),danger:true}))act(()=>discardItem(a,i.id,n()));},'mp-danger');drop.disabled=busy;
+    row.append(sell,drop);detail.append(row,priceNote);
   }else detail.append(el('small','mp-muted',t(why)));
   if(!unidentified(i))detail.append(editBlock(i,a,{el,button,act,busy}));
 }

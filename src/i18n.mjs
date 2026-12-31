@@ -1000,6 +1000,19 @@ const keys = {
 "Before a change to class, ancestry or background":"PF2EMP.AU_3",
 "This spell could not be found in the compendium.":"PF2EMP.AU_4",
 "Variant · Dual class (experimental)":"PF2EMP.AU_5",
+"Price":"PF2EMP.AU_6",
+"Sell {count}× {name} for {price}?":"PF2EMP.AU_7",
+"Discard {count}× {name}?":"PF2EMP.AU_8",
+"Sells for {price}":"PF2EMP.AU_9",
+"Companion type":"PF2EMP.AU_10",
+"Companion name":"PF2EMP.AU_11",
+"Specializations could not be loaded.":"PF2EMP.AU_12",
+"The level plan of the companion could not be calculated.":"PF2EMP.AU_13",
+"At 0 HP: dying and wounded are handled in the Combat tab.":"PF2EMP.AU_14",
+"Stamina":"PF2EMP.AU_15",
+"Stamina variant: damage reduces temporary HP, then Stamina, then HP.":"PF2EMP.AU_16",
+"New Stamina":"PF2EMP.AU_17",
+"Set Stamina":"PF2EMP.AU_18",
 };
 
 export function loc(key) {

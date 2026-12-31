@@ -990,5 +990,18 @@
   "PF2EMP.AU_2": "Die tägliche Sicherung ist fehlgeschlagen. Lege im Menü eine Sicherung von Hand an.",
   "PF2EMP.AU_3": "Vor Änderung von Klasse, Abstammung oder Hintergrund",
   "PF2EMP.AU_4": "Dieser Zauber wurde im Kompendium nicht gefunden.",
-  "PF2EMP.AU_5": "Variante · Zwei Klassen (experimentell)"
+  "PF2EMP.AU_5": "Variante · Zwei Klassen (experimentell)",
+  "PF2EMP.AU_6": "Preis",
+  "PF2EMP.AU_7": "{count}× {name} für {price} verkaufen?",
+  "PF2EMP.AU_8": "{count}× {name} wegwerfen?",
+  "PF2EMP.AU_9": "Verkaufserlös: {price}",
+  "PF2EMP.AU_10": "Art des Begleiters",
+  "PF2EMP.AU_11": "Name des Begleiters",
+  "PF2EMP.AU_12": "Spezialisierungen konnten nicht geladen werden.",
+  "PF2EMP.AU_13": "Der Stufenplan des Begleiters konnte nicht berechnet werden.",
+  "PF2EMP.AU_14": "Bei 0 TP: Sterbend und Verwundet stehen im Kampf-Tab.",
+  "PF2EMP.AU_15": "Ausdauer",
+  "PF2EMP.AU_16": "Ausdauervariante: Schaden trifft erst temporäre TP, dann Ausdauer, dann TP.",
+  "PF2EMP.AU_17": "Neue Ausdauer",
+  "PF2EMP.AU_18": "Ausdauer setzen"
 }

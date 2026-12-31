@@ -60,7 +60,7 @@ import {addCounterpart,addSpecialization,specializationChoices,addEvolution,evol
 import {canHeroReroll,heroReroll,heroPoints} from './combat.mjs';
 import {raiseEnabled,raisePlan,raiseEidolon} from './eidolon-levelup-wire.mjs';
 import {stepKey,checkPicks,ABILITIES,boostCount as BOOST_N} from './eidolon-levelup.mjs';
-import {ID,characters,resource,changeResource,changeTempHP,setTempHP,tempHP,applyHpChange,staminaOn,statistics,roll,conditionChoices,adjustCondition,modifiers,setHP,strikes,executeStrike,postAction,useBasicAction,basicActions} from './adapter.mjs';
+import {ID,characters,resource,changeResource,changeTempHP,setTempHP,tempHP,applyHpChange,staminaOn,staminaOf,setStamina,statistics,roll,conditionChoices,adjustCondition,modifiers,setHP,strikes,executeStrike,postAction,useBasicAction,basicActions} from './adapter.mjs';
 const translateTab=key=>game.i18n?.lang?.startsWith('de')&&key==='Gear'?'Ausrüstung':t(key);
 const tabs=['Build','About','Combat','Defense','Offense','Gear','Skills','Spells','Pets','Feats','Actions','Menu'];
 let root, actorId, screen='start', tab='About', busy=false, notice='', pending=false;
@@ -158,12 +158,12 @@ function profLabel(rank){return `${t('Proficiency rank')} ${rankName(rank)}`;}
 function statRow(p,a,s){const r=line(p,statisticLabel(s.slug,s.label),signed(s.mod));const details=iconBtn('info','Info',()=>{expanded=expanded===s.slug?'':s.slug;render();});details.setAttribute('aria-expanded',String(expanded===s.slug));r.append(details);const b=iconBtn('d20','Roll',()=>act(async()=>{return runNative(()=>roll(a,s.slug,quickRoll));}),'mp-roll');b.disabled=busy;r.append(b);if(expanded===s.slug){const d=el('div','mp-breakdown');const mods=modifiers(a,s.slug);const hasProf=mods.some(m=>m.type==='proficiency');if(Number.isFinite(s.rank)&&!hasProf)line(d,t('Proficiency rank'),rankName(s.rank));if(!mods.length)d.append(el('p','mp-muted',t("No modifier details exposed.")));for(const m of mods)line(d,m.type==='proficiency'&&Number.isFinite(s.rank)?profLabel(s.rank):t(loc(m.label)),`${signed(m.value)}${m.enabled?'':t(" (inactive)")}`);p.append(d);}}
 function statRows(p,a,kind){for(const s of statistics(a,kind)){if(kind==='skills'&&!statisticLabel(s.slug,s.label).toLocaleLowerCase().includes(skillQuery.toLocaleLowerCase()))continue;statRow(p,a,s);}}
 function rollPreference(p){const label=el('label','mp-option');const c=el('input');c.type='checkbox';c.checked=quickRoll;c.addEventListener('change',()=>{quickRoll=c.checked;});label.append(c,document.createTextNode(t("Quick roll (skip modifier dialog)")));p.append(label);}
-function amountRow(a,hp){
+function amountRow(a,hp,{note=true}={}){
  const stamina=staminaOn();const row=el('div','mp-hp-row mp-hp-amount');row.append(el('small','mp-muted',t('Amount')));
  const form=el('form','mp-hp-form');const input=el('input');input.type='number';input.inputMode='numeric';input.step='1';input.min='1';input.max='9999';input.required=true;input.setAttribute('aria-label',t('Amount'));
- const mk=(mode,text,cls)=>{const b=el('button',cls,text);b.type='button';b.disabled=busy||stamina||!Number.isFinite(hp.value)||!Number.isFinite(hp.max)||hp.max<=0;b.addEventListener('click',()=>{if(!form.reportValidity())return;act(()=>applyHpChange(a,input.valueAsNumber,mode));});return b;};
+ const mk=(mode,text,cls)=>{const b=el('button',cls,text);b.type='button';b.disabled=busy||!Number.isFinite(hp.value)||!Number.isFinite(hp.max)||hp.max<=0;b.addEventListener('click',()=>{if(!form.reportValidity())return;act(()=>applyHpChange(a,input.valueAsNumber,mode));});return b;};
  form.append(input,mk('damage',t('Damage'),'mp-damage'),mk('heal',t('Heal'),'mp-heal'));form.addEventListener('submit',e=>e.preventDefault());
- row.append(form);if(stamina)row.append(el('small','mp-muted',t('Stamina variant: change HP on the PF2e sheet.')));else if(hp.value===0)row.append(el('small','mp-muted',t('At 0 HP check Dying and Wounded on the PF2e sheet.')));return row;
+ row.append(form);if(stamina&&note)row.append(el('small','mp-muted',t('Stamina variant: damage reduces temporary HP, then Stamina, then HP.')));if(note&&hp.value===0)row.append(el('small','mp-muted',t('At 0 HP: dying and wounded are handled in the Combat tab.')));return row;
 }
 function hpRow(a,o){
  const row=el('div','mp-hp-row'+(o.temp?' mp-hp-row-temp':''));row.append(el('small','mp-muted',o.label));
@@ -181,11 +181,11 @@ function defense(p,a){
  const hpCard=el('details','mp-health');hpCard.open=hpExpanded.has(a.id);
  const summary=el('summary','mp-health-summary');const label=el('small','mp-muted mp-health-label',t('Hit points'));const numbers=el('div','mp-health-numbers');
  const tempBox=el('div','mp-temp');tempBox.setAttribute('aria-label',`${t('Temporary HP')}: ${temp}`);const tempFull=el('small','mp-temp-full',t('Temporary HP')),tempShort=el('small','mp-temp-short',t('Temp. HP'));tempFull.setAttribute('aria-hidden','true');tempShort.setAttribute('aria-hidden','true');tempBox.append(tempFull,tempShort,el('strong','',String(temp)));
- numbers.append(el('strong','',`${hp.value} / ${hp.max}`),tempBox);
+ numbers.append(el('strong','',`${hp.value} / ${hp.max}`),...(staminaOf(a)?[el('small','mp-temp',`${t('Stamina')}: ${staminaOf(a).value} / ${staminaOf(a).max}`)]:[]),tempBox);
  const bar=el('div','mp-health-bar');const fill=el('div','');fill.style.width=`${Number.isFinite(hp.value/hp.max)?Math.max(0,Math.min(100,hp.value/hp.max*100)):0}%`;bar.append(fill);
  summary.append(ac,label,numbers,bar);hpCard.append(summary);vitals.append(hpCard);p.append(vitals);
  const h=el('div','mp-health-edit');
- h.append(amountRow(a,hp),hpRow(a,{label:t('Hit points'),value:hp.value,min:0,max:hp.max,valid:Number.isFinite(hp.value)&&Number.isFinite(hp.max),aria:t('New current hit points'),setLabel:t('Set HP'),delta:d=>changeResource(a,'hp',d),set:v=>setHP(a,v)}),hpRow(a,{label:t('Temp. HP'),value:temp,min:0,max:999,valid:Number.isFinite(temp),aria:t('New temporary hit points'),setLabel:t('Set temporary HP'),delta:d=>changeTempHP(a,d),set:v=>setTempHP(a,v),temp:true}));hpCard.append(h);hpCard.addEventListener('toggle',()=>{if(!hpCard.isConnected)return;if(hpCard.open)hpExpanded.add(a.id);else hpExpanded.delete(a.id);});
+ h.append(amountRow(a,hp),hpRow(a,{label:t('Hit points'),value:hp.value,min:0,max:hp.max,valid:Number.isFinite(hp.value)&&Number.isFinite(hp.max),aria:t('New current hit points'),setLabel:t('Set HP'),delta:d=>changeResource(a,'hp',d),set:v=>setHP(a,v)}),...(staminaOf(a)?[hpRow(a,{label:t('Stamina'),value:staminaOf(a).value,min:0,max:staminaOf(a).max,valid:true,aria:t('New Stamina'),setLabel:t('Set Stamina'),delta:d=>setStamina(a,staminaOf(a).value+d),set:v=>setStamina(a,v)})]:[]),hpRow(a,{label:t('Temp. HP'),value:temp,min:0,max:999,valid:Number.isFinite(temp),aria:t('New temporary hit points'),setLabel:t('Set temporary HP'),delta:d=>changeTempHP(a,d),set:v=>setTempHP(a,v),temp:true}));hpCard.append(h);hpCard.addEventListener('toggle',()=>{if(!hpCard.isConnected)return;if(hpCard.open)hpExpanded.add(a.id);else hpExpanded.delete(a.id);});
  const saves=block(p,t('Saving throws'));saves.classList.add('mp-defense-saves');
  for(const slug of ['fortitude','reflex','will']){const stat=statistics(a,'saves').find(s=>s.slug===slug);if(stat)statRow(saves,a,stat);}
  const other=statistics(a,'saves').filter(s=>!['fortitude','reflex','will'].includes(s.slug));for(const stat of other)statRow(saves,a,stat);
@@ -264,7 +264,7 @@ const companionOpen=new Set();
 const companionKindLabel={eidolon:'Eidolon',animal:'Animal companion',minion:'Companion'};
 const createDraft=new Map();
 function createBlock(p,a){
- const flag=game.user?.getFlag?.(ID,REQ_FLAG)??{};const pending=Object.values(flag).some(r=>r.state==='open');
+ const flag=game.user?.getFlag?.(ID,REQ_FLAG)??{};const pending=Object.values(flag).some(r=>r.state==='open'&&(!r.masterId||r.masterId===a.id));
  const b=block(p,t('Create companion'));
  if(pending){b.append(el('p','mp-muted',t('Companion request is waiting for a GM.')));return;}
  const kinds=[...(masterFitsKind('animal',a)?[['animal','Animal companion']]:[]),...(masterFitsKind('eidolon',a)?[['eidolon','Eidolon']]:[]),...(masterFitsKind('familiar',a)&&!familiarsFor(a).mine.length?[['familiar','Familiar']]:[])];
@@ -293,7 +293,7 @@ function createBlock(p,a){
  const fill=async()=>{speciesSel.replaceChildren();for(const c of await sourceChoices(draft.kind)){const o=el('option','',c.name);o.value=c.uuid;o.selected=c.uuid===draft.species;speciesSel.append(o);}draft.species=speciesSel.value;speciesSel.hidden=draft.kind==='familiar';await loadSpecs();};
  kindSel.addEventListener('change',()=>{draft.kind=kindSel.value;draft.species='';draft.picks={};fill();});
  speciesSel.addEventListener('change',()=>{draft.species=speciesSel.value;draft.picks={};loadSpecs();});
- fill();refreshGo();b.append(kindSel,speciesSel,form,nameIn,go);
+ fill();refreshGo();kindSel.setAttribute('aria-label',t('Companion type'));speciesSel.setAttribute('aria-label',t('Species'));nameIn.setAttribute('aria-label',t('Companion name'));b.append(kindSel,speciesSel,form,nameIn,go);
 }
 function petsView(p,a){
  const pr=pairing();const own=companionKind(a);
@@ -331,7 +331,7 @@ function specializationButtons(row,c,r,have){
   const go=button(t('Add specialization'),()=>act(async()=>{const slug=sel.value;specPick.delete(c.id);await addSpecialization(c,slug,plan.mode);notice=t('Counterpart added.');}));
   go.disabled=busy||!sel.value;sel.addEventListener('change',()=>{specPick.set(c.id,sel.value);go.disabled=busy||!sel.value;});
   const group=el('div','mp-row-actions');group.append(sel,go);row.append(group);
- }).catch(e=>console.warn(ID,'specializations',e));
+ }).catch(e=>{console.warn(ID,'specializations',e);if(row.isConnected)row.append(el('small','mp-plan-review',t('Specializations could not be loaded.')));});
 }
 // Fehlendes Gegenstück des Meisters auf den Tiergefährten legen (Einstellung writeCompanion).
 const evoPick=new Map();
@@ -390,7 +390,7 @@ function raiseBlock(card,master,c){
     selects.push(sel);label.append(el('span','',s.kind==='boosts'?t('Boost {n}',{n:i+1}):t('Attributes')),sel);row.append(label);}
    fill();b.append(row);}
   refresh();b.append(go);
- }).catch(e=>{console.warn(ID,'eidolon level plan',e);b.remove();});
+ }).catch(e=>{console.warn(ID,'eidolon level plan',e);if(b.isConnected)b.append(el('p','mp-plan-review',t('The level plan of the companion could not be calculated.')));});
 }
 function companionPanel(p,master,c,source,openByDefault){
  const card=el('details','mp-panel mp-companion');card.open=companionOpen.has(c.id)||(openByDefault&&!companionOpen.has('closed:'+c.id));
@@ -399,7 +399,8 @@ function companionPanel(p,master,c,source,openByDefault){
  card.addEventListener('toggle',()=>{if(!card.isConnected)return;if(card.open){companionOpen.add(c.id);companionOpen.delete('closed:'+c.id);}else{companionOpen.delete(c.id);companionOpen.add('closed:'+c.id);}});
  const v=el('div','mp-companion-vitals');line(v,t('Armor class'),c.system.attributes.ac?.value??'—');
  const hp=resource(c,'hp');const hr=line(v,t('Hit points'),`${hp.value} / ${hp.max}`);
- for(const d of [-1,1]){const bt=glyphBtn(d<0?'minus':'plus',()=>act(()=>changeResource(c,'hp',d)));bt.setAttribute('aria-label',t(d<0?'{label} decrease':'{label} increase',{label:t('Hit points')}));bt.disabled=busy||!Number.isFinite(hp.value)||!Number.isFinite(hp.max)||(d<0?hp.value<=0:hp.value>=hp.max);hr.append(bt);}
+ for(const d of [-1,1]){const bt=glyphBtn(d<0?'minus':'plus',()=>act(()=>changeResource(c,'hp',d),{queue:true}),'mp-queue');bt.setAttribute('aria-label',t(d<0?'{label} decrease':'{label} increase',{label:t('Hit points')}));bt.disabled=busy||!Number.isFinite(hp.value)||!Number.isFinite(hp.max)||(d<0?hp.value<=0:hp.value>=hp.max);hr.append(bt);}
+ if(c.isOwner)v.append(amountRow(c,hp,{note:false}));
  card.append(v);
  const at=block(card,t('Attributes'));for(const k of ['str','dex','con','int','wis','cha'])line(at,attributeLabel(k),signed(c.system.abilities?.[k]?.mod??0));
  const def=block(card,t('Defense'));def.classList.add('mp-defense-saves');rollPreference(def);const per=c.getStatistic?.('perception');if(per)statRow(def,c,{slug:'perception',label:per.label,mod:per.mod,rank:per.rank});for(const s of statistics(c,'saves'))statRow(def,c,s);

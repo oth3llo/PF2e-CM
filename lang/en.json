@@ -990,5 +990,18 @@
   "PF2EMP.AU_2": "The daily backup failed. Create a manual backup in the menu.",
   "PF2EMP.AU_3": "Before a change to class, ancestry or background",
   "PF2EMP.AU_4": "This spell could not be found in the compendium.",
-  "PF2EMP.AU_5": "Variant · Dual class (experimental)"
+  "PF2EMP.AU_5": "Variant · Dual class (experimental)",
+  "PF2EMP.AU_6": "Price",
+  "PF2EMP.AU_7": "Sell {count}× {name} for {price}?",
+  "PF2EMP.AU_8": "Discard {count}× {name}?",
+  "PF2EMP.AU_9": "Sells for {price}",
+  "PF2EMP.AU_10": "Companion type",
+  "PF2EMP.AU_11": "Companion name",
+  "PF2EMP.AU_12": "Specializations could not be loaded.",
+  "PF2EMP.AU_13": "The level plan of the companion could not be calculated.",
+  "PF2EMP.AU_14": "At 0 HP: dying and wounded are handled in the Combat tab.",
+  "PF2EMP.AU_15": "Stamina",
+  "PF2EMP.AU_16": "Stamina variant: damage reduces temporary HP, then Stamina, then HP.",
+  "PF2EMP.AU_17": "New Stamina",
+  "PF2EMP.AU_18": "Set Stamina"
 }
