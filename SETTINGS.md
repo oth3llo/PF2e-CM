@@ -28,7 +28,7 @@ Menüs (Reihenfolge): Änderungen seit dem letzten Login (GM), Zielstufen (GM), 
 
 ## Unsichtbar (`config:false`)
 
-- `theme`: Darstellung Dunkel/Hell (Client, Standard `dark`), gewählt im Modulmenü unter "Menü".
+- `theme`: Darstellung `eisen` oder `pergament` (Client, Standard `eisen`), gewählt im Modulmenü unter "Menü". Spiegel im localStorage-Schlüssel `pf2emp-theme`, damit das Thema vor dem Foundry-Start gilt.
 - `levelTarget`: Zielstufen (Welt). Hat zusätzlich ein gleichnamiges Menü, das ist in Foundry getrennt registriert und unproblematisch.
 - `gmSeen`: zuletzt vom GM gesehener Stand (Welt).
 

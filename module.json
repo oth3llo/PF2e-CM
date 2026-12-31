@@ -29,14 +29,15 @@
   ],
   "styles": [
     "styles/tokens.css",
-    "styles/theme-light.css",
     "styles/mobile.css",
     "styles/design-system.css",
     "styles/compact.css",
     "styles/rpg.css",
     "styles/codex.css",
     "styles/polish.css",
-    "styles/tablet.css"
+    "styles/tablet.css",
+    "styles/fonts.css",
+    "styles/art-themes.css"
   ],
   "languages": [
     {

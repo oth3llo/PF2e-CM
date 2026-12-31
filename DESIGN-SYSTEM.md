@@ -9,6 +9,10 @@ Stand 22.12.2026. Palette seit 0.7.10 wieder die kühle Codex-Palette (Jules, 22
 - Tab-Symbole kommen über `data-codex-section` an den Tab-Buttons (Schlüssel = interne Tab-Namen). Der Begleiter-Tab behält sein Linien-Symbol. Neue Tabs ohne Relief behalten das Linien-Symbol.
 - Bilder von Dokumenten (`actor.img`, `item.img`) werden nicht gefiltert; nur die Fassung ist gestaltet.
 
+## Themes (seit dem Theme-Paket, Entwurf)
+
+Zwei Themes auf demselben Designsystem: `eisen` (Eisen & Glut, Standard) und `pergament` (Pergament & Leder). Das Thema steht als `data-mp-theme` am `<html>`, gewählt im Menü ("Darstellung"), gespeichert als Client-Einstellung `theme` (`src/theme.mjs`). Alle Werte stehen in `styles/art-themes.css` (zuletzt geladen, nach `tablet.css` und `fonts.css`), je Thema als Tokens (`--mp-*`, `--art-*`) in einem Block und danach gemeinsame Regeln für beide. Neue Komponenten verwenden weiter nur Tokens; Materialflächen und Rahmen kommen über `--art-*`. Schriften: `styles/fonts.css` (lokal, OFL). Bildmaterial: `assets/themes/`. Beide Themes müssen bei jeder UI-Änderung geprüft werden.
+
 ## Prinzipien
 
 1. Ein Charakterbuch, kein Dashboard. Abschnitte sind linierte Seiten (Haarlinie oben, Titel), keine Kästen. Karten gibt es nur für Dinge, die man wählen kann (Talent, Zauber, Gegenstand) und für Slots.

@@ -6,8 +6,8 @@ const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
 const css=read('styles/tablet.css');
 const manifest=JSON.parse(read('module.json'));
 
-test('TABLET-1 tablet.css is registered last so it can override the shell layers',()=>{
- assert.equal(manifest.styles.at(-1),'styles/tablet.css');
+test('TABLET-1 tablet.css is the last layout layer; only the theme layers (fonts, art-themes: colour and material) come after it',()=>{
+ assert.deepEqual(manifest.styles.slice(manifest.styles.indexOf('styles/tablet.css')),['styles/tablet.css','styles/fonts.css','styles/art-themes.css']);
  assert.ok(manifest.styles.indexOf('styles/codex.css')<manifest.styles.indexOf('styles/tablet.css'));
 });
 

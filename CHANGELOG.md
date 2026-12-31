@@ -1,3 +1,13 @@
+# Unveröffentlicht (Entwurf, kein Release)
+
+## Zwei Themes: Eisen & Glut und Pergament & Leder
+
+- Neue Auswahl "Darstellung" im Menü (Block "Menü"): Eisen & Glut (dunkel, Standard) und Pergament & Leder (hell). Gespeichert pro Gerät (Client-Einstellung `theme`, unsichtbar in den Foundry-Einstellungen), wirkt sofort ohne Neuladen. Ein lokaler Zwischenspeicher setzt das Thema schon beim Laden des Moduls, damit der Start nicht kurz im falschen Design erscheint.
+- Nur die visuelle Schicht ändert sich: `styles/art-themes.css` (Farben, Materialflächen, Rahmen, Schaltflächen, Reliefsymbole, Schriften) liegt als letzte Schicht über den bestehenden Stilen. Inhalte, Anordnung, Navigation, Funktionen und die Verbesserungen aus A/B bleiben. Es gibt keine Änderung an Datenhaltung, Regeln oder Markup.
+- Schriften lokal eingebunden (SIL OFL, ohne CDN): Cinzel und Alegreya für Überschriften, Source Sans 3 für Text und Werte. Dateien und Lizenzen in `assets/fonts/`.
+- Neues Bildmaterial in `assets/themes/` (rund 1,6 MB). Rechte: siehe `assets/themes/README.md`.
+- Der bisherige Platzhalter "Hell" aus dem Entwurf (PR 143) entfällt.
+
 # 0.14.0
 
 ## Kein Klassenmerkmal und kein Talent braucht mehr den PF2e-Bogen
