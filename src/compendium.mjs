@@ -12,7 +12,7 @@ const haystacks=new WeakMap();
 export function matchesSearch(item,query){let h=haystacks.get(item);if(h===undefined){h=searchText(bilingualIndexNames(item));if(item&&typeof item==='object')haystacks.set(item,h);}return h.includes(searchText(query));}
 // The default index (name, type, img) is already loaded at startup. Asking for more fields costs a server round trip per pack, so skip packs that cannot hold the wanted types.
 export function packMayHold(pack,types){const index=pack?.index;if(!index||typeof index.values!=='function'||!index.size)return true;for(const i of index.values())if(types.includes(i.type))return true;return false;}
-const INDEX_FIELDS=['name','type','img','flags.babele.originalName','originalName','system.level.value','system.slug','system.maxTakable','system.prerequisites.value','system.ancestry.slug','system.category','system.traits.rarity','system.traits.value','system.traits.traditions','system.identification.status','system.price.value','system.time.value'];
+const INDEX_FIELDS=['name','type','img','flags.babele.originalName','originalName','system.level.value','system.slug','system.maxTakable','system.prerequisites.value','system.ancestry.slug','system.category','system.traits.rarity','system.traits.value','system.traits.traditions','system.identification.status','system.price.value','system.price.per'];
 const rowRequests=new Map();
 // Translated slim rows of one pack, read once per page load.
 export function packRows(pack){

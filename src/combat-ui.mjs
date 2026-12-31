@@ -92,7 +92,7 @@ function hpBlock(p,a,{el,block,line,button,act},off){
   const input=el('input');input.type='number';input.inputMode='numeric';input.step='1';input.min='1';input.max='9999';input.required=true;input.setAttribute('aria-label',t('Amount'));input.placeholder=t('Amount');
   const mk=(mode,text,cls)=>{const x=button(text,()=>{if(!form.reportValidity())return;act(()=>changeHp(a,input.valueAsNumber,mode));},cls);x.disabled=off||!(s.max>0);return x;};
   form.addEventListener('submit',e=>e.preventDefault());
-  form.append(input,mk('damage',t('Damage'),'mp-danger'),mk('heal',t('Healing'),'mp-primary'));
+  form.append(input,mk('damage',t('Damage'),'mp-damage'),mk('heal',t('Healing'),'mp-heal'));
   b.append(form);
   if(stamina)b.append(el('small','mp-muted',t('Stamina variant: damage reduces temporary HP, then Stamina, then HP.')));
   const n=undoSize(a);
