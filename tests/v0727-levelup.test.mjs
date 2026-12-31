@@ -297,3 +297,35 @@ test('MAN-5 manual attributes with gradual boosts: blocked in the middle of a gr
  const r=await checkLevelUp(a,{user,target:{mode:'group',groupLevel:9},deps:deps([{key:'5:class:0',eligibility:'met'}]).check});
  assert.ok(r.blocked.some(b=>b.reason==='boosts-gap-manual'));assert.equal(a.calls.length,0);
 });
+
+// 0.14.0 (Bogen-frei): PF2e-Fragen beim Anlegen beantwortet das Modul selbst, wenn `ask` übergeben wird.
+function fakePrompt(name,choices){const sel={v:undefined};return {constructor:{name:'PickAThingPrompt'},item:{name},prompt:'Select',choices,allowNoSelection:false,selection:undefined,closed:false,close(){this.closed=true;return Promise.resolve();}};}
+function promptingActor(a,handlersRef,names){const real=a.createEmbeddedDocuments.bind(a);const prompts=[];a.createEmbeddedDocuments=async(t,d,o)=>{await real(t,d,o);for(const n of names){const p=fakePrompt(n,[{value:'a',label:'A'},{value:'b',label:'B'}]);prompts.push(p);handlersRef.forEach(h=>h(p));await new Promise(r=>setTimeout(r,5));}};return prompts;}
+test('0.14.0-LU-7 with ask, PF2e questions of a created feat are answered by the module and the level is applied',async()=>{
+ const a=actor(4),user=env(plan5(),[entry]);
+ const handlers=[];globalThis.Hooks={on:(n,f)=>{handlers.push(f);return handlers.length;},off:()=>{}};
+ const prompts=promptingActor(a,handlers,['Gate Junction','Energized Spark']);
+ const seen=[];
+ const r=await applyLevelUp(a,{user,now:1000,wait:async()=>{},ask:async info=>{seen.push(info.name);return 'b';},deps:deps([{key:'5:class:0',eligibility:'met'}])});
+ assert.equal(r.level,5);assert.deepEqual(seen,['Gate Junction','Energized Spark']);
+ assert.deepEqual(prompts.map(p=>p.selection.value),['b','b']);assert.equal(a._source.system.details.level.value,5);assert.equal(markerOf(a),null);
+});
+test('0.14.0-LU-8 cancelling a module question rolls everything back',async()=>{
+ const a=actor(4),user=env(plan5(),[entry]);
+ const handlers=[];globalThis.Hooks={on:(n,f)=>{handlers.push(f);return handlers.length;},off:()=>{}};
+ promptingActor(a,handlers,['Gate Junction']);
+ const {CANCEL}=await import('../src/abc-write.mjs');
+ await assert.rejects(applyLevelUp(a,{user,wait:async()=>{},ask:async()=>CANCEL,deps:deps([{key:'5:class:0',eligibility:'met'}])}),/Cancelled/);
+ assert.equal(a.items.contents.length,0);assert.equal(a._source.system.details.level.value,4);assert.equal(markerOf(a),null);
+});
+import {gradualGroupBefore} from '../src/advancement.mjs';
+test('0.14.0-MAN-6 manual attributes with gradual boosts: the plan fills the earlier boosts of the group, otherwise the old block stays',async()=>{
+ const a=manualMods(actor(4)),user=env(plan5(),[entry]);globalThis.game.pf2e.settings.variants.gab=true;
+ const v={gab:true};
+ const p=plan5();p.boosts[2]=['str'];p.boosts[3]=['dex'];p.boosts[4]=['con'];p.boosts[5]=['wis'];
+ assert.deepEqual(gradualGroupBefore(a,p,5,v),['str','dex','con']);
+ assert.equal(gradualGroupBefore(a,plan5(),5,v),null,'earlier levels unknown');
+ const r=await checkLevelUp(a,{user,target:{mode:'group',groupLevel:9},deps:deps([{key:'5:class:0',eligibility:'met'}]).check});
+ assert.ok(r.blocked.some(b=>b.reason==='boosts-gap-manual'));
+ const b=actor(4);globalThis.game.pf2e.settings.variants.gab=true;assert.equal(gradualGroupBefore(b,p,5,v),null,'a non-manual sheet still needs its real boosts');
+});
