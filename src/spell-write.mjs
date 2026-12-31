@@ -4,7 +4,7 @@
 // Nie hp.value, nie Zaubereinträge löschen oder neu anlegen. Hinter der Welteinstellung `writeBuild` (setzt der Kern voraus).
 import {slugOf} from './access.mjs';
 import {readPlan} from './planner.mjs';
-import {focusWanted,parseGranted,domainOf} from './focus-spells.mjs';
+import {focusWanted,parseGranted,parseGrantedVariant,bloodlineVariant,domainOf} from './focus-spells.mjs';
 import {parseSchool} from './l1-extras.mjs';
 import {spellFacts,levelNeeds,levelSlotsFor,readSpellPlan,levelSpellState} from './spell-plan.mjs';
 import {classSpellcasting,spellKind,grantedRanks} from './spell-needs.mjs';
@@ -21,7 +21,7 @@ const newId=()=>globalThis.foundry?.utils?.randomID?.()??Array.from({length:16},
 // `load(entry)` holt den Zauber aus dem Kompendium (Rückgabe: Dokument oder Quelle); Standard: fromUuid auf Pack und Id der Wahl.
 const defaultLoad=async e=>{const doc=await globalThis.fromUuid?.(`Compendium.${e.pack}.Item.${e.id}`);return doc?.toObject?.()??doc??null;};
 
-export async function prepareSpellStep(actor,level,{user=globalThis.game?.user,load=defaultLoad,makeId=newId,plannedFeats=[]}={}){
+export async function prepareSpellStep(actor,level,{user=globalThis.game?.user,load=defaultLoad,makeId=newId,plannedFeats=[],domainChoice=null}={}){
  const facts=spellFacts(actor),notes=[],result={status:'none',preview:[],creates:[],itemUpdates:[],actorUpdate:{},expected:{},journal:{},notes};
  if(!facts.classSlug)return result;
  const caster=!!classSpellcasting(facts.classSlug);
@@ -87,9 +87,12 @@ export async function prepareSpellStep(actor,level,{user=globalThis.game?.user,l
   if(facts.classSlug==='sorcerer'&&level>1){
    const b=tagged(srcItems,'sorcerer-bloodline');
    if(b){
-    const g=parseGranted(b.system?.description?.value),prev=def.slots[level-1]??{},row=def.slots[level]??{};
+    const html=b.system?.description?.value,g=parseGranted(html),vg=parseGrantedVariant(html,bloodlineVariant(b)),hasVariant=Object.keys(vg).length>0,prev=def.slots[level-1]??{},row=def.slots[level]??{};
     for(const r of Object.keys(row).map(Number).filter(r=>r>0&&r<=9&&row[r]>0&&(prev[r]??0)===0)){
-     const u=g[r];if(u?.length!==1){notes.push({code:'granted-variable',rank:r});continue;}
+     let u=g[r];
+     // Gewählte Variante bekannt (Drache, Elementar, Dschinn): ihr Abschnitt füllt die Ränge, die oben nur "variable" heißen; ohne Eintrag gewährt die Variante dort nichts.
+     if(u?.length!==1&&hasVariant){u=vg[r];if(!u?.length)continue;}
+     if(u?.length!==1){notes.push({code:'granted-variable',rank:r});continue;}
      const ref=uuidEntry(u[0]),src=ref?await load({...ref,name:u[0]}):null;
      if(!src||src.type!=='spell'){notes.push({code:'granted-unresolved',rank:r});continue;}
      const slug=src.system?.slug??slugOf(src);if(known.has(slug)){notes.push({code:'granted-already-known',rank:r,spell:src.name});continue;}
@@ -115,7 +118,7 @@ export async function prepareSpellStep(actor,level,{user=globalThis.game?.user,l
  // Nur was durch die geplanten Talente neu dazukommt; in einen vorhandenen Fokuseintrag, nie einen neuen Eintrag.
  {
   let planned=[];try{planned=readPlan(actor,user).filter(e=>e.level===level).map(e=>e.identity).filter(Boolean);}catch{planned=[];}
-  const before=focusWanted({classSlug:facts.classSlug,items:srcItems}),withPlan=focusWanted({classSlug:facts.classSlug,items:[...srcItems,...plannedFeats.filter(f=>f?.type==='feat')],planned});
+  const before=focusWanted({classSlug:facts.classSlug,items:srcItems}),withPlan=focusWanted({classSlug:facts.classSlug,items:[...srcItems,...plannedFeats.filter(f=>f?.type==='feat')],planned,domainChoice});
   const fresh=withPlan.spells.filter(w=>w.rank==='lesson'||!before.spells.some(b=>b.uuid===w.uuid));
   for(const n of withPlan.notes)if(!before.notes.some(b=>JSON.stringify(b)===JSON.stringify(n)))notes.push(n);
   // Domänentalente der Stufe: ohne vorbelegte Wahl (rule.selection) ist die Domäne unbekannt, dann nur melden.

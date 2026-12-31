@@ -192,7 +192,18 @@ export async function applyLevelUp(actor, {user = globalThis.game?.user, now = c
     for (const e of entries) docs[e.slot] = await (deps.resolveDoc ?? defaultResolve)(e);
     step = buildStep(actor, level, plan, entries, docs, deps.newId);
     // Zauberschritt (Plätze, gewählte Zauber, Signaturzauber): liefert nur Daten, der Kern schreibt.
-    const spell = await (deps.prepareSpell ?? prepareSpellStep)(actor, level, {user, plannedFeats: step.creates.filter(c => c?.type === 'feat')});
+    const prepare = (extra = {}) => (deps.prepareSpell ?? prepareSpellStep)(actor, level, {user, plannedFeats: step.creates.filter(c => c?.type === 'feat'), ...extra});
+    let spell = await prepare();
+    // Advanced Domain bei mehreren Domänen: PF2e fragt nicht, das Modul fragt, zu welcher Domäne der fortgeschrittene Zauber gehört.
+    const domainNote = spell.notes?.find(n => n?.code === 'domain-choice-needed' && n.domains?.length > 1);
+    const askNow = ask ?? liveAsk;
+    if (domainNote && typeof askNow === 'function') {
+      const {t} = await import('./i18n.mjs');
+      const label = d => String(d).replace(/-/g, ' ').replace(/^./, c => c.toUpperCase());
+      const pick = await askNow({name: t('Advanced domain'), prompt: t('Which domain does the advanced spell belong to?'), choices: domainNote.domains.map(d => ({value: d, label: label(d), img: null})), allowNoSelection: false});
+      if (pick === null || pick === undefined || typeof pick === 'symbol') throw Error('Cancelled.');
+      spell = await prepare({domainChoice: pick});
+    }
     if (spell.status === 'blocked') throw Error('Level up is not ready.');
     step.creates.push(...(spell.creates ?? [])); step.createdIds.push(...(spell.creates ?? []).map(c => c._id));
     for (const {feature, stored} of check.featureCreates ?? []) {

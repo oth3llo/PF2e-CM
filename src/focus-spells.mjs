@@ -28,6 +28,44 @@ export function parseGranted(html) {
   return out;
 }
 
+// Abschnitt der gewählten Variante (Elementar: Einfluss, Drache: Tradition des Ahns, Dschinn: Art) für die Zauber, deren Rang von der
+// Wahl abhängt. Die Beschreibung führt je Variante einen Abschnitt ("Air—Sorcerous Gifts cantrip: ...", "Arcane—Tradition arcane ...
+// 2nd: ...", "Janni 2nd: ..."). Gibt {} zurück, wenn die Variante unbekannt ist oder ihr Abschnitt fehlt.
+const VARIANT_LABELS = ['Air', 'Earth', 'Fire', 'Metal', 'Water', 'Wood', 'Arcane', 'Divine', 'Occult', 'Primal', 'Faydhaan', 'Ifrit', 'Jaathoom', 'Jabali', 'Janni', 'Marid', 'Shaitan'];
+const variantStart = label => new RegExp(`(?:^|[\\s;.])${label}(?:—|\\s+(?=\\d(?:st|nd|rd|th)\\b))`);
+export function parseGrantedVariant(html, variant) {
+  const text = marked(html), key = typeof variant === 'string' ? variant.trim() : '';
+  if (!key) return {};
+  const label = key[0].toUpperCase() + key.slice(1).toLowerCase();
+  const heading = Math.max(...['Elemental Influences', 'Draconic Exemplars', 'Genie Type'].map(h => text.lastIndexOf(h)));
+  if (heading < 0 || !VARIANT_LABELS.includes(label)) return {};
+  const body = text.slice(heading), m = variantStart(label).exec(body);
+  if (!m) return {};
+  const from = m.index + m[0].length;
+  let end = body.length;
+  for (const other of VARIANT_LABELS) {
+    if (other === label) continue;
+    const mm = variantStart(other).exec(body.slice(from));
+    if (mm) end = Math.min(end, from + mm.index);
+  }
+  const seg = body.slice(from, end), out = {}, items = list => list.filter(u => /\.Item\./.test(u)); // Verweise auf Journale (Zusatztext) sind keine Zauber
+  const c = items(after(seg, '(?:cantrip|Zaubertrick)')); if (c.length) out[0] = c;
+  for (let r = 1; r <= 9; r++) { const u = items(after(seg, ORDINAL(r))); if (u.length) out[r] = u; }
+  return out;
+}
+// Wahl der Blutlinie aus dem Item (ChoiceSet-Auswahl): Drache nach Tradition des Ahns, Elementar und Dschinn nach Wert. null, wenn keine Wahl.
+export function bloodlineVariant(item) {
+  const rules = Array.isArray(item?.system?.rules) ? item.system.rules : [];
+  for (const r of rules) {
+    if (r?.key !== 'ChoiceSet') continue;
+    const sel = r.selection ?? item?.flags?.pf2e?.rulesSelections?.[r.flag];
+    if (sel === undefined || sel === null) continue;
+    const v = typeof sel === 'object' ? (r.flag === 'dragonBloodline' ? sel.tradition : sel.slug) : sel;
+    if (typeof v === 'string' && v) return v;
+  }
+  return null;
+}
+
 // Tradition aus der Beschreibung ("Tradition primal" oder "Spell List primal"); null, wenn die Wahl (Drachenahn) sie erst festlegt.
 export function parseTradition(html) {
   const DE = {arkan: 'arcane', göttlich: 'divine', okkult: 'occult', natur: 'primal'};
@@ -68,7 +106,7 @@ export function domainOf(feat) {
 // Fokuszauber, die der Charakter nach seinen Merkmalen und Talenten haben soll.
 // items: Quellen der Items (toObject). planned: Slugs von Talenten, die mit der Stufe dazukommen (Plan), noch nicht auf dem Bogen.
 // Rückgabe {spells:[{uuid, source, rank:'initial'|'advanced'|'greater', tradition|null}], notes:[{code, ...}]}.
-export function focusWanted({classSlug, items = [], planned = []} = {}) {
+export function focusWanted({classSlug, items = [], planned = [], domainChoice = null} = {}) {
   const feats = items.filter(i => i?.type === 'feat');
   const slugs = new Set([...feats.map(slugOfItem), ...planned]);
   const spells = [], notes = [];
@@ -118,7 +156,8 @@ export function focusWanted({classSlug, items = [], planned = []} = {}) {
     for (const d of domains) { const e = domainSpells(d); if (e) take(e.initial, d, 'initial', 'divine'); else notes.push({code: 'domain-unknown', domain: d}); }
     if (slugs.has('advanced-domain')) {
       if (domains.length === 1) take(domainSpells(domains[0])?.advanced ?? null, domains[0], 'advanced', 'divine');
-      else notes.push({code: 'domain-choice-needed'});
+      else if (domainChoice && domains.includes(domainKey(domainChoice))) take(domainSpells(domainChoice)?.advanced ?? null, domainKey(domainChoice), 'advanced', 'divine');
+      else notes.push({code: 'domain-choice-needed', domains});
     }
   }
   for (const slug of FOCUS_CHOICE_FEATS) if (slugs.has(slug)) notes.push({code: 'focus-choice-needed', feat: slug});
@@ -126,8 +165,13 @@ export function focusWanted({classSlug, items = [], planned = []} = {}) {
 }
 
 // Zauber eines gewährten Rangs für ein Repertoire (Zauberer): {uuids, missing:[Rang]} für die verlangten Ränge.
-export function grantedFor(html, ranks) {
+export function grantedFor(html, ranks, variant = null) {
   const g = parseGranted(html), uuids = [], missing = [];
+  // Mit bekannter Variante füllt ihr Abschnitt die Ränge, die oben nur "variable" heißen; Ränge ohne Eintrag sind dann nicht gewährt.
+  const v = variant ? parseGrantedVariant(html, variant) : {};
+  const known = Object.keys(v).length > 0;
+  for (const r of ranks) if (known && !(g[r]?.length === 1)) g[r] = v[r] ?? [];
+  if (known) { const none = ranks.filter(r => !g[r]?.length); for (const r of none) delete g[r]; ranks = ranks.filter(r => g[r]?.length); }
   for (const r of ranks) { const u = g[r]; if (u?.length === 1) uuids.push({rank: r, uuid: u[0]}); else missing.push(r); }
   return {uuids, missing};
 }
