@@ -1026,5 +1026,7 @@
   "PF2EMP.AU_38": "No matching item in your inventory. Choose again and pick a new item instead.",
   "PF2EMP.NB_1": "Advanced domain",
   "PF2EMP.NB_2": "Which domain does the advanced spell belong to?",
+  "PF2EMP.KP_1": "Bought {count} × {name} for {price}. Coins now: {coins}.",
+  "PF2EMP.KP_2": "Added to the inventory: {name}.",
   "PF2EMP.AU_39": "Choose again"
 }

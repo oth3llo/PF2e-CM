@@ -1036,6 +1036,8 @@ const keys = {
 "Choose again":"PF2EMP.AU_39",
 "Advanced domain":"PF2EMP.NB_1",
 "Which domain does the advanced spell belong to?":"PF2EMP.NB_2",
+"Bought {count} × {name} for {price}. Coins now: {coins}.":"PF2EMP.KP_1",
+"Added to the inventory: {name}.":"PF2EMP.KP_2",
 };
 
 export function loc(key) {

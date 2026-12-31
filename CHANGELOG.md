@@ -1,3 +1,9 @@
+# 0.14.2
+
+## Kompendium bleibt nach Kaufen und Hinzufügen offen
+
+- Nach Kaufen oder Hinzufügen schließt sich das Kompendium nicht mehr. Die Fußleiste zeigt einen deutlichen Hinweis ("Gekauft: 1 × … für … Münzen jetzt: …" bzw. "Zum Inventar hinzugefügt: …") und das neue Guthaben. Fehler (z. B. zu wenig Münzen) erscheinen ebenfalls dort. Beim nächsten Antippen einer Zeile verschwindet der Hinweis.
+
 # 0.14.1
 
 ## Start mit dem letzten Charakter

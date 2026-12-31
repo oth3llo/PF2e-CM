@@ -416,3 +416,6 @@ html.mp-boot :is(#interface,#board,#hud,#pause,#camera-views,#loading){display:n
 #pf2e-mobile-player .mp-spell-card .mp-spell-controls{display:flex;grid-template-columns:none}
 #pf2e-mobile-player .mp-spell-card .mp-spell-controls>button.mp-cast{min-width:0;margin-right:0;padding-inline:var(--mp-space-3)}
 }
+/* Hinweis in der Kompendium-Fußleiste nach Kaufen/Hinzufügen */
+#pf2e-mobile-player .mp-footer-note{margin:0;padding:var(--mp-space-2) var(--mp-space-3);border-left:3px solid var(--mp-ok);background:var(--mp-inset);font-weight:600;overflow-wrap:anywhere}
+#pf2e-mobile-player .mp-footer-note.mp-plan-blocked{border-left-color:var(--mp-err)}
