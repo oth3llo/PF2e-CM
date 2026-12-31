@@ -39,10 +39,7 @@ test("0.7.27-CS-L5A-03 array, string path, filter, attacks and unarmedAttacks ar
   assert.equal(c.rules.length, 6);
 });
 
-test("0.7.27-CS-L5A-04 ownedItems, query and drops-only are desktop with their reason", () => {
-  const owned = classifyChoiceRules([{ key: "ChoiceSet", choices: { ownedItems: true, types: ["weapon"] } }]);
-  assert.equal(owned.mode, "desktop");
-  assert.equal(owned.rules[0].reason, "owned-items");
+test("0.7.27-CS-L5A-04 query and drops-only are desktop with their reason", () => {
   assert.equal(classifyChoiceRules([{ key: "ChoiceSet", choices: { query: "x" } }]).rules[0].reason, "query");
   assert.equal(classifyChoiceRules([{ key: "ChoiceSet", allowedDrops: { label: "x" } }]).rules[0].reason, "drops-only");
 });
@@ -120,8 +117,14 @@ test("0.7.27-CS-L5A-13 applyChoiceModes blocks desktop rows once, idempotent, an
 test("0.7.27-CS-L5A-15 choiceSetComplete treats a desktop feat as complete (cannot be fixed on the phone)", () => {
   const c = classifyChoiceRules([
     { key: "ChoiceSet", flag: "a", choices: ["x"] },
-    { key: "ChoiceSet", flag: "b", choices: { ownedItems: true, types: ["weapon"] } },
+    { key: "ChoiceSet", flag: "b", choices: { query: "x" } },
   ]);
   assert.equal(c.mode, "desktop");
   assert.equal(choiceSetComplete({ choiceSelections: {} }, c), true);
+});
+
+test("AUD-B07 ownedItems is a pick (Exemplar ikons): PF2e lists the owned items, the phone asks", () => {
+  const c = classifyChoiceRules([{ key: "ChoiceSet", flag: "existingIkon", predicate: ["x-origin:existing"], choices: { ownedItems: true, types: ["weapon"] } }]);
+  assert.equal(c.mode, "pick");
+  assert.equal(c.rules[0].reason, undefined);
 });

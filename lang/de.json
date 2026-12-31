@@ -1022,5 +1022,7 @@
   "PF2EMP.AU_34": "Schaden oder Heilung",
   "PF2EMP.AU_35": "Werte direkt setzen",
   "PF2EMP.AU_36": "Bereits im Kampf:",
-  "PF2EMP.AU_37": "Der Kampf ist angelegt, aber noch nicht gestartet. Würfle Initiative, um beizutreten."
+  "PF2EMP.AU_37": "Der Kampf ist angelegt, aber noch nicht gestartet. Würfle Initiative, um beizutreten.",
+  "PF2EMP.AU_38": "Kein passender Gegenstand im Inventar. Wähle noch einmal und nimm stattdessen einen neuen Gegenstand.",
+  "PF2EMP.AU_39": "Neu wählen"
 }

@@ -3,6 +3,7 @@
    Legacy names (--mp-panel, --mp-raised, ...) stay as aliases so old rules keep working. */
 #pf2e-mobile-player,.mp-launcher,#pf2e-mp-boot,.mp-native-roll,.mp-native-window{
  /* Surfaces: Obsidian, dunkler Stahl (Codex-Palette, von Jules am 22.12.2026 gewählt). Elevation by tone, not by shadow. */
+ --mp-rar-dot-uncommon:#e0813f; --mp-rar-dot-rare:#8296ff; --mp-rar-dot-unique:#c98be8;
  --mp-bg:#141719; --mp-surface-1:#1b2021; --mp-surface-2:#252c2e; --mp-surface-3:#303739; --mp-inset:#101415;
  /* Text */
  --mp-text:#e1d6bf; --mp-text-2:#c9c0ad; --mp-muted:#b0aa9c; --mp-disabled:#6f6c63;

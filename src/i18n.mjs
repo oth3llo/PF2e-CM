@@ -1032,6 +1032,8 @@ const keys = {
 "Set values directly":"PF2EMP.AU_35",
 "Already in the encounter:":"PF2EMP.AU_36",
 "The encounter is set up but has not started. Roll initiative to join.":"PF2EMP.AU_37",
+"No matching item in your inventory. Choose again and pick a new item instead.":"PF2EMP.AU_38",
+"Choose again":"PF2EMP.AU_39",
 };
 
 export function loc(key) {

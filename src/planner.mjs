@@ -69,14 +69,14 @@ async function itemChoiceSpecs(a,item,pack,known,deps){
   if(r?.key!=='ChoiceSet'||(r.selection!==undefined&&r.selection!==null)||r.predicate)return;
   const c=r.choices;if(!c||typeof c!=='object'||Array.isArray(c)||typeof c.itemType!=='string'||!Array.isArray(c.filter))return;
   const flag=typeof r.flag==='string'&&r.flag?r.flag:typeof r.rollOption==='string'&&r.rollOption?r.rollOption:`choice${i}`;
-  if(!known.has(flag))open.push({flag});
+  if(!known.has(flag))open.push({flag,i});
  });
  if(open.length!==1)return [];
  try{
   const load=deps.itemChoices??(async(actor,uuid)=>(await import('./choice-options.mjs')).choiceOptions(actor,uuid,{}));
   const id=item?.id??item?._id;const res=await load(a,`Compendium.${pack}.Item.${id}`);
   const opts=res?.next?.options;
-  if(res?.desktop||!Array.isArray(opts)||!opts.length||opts.length>300)return [];
+  if(res?.desktop||!Array.isArray(opts)||!opts.length||opts.length>300||(res.next.index!==undefined&&res.next.index!==open[0].i))return [];
   const options=opts.filter(o=>typeof o?.value==='string'&&o.value).map(o=>({value:o.value,label:String(o.label??o.value),plain:true}));
   if(!options.length)return [];
   return [{flag:open[0].flag,prompt:String(res.next.prompt??''),plainPrompt:true,options}];
