@@ -80,7 +80,7 @@ function encounterBlock(p,a,{el,block,line,button,act,runNative,quickRoll},off){
 
 function hpBlock(p,a,{el,block,line,button,act},off){
   const s=vitalState(a.system.attributes);
-  const b=block(p,t('Hit points'));b.classList.add('mp-combat-hp');
+  const b=block(p,t('Hit points'));b.classList.add('mp-combat-hp');b.firstChild.classList.add('mp-sr-only');b.setAttribute('aria-label',t('Hit points'));
   const big=el('div','mp-combat-hp-big');
   big.append(el('strong','',`${s.hp} / ${s.max}`));
   if(s.temp>0)big.append(el('small','mp-temp',`${t('Temp. HP')}: ${s.temp}`));
