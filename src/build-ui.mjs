@@ -89,7 +89,7 @@ function multiPicker(host, kind, {el, button}, {filter = () => true, picked, lim
     list.replaceChildren(); count();
     for (const x of rows.slice(0, 120)) {
       const b = button(x.name, () => {
-        if (picked.has(x.uuid)) picked.delete(x.uuid); else if (picked.size < limit) picked.set(x.uuid, x.name);
+        if (picked.has(x.uuid)) picked.delete(x.uuid); else if (picked.size < limit) { picked.set(x.uuid, x.name); (picked.slugs ??= new Map()).set(x.uuid, x.row?.system?.slug ?? ''); }
         b.classList.toggle('is-on', picked.has(x.uuid)); count(); onChange?.();
       }, picked.has(x.uuid) ? 'is-on' : '');
       list.append(b);
@@ -116,6 +116,8 @@ function runWizard(deps, {title, kinds, actor = null, resume = null, name = fals
   const body = el('div', 'mp-build-body'); d.append(body);
   const st = {name: (actor ?? resume)?.name ?? '', entries: {}, picks: {}, sources: {}, free: [], busy: false, error: '', target: null, w: null};
   d.addEventListener('close', () => st.w?.cancel());
+  d.addEventListener('cancel', e => { if (st.busy && !st.w) e.preventDefault(); });
+  const lock = on => { const x = d.querySelector('.mp-dialog-close'); if (x) x.disabled = on; };
   const steps = [...(name ? ['name'] : []), ...kinds, 'attributes', 'summary'];
   let i = 0;
   const go = n => { i = n; draw().catch(e => { st.error = t(e?.message ?? 'Operation failed.'); body.append(el('p', 'mp-plan-review', st.error)); }); };
@@ -137,7 +139,7 @@ function runWizard(deps, {title, kinds, actor = null, resume = null, name = fals
       pickerList(body, step, deps, {
         selected: st.entries[step]?.uuid ?? null,
         filter: step === 'heritage' && slug ? row => !row.system?.ancestry?.slug || row.system.ancestry.slug === slug : () => true,
-        onPick: x => { st.entries[step] = x; st.picks[step] = {}; delete st.sources[step]; go(i + 1); },
+        onPick: x => { const before = st.entries[step]?.uuid; st.entries[step] = x; st.picks[step] = {}; delete st.sources[step]; if (step === 'ancestry' && before !== x.uuid) { delete st.entries.heritage; delete st.picks.heritage; delete st.sources.heritage; } go(i + 1); },
       });
       if (st.entries[step]) body.append(el('p', '', `${t('Selected')}: ${st.entries[step].name}`), nav());
       else body.append(nav(false));
@@ -199,12 +201,13 @@ function runWizard(deps, {title, kinds, actor = null, resume = null, name = fals
           const extra = {};
           if (free) extra['system.build.attributes.boosts.1'] = st.free;
           if (!actor) extra[`flags.${ID}.created.state`] = 'levelone';
+          lock(true);
           await writeBuild(target, kinds.map(k => ({kind: k, uuid: st.entries[k].uuid, picks: st.picks[k] ?? {}})), {ask: info => askChoice(info, deps), snapshot, restore, extraUpdate: extra});
           st.busy = false; if (d.open) d.close(); if (!actor) openLevelOne(target, deps, {onDone}); else onDone?.(target);
         } catch (e) {
-          st.busy = false; ok.disabled = false;
+          st.busy = false; ok.disabled = false; lock(false);
           const msg = t(e?.message === 'Cancelled.' ? 'Cancelled. Nothing was changed.' : (e?.message ?? 'Operation failed.'));
-          if (!body.contains(ok)) { go(i); setTimeout(() => body.append(el('p', 'mp-plan-review', msg)), 60); } else body.append(el('p', 'mp-plan-review', msg));
+          body.querySelector('.mp-write-error')?.remove(); if (!body.contains(ok)) { go(i); setTimeout(() => body.append(el('p', 'mp-plan-review mp-write-error', msg)), 60); } else body.append(el('p', 'mp-plan-review mp-write-error', msg));
           console.error(ID, e);
         }
       }, 'mp-primary');
@@ -270,6 +273,8 @@ export function openLevelOne(actor, deps, {onDone} = {}) {
   const d = dialog(t('Level 1 choices'));
   const body = el('div', 'mp-build-body'); d.append(body);
   const st = {feats: {}, skills: [], busy: false};
+  d.addEventListener('cancel', e => { if (st.busy) e.preventDefault(); });
+  const lock = on => { const x = d.querySelector('.mp-dialog-close'); if (x) x.disabled = on; };
   const steps = [...slots.map(sl => ({type: 'feat', slot: sl})), ...(budget > 0 ? [{type: 'skills'}] : []),
     ...(setup?.needsTradition && !tradFromItems ? [{type: 'tradition'}] : []), ...(setup?.cantrips ? [{type: 'spells', rank: 0}] : []), ...(setup?.rank1 ? [{type: 'spells', rank: 1}] : []),
     ...(extras?.choose ?? []).map(c => ({type: 'extra', c})), ...(extras?.apparitions ? [{type: 'apparition'}] : []), {type: 'summary'}];
@@ -305,7 +310,7 @@ export function openLevelOne(actor, deps, {onDone} = {}) {
     } else if (step.type === 'tradition') {
       body.append(el('h3', '', t('Magic tradition')));
       body.append(el('small', 'mp-muted', t('Your bloodline, patron or similar choice sets the tradition. Choose the one it names.')));
-      body.append(pickRow(TRADITIONS.map(x => ({v: x, label: t(x), on: spells.tradition === x})), o => { spells.tradition = o.v; spells.cantrips.clear(); spells.rank1.clear(); draw(); }));
+      body.append(pickRow(TRADITIONS.map(x => ({v: x, label: t(x), on: spells.tradition === x})), o => { if (spells.tradition !== o.v) { spells.tradition = o.v; spells.cantrips.clear(); spells.rank1.clear(); } draw(); }));
       const row = el('div', 'mp-menu-actions');
       if (i > 0) row.append(button(t('Back'), () => go(i - 1)));
       const nx = button(t('Next'), () => go(i + 1), 'mp-primary'); nx.disabled = !spells.tradition; row.append(nx); body.append(row);
@@ -315,7 +320,7 @@ export function openLevelOne(actor, deps, {onDone} = {}) {
       const row = el('div', 'mp-menu-actions');
       if (i > 0) row.append(button(t('Back'), () => go(i - 1)));
       const must = !cant && setup.mustHave ? setup.mustHave : null;
-      const ready = () => picked.size === need && (!must || [...picked.values()].some(n => String(n).toLowerCase() === must));
+      const ready = () => picked.size === need && (!must || [...picked.keys()].some(u => picked.slugs?.get(u) === must));
       const nx = button(t('Next'), () => go(i + 1), 'mp-primary'); nx.disabled = !ready(); row.append(nx);
       const ownedSpells = new Set(actor.items.filter(x => x.type === 'spell').map(x => x.slug ?? x.name));
       if (must) body.append(el('p', 'mp-muted', t('This class always has Harm in its list. Pick it as one of the spells.')));
@@ -371,7 +376,7 @@ export function openLevelOne(actor, deps, {onDone} = {}) {
       const row = el('div', 'mp-menu-actions');
       row.append(button(t('Back'), () => go(i - 1)));
       const ok = button(t('Finish character'), async () => {
-        if (st.busy) return; st.busy = true; ok.disabled = true;
+        if (st.busy) return; st.busy = true; ok.disabled = true; lock(true); body.querySelector('.mp-write-error')?.remove();
         try {
           let apparition = null;
           if (extras?.apparitions) {
@@ -391,8 +396,8 @@ export function openLevelOne(actor, deps, {onDone} = {}) {
             extraUpdate: {[`flags.${ID}.created.state`]: 'ready'}});
           st.busy = false; if (d.open) d.close(); onDone?.(actor);
         } catch (e) {
-          st.busy = false; ok.disabled = false;
-          body.append(el('p', 'mp-plan-review', t(e?.message === 'Cancelled.' ? 'Cancelled. Nothing was changed.' : (e?.message ?? 'Operation failed.'))));
+          st.busy = false; ok.disabled = false; lock(false);
+          body.append(el('p', 'mp-plan-review mp-write-error', t(e?.message === 'Cancelled.' ? 'Cancelled. Nothing was changed.' : (e?.message ?? 'Operation failed.'))));
           console.error(ID, e);
         }
       }, 'mp-primary');

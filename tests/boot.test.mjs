@@ -37,7 +37,7 @@ test('BOOT-2 failure kinds, emergency after two failures, urls',()=>{
  assert.equal(failureKind({online:false,event:'fail'}),'connection');
  assert.equal(failureKind({online:true,event:'timeout'}),'timeout');
  assert.equal(failureKind({online:true,event:'fail'}),'init');
- assert.equal(emergencyVisible(0),false);assert.equal(emergencyVisible(1),false);assert.equal(emergencyVisible(2),true);assert.equal(emergencyVisible('3'),true);
+ assert.equal(emergencyVisible(0),false);assert.equal(emergencyVisible(1),true);assert.equal(emergencyVisible(2),true);assert.equal(emergencyVisible('3'),true);
  assert.equal(emergencyUrl('https://x.test/game?a=1'),'https://x.test/game?a=1&mobile-player=0');
  assert.equal(emergencyUrl('https://x.test/game?mobile-player=1'),'https://x.test/game?mobile-player=0');
  assert.equal(joinPath('/game'),'/join');assert.equal(joinPath('/foundry/game/'),'/foundry/join');
@@ -53,11 +53,11 @@ test('BOOT-3 start shows one loading view, ready removes it and the failure coun
  assert.equal(boot.state,'ready');assert.equal(e.classes.has('mp-boot'),false);assert.equal(e.doc.getElementById('pf2e-mp-boot'),null);
  assert.equal(e.store.has(STORE_FAILS),false);assert.equal(e.timers[0].cleared,true);
 });
-test('BOOT-4 error view: counts the failure, emergency exit only from the second failure on',()=>{
+test('BOOT-4 error view: counts the failure, emergency exit from the first failure on',()=>{
  const e1=env();const b1=createBoot(e1.env);b1.start();b1.fail(new Error('x'));
  const r1=e1.doc.getElementById('pf2e-mp-boot');assert.equal(r1.dataset.state,'error');
  assert.equal(walk(r1).find(x=>x.className==='mp-boot-status').textContent,'Der Kodex konnte nicht geöffnet werden.');
- assert.equal(e1.store.get(STORE_FAILS),'1');assert.equal(r1.querySelector('.mp-boot-emergency').hidden,true);
+ assert.equal(e1.store.get(STORE_FAILS),'1');assert.equal(r1.querySelector('.mp-boot-emergency').hidden,false);
  b1.fail(new Error('again'));assert.equal(e1.store.get(STORE_FAILS),'1','a repeated failure in the same page load counts once');
  const e2=env({failures:1});const b2=createBoot(e2.env);b2.start();b2.fail(new Error('x'));
  assert.equal(e2.store.get(STORE_FAILS),'2');assert.equal(e2.doc.getElementById('pf2e-mp-boot').querySelector('.mp-boot-emergency').hidden,false);

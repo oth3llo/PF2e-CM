@@ -122,7 +122,7 @@ export function shieldControls(row,i,a,{el,button,act,busy}){
     const form=el('form','mp-hp-form mp-combat-amount');form.addEventListener('submit',e=>e.preventDefault());
     const amount=numberInput(el,t('Amount'),undefined,1);amount.required=true;
     const go=sign=>()=>{if(form.reportValidity())act(()=>changeShieldHp(a,i.id,sign*amount.valueAsNumber));};
-    form.append(amount,button(t('Shield damage'),go(-1),'mp-danger'),button(t('Repair'),go(1),'mp-primary'));row.append(form);
+    const dmg=button(t('Shield damage'),go(-1),'mp-danger'),rep=button(t('Repair'),go(1),'mp-primary');dmg.disabled=!!busy;rep.disabled=!!busy;form.append(amount,dmg,rep);row.append(form);
   }
   undoButton(row,a,{button,act});
 }

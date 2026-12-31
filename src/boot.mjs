@@ -7,7 +7,7 @@ import {cleanupWanted} from './mobile-cleanup.mjs';
 
 export const STORE_FAILS = 'pf2e-mp-boot-failures';
 export const WATCHDOG_MS = 60000;
-export const EMERGENCY_AFTER = 2;
+export const EMERGENCY_AFTER = 1;
 
 // init: page is loading. ready: shell is up (Foundry's interface stays hidden by body.mp-clean).
 // error: start failed or took too long. logout: player chose Abmelden.

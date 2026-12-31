@@ -985,5 +985,10 @@
   "PF2EMP.AT4_1": "Use the buttons on the rows marked Missing.",
   "PF2EMP.AT4_2": "The GM adds the rest.",
   "PF2EMP.AT5_1": "No connection to the server. Nothing was changed.",
-  "PF2EMP.AT6_1": "Another device or the GM is already applying this level. Check the sheet before trying again."
+  "PF2EMP.AT6_1": "Another device or the GM is already applying this level. Check the sheet before trying again.",
+  "PF2EMP.AU_1": "Another change is still running. Wait a moment.",
+  "PF2EMP.AU_2": "The daily backup failed. Create a manual backup in the menu.",
+  "PF2EMP.AU_3": "Before a change to class, ancestry or background",
+  "PF2EMP.AU_4": "This spell could not be found in the compendium.",
+  "PF2EMP.AU_5": "Variant · Dual class (experimental)"
 }

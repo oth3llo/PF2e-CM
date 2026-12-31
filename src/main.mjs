@@ -144,8 +144,16 @@ async function linkCompanion(companion,masterId){
  await game.user.update(masterId?{[`flags.${ID}.companionLinks.${companion.id}`]:masterId}:{[`flags.${ID}.companionLinks.-=${companion.id}`]:null});
 }
 function actor(){return selectable().find(a=>a.id===actorId);}
-async function act(fn){if(busy)return;if(globalThis.game?.socket?.connected===false){notice=t('No connection to the server. Nothing was changed.');render();return;}busy=true;notice='';try{await fn();notice=t("Updated");}catch(e){notice=t(e?.message??'Operation failed.');console.error(ID,e);}finally{busy=false;render();}}
-function counter(parent,a,key,label){const r=resource(a,key);const box=el('div','mp-counter');box.append(el('small','',label),el('strong','',`${r.value} / ${r.max}`));if(key==='hp'){const tmp=tempHP(a);if(tmp>0)box.append(el('small','mp-temp',`${t('Temp. HP')}: ${tmp}`));}const controls=el('div','mp-controls');for(const d of [-1,1]){const b=glyphBtn(d<0?'minus':'plus',()=>act(()=>changeResource(a,key,d)));b.setAttribute('aria-label',t(d<0?'{label} decrease':'{label} increase',{label}));b.disabled=busy||!Number.isFinite(r.value)||!Number.isFinite(r.max)||(d<0?r.value<=0:r.value>=r.max);controls.append(b);}box.append(controls);parent.append(box);}
+// Aktion ausführen. Zwei Eingaben gleichzeitig: Zähler-Schritte (queue) werden nacheinander ausgeführt, alles andere wird sichtbar abgewiesen statt still verworfen.
+// fn darf ACT_CANCEL zurückgeben (z. B. Bestätigung abgelehnt): dann steht keine Erfolgsmeldung da.
+const ACT_CANCEL=Symbol('cancelled');const actQueue=[];
+async function act(fn,{queue=false}={}){
+ if(busy){if(queue){actQueue.push(fn);return;}notice=t('Another change is still running. Wait a moment.');render();return;}
+ if(globalThis.game?.socket?.connected===false){actQueue.length=0;notice=t('No connection to the server. Nothing was changed.');render();return;}
+ busy=true;notice='';root?.classList.add('mp-busy');
+ try{const r=await fn();notice=r===ACT_CANCEL?'':(notice||t("Updated"));}catch(e){notice=t(e?.message??'Operation failed.');console.error(ID,e);actQueue.length=0;}finally{busy=false;root?.classList.remove('mp-busy');render();const next=actQueue.shift();if(next)act(next,{queue:true});}
+}
+function counter(parent,a,key,label){const r=resource(a,key);const box=el('div','mp-counter');box.append(el('small','',label),el('strong','',`${r.value} / ${r.max}`));if(key==='hp'){const tmp=tempHP(a);if(tmp>0)box.append(el('small','mp-temp',`${t('Temp. HP')}: ${tmp}`));}const controls=el('div','mp-controls');for(const d of [-1,1]){const b=glyphBtn(d<0?'minus':'plus',()=>act(()=>changeResource(a,key,d),{queue:true}),'mp-queue');b.setAttribute('aria-label',t(d<0?'{label} decrease':'{label} increase',{label}));b.disabled=busy||!Number.isFinite(r.value)||!Number.isFinite(r.max)||(d<0?r.value<=0:r.value>=r.max);controls.append(b);}box.append(controls);parent.append(box);}
 function profLabel(rank){return `${t('Proficiency rank')} ${rankName(rank)}`;}
 function statRow(p,a,s){const r=line(p,statisticLabel(s.slug,s.label),signed(s.mod));const details=iconBtn('info','Info',()=>{expanded=expanded===s.slug?'':s.slug;render();});details.setAttribute('aria-expanded',String(expanded===s.slug));r.append(details);const b=iconBtn('d20','Roll',()=>act(async()=>{return runNative(()=>roll(a,s.slug,quickRoll));}),'mp-roll');b.disabled=busy;r.append(b);if(expanded===s.slug){const d=el('div','mp-breakdown');const mods=modifiers(a,s.slug);const hasProf=mods.some(m=>m.type==='proficiency');if(Number.isFinite(s.rank)&&!hasProf)line(d,t('Proficiency rank'),rankName(s.rank));if(!mods.length)d.append(el('p','mp-muted',t("No modifier details exposed.")));for(const m of mods)line(d,m.type==='proficiency'&&Number.isFinite(s.rank)?profLabel(s.rank):t(loc(m.label)),`${signed(m.value)}${m.enabled?'':t(" (inactive)")}`);p.append(d);}}
 function statRows(p,a,kind){for(const s of statistics(a,kind)){if(kind==='skills'&&!statisticLabel(s.slug,s.label).toLocaleLowerCase().includes(skillQuery.toLocaleLowerCase()))continue;statRow(p,a,s);}}
@@ -160,7 +168,7 @@ function amountRow(a,hp){
 function hpRow(a,o){
  const row=el('div','mp-hp-row'+(o.temp?' mp-hp-row-temp':''));row.append(el('small','mp-muted',o.label));
  const form=el('form','mp-hp-form');const input=el('input');input.type='number';input.inputMode='numeric';input.step='1';input.required=true;input.min=String(o.min);input.max=String(o.max);input.value=String(o.value);input.setAttribute('aria-label',o.aria);
- const steps=[-1,1].map(d=>{const b=glyphBtn(d<0?'minus':'plus',()=>act(()=>o.delta(d)),'mp-step');b.type='button';b.setAttribute('aria-label',t(d<0?'{label} decrease':'{label} increase',{label:o.label}));b.disabled=busy||!o.valid||(d<0?o.value<=o.min:o.value>=o.max);return b;});
+ const steps=[-1,1].map(d=>{const b=glyphBtn(d<0?'minus':'plus',()=>act(()=>o.delta(d),{queue:true}),'mp-step mp-queue');b.type='button';b.setAttribute('aria-label',t(d<0?'{label} decrease':'{label} increase',{label:o.label}));b.disabled=busy||!o.valid||(d<0?o.value<=o.min:o.value>=o.max);return b;});
  const submit=el('button','mp-set',t('Set'));submit.type='submit';submit.setAttribute('aria-label',o.setLabel);submit.disabled=busy;
  form.append(steps[0],input,steps[1],submit);form.addEventListener('submit',e=>{e.preventDefault();if(form.reportValidity())act(()=>o.set(input.valueAsNumber));});
  row.append(form);return row;
@@ -249,7 +257,7 @@ function menuView(p){const b=block(p,t('Menu'));b.firstChild.classList.add('mp-w
 const dailyChecked=new Set();
 // Tagessicherung für alle eigenen Charaktere und Begleiter (Eidolon, Tiergefährte, Vertrauter), einmal je Sitzung, nacheinander.
 let dailyRunning=false;
-async function dailyBackup(){if(dailyRunning||game.user?.isGM)return;dailyRunning=true;try{for(const a of backupActors()){if(dailyChecked.has(a.id)||!a.isOwner)continue;dailyChecked.add(a.id);try{await dailyIfDue(a);}catch(e){console.warn(ID,'daily backup failed',e);}}}finally{dailyRunning=false;}}
+async function dailyBackup(){if(dailyRunning||game.user?.isGM)return;dailyRunning=true;try{for(const a of backupActors()){if(dailyChecked.has(a.id)||!a.isOwner)continue;dailyChecked.add(a.id);try{await dailyIfDue(a);}catch(e){console.warn(ID,'daily backup failed',e);notice=t('The daily backup failed. Create a manual backup in the menu.');schedule();}}}finally{dailyRunning=false;}}
 
 // One button group per list row so that one or two buttons always sit on one line with the same size.
 const companionOpen=new Set();
@@ -679,7 +687,7 @@ function spellPanel(body,a,selected){
  for(const s of slots){
   const row=el('article','mp-plan-slot');row.dataset.state=s.entry?'filled':'empty';row.dataset.ruleKey=s.key;
   const pickFocus=()=>{const d=dialog(t('Choose a focus spell'));const feat=String(s.group).slice(6);
-   for(const o of FOCUS_CHOICES[feat]?.options??[]){const b=button('',async()=>{const doc=await fromUuid(o.uuid);if(!doc){d.close();return;}d.close();act(()=>saveSpell(a,s,doc,doc.pack??'pf2e.spells-srd'));},'mp-slot-row');const txt=el('span','mp-identity-text');txt.append(el('strong','',o.name));b.append(txt);d.append(b);}};
+   for(const o of FOCUS_CHOICES[feat]?.options??[]){const b=button('',async()=>{const doc=await fromUuid(o.uuid);if(!doc){d.close();notice=t('This spell could not be found in the compendium.');render();return;}d.close();act(()=>saveSpell(a,s,doc,doc.pack??'pf2e.spells-srd'));},'mp-slot-row');const txt=el('span','mp-identity-text');txt.append(el('strong','',o.name));b.append(txt);d.append(b);}};
   const pick=String(s.group).startsWith('focus:')?pickFocus:()=>browse(a,['spell'],false,{title:`${label(s)} · ${t('Character level')} ${selected}`,maxLevel:s.cantrip?1:(s.groupRank??needs.maxRank),predicate:i=>i?.type==='spell',evaluate:i=>verdict(s,i),chooseLabel:'Plan spell',unavailableLabel:'Show unavailable spells',onChoose:(doc,pack)=>saveSpell(a,s,doc,pack.collection)});
   const open=button('',pick,'mp-slot-row');open.disabled=typeof game.user?.setFlag!=='function'||typeof game.user?.getFlag!=='function'||(!facts.traditions.size&&!String(s.group).startsWith('focus:'));
   const txt=el('span','mp-identity-text');txt.append(el('small','mp-slot-kind',label(s)));
@@ -779,6 +787,8 @@ function startView(p){
  const create=button(t('New character'),()=>openCreateWizard(wizardDeps(),{onDone:wizardDone}),'mp-primary');
  const load=button(t('Load character'),()=>{const now=startList();if(now.length===1)loadCharacter(now[0]);else{screen='load';render();}},'mp-primary');load.disabled=!opt.load;
  acts.append(create,load);b.append(acts);
+ const lo=()=>button(t('Log out'),async()=>{if(await askConfirm({title:t('Log out'),message:t('Log out?'),confirmLabel:t('Log out')}))game.logOut();});
+ {const out=el('div','mp-menu-actions');out.append(lo());b.append(out);}
  if(opt.create==='request')b.append(el('p','mp-muted',t('You cannot create actors yourself. The GM creates the empty character after your request.')));
  if(!opt.load){b.append(el('p','mp-muted',t('You have no character to load yet.')));if(!game.user.isGM){const more=el('div','mp-menu-actions');more.append(informButton());b.append(more);}}
  if(notice)b.append(el('p','mp-muted',notice));
@@ -841,7 +851,7 @@ Hooks.once('init',()=>{
   game.settings.register(ID,DEDICATION_KEY,{name:t('Rules · Archetype dedication rule'),hint:t('On: a new dedication feat needs two other feats of the archetype you already follow. Off: the module does not check this.'),scope:'world',config:true,type:Boolean,default:true,restricted:true,onChange});
   game.settings.register(ID,ANCESTRY_FILTER_KEY,{name:t('Rules · Filter ancestry feats by ancestry'),hint:t('On: ancestry feat slots only accept feats of the character\'s ancestry or heritage (and adopted or mixed ancestry) and feats without an ancestry trait. Off: every ancestry feat can be planned.'),scope:'world',config:true,type:Boolean,default:true,restricted:true,onChange});
   game.settings.register(ID,'ancestryParagon',{name:t('Variant · Ancestry paragon'),hint:t('Characters get two ancestry feats at level 1 and another at every odd level. The PF2e system has no setting for this, so the planner uses this one. The character sheet shows the extra feats as bonus feats.'),scope:'world',config:true,type:Boolean,default:false,restricted:true,onChange});
-  game.settings.register(ID,'dualClass',{name:t('Variant · Dual class'),hint:t('Characters have a second class in the planner. The PF2e sheet holds only one class, so the second one exists only in the plan. The rules are not yet checked against the book.'),scope:'world',config:true,type:Boolean,default:false,restricted:true,onChange});
+  game.settings.register(ID,'dualClass',{name:t('Variant · Dual class (experimental)'),hint:t('Characters have a second class in the planner. The PF2e sheet holds only one class, so the second one exists only in the plan. The rules are not yet checked against the book.'),scope:'world',config:true,type:Boolean,default:false,restricted:true,onChange});
   // Obsolete since rarity no longer blocks feats or spells. Kept registered so stored values are not lost.
   game.settings.register(ID,'accessUncommon',{scope:'world',config:false,type:Boolean,default:false,restricted:true,onChange});
   game.settings.register(ID,'accessSlugs',{scope:'world',config:false,type:String,default:'',restricted:true,onChange});

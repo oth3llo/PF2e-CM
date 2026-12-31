@@ -994,7 +994,12 @@ const keys = {
 "Repair":"PF2EMP.EQP_65",
 "Shield hit points":"PF2EMP.EQP_66",
 "The change was refused.":"PF2EMP.EQP_67",
-"Identify the item first.":"PF2EMP.EQP_68"
+"Identify the item first.":"PF2EMP.EQP_68",
+"Another change is still running. Wait a moment.":"PF2EMP.AU_1",
+"The daily backup failed. Create a manual backup in the menu.":"PF2EMP.AU_2",
+"Before a change to class, ancestry or background":"PF2EMP.AU_3",
+"This spell could not be found in the compendium.":"PF2EMP.AU_4",
+"Variant · Dual class (experimental)":"PF2EMP.AU_5",
 };
 
 export function loc(key) {

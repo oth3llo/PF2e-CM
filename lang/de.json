@@ -985,5 +985,10 @@
   "PF2EMP.AT4_1": "Nutze die Knöpfe bei den Zeilen mit \"Fehlt\".",
   "PF2EMP.AT4_2": "Den Rest ergänzt die SL.",
   "PF2EMP.AT5_1": "Keine Verbindung zum Server. Es wurde nichts geändert.",
-  "PF2EMP.AT6_1": "Ein anderes Gerät oder die SL wendet diese Stufe gerade an. Prüfe den Bogen, bevor du es erneut versuchst."
+  "PF2EMP.AT6_1": "Ein anderes Gerät oder die SL wendet diese Stufe gerade an. Prüfe den Bogen, bevor du es erneut versuchst.",
+  "PF2EMP.AU_1": "Eine andere Änderung läuft noch. Einen Moment warten.",
+  "PF2EMP.AU_2": "Die tägliche Sicherung ist fehlgeschlagen. Lege im Menü eine Sicherung von Hand an.",
+  "PF2EMP.AU_3": "Vor Änderung von Klasse, Abstammung oder Hintergrund",
+  "PF2EMP.AU_4": "Dieser Zauber wurde im Kompendium nicht gefunden.",
+  "PF2EMP.AU_5": "Variante · Zwei Klassen (experimentell)"
 }
