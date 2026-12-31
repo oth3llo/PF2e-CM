@@ -2,7 +2,7 @@
 // Regeln (Remaster): Fall auf 0 TP gibt sterbend 1 + verwundet (kritisch 2 + verwundet). Sterbend 4 (oder Maximum nach
 // Verhängnis) ist der Tod. Fällt sterbend auf 0, wird es entfernt und verwundet steigt um 1. Heilung von 0 TP entfernt
 // sterbend ebenso mit verwundet +1. PF2e setzt unconscious über das Sterbend-Item selbst und erhöht verwundet nicht.
-import {ID,owned,hpDelta,staminaOn} from './adapter.mjs';
+import {ID,owned,hpUpdates,staminaOf} from './adapter.mjs';
 
 export const UNDO_LIMIT = 10;
 export const VALUED = ['dying','wounded','doomed'];
@@ -65,11 +65,12 @@ export function snapshot(actor){
     const c = actor.getCondition?.(slug);
     conditions[slug] = c ? (Number.isFinite(c.value) && c.value!==null ? Number(c.value) : 1) : 0;
   }
-  return {hp:Number(hp.value),temp:Number(hp.temp??0),hero:heroPoints(actor),conditions};
+  const sp=staminaOf(actor);
+  return {hp:Number(hp.value),temp:Number(hp.temp??0),...(sp?{sp:sp.value}:{}),hero:heroPoints(actor),conditions};
 }
 export const heroPoints = actor => { const v=Number(actor?.system?.resources?.heroPoints?.value??0); return Number.isFinite(v)?v:0; };
 export function sameSnapshot(a,b){
-  if(a.hp!==b.hp||a.temp!==b.temp||(a.hero??0)!==(b.hero??0))return false;
+  if(a.hp!==b.hp||a.temp!==b.temp||(a.sp??null)!==(b.sp??null)||(a.hero??0)!==(b.hero??0))return false;
   return TRACKED.every(slug=>(a.conditions[slug]??0)===(b.conditions[slug]??0));
 }
 export function changedConditions(from,to){
@@ -179,8 +180,8 @@ export async function undoLast(actor){
   const check = undoCheck(entry,snapshot(actor),slug=>!!actor.getCondition?.(slug)?.isLocked);
   if(!check.ok){if(entry&&check.reason==='Changed in the meantime, cannot undo.')undo.clear(actor.id);throw Error(check.reason);}
   const {before,after}=entry;
-  if(before.hp!==after.hp||before.temp!==after.temp){
-    await actor.update({'system.attributes.hp.value':before.hp,'system.attributes.hp.temp':before.temp});
+  if(before.hp!==after.hp||before.temp!==after.temp||(before.sp??null)!==(after.sp??null)){
+    await actor.update({'system.attributes.hp.value':before.hp,'system.attributes.hp.temp':before.temp,...(before.sp!=null?{'system.attributes.hp.sp.value':before.sp}:{})});
   }
   if((before.hero??0)!==(after.hero??0))await actor.update({'system.resources.heroPoints.value':before.hero});
   // sterbend zuerst entfernen/setzen, unconscious zuletzt: PF2e verwaltet es über sterbend
@@ -192,10 +193,9 @@ export async function undoLast(actor){
 /** TP ändern wie bisher (rohes Update), danach Sterbend-Folgen bei Heilung von 0 TP. */
 export async function changeHp(actor,amount,mode){
   if(!owned(actor))throw Error('Invalid HP change.');
-  if(staminaOn())throw Error('Stamina variant: change HP on the PF2e sheet.');
   const state = vitalState(actor.system.attributes);
-  const updates = hpDelta({value:state.hp,max:state.max,temp:state.temp},amount,mode);
-  const newHp = updates['system.attributes.hp.value'];
+  const updates = hpUpdates(actor,amount,mode,{value:state.hp,max:state.max,temp:state.temp});
+  const newHp = updates['system.attributes.hp.value']??state.hp;
   await recorded(actor,mode==='damage'?'Damage':'Healing',async()=>{
     await actor.update(updates);
     const heal = healPlan(state,newHp,{unconscious:!!actor.getCondition?.('unconscious')});

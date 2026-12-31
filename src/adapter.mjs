@@ -3,15 +3,15 @@ export const clamp = (n,min,max) => Math.min(max,Math.max(min,n));
 export const owned = a => a?.type === 'character' && a.isOwner;
 export const characters = () => (game.actors?.contents ?? []).filter(owned);
 export function resource(a,key) {
-  const r = key === 'hp' ? a.system.attributes.hp : a.system.resources.heroPoints;
+  const r = key === 'hp' ? a.system.attributes.hp : key === 'focus' ? a.system.resources.focus : a.system.resources.heroPoints;
   return {value:Number(r.value),max:Number(r.max)};
 }
 export async function changeResource(a,key,delta) {
   if (!owned(a)) throw Error('Character is not editable.');
-  if (!['hp','hero'].includes(key) || !Number.isSafeInteger(delta)) throw Error('Invalid resource change.');
+  if (!['hp','hero','focus'].includes(key) || !Number.isSafeInteger(delta)) throw Error('Invalid resource change.');
   const {value,max}=resource(a,key);
   if (!Number.isFinite(value)||!Number.isFinite(max)||max<0) throw Error('Resource unavailable.');
-  const path=key==='hp'?'system.attributes.hp.value':'system.resources.heroPoints.value';
+  const path=key==='hp'?'system.attributes.hp.value':key==='focus'?'system.resources.focus.value':'system.resources.heroPoints.value';
   await a.update({[path]:clamp(value+delta,0,max)});
 }
 /** Same arithmetic as PF2e ActorPF2e#calculateHealthDelta: damage drains temporary HP first, HP never leaves 0..max, healing never touches temporary HP. */
@@ -26,10 +26,33 @@ export function hpDelta(hp,amount,mode){
   return updates;
 }
 export const staminaOn=()=>!!globalThis.game?.pf2e?.settings?.variants?.stamina;
+/** Ausdauerpunkte (Variante Stamina) als {value,max}; null, wenn die Variante aus ist oder der Actor keine hat. */
+export function staminaOf(a){
+  if(!staminaOn())return null;
+  const sp=a?.system?.attributes?.hp?.sp??a?.attributes?.hp?.sp;
+  const value=Number(sp?.value),max=Number(sp?.max);
+  return Number.isFinite(value)&&Number.isFinite(max)&&max>0?{value,max}:null;
+}
+/** Updates für Schaden oder Heilung mit Ausdauer: PF2e rechnet selbst (temporäre TP, dann Ausdauer, dann TP). */
+export function staminaUpdates(a,amount,mode){
+  if(!Number.isSafeInteger(amount)||amount<1||amount>9999||!['damage','heal'].includes(mode))throw Error('Invalid HP change.');
+  if(typeof a?.calculateHealthDelta!=='function')throw Error('Stamina variant: change HP on the PF2e sheet.');
+  const hp=a.hitPoints??a.attributes?.hp??a.system.attributes.hp;
+  const sp=a.system?.attributes?.hp?.sp??a.attributes?.hp?.sp??null;
+  const r=a.calculateHealthDelta({hp,sp,delta:mode==='damage'?amount:-amount});
+  if(!r?.updates||typeof r.updates!=='object')throw Error('Invalid HP change.');
+  return r.updates;
+}
+/** Updates für Schaden/Heilung, mit oder ohne Ausdauervariante. */
+export function hpUpdates(a,amount,mode,hp=a.system.attributes.hp){return staminaOn()?staminaUpdates(a,amount,mode):hpDelta(hp,amount,mode);}
 export async function applyHpChange(a,amount,mode){
   if(!owned(a))throw Error('Invalid HP change.');
-  if(staminaOn())throw Error('Stamina variant: change HP on the PF2e sheet.');
-  return a.update(hpDelta(a.system.attributes.hp,amount,mode));
+  return a.update(hpUpdates(a,amount,mode));
+}
+export async function setStamina(a,value){
+  const sp=staminaOf(a);
+  if(!owned(a)||!sp||!Number.isSafeInteger(value))throw Error('Invalid HP change.');
+  return a.update({'system.attributes.hp.sp.value':clamp(value,0,sp.max)});
 }
 export const tempHP=a=>Number(a.system.attributes.hp?.temp??0);
 export async function setTempHP(a,value){

@@ -24,7 +24,7 @@ export function createTargetApp(Base = foundry.applications.api.ApplicationV2) {
       root.append(el('p', t('Characters may advance up to the target level. The module never lowers a level. Players apply the level themselves.')));
       const mode = el('select'); mode.setAttribute('aria-label', t('Mode'));
       for (const [v, label] of [[TARGET_MODE.GROUP, 'Group level'], [TARGET_MODE.CHARACTER, 'Level per character']]) { const o = el('option', t(label)); o.value = v; o.selected = target.mode === v; mode.append(o); }
-      mode.addEventListener('change', () => this.save({...target, mode: mode.value}));
+      mode.addEventListener('change', () => this.save({...readTarget(), mode: mode.value}));
       root.append(mode);
       const levelSelect = (value, onChange, label) => {
         const s = el('select'); s.setAttribute('aria-label', label);
@@ -34,11 +34,11 @@ export function createTargetApp(Base = foundry.applications.api.ApplicationV2) {
         return s;
       };
       if (target.mode === TARGET_MODE.GROUP) {
-        const row = el('label', `${t('Group level')} `); row.append(levelSelect(target.groupLevel, v => this.save({...target, groupLevel: v}), t('Group level'))); root.append(row);
+        const row = el('label', `${t('Group level')} `); row.append(levelSelect(target.groupLevel, v => this.save({...readTarget(), groupLevel: v}), t('Group level'))); root.append(row);
       } else {
         for (const a of levelCharacters()) {
           const row = el('label', `${a.name} (${t('Level')} ${currentLevel(a) ?? '?'}) `);
-          row.append(levelSelect(target.perActor[a.id] ?? null, v => { const perActor = {...target.perActor}; if (v === null) delete perActor[a.id]; else perActor[a.id] = v; this.save({...target, perActor}); }, a.name));
+          row.append(levelSelect(target.perActor[a.id] ?? null, v => { const cur = readTarget(); const perActor = {...cur.perActor}; if (v === null) delete perActor[a.id]; else perActor[a.id] = v; this.save({...cur, perActor}); }, a.name));
           root.append(row);
         }
       }

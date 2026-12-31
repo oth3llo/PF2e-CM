@@ -60,7 +60,7 @@ import {addCounterpart,addSpecialization,specializationChoices,addEvolution,evol
 import {canHeroReroll,heroReroll,heroPoints} from './combat.mjs';
 import {raiseEnabled,raisePlan,raiseEidolon} from './eidolon-levelup-wire.mjs';
 import {stepKey,checkPicks,ABILITIES,boostCount as BOOST_N} from './eidolon-levelup.mjs';
-import {ID,characters,resource,changeResource,changeTempHP,setTempHP,tempHP,applyHpChange,staminaOn,statistics,roll,conditionChoices,adjustCondition,modifiers,setHP,strikes,executeStrike,postAction,useBasicAction,basicActions} from './adapter.mjs';
+import {ID,characters,resource,changeResource,changeTempHP,setTempHP,tempHP,applyHpChange,staminaOn,staminaOf,setStamina,statistics,roll,conditionChoices,adjustCondition,modifiers,setHP,strikes,executeStrike,postAction,useBasicAction,basicActions} from './adapter.mjs';
 const translateTab=key=>game.i18n?.lang?.startsWith('de')&&key==='Gear'?'Ausrüstung':t(key);
 const tabs=['Build','About','Combat','Defense','Offense','Gear','Skills','Spells','Pets','Feats','Actions','Menu'];
 let root, actorId, screen='start', tab='About', busy=false, notice='', pending=false;
@@ -135,6 +135,8 @@ function sideIdentity(a){const d=el('div','mp-side-id');if(a.img){const img=el('
 const signed=n=>Number.isFinite(n)?`${n>=0?'+':''}${n}`:'—';
 function ownerIds(a){return Object.entries(a.ownership??{}).filter(([id,l])=>id!=='default'&&l>=3&&!game.users?.get(id)?.isGM).map(([id])=>id);}
 function companionLinks(){try{return game.user?.getFlag?.(ID,'companionLinks')??{};}catch{return {};}}
+// Actor-IDs, deren Würfe die Ergebnisleiste zeigt: der Charakter, seine Begleiter und sein Vertrauter.
+function rollActorIds(){const a=actor();if(!a)return actorId?[actorId]:[];const ids=[a.id];try{for(const c of pairing().byMaster.get(a.id)??[])if(c?.actor?.id)ids.push(c.actor.id);for(const f of familiarsFor(a).mine??[])if(f?.id)ids.push(f.id);}catch(e){console.warn(ID,'roll actors',e);}return ids;}
 function pairing(){return pairCompanions(characters(),{owners:ownerIds,links:companionLinks()});}
 function selectable(){const all=characters();const pr=pairCompanions(all,{owners:ownerIds,links:companionLinks()});const hidden=new Set([...pr.byMaster.values()].flat().map(x=>x.actor.id));const list=all.filter(a=>!hidden.has(a.id));return list.length?list:all;}
 // Die Zuordnung steht am Begleiter (companionLink), wenn der Spieler ihn besitzt, und zusätzlich im eigenen User-Flag.
@@ -144,23 +146,31 @@ async function linkCompanion(companion,masterId){
  await game.user.update(masterId?{[`flags.${ID}.companionLinks.${companion.id}`]:masterId}:{[`flags.${ID}.companionLinks.-=${companion.id}`]:null});
 }
 function actor(){return selectable().find(a=>a.id===actorId);}
-async function act(fn){if(busy)return;if(globalThis.game?.socket?.connected===false){notice=t('No connection to the server. Nothing was changed.');render();return;}busy=true;notice='';try{await fn();notice=t("Updated");}catch(e){notice=t(e?.message??'Operation failed.');console.error(ID,e);}finally{busy=false;render();}}
-function counter(parent,a,key,label){const r=resource(a,key);const box=el('div','mp-counter');box.append(el('small','',label),el('strong','',`${r.value} / ${r.max}`));if(key==='hp'){const tmp=tempHP(a);if(tmp>0)box.append(el('small','mp-temp',`${t('Temp. HP')}: ${tmp}`));}const controls=el('div','mp-controls');for(const d of [-1,1]){const b=glyphBtn(d<0?'minus':'plus',()=>act(()=>changeResource(a,key,d)));b.setAttribute('aria-label',t(d<0?'{label} decrease':'{label} increase',{label}));b.disabled=busy||!Number.isFinite(r.value)||!Number.isFinite(r.max)||(d<0?r.value<=0:r.value>=r.max);controls.append(b);}box.append(controls);parent.append(box);}
+// Aktion ausführen. Zwei Eingaben gleichzeitig: Zähler-Schritte (queue) werden nacheinander ausgeführt, alles andere wird sichtbar abgewiesen statt still verworfen.
+// fn darf ACT_CANCEL zurückgeben (z. B. Bestätigung abgelehnt): dann steht keine Erfolgsmeldung da.
+const ACT_CANCEL=Symbol('cancelled');const actQueue=[];let busyNotice='';
+async function act(fn,{queue=false}={}){
+ if(busy){if(queue){actQueue.push(fn);return;}notice=t('Another change is still running. Wait a moment.');busyNotice=notice;render();return;}
+ if(globalThis.game?.socket?.connected===false){actQueue.length=0;notice=t('No connection to the server. Nothing was changed.');render();return;}
+ busy=true;notice='';busyNotice='';root?.classList.add('mp-busy');
+ try{const r=await fn();if(notice&&notice===busyNotice)notice='';busyNotice='';notice=r===ACT_CANCEL?'':(notice||t("Updated"));}catch(e){notice=t(e?.message??'Operation failed.');console.error(ID,e);actQueue.length=0;}finally{busy=false;root?.classList.remove('mp-busy');render();const next=actQueue.shift();if(next)act(next,{queue:true});}
+}
+function counter(parent,a,key,label){const r=resource(a,key);const box=el('div','mp-counter');box.append(el('small','',label),el('strong','',`${r.value} / ${r.max}`));if(key==='hp'){const tmp=tempHP(a);if(tmp>0)box.append(el('small','mp-temp',`${t('Temp. HP')}: ${tmp}`));}const controls=el('div','mp-controls');for(const d of [-1,1]){const b=glyphBtn(d<0?'minus':'plus',()=>act(()=>changeResource(a,key,d),{queue:true}),'mp-queue');b.setAttribute('aria-label',t(d<0?'{label} decrease':'{label} increase',{label}));b.disabled=!Number.isFinite(r.value)||!Number.isFinite(r.max)||(d<0?r.value<=0:r.value>=r.max);controls.append(b);}box.append(controls);parent.append(box);}
 function profLabel(rank){return `${t('Proficiency rank')} ${rankName(rank)}`;}
 function statRow(p,a,s){const r=line(p,statisticLabel(s.slug,s.label),signed(s.mod));const details=iconBtn('info','Info',()=>{expanded=expanded===s.slug?'':s.slug;render();});details.setAttribute('aria-expanded',String(expanded===s.slug));r.append(details);const b=iconBtn('d20','Roll',()=>act(async()=>{return runNative(()=>roll(a,s.slug,quickRoll));}),'mp-roll');b.disabled=busy;r.append(b);if(expanded===s.slug){const d=el('div','mp-breakdown');const mods=modifiers(a,s.slug);const hasProf=mods.some(m=>m.type==='proficiency');if(Number.isFinite(s.rank)&&!hasProf)line(d,t('Proficiency rank'),rankName(s.rank));if(!mods.length)d.append(el('p','mp-muted',t("No modifier details exposed.")));for(const m of mods)line(d,m.type==='proficiency'&&Number.isFinite(s.rank)?profLabel(s.rank):t(loc(m.label)),`${signed(m.value)}${m.enabled?'':t(" (inactive)")}`);p.append(d);}}
 function statRows(p,a,kind){for(const s of statistics(a,kind)){if(kind==='skills'&&!statisticLabel(s.slug,s.label).toLocaleLowerCase().includes(skillQuery.toLocaleLowerCase()))continue;statRow(p,a,s);}}
 function rollPreference(p){const label=el('label','mp-option');const c=el('input');c.type='checkbox';c.checked=quickRoll;c.addEventListener('change',()=>{quickRoll=c.checked;});label.append(c,document.createTextNode(t("Quick roll (skip modifier dialog)")));p.append(label);}
-function amountRow(a,hp){
+function amountRow(a,hp,{note=true}={}){
  const stamina=staminaOn();const row=el('div','mp-hp-row mp-hp-amount');row.append(el('small','mp-muted',t('Amount')));
  const form=el('form','mp-hp-form');const input=el('input');input.type='number';input.inputMode='numeric';input.step='1';input.min='1';input.max='9999';input.required=true;input.setAttribute('aria-label',t('Amount'));
- const mk=(mode,text,cls)=>{const b=el('button',cls,text);b.type='button';b.disabled=busy||stamina||!Number.isFinite(hp.value)||!Number.isFinite(hp.max)||hp.max<=0;b.addEventListener('click',()=>{if(!form.reportValidity())return;act(()=>applyHpChange(a,input.valueAsNumber,mode));});return b;};
+ const mk=(mode,text,cls)=>{const b=el('button',cls,text);b.type='button';b.disabled=busy||!Number.isFinite(hp.value)||!Number.isFinite(hp.max)||hp.max<=0;b.addEventListener('click',()=>{if(!form.reportValidity())return;act(()=>applyHpChange(a,input.valueAsNumber,mode));});return b;};
  form.append(input,mk('damage',t('Damage'),'mp-damage'),mk('heal',t('Heal'),'mp-heal'));form.addEventListener('submit',e=>e.preventDefault());
- row.append(form);if(stamina)row.append(el('small','mp-muted',t('Stamina variant: change HP on the PF2e sheet.')));else if(hp.value===0)row.append(el('small','mp-muted',t('At 0 HP check Dying and Wounded on the PF2e sheet.')));return row;
+ row.append(form);if(stamina&&note)row.append(el('small','mp-muted',t('Stamina variant: damage reduces temporary HP, then Stamina, then HP.')));if(note&&hp.value===0)row.append(el('small','mp-muted',t('At 0 HP: dying and wounded are handled in the Combat tab.')));return row;
 }
 function hpRow(a,o){
  const row=el('div','mp-hp-row'+(o.temp?' mp-hp-row-temp':''));row.append(el('small','mp-muted',o.label));
  const form=el('form','mp-hp-form');const input=el('input');input.type='number';input.inputMode='numeric';input.step='1';input.required=true;input.min=String(o.min);input.max=String(o.max);input.value=String(o.value);input.setAttribute('aria-label',o.aria);
- const steps=[-1,1].map(d=>{const b=glyphBtn(d<0?'minus':'plus',()=>act(()=>o.delta(d)),'mp-step');b.type='button';b.setAttribute('aria-label',t(d<0?'{label} decrease':'{label} increase',{label:o.label}));b.disabled=busy||!o.valid||(d<0?o.value<=o.min:o.value>=o.max);return b;});
+ const steps=[-1,1].map(d=>{const b=glyphBtn(d<0?'minus':'plus',()=>act(()=>o.delta(d),{queue:true}),'mp-step mp-queue');b.type='button';b.setAttribute('aria-label',t(d<0?'{label} decrease':'{label} increase',{label:o.label}));b.disabled=!o.valid||(d<0?o.value<=o.min:o.value>=o.max);return b;});
  const submit=el('button','mp-set',t('Set'));submit.type='submit';submit.setAttribute('aria-label',o.setLabel);submit.disabled=busy;
  form.append(steps[0],input,steps[1],submit);form.addEventListener('submit',e=>{e.preventDefault();if(form.reportValidity())act(()=>o.set(input.valueAsNumber));});
  row.append(form);return row;
@@ -173,11 +183,11 @@ function defense(p,a){
  const hpCard=el('details','mp-health');hpCard.open=hpExpanded.has(a.id);
  const summary=el('summary','mp-health-summary');const label=el('small','mp-muted mp-health-label',t('Hit points'));const numbers=el('div','mp-health-numbers');
  const tempBox=el('div','mp-temp');tempBox.setAttribute('aria-label',`${t('Temporary HP')}: ${temp}`);const tempFull=el('small','mp-temp-full',t('Temporary HP')),tempShort=el('small','mp-temp-short',t('Temp. HP'));tempFull.setAttribute('aria-hidden','true');tempShort.setAttribute('aria-hidden','true');tempBox.append(tempFull,tempShort,el('strong','',String(temp)));
- numbers.append(el('strong','',`${hp.value} / ${hp.max}`),tempBox);
+ numbers.append(el('strong','',`${hp.value} / ${hp.max}`),...(staminaOf(a)?[el('small','mp-temp',`${t('Stamina')}: ${staminaOf(a).value} / ${staminaOf(a).max}`)]:[]),tempBox);
  const bar=el('div','mp-health-bar');const fill=el('div','');fill.style.width=`${Number.isFinite(hp.value/hp.max)?Math.max(0,Math.min(100,hp.value/hp.max*100)):0}%`;bar.append(fill);
  summary.append(ac,label,numbers,bar);hpCard.append(summary);vitals.append(hpCard);p.append(vitals);
  const h=el('div','mp-health-edit');
- h.append(amountRow(a,hp),hpRow(a,{label:t('Hit points'),value:hp.value,min:0,max:hp.max,valid:Number.isFinite(hp.value)&&Number.isFinite(hp.max),aria:t('New current hit points'),setLabel:t('Set HP'),delta:d=>changeResource(a,'hp',d),set:v=>setHP(a,v)}),hpRow(a,{label:t('Temp. HP'),value:temp,min:0,max:999,valid:Number.isFinite(temp),aria:t('New temporary hit points'),setLabel:t('Set temporary HP'),delta:d=>changeTempHP(a,d),set:v=>setTempHP(a,v),temp:true}));hpCard.append(h);hpCard.addEventListener('toggle',()=>{if(!hpCard.isConnected)return;if(hpCard.open)hpExpanded.add(a.id);else hpExpanded.delete(a.id);});
+ h.append(amountRow(a,hp),hpRow(a,{label:t('Hit points'),value:hp.value,min:0,max:hp.max,valid:Number.isFinite(hp.value)&&Number.isFinite(hp.max),aria:t('New current hit points'),setLabel:t('Set HP'),delta:d=>changeResource(a,'hp',d),set:v=>setHP(a,v)}),...(staminaOf(a)?[hpRow(a,{label:t('Stamina'),value:staminaOf(a).value,min:0,max:staminaOf(a).max,valid:true,aria:t('New Stamina'),setLabel:t('Set Stamina'),delta:d=>setStamina(a,staminaOf(a).value+d),set:v=>setStamina(a,v)})]:[]),hpRow(a,{label:t('Temp. HP'),value:temp,min:0,max:999,valid:Number.isFinite(temp),aria:t('New temporary hit points'),setLabel:t('Set temporary HP'),delta:d=>changeTempHP(a,d),set:v=>setTempHP(a,v),temp:true}));hpCard.append(h);hpCard.addEventListener('toggle',()=>{if(!hpCard.isConnected)return;if(hpCard.open)hpExpanded.add(a.id);else hpExpanded.delete(a.id);});
  const saves=block(p,t('Saving throws'));saves.classList.add('mp-defense-saves');
  for(const slug of ['fortitude','reflex','will']){const stat=statistics(a,'saves').find(s=>s.slug===slug);if(stat)statRow(saves,a,stat);}
  const other=statistics(a,'saves').filter(s=>!['fortitude','reflex','will'].includes(s.slug));for(const stat of other)statRow(saves,a,stat);
@@ -227,7 +237,7 @@ function inventoryView(p,a){
 
 async function spellView(p,a){
  const top=block(p,t('Spellcasting'));const focus=a.system.resources?.focus;
- if(focus?.max>0)line(top,t('Focus points'),`${focus.value} / ${focus.max}`);
+ if(focus?.max>0){const fr=line(top,t('Focus points'),`${focus.value} / ${focus.max}`);for(const d of [-1,1]){const bt=glyphBtn(d<0?'minus':'plus',()=>act(()=>changeResource(a,'focus',d),{queue:true}),'mp-queue');bt.setAttribute('aria-label',t(d<0?'{label} decrease':'{label} increase',{label:t('Focus points')}));bt.disabled=(d<0?focus.value<=0:focus.value>=focus.max);fr.append(bt);}}
  const search=el('input','mp-search');search.type='search';search.placeholder=t('Search spells');search.setAttribute('aria-label',t('Search spells'));search.value=spellQuery;top.append(search);
  const results=el('div','mp-spell-results');p.append(results);results.append(el('p','mp-muted',t('Loading spells…')));
  const entries=await spellEntries(a);if(!p.isConnected)return;
@@ -239,7 +249,7 @@ async function spellView(p,a){
  for(const {row,index} of filtered){const spell=row.spell, rank=spellRank(row,group);const card=el('article','mp-spell-card');card.dataset.scrollKey=JSON.stringify([id,group.id,index,spell.id,rank]);const identity=el('div','mp-spell-identity');if(spell.img){const img=el('img');img.src=spell.img;img.alt='';identity.append(img);}const text=el('div','mp-spell-name');text.append(el('strong','',itemName(spell)));const meta=[rank?t('Rank {rank}',{rank}):'',row.signature?t('Signature spell'):'',row.expended&&!spell.atWill?t('Expended'):'',row.uses?`${row.uses.value} / ${row.uses.max}`:''].filter(Boolean);text.append(el('small','mp-muted',meta.join(' · ')));identity.append(text);card.append(identity);
  const controls=el('div','mp-spell-controls');const cast=button(t('Cast spell'),()=>nativeRoll(()=>castRow(a,id,group.id,index,spell.id,rank)));cast.classList.add('mp-primary','mp-with-relief');cast.prepend(relief('spark'));cast.disabled=busy||!canCastRow(a,entry,group,row);card.classList.toggle('mp-expended',!canCastRow(a,entry,group,row));const info=iconBtn('chat','Post to chat',()=>act(()=>spell.toMessage()));info.disabled=busy||typeof spell.toMessage!=='function';controls.append(cast,info,descriptionButton(spell));card.append(controls);panel.append(card);}
  if(!spellQuery&&data.isPrepared&&!data.isFlexible){const empty=active.filter(r=>!r).length;if(empty)panel.append(el('p','mp-muted',t('Empty prepared slots: {count}',{count:empty})));}
- if(!spellQuery)prepareControls(panel,a,id,entry,group,data.prepList,{el,button,act,dialog},busy);
+ prepareControls(panel,a,id,entry,group,data.prepList,{el,button,act,dialog},busy);
  }
  }
  };search.addEventListener('input',()=>{spellQuery=search.value;draw();});draw();
@@ -249,14 +259,14 @@ function menuView(p){const b=block(p,t('Menu'));b.firstChild.classList.add('mp-w
 const dailyChecked=new Set();
 // Tagessicherung für alle eigenen Charaktere und Begleiter (Eidolon, Tiergefährte, Vertrauter), einmal je Sitzung, nacheinander.
 let dailyRunning=false;
-async function dailyBackup(){if(dailyRunning||game.user?.isGM)return;dailyRunning=true;try{for(const a of backupActors()){if(dailyChecked.has(a.id)||!a.isOwner)continue;dailyChecked.add(a.id);try{await dailyIfDue(a);}catch(e){console.warn(ID,'daily backup failed',e);}}}finally{dailyRunning=false;}}
+async function dailyBackup(){if(dailyRunning||game.user?.isGM)return;dailyRunning=true;try{for(const a of backupActors()){if(dailyChecked.has(a.id)||!a.isOwner)continue;dailyChecked.add(a.id);try{await dailyIfDue(a);}catch(e){console.warn(ID,'daily backup failed',e);notice=t('The daily backup failed. Create a manual backup in the menu.');schedule();}}}finally{dailyRunning=false;}}
 
 // One button group per list row so that one or two buttons always sit on one line with the same size.
 const companionOpen=new Set();
 const companionKindLabel={eidolon:'Eidolon',animal:'Animal companion',minion:'Companion'};
 const createDraft=new Map();
 function createBlock(p,a){
- const flag=game.user?.getFlag?.(ID,REQ_FLAG)??{};const pending=Object.values(flag).some(r=>r.state==='open');
+ const flag=game.user?.getFlag?.(ID,REQ_FLAG)??{};const pending=Object.values(flag).some(r=>r.state==='open'&&(!r.masterId||r.masterId===a.id));
  const b=block(p,t('Create companion'));
  if(pending){b.append(el('p','mp-muted',t('Companion request is waiting for a GM.')));return;}
  const kinds=[...(masterFitsKind('animal',a)?[['animal','Animal companion']]:[]),...(masterFitsKind('eidolon',a)?[['eidolon','Eidolon']]:[]),...(masterFitsKind('familiar',a)&&!familiarsFor(a).mine.length?[['familiar','Familiar']]:[])];
@@ -285,7 +295,7 @@ function createBlock(p,a){
  const fill=async()=>{speciesSel.replaceChildren();for(const c of await sourceChoices(draft.kind)){const o=el('option','',c.name);o.value=c.uuid;o.selected=c.uuid===draft.species;speciesSel.append(o);}draft.species=speciesSel.value;speciesSel.hidden=draft.kind==='familiar';await loadSpecs();};
  kindSel.addEventListener('change',()=>{draft.kind=kindSel.value;draft.species='';draft.picks={};fill();});
  speciesSel.addEventListener('change',()=>{draft.species=speciesSel.value;draft.picks={};loadSpecs();});
- fill();refreshGo();b.append(kindSel,speciesSel,form,nameIn,go);
+ fill();refreshGo();kindSel.setAttribute('aria-label',t('Companion type'));speciesSel.setAttribute('aria-label',t('Species'));nameIn.setAttribute('aria-label',t('Companion name'));b.append(kindSel,speciesSel,form,nameIn,go);
 }
 function petsView(p,a){
  const pr=pairing();const own=companionKind(a);
@@ -323,7 +333,7 @@ function specializationButtons(row,c,r,have){
   const go=button(t('Add specialization'),()=>act(async()=>{const slug=sel.value;specPick.delete(c.id);await addSpecialization(c,slug,plan.mode);notice=t('Counterpart added.');}));
   go.disabled=busy||!sel.value;sel.addEventListener('change',()=>{specPick.set(c.id,sel.value);go.disabled=busy||!sel.value;});
   const group=el('div','mp-row-actions');group.append(sel,go);row.append(group);
- }).catch(e=>console.warn(ID,'specializations',e));
+ }).catch(e=>{console.warn(ID,'specializations',e);if(row.isConnected)row.append(el('small','mp-plan-review',t('Specializations could not be loaded.')));});
 }
 // Fehlendes Gegenstück des Meisters auf den Tiergefährten legen (Einstellung writeCompanion).
 const evoPick=new Map();
@@ -382,7 +392,7 @@ function raiseBlock(card,master,c){
     selects.push(sel);label.append(el('span','',s.kind==='boosts'?t('Boost {n}',{n:i+1}):t('Attributes')),sel);row.append(label);}
    fill();b.append(row);}
   refresh();b.append(go);
- }).catch(e=>{console.warn(ID,'eidolon level plan',e);b.remove();});
+ }).catch(e=>{console.warn(ID,'eidolon level plan',e);if(b.isConnected)b.append(el('p','mp-plan-review',t('The level plan of the companion could not be calculated.')));});
 }
 function companionPanel(p,master,c,source,openByDefault){
  const card=el('details','mp-panel mp-companion');card.open=companionOpen.has(c.id)||(openByDefault&&!companionOpen.has('closed:'+c.id));
@@ -391,7 +401,8 @@ function companionPanel(p,master,c,source,openByDefault){
  card.addEventListener('toggle',()=>{if(!card.isConnected)return;if(card.open){companionOpen.add(c.id);companionOpen.delete('closed:'+c.id);}else{companionOpen.delete(c.id);companionOpen.add('closed:'+c.id);}});
  const v=el('div','mp-companion-vitals');line(v,t('Armor class'),c.system.attributes.ac?.value??'—');
  const hp=resource(c,'hp');const hr=line(v,t('Hit points'),`${hp.value} / ${hp.max}`);
- for(const d of [-1,1]){const bt=glyphBtn(d<0?'minus':'plus',()=>act(()=>changeResource(c,'hp',d)));bt.setAttribute('aria-label',t(d<0?'{label} decrease':'{label} increase',{label:t('Hit points')}));bt.disabled=busy||!Number.isFinite(hp.value)||!Number.isFinite(hp.max)||(d<0?hp.value<=0:hp.value>=hp.max);hr.append(bt);}
+ for(const d of [-1,1]){const bt=glyphBtn(d<0?'minus':'plus',()=>act(()=>changeResource(c,'hp',d),{queue:true}),'mp-queue');bt.setAttribute('aria-label',t(d<0?'{label} decrease':'{label} increase',{label:t('Hit points')}));bt.disabled=!Number.isFinite(hp.value)||!Number.isFinite(hp.max)||(d<0?hp.value<=0:hp.value>=hp.max);hr.append(bt);}
+ if(c.isOwner)v.append(amountRow(c,hp,{note:false}));
  card.append(v);
  const at=block(card,t('Attributes'));for(const k of ['str','dex','con','int','wis','cha'])line(at,attributeLabel(k),signed(c.system.abilities?.[k]?.mod??0));
  const def=block(card,t('Defense'));def.classList.add('mp-defense-saves');rollPreference(def);const per=c.getStatistic?.('perception');if(per)statRow(def,c,{slug:'perception',label:per.label,mod:per.mod,rank:per.rank});for(const s of statistics(c,'saves'))statRow(def,c,s);
@@ -679,7 +690,7 @@ function spellPanel(body,a,selected){
  for(const s of slots){
   const row=el('article','mp-plan-slot');row.dataset.state=s.entry?'filled':'empty';row.dataset.ruleKey=s.key;
   const pickFocus=()=>{const d=dialog(t('Choose a focus spell'));const feat=String(s.group).slice(6);
-   for(const o of FOCUS_CHOICES[feat]?.options??[]){const b=button('',async()=>{const doc=await fromUuid(o.uuid);if(!doc){d.close();return;}d.close();act(()=>saveSpell(a,s,doc,doc.pack??'pf2e.spells-srd'));},'mp-slot-row');const txt=el('span','mp-identity-text');txt.append(el('strong','',o.name));b.append(txt);d.append(b);}};
+   for(const o of FOCUS_CHOICES[feat]?.options??[]){const b=button('',async()=>{const doc=await fromUuid(o.uuid);if(!doc){d.close();notice=t('This spell could not be found in the compendium.');render();return;}d.close();act(()=>saveSpell(a,s,doc,doc.pack??'pf2e.spells-srd'));},'mp-slot-row');const txt=el('span','mp-identity-text');txt.append(el('strong','',o.name));b.append(txt);d.append(b);}};
   const pick=String(s.group).startsWith('focus:')?pickFocus:()=>browse(a,['spell'],false,{title:`${label(s)} · ${t('Character level')} ${selected}`,maxLevel:s.cantrip?1:(s.groupRank??needs.maxRank),predicate:i=>i?.type==='spell',evaluate:i=>verdict(s,i),chooseLabel:'Plan spell',unavailableLabel:'Show unavailable spells',onChoose:(doc,pack)=>saveSpell(a,s,doc,pack.collection)});
   const open=button('',pick,'mp-slot-row');open.disabled=typeof game.user?.setFlag!=='function'||typeof game.user?.getFlag!=='function'||(!facts.traditions.size&&!String(s.group).startsWith('focus:'));
   const txt=el('span','mp-identity-text');txt.append(el('small','mp-slot-kind',label(s)));
@@ -779,6 +790,8 @@ function startView(p){
  const create=button(t('New character'),()=>openCreateWizard(wizardDeps(),{onDone:wizardDone}),'mp-primary');
  const load=button(t('Load character'),()=>{const now=startList();if(now.length===1)loadCharacter(now[0]);else{screen='load';render();}},'mp-primary');load.disabled=!opt.load;
  acts.append(create,load);b.append(acts);
+ const lo=()=>button(t('Log out'),async()=>{if(await askConfirm({title:t('Log out'),message:t('Log out?'),confirmLabel:t('Log out')}))game.logOut();});
+ {const out=el('div','mp-menu-actions');out.append(lo());b.append(out);}
  if(opt.create==='request')b.append(el('p','mp-muted',t('You cannot create actors yourself. The GM creates the empty character after your request.')));
  if(!opt.load){b.append(el('p','mp-muted',t('You have no character to load yet.')));if(!game.user.isGM){const more=el('div','mp-menu-actions');more.append(informButton());b.append(more);}}
  if(notice)b.append(el('p','mp-muted',notice));
@@ -810,10 +823,10 @@ function render(){if(!root)return;if(activeSheet){const o=root.querySelector('di
  case 'Pets':petsView(p,a);break;
  case 'Feats':browserButton(p,a,['feat']);items(block(p,t('Feats')),a,['feat']);break;
  case 'Actions':actions(p,a);break;}
-if(tab!=='Spells')restoreView(p);if(activeSheet){showSheet();}const totals=visibleRollTotals(lastRoll,actorId);const foot=el('footer','mp-footer');if(totals.length){const result=el('div','mp-roll-result');result.append(el('span','',t('Last visible roll')),el('strong','',totals.join(' / ')));foot.append(result);if(a&&lastRoll&&canHeroReroll(a,lastRoll)){const rr=button(t('Reroll with hero point ({count} left)',{count:heroPoints(a)}),()=>act(()=>runNative(()=>heroReroll(a,lastRoll))),'mp-hero-reroll');rr.disabled=busy;foot.append(rr);}}if(notice)foot.append(el('div','',notice));if(!totals.length&&!notice)foot.hidden=true;foot.setAttribute('role','status');root.append(foot);}
+if(tab!=='Spells')restoreView(p);if(activeSheet){showSheet();}const totals=visibleRollTotals(lastRoll,rollActorIds());const foot=el('footer','mp-footer');if(totals.length){const result=el('div','mp-roll-result');result.append(el('span','',t('Last visible roll')),el('strong','',totals.join(' / ')));foot.append(result);if(a&&lastRoll&&canHeroReroll(a,lastRoll)){const rr=button(t('Reroll with hero point ({count} left)',{count:heroPoints(a)}),()=>act(()=>runNative(()=>heroReroll(a,lastRoll))),'mp-hero-reroll');rr.disabled=busy;foot.append(rr);}}if(notice)foot.append(el('div','',notice));if(!totals.length&&!notice)foot.hidden=true;foot.setAttribute('role','status');root.append(foot);}
 function close(){if(exclusive)return;clearRaised();lastRoll=null;root?.remove();root=null;document.body.classList.remove('mp-open');}
 function open(){if(root)return;try{screen='start';root=el('div','mp-root');root.id='pf2e-mobile-player';root.lang=game.i18n?.lang??'en';document.body.append(root);document.body.classList.add('mp-open');render();}catch(e){console.error(ID,'Mobile Player startup failed',e);root?.remove();root=null;document.body.classList.remove('mp-open');if(!globalThis.__pf2eMpBoot)globalThis.ui?.notifications?.error?.(String(e.message??e));}}
-Hooks.on('createChatMessage',message=>{if(root&&ownActorRoll(message,actorId)){lastRoll=message;schedule();}});
+Hooks.on('createChatMessage',message=>{if(root&&ownActorRoll(message,rollActorIds())){lastRoll=message;schedule();}});
 Hooks.on('createChatMessage',message=>{const f=message?.flags?.pf2e;if(!root||!message.isAuthor||f?.modifierName!=='dying-recovery'||!f?.context?.isReroll)return;const a=message.actor;if(!a)return;recoveryRerollFromMessage(a,message).catch(e=>console.warn(ID,'recovery reroll',e)).finally(schedule);});
 Hooks.on('updateChatMessage',message=>{if(lastRoll?.id===message.id){lastRoll=message;schedule();}});
 Hooks.on('deleteChatMessage',message=>{if(lastRoll?.id===message.id){lastRoll=null;schedule();}});
@@ -841,7 +854,7 @@ Hooks.once('init',()=>{
   game.settings.register(ID,DEDICATION_KEY,{name:t('Rules · Archetype dedication rule'),hint:t('On: a new dedication feat needs two other feats of the archetype you already follow. Off: the module does not check this.'),scope:'world',config:true,type:Boolean,default:true,restricted:true,onChange});
   game.settings.register(ID,ANCESTRY_FILTER_KEY,{name:t('Rules · Filter ancestry feats by ancestry'),hint:t('On: ancestry feat slots only accept feats of the character\'s ancestry or heritage (and adopted or mixed ancestry) and feats without an ancestry trait. Off: every ancestry feat can be planned.'),scope:'world',config:true,type:Boolean,default:true,restricted:true,onChange});
   game.settings.register(ID,'ancestryParagon',{name:t('Variant · Ancestry paragon'),hint:t('Characters get two ancestry feats at level 1 and another at every odd level. The PF2e system has no setting for this, so the planner uses this one. The character sheet shows the extra feats as bonus feats.'),scope:'world',config:true,type:Boolean,default:false,restricted:true,onChange});
-  game.settings.register(ID,'dualClass',{name:t('Variant · Dual class'),hint:t('Characters have a second class in the planner. The PF2e sheet holds only one class, so the second one exists only in the plan. The rules are not yet checked against the book.'),scope:'world',config:true,type:Boolean,default:false,restricted:true,onChange});
+  game.settings.register(ID,'dualClass',{name:t('Variant · Dual class (experimental)'),hint:t('Characters have a second class in the planner. The PF2e sheet holds only one class, so the second one exists only in the plan. The rules are not yet checked against the book.'),scope:'world',config:true,type:Boolean,default:false,restricted:true,onChange});
   // Obsolete since rarity no longer blocks feats or spells. Kept registered so stored values are not lost.
   game.settings.register(ID,'accessUncommon',{scope:'world',config:false,type:Boolean,default:false,restricted:true,onChange});
   game.settings.register(ID,'accessSlugs',{scope:'world',config:false,type:String,default:'',restricted:true,onChange});

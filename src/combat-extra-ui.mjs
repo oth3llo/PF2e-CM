@@ -1,6 +1,6 @@
 // Kampf-Tab Teil 2 (Haltungen und Effekte, Rast) und Vorbereitungsfenster in der Zauberansicht.
 import {t} from './i18n.mjs';
-import {effectRows,selfEffectRows,useSelfEffect,removeEffect,stepEffect,restBlocker,restForTheNight,lastRestAt,canRefocus,refocus,canPrepare,prepCandidates,prepareSlot,isListCaster,entryTradition,listCandidates,addListSpellAndPrepare,sourceOf} from './combat-extra.mjs';
+import {effectRows,selfEffectRows,useSelfEffect,removeEffect,stepEffect,restBlocker,restForTheNight,lastRestAt,canRefocus,refocus,canPrepare,prepCandidates,prepareSlot,isListCaster,isBookCaster,canAddFromList,entryTradition,listCandidates,addListSpellAndPrepare,sourceOf} from './combat-extra.mjs';
 import {askConfirm} from './confirm.mjs';
 import {readablePacks,packRows,getChoice} from './compendium.mjs';
 import {askChoice} from './build-ui.mjs';
@@ -52,12 +52,12 @@ export function restBlock(p,a,ctx,off){
   if(focus?.max>0){
     const r=line(b,t('Focus points'),`${focus.value} / ${focus.max}`);
     const x=button(t('Refocus (10 minutes)'),()=>act(()=>refocus(a)));x.disabled=off||!canRefocus(a);r.append(x);
-    b.append(el('small','mp-muted',t('Regains 1 focus point. Special features may give more: adjust it in the PF2e values.')));
+    b.append(el('small','mp-muted',t('Regains 1 focus point. Special features may give more: change the focus points in the Spells tab.')));
   }
   const blocker=restBlocker(a);
   const rest=button(t('Rest for the night'),async()=>{
     const when=lastRestAt(a);
-    const lines=[t('Restores hit points, spell slots, focus points, daily uses and wand charges.'),t('Lowers doomed and drained by 1, removes fatigued, removes temporary items.'),t('Does not advance the world time. Effects, stances, hero points and prepared spells stay as they are.'),t('A backup of the character is made first. The rest cannot be undone.')];
+    const lines=[t('Restores hit points, spell slots, focus points, daily uses and wand charges.'),t('Lowers doomed and drained by 1, removes fatigued, removes temporary items.'),t('Does not advance the world time. Effects, stances, hero points and prepared spells stay as they are.'),t('A backup of the character is made first. The rest has no undo button; restore the backup in the menu if needed (current HP and some resources stay as they are).')];
     if(when)lines.push(t('Last rest in this session: {time}',{time:new Date(when).toLocaleTimeString()}));
     if(!await askConfirm({title:t('Rest for the night'),message:t('Rest now? Ask your GM first if the group does not rest.'),lines,confirmLabel:t('Rest for the night'),danger:true}))return;
     act(()=>restForTheNight(a));
@@ -86,7 +86,7 @@ export function prepareControls(panel,a,entryId,entry,group,prepList,ctx,off){
     function openPrep(){
       const list=prepCandidates(prepList,group.id);
       const dl=dialog(t('Prepare spells'));
-      const listCaster=isListCaster(a,entry);
+      const listCaster=canAddFromList(a,entry);
       if(!list.length&&!listCaster)dl.append(el('p','mp-muted',t('No spell of this entry fits. Add spells on the PF2e sheet first.')));
       for(const spell of list){
         const rank=spell.isCantrip?'':t('Rank {rank}',{rank:spell.baseRank});
@@ -97,15 +97,16 @@ export function prepareControls(panel,a,entryId,entry,group,prepList,ctx,off){
     }
     d.append(row);
   });
-  if(!isListCaster(a,entry))d.append(el('small','mp-muted',t('Only spells that are already in this spellcasting entry are offered.')));
+  if(!canAddFromList(a,entry))d.append(el('small','mp-muted',t('Only spells that are already in this spellcasting entry are offered.')));
   panel.append(d);
 }
 
 /** Kleriker, Druide und Animist wählen aus der ganzen Traditionsliste: Suchfeld, Treffer legen den Zauber in den Eintrag und belegen den Platz. */
 function listSection(dl,a,entry,entryId,group,index,slot,ctx){
   const {el,button,act}=ctx;
-  dl.append(el('h3','',t('Spell list')));
-  dl.append(el('small','mp-muted',t('The spell is added to this spellcasting entry and prepared in the slot.')));
+  const book=isBookCaster(a,entry);
+  dl.append(el('h3','',t(book?'Add to spellbook':'Spell list')));
+  dl.append(el('small','mp-muted',t(book?'Add only spells your character has learned (scroll, teacher, book). The spell goes into your spellbook and is prepared in the slot.':'The spell is added to this spellcasting entry and prepared in the slot.')));
   const q=el('input','mp-input');q.type='search';q.placeholder=t('Search spells');q.setAttribute('aria-label',t('Search spells'));
   const out=el('div','');dl.append(q,out);
   const tradition=entryTradition(entry);

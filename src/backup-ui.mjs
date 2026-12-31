@@ -5,7 +5,8 @@ import {t} from './i18n.mjs';
 import {askConfirm} from './confirm.mjs';
 import {takeSnapshot,listSnapshots,unpack,diffSummary,restoreSnapshot,downloadName,canBackup} from './backup.mjs';
 
-const reasons = {manual: 'Manual backup', 'add-item': 'Before adding an item', quantity: 'Before changing a quantity', daily: 'Daily backup', 'before-restore': 'Before restoring'};
+const CANCELLED = Symbol('cancelled');
+const reasons = {manual: 'Manual backup', 'add-item': 'Before adding an item', quantity: 'Before changing a quantity', daily: 'Daily backup', 'before-restore': 'Before restoring', 'build-change': 'Before a change to class, ancestry or background'};
 
 function el(tag, text = '', cls = '') {
   const e = document.createElement(tag);
@@ -38,10 +39,10 @@ export function buildBackup(state, redraw) {
   const run = async fn => {
     if (state.busy) return;
     state.busy = true; state.message = '';
-    try { await fn(); state.message = t('Updated'); } catch (e) { state.message = t(e?.message ?? 'Operation failed.'); console.error(ID, e); }
+    try { const r = await fn(); state.message = r === CANCELLED ? '' : t('Updated'); } catch (e) { state.message = t(e?.message ?? 'Operation failed.'); console.error(ID, e); }
     state.busy = false; redraw();
   };
-  const pick = el('select', '', 'mp-backup-pick'); pick.setAttribute('aria-label', t('Character'));
+  const pick = el('select', '', 'mp-backup-pick'); pick.disabled = !!state.busy; pick.setAttribute('aria-label', t('Character'));
   for (const a of actors) { const o = el('option', kindLabel[a.type] ? `${a.name} (${t(kindLabel[a.type])})` : a.name); o.value = a.id; o.selected = a.id === state.actorId; pick.append(o); }
   pick.addEventListener('change', () => { state.actorId = pick.value; state.message = ''; redraw(); });
   root.append(pick, el('p', t('The module saves this character automatically before it changes items. The newest copies are kept.'), 'mp-backup-hint'));
@@ -60,7 +61,7 @@ export function buildBackup(state, redraw) {
       const snap = await unpack(e.user.getFlag(ID, e.key).data); const d = diffSummary(actor.toObject(), snap);
       const lines = [`${t('Items coming back')}: ${d.back.join(', ') || '–'}`, `${t('Items disappearing')}: ${d.gone.join(', ') || '–'}`,
         `${t('Changed quantities')}: ${d.quantity.map(q => `${q.name} ${q.from}→${q.to}`).join(', ') || '–'}`, d.levelChanged ? `${t('Level')}: ${d.level[0]} → ${d.level[1]}` : ''].filter(Boolean);
-      if (!await askConfirm({title: t('Restore'), message: t('Restore this backup?'), lines, confirmLabel: t('Restore'), danger: true})) return;
+      if (!await askConfirm({title: t('Restore'), message: t('Restore this backup?'), lines, confirmLabel: t('Restore'), danger: true})) return CANCELLED;
       await restoreSnapshot(actor, e);
     })), btn(t('Download'), async () => {
       try {

@@ -223,6 +223,13 @@ export const isListCaster = (actor, entry) => {
   const slug = actor?.class?.slug ?? actor?.system?.details?.class?.slug ?? '';
   return canPrepare(entry) && LIST_CLASSES.includes(slug) && (entry?.tradition ?? entry?.system?.tradition?.value) === LIST_TRADITION[slug];
 };
+// Klassen mit Zauberbuch (Magier, Hexe, Magus ...): neue Zauber kommen durch Lernen ins Buch (Schriftrolle, Lehrer). Das Modul bietet die Liste der Tradition an; was der Charakter gelernt hat, entscheidet der Tisch.
+export const BOOK_CLASSES = ['wizard', 'witch', 'magus', 'necromancer', 'technomancer'];
+export const isBookCaster = (actor, entry) => {
+  const slug = actor?.class?.slug ?? actor?.system?.details?.class?.slug ?? '';
+  return canPrepare(entry) && BOOK_CLASSES.includes(slug) && !entry?.isFlexible && !!(entry?.tradition ?? entry?.system?.tradition?.value);
+};
+export const canAddFromList = (actor, entry) => isListCaster(actor, entry) || isBookCaster(actor, entry);
 export const entryTradition = entry => entry?.tradition ?? entry?.system?.tradition?.value ?? null;
 
 /** Zeilen aus dem Zauber-Paket (Index), die in einen Platz der Gruppe passen. have: Quell-UUIDs, die schon im Eintrag liegen. */
@@ -254,7 +261,7 @@ export async function addListSpellAndPrepare(actor, entryId, groupId, index, doc
   if (!validGroup(groupId) || !Number.isInteger(index) || index < 0) throw Error('Spell slot unavailable.');
   const collection = actor.spellcasting?.collections?.get?.(entryId);
   const entry = collection?.entry;
-  if (!collection || !isListCaster(actor, entry)) throw Error('Spells of this entry cannot be prepared here.');
+  if (!collection || !canAddFromList(actor, entry)) throw Error('Spells of this entry cannot be prepared here.');
   if (!doc || doc.type !== 'spell' || doc.isFocusSpell || doc.isRitual) throw Error('Spell unavailable.');
   if ((groupId === 'cantrips') !== !!doc.isCantrip) throw Error('Spell does not fit this slot.');
   if (groupId !== 'cantrips' && doc.baseRank > groupId) throw Error('Spell does not fit this slot.');

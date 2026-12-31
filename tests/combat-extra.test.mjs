@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {isStanceEffect,isStanceAction,selfEffectRows,effectRows,useSelfEffect,removeEffect,stepEffect,restBlocker,restForTheNight,refocus,canRefocus,prepCandidates,prepareSlot,canPrepare,effectSource,isListCaster,listCandidates,addListSpellAndPrepare} from '../src/combat-extra.mjs';
+import {isStanceEffect,isStanceAction,selfEffectRows,effectRows,useSelfEffect,removeEffect,stepEffect,restBlocker,restForTheNight,refocus,canRefocus,prepCandidates,prepareSlot,canPrepare,effectSource,isListCaster,isBookCaster,canAddFromList,listCandidates,addListSpellAndPrepare} from '../src/combat-extra.mjs';
 
 const eff=(id,name,o={})=>({id,type:'effect',name,slug:o.slug,img:'',system:{traits:{value:o.traits??[]},badge:o.badge??null,duration:o.duration,expired:!!o.expired},sourceId:o.src??null,fromAura:!!o.aura,isIdentified:o.identified!==false,toObject(){return {name,type:'effect',system:{traits:{value:[]},rules:[]}};}});
 function fakeActor({effects=[],items=[]}={}){
@@ -205,6 +205,17 @@ test('ATP-4 adding from the list refuses wrong tradition, focus spells, rank and
   await assert.rejects(()=>addListSpellAndPrepare(a,'e1',1,0,doc('Light',1,{cantrip:true}),null),/does not fit/);
   await assert.rejects(()=>addListSpellAndPrepare(a,'e1',1,0,doc('Ward',1,{focus:true}),null),/unavailable/);
   assert.equal(a.calls.filter(c=>c[0]==='add').length,0);
-  a.class={slug:'wizard'};
+  a.class={slug:'fighter'};
   await assert.rejects(()=>addListSpellAndPrepare(a,'e1',1,0,doc('Bless',1),null),/cannot be prepared/);
+});
+test('AUD-B05 spellbook classes (wizard, witch, magus) can add a learned spell to the book and prepare it; others cannot',async()=>{
+  const {a,entry}=listActor('wizard');
+  entry.tradition='arcane';entry.system.tradition={value:'arcane'};
+  assert.equal(isBookCaster(a,entry),true);assert.equal(canAddFromList(a,entry),true);assert.equal(isListCaster(a,entry),false);
+  await addListSpellAndPrepare(a,'e1',2,0,doc('Magic Missile',1,{trads:['arcane']}),null);
+  assert.deepEqual(a.calls.filter(c=>c[0]==='add'),[['add','Compendium.pf2e.spells-srd.Item.Magic Missile',2]]);
+  await assert.rejects(()=>addListSpellAndPrepare(a,'e1',2,1,doc('Bless',1),null),/does not fit/,'wrong tradition still refused');
+  a.class={slug:'witch'};entry.tradition='occult';entry.system.tradition={value:'occult'};assert.equal(isBookCaster(a,entry),true);
+  entry.isFlexible=true;assert.equal(isBookCaster(a,entry),false);entry.isFlexible=false;
+  a.class={slug:'fighter'};assert.equal(canAddFromList(a,entry),false);
 });

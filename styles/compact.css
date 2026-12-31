@@ -143,3 +143,5 @@
 
 /* 0.7.3: the number stays with the first word of the slot label (no lone digit on its own line) */
 .mp-root .mp-creation-slot .mp-slot-label{overflow-wrap:anywhere;min-width:0;white-space:nowrap;}
+/* Während eine Änderung geschrieben wird: Knöpfe gedämpft, Zähler-Schritte (mp-queue) bleiben bedienbar und reihen sich ein. */
+#pf2e-mobile-player.mp-busy .mp-main button:not(.mp-queue):not(.mp-tabs button){opacity:.6}

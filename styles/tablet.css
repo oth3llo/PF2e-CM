@@ -19,6 +19,9 @@
  #pf2e-mobile-player>.mp-tabs{grid-column:1;grid-row:1/3;align-self:stretch;display:flex;flex-direction:column;align-items:stretch;gap:var(--mp-space-1);max-width:none;width:auto;padding:var(--mp-space-4);overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;border-bottom:0;border-right:var(--mp-hairline) solid var(--mp-edge)}
  #pf2e-mobile-player>.mp-main{grid-column:2;grid-row:1;align-self:stretch;max-width:1120px;width:100%;margin-inline:auto;min-height:0;overflow-y:auto}
  #pf2e-mobile-player>.mp-footer{grid-column:2;grid-row:2;max-width:1120px;width:100%;margin-inline:auto}
+ /* Startmenü und Charakterwahl haben keine Seitenleiste: volle Breite statt leerer linker Spalte. */
+ #pf2e-mobile-player:not(:has(>.mp-tabs)){grid-template-columns:minmax(0,1fr)}
+ #pf2e-mobile-player:not(:has(>.mp-tabs))>.mp-main,#pf2e-mobile-player:not(:has(>.mp-tabs))>.mp-footer{grid-column:1}
  #pf2e-mobile-player .mp-side-id{display:flex;align-items:center;gap:var(--mp-space-3);padding:0 0 var(--mp-space-3);margin-bottom:var(--mp-space-2);border-bottom:var(--mp-hairline) solid var(--mp-line)}
  #pf2e-mobile-player .mp-side-portrait{width:48px;height:58px;flex:none;object-fit:cover;border:3px double var(--mp-gold)}
  #pf2e-mobile-player .mp-side-text{min-width:0;display:flex;flex-direction:column;gap:2px}
