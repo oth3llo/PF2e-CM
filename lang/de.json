@@ -1007,5 +1007,20 @@
   "PF2EMP.AU_19": "Ins Zauberbuch aufnehmen",
   "PF2EMP.AU_20": "Nimm nur Zauber auf, die dein Charakter gelernt hat (Schriftrolle, Lehrer, Buch). Der Zauber kommt ins Zauberbuch und wird im Platz vorbereitet.",
   "PF2EMP.AU_21": "Stellt 1 Fokuspunkt wieder her. Besondere Fähigkeiten geben mehr: Ändere die Fokuspunkte im Zauber-Tab.",
-  "PF2EMP.AU_22": "Zuerst wird eine Sicherung des Charakters angelegt. Die Rast hat keinen Rückgängig-Knopf; bei Bedarf stellst du die Sicherung im Menü wieder her (aktuelle TP und manche Ressourcen bleiben, wie sie sind)."
+  "PF2EMP.AU_22": "Zuerst wird eine Sicherung des Charakters angelegt. Die Rast hat keinen Rückgängig-Knopf; bei Bedarf stellst du die Sicherung im Menü wieder her (aktuelle TP und manche Ressourcen bleiben, wie sie sind).",
+  "PF2EMP.AU_23": "Alle Kategorien",
+  "PF2EMP.AU_24": "Alle Unterkategorien",
+  "PF2EMP.AU_25": "Beliebige Seltenheit",
+  "PF2EMP.AU_26": "Beliebiges Merkmal",
+  "PF2EMP.AU_27": "Beliebige Tradition",
+  "PF2EMP.AU_28": "Beliebige Stufe",
+  "PF2EMP.AU_29": "1 Aktion",
+  "PF2EMP.AU_30": "{count} Aktionen",
+  "PF2EMP.AU_31": "Reaktion",
+  "PF2EMP.AU_32": "Freie Aktion",
+  "PF2EMP.AU_33": "Zu „{name}“ springen",
+  "PF2EMP.AU_34": "Schaden oder Heilung",
+  "PF2EMP.AU_35": "Werte direkt setzen",
+  "PF2EMP.AU_36": "Bereits im Kampf:",
+  "PF2EMP.AU_37": "Der Kampf ist angelegt, aber noch nicht gestartet. Würfle Initiative, um beizutreten."
 }

@@ -1,3 +1,18 @@
+# 0.13.8
+
+## Klarheit statt Material (Prüfung design/Design-Audit-Pruefung-0.13.7.md, Pakete A und B)
+
+- Reiterleiste: Ein Verlauf am Rand zeigt, wenn weitere Reiter verborgen sind.
+- Planer: Offene Entscheidungen (Nicht gewählt) sind Gold statt Rot, Rot bleibt für blockierte Zustände. Die Stufenleiste hebt nur gewählte und aktuelle Stufe hervor, übrige Stufen sind ruhige Punkte.
+- Kompendium: Filter nennen ihren Geltungsbereich (Alle Kategorien, Beliebige Stufe, Beliebige Seltenheit und so weiter) statt überall "Alle Gegenstände". Ergebniszeilen sind kompakter: Info beim Namen, Kaufen und Hinzufügen nebeneinander, Preis steht in der Zeile.
+- Ausrüstung: Tragezustände haben sichtbaren Text, die Menge hat eine Beschriftung und einen benannten Knopf, die Infoschaltfläche steht oben bei den Aktionen.
+- Verteidigung: Leere Rüstung und leerer Schild sind je eine kompakte Zeile. Die TP-Bedienung ist in zwei benannte Gruppen geteilt (Schaden oder Heilung, Werte direkt setzen). Schaden und Heilung sehen in Verteidigung und Kampf gleichrangig aus.
+- Zauber: Leere Ritualabschnitte werden ausgeblendet. Karten zeigen Name, Grad und Wirkzeit vor der Aktion, "Wirken" ist ein kompakter Knopf statt der Reliefflächen. "Zauber vorbereiten" ist ein erkennbarer Knopf. Im Vorbereitungsdialog springt ein Knopf direkt zu "Ins Zauberbuch aufnehmen" bzw. zur Zauberliste.
+- Kampf: Ohne gestartete Begegnung steht ein klarer Satz, was zu tun ist, und die Liste heißt "Bereits im Kampf".
+- Startmenü: Auf dem Tablet hat das Startmenü eine begrenzte Breite.
+- Gemessen, keine Änderung: Kontrast der Hinweis- und Statustexte liegt bei 6:1 bis 8,7:1.
+- Nicht gebaut (Entscheidung Jules nach Mockups): Ornamentarmut, Relief-Hierarchie, Tablet-Zweispaltigkeit (Paket C). Nicht änderbar: PF2e-eigene Würfeldialoge.
+
 # 0.13.7
 
 ## Funde aus dem UI/UX-Audit (Prüfbericht design/Audit-Pruefung-0.13.6.md)

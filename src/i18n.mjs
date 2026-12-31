@@ -1017,6 +1017,21 @@ const keys = {
 "Add only spells your character has learned (scroll, teacher, book). The spell goes into your spellbook and is prepared in the slot.":"PF2EMP.AU_20",
 "Regains 1 focus point. Special features may give more: change the focus points in the Spells tab.":"PF2EMP.AU_21",
 "A backup of the character is made first. The rest has no undo button; restore the backup in the menu if needed (current HP and some resources stay as they are).":"PF2EMP.AU_22",
+"All categories":"PF2EMP.AU_23",
+"All subcategories":"PF2EMP.AU_24",
+"Any rarity":"PF2EMP.AU_25",
+"Any trait":"PF2EMP.AU_26",
+"Any tradition":"PF2EMP.AU_27",
+"Any level":"PF2EMP.AU_28",
+"1 action":"PF2EMP.AU_29",
+"{count} actions":"PF2EMP.AU_30",
+"Reaction":"PF2EMP.AU_31",
+"Free action":"PF2EMP.AU_32",
+"Jump to {name}":"PF2EMP.AU_33",
+"Damage or healing":"PF2EMP.AU_34",
+"Set values directly":"PF2EMP.AU_35",
+"Already in the encounter:":"PF2EMP.AU_36",
+"The encounter is set up but has not started. Roll initiative to join.":"PF2EMP.AU_37",
 };
 
 export function loc(key) {

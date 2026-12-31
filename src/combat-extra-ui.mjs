@@ -92,7 +92,7 @@ export function prepareControls(panel,a,entryId,entry,group,prepList,ctx,off){
         const rank=spell.isCantrip?'':t('Rank {rank}',{rank:spell.baseRank});
         dl.append(button(`${spell.name}${rank?` · ${rank}`:''}`,()=>{dl.close();act(()=>prepareSlot(a,entryId,group.id,index,spell.id,slot?.spell?.id??null));},'mp-slot-row'));
       }
-      if(listCaster)listSection(dl,a,entry,entryId,group,index,slot,ctx);
+      if(listCaster){const book=isBookCaster(a,entry);const jump=button(t('Jump to {name}',{name:t(book?'Add to spellbook':'Spell list')}),()=>target?.scrollIntoView({block:'start'}),'mp-jump');jump.type='button';if(list.length>3)dl.insertBefore(jump,dl.children[1]??null);var target=listSection(dl,a,entry,entryId,group,index,slot,ctx);}
       dl.append(button(t('Cancel'),()=>dl.close()));
     }
     d.append(row);
@@ -105,7 +105,7 @@ export function prepareControls(panel,a,entryId,entry,group,prepList,ctx,off){
 function listSection(dl,a,entry,entryId,group,index,slot,ctx){
   const {el,button,act}=ctx;
   const book=isBookCaster(a,entry);
-  dl.append(el('h3','',t(book?'Add to spellbook':'Spell list')));
+  const heading=el('h3','',t(book?'Add to spellbook':'Spell list'));dl.append(heading);
   dl.append(el('small','mp-muted',t(book?'Add only spells your character has learned (scroll, teacher, book). The spell goes into your spellbook and is prepared in the slot.':'The spell is added to this spellcasting entry and prepared in the slot.')));
   const q=el('input','mp-input');q.type='search';q.placeholder=t('Search spells');q.setAttribute('aria-label',t('Search spells'));
   const out=el('div','');dl.append(q,out);
@@ -127,4 +127,5 @@ function listSection(dl,a,entry,entryId,group,index,slot,ctx){
   };
   q.addEventListener('input',()=>{clearTimeout(timer);timer=setTimeout(render,250);});
   render();
+  return heading;
 }

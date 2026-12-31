@@ -53,9 +53,9 @@ function encounterBlock(p,a,{el,block,line,button,act,runNative,quickRoll},off){
   if(info.started){
     head.append(el('strong','',info.myTurn?t('Your turn'):info.currentFriend&&info.currentName?t('Active: {name}',{name:info.currentName}):t('Active: opponent')));
     head.append(el('small','mp-muted',t('Round {round}',{round:info.round})));
-  }else head.append(el('strong','',t('The encounter has not started.')));
+  }else head.append(el('strong','',t(info.state==='notIn'?'The encounter is set up but has not started. Roll initiative to join.':'The encounter has not started.')));
   b.append(head);
-  if(info.state==='notIn'){
+  if(info.state==='notIn'&&info.started){
     b.append(el('p','mp-muted',t('You are not in the encounter yet.')));
   }
   if(info.initiative!==null)line(b,t('Initiative'),String(info.initiative));
@@ -66,6 +66,7 @@ function encounterBlock(p,a,{el,block,line,button,act,runNative,quickRoll},off){
   if(info.myTurn){const end=button(t('End turn'),()=>act(()=>endTurn(a)),'mp-primary');end.disabled=off;row.append(end);}
   if(row.childNodes.length)b.append(row);
   if(info.tracker.length){
+    b.append(el('small','mp-muted mp-turn-heading',t(info.state==='notIn'?'Already in the encounter:':'Turn order')));
     const list=el('ol','mp-turn-order');list.setAttribute('aria-label',t('Turn order'));
     for(const c of info.tracker){
       const li=el('li','mp-turn'+(c.active?' active':'')+(c.mine?' mine':'')+(c.defeated?' defeated':''));
