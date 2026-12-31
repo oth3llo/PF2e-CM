@@ -1,3 +1,9 @@
+# Ungereleast (Entwurf)
+
+## Start mit dem letzten Charakter
+
+- Beim Start lädt das Modul direkt den zuletzt benutzten Charakter, wenn er noch existiert und dem Spieler zugänglich ist. Gibt es keinen, erscheint wie bisher das Startmenü. Über Menü > "Zurück zum Startmenü" bleibt es erreichbar (Neuer Charakter, anderer Charakter). Ein neu angelegter Charakter gilt danach als zuletzt benutzt.
+
 # 0.14.0
 
 ## Kein Klassenmerkmal und kein Talent braucht mehr den PF2e-Bogen
