@@ -322,11 +322,12 @@ html.mp-boot :is(#interface,#board,#hud,#pause,#camera-views,#loading){display:n
 #pf2e-mobile-player .mp-turn.active{border-color:var(--mp-gold)}
 #pf2e-mobile-player .mp-turn.mine .mp-turn-name{color:var(--mp-gold-bright)}
 #pf2e-mobile-player .mp-turn.defeated{opacity:.5;text-decoration:line-through}
-#pf2e-mobile-player .mp-combat-hp-big{display:flex;align-items:baseline;gap:var(--mp-space-3);font-size:28px;margin-bottom:var(--mp-space-2)}
-#pf2e-mobile-player .mp-combat-amount{flex-wrap:wrap}
-#pf2e-mobile-player .mp-combat-amount input{flex:1 1 100%}
-#pf2e-mobile-player .mp-combat-amount button{min-height:48px;flex:1 1 40%}
-#pf2e-mobile-player .mp-undo{width:100%;min-height:44px}
+#pf2e-mobile-player .mp-combat-hp-head{display:flex;align-items:center;justify-content:space-between;gap:var(--mp-space-3);margin-bottom:var(--mp-space-2)}
+#pf2e-mobile-player .mp-combat-hp-big{display:flex;flex-wrap:wrap;align-items:baseline;gap:var(--mp-space-1) var(--mp-space-3);font-size:24px;min-width:0}
+#pf2e-mobile-player .mp-combat-amount{flex-wrap:nowrap;margin:var(--mp-space-2) 0 0}
+#pf2e-mobile-player .mp-combat-amount input{flex:1 1 0;min-width:0;width:auto;min-height:44px}
+#pf2e-mobile-player .mp-combat-amount button{min-height:44px;flex:none;white-space:nowrap;padding-inline:var(--mp-space-3)}
+#pf2e-mobile-player .mp-undo{flex:none;width:auto;min-height:44px;padding-inline:var(--mp-space-3)}
 #pf2e-mobile-player .mp-dying-value{display:block;font-size:22px;color:var(--mp-err);margin-bottom:var(--mp-space-2)}
 #pf2e-mobile-player .mp-danger-text{color:var(--mp-err);font-weight:700}
 #pf2e-mobile-player .mp-combat-dying .mp-primary,#pf2e-mobile-player .mp-combat-dying .mp-gear-actions button{min-height:48px}
