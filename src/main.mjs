@@ -38,6 +38,7 @@ import {inventoryItems,carryOptions,carryItem,containers,stowItem,unstowItem,con
 import {compactAttackLabel,isRollDialog,nativeElement,ownActorRoll,visibleRollTotals} from './roll-ui.mjs';
 import {askConfirm} from './confirm.mjs';
 import {coinControls,customItemForm,buyButton,gearExtras,shieldControls} from './equipment-ui.mjs';
+import {coinCounts} from './equipment.mjs';
 import {t,loc,conditionLabel,typeLabel,attributeLabel,rankLabel,rankName,statisticLabel,iwrLabel,armorClassShort} from './i18n.mjs';
 import {pairCompanions,companionKind,isCompanion} from './companions.mjs';
 import {openCreateWizard,openChangeWizard,openLevelOne,askChoice} from './build-ui.mjs';
@@ -157,7 +158,7 @@ async function act(fn,{queue=false}={}){
 }
 function counter(parent,a,key,label){const r=resource(a,key);const box=el('div','mp-counter');box.append(el('small','',label),el('strong','',`${r.value} / ${r.max}`));if(key==='hp'){const tmp=tempHP(a);if(tmp>0)box.append(el('small','mp-temp',`${t('Temp. HP')}: ${tmp}`));}const controls=el('div','mp-controls');for(const d of [-1,1]){const b=glyphBtn(d<0?'minus':'plus',()=>act(()=>changeResource(a,key,d),{queue:true}),'mp-queue');b.setAttribute('aria-label',t(d<0?'{label} decrease':'{label} increase',{label}));b.disabled=!Number.isFinite(r.value)||!Number.isFinite(r.max)||(d<0?r.value<=0:r.value>=r.max);controls.append(b);}box.append(controls);parent.append(box);}
 function profLabel(rank){return `${t('Proficiency rank')} ${rankName(rank)}`;}
-function statRow(p,a,s){const r=line(p,statisticLabel(s.slug,s.label),signed(s.mod));const details=iconBtn('info','Info',()=>{expanded=expanded===s.slug?'':s.slug;render();});details.setAttribute('aria-expanded',String(expanded===s.slug));r.append(details);const b=iconBtn('d20','Roll',()=>act(async()=>{return runNative(()=>roll(a,s.slug,quickRoll));}),'mp-roll');b.disabled=busy;r.append(b);if(expanded===s.slug){const d=el('div','mp-breakdown');const mods=modifiers(a,s.slug);const hasProf=mods.some(m=>m.type==='proficiency');if(Number.isFinite(s.rank)&&!hasProf)line(d,t('Proficiency rank'),rankName(s.rank));if(!mods.length)d.append(el('p','mp-muted',t("No modifier details exposed.")));for(const m of mods)line(d,m.type==='proficiency'&&Number.isFinite(s.rank)?profLabel(s.rank):t(loc(m.label)),`${signed(m.value)}${m.enabled?'':t(" (inactive)")}`);p.append(d);}}
+function statRow(p,a,s){const r=line(p,statisticLabel(s.slug,s.label),signed(s.mod));tapRow(r,()=>{expanded=expanded===s.slug?'':s.slug;render();},expanded===s.slug);const b=iconBtn('d20','Roll',()=>act(async()=>{return runNative(()=>roll(a,s.slug,quickRoll));}),'mp-roll');b.disabled=busy;r.append(b);if(expanded===s.slug){const d=el('div','mp-breakdown');const mods=modifiers(a,s.slug);const hasProf=mods.some(m=>m.type==='proficiency');if(Number.isFinite(s.rank)&&!hasProf)line(d,t('Proficiency rank'),rankName(s.rank));if(!mods.length)d.append(el('p','mp-muted',t("No modifier details exposed.")));for(const m of mods)line(d,m.type==='proficiency'&&Number.isFinite(s.rank)?profLabel(s.rank):t(loc(m.label)),`${signed(m.value)}${m.enabled?'':t(" (inactive)")}`);p.append(d);}}
 function statRows(p,a,kind){for(const s of statistics(a,kind)){if(kind==='skills'&&!statisticLabel(s.slug,s.label).toLocaleLowerCase().includes(skillQuery.toLocaleLowerCase()))continue;statRow(p,a,s);}}
 function rollPreference(p){const label=el('label','mp-option');const c=el('input');c.type='checkbox';c.checked=quickRoll;c.addEventListener('change',()=>{quickRoll=c.checked;});label.append(c,document.createTextNode(t("Quick roll (skip modifier dialog)")));p.append(label);}
 function amountRow(a,hp,{note=true}={}){
@@ -206,7 +207,7 @@ function defense(p,a){
  const iw=el('details','mp-panel mp-defense-options');iw.append(el('summary','',t('Immunities, weaknesses and resistances')));for(const k of ['immunities','weaknesses','resistances']){const values=a.system.attributes?.[k];line(iw,t(k),Array.isArray(values)?values.map(v=>`${iwrLabel(k,v)}${v.value!=null?' '+v.value:''}`).join(', ')||t('None'):t('Unavailable'));}p.append(iw);
 }
 
-function items(p,a,types){const list=(a.items?.contents??[]).filter(i=>types.includes(i.type));if(!list.length)p.append(el('p','mp-muted',t("No entries.")));for(const i of list){const r=line(p,itemName(i),typeLabel(i.type));r.classList.add('mp-document-row');if(i.system?.quantity!==undefined)r.append(el('small','',`×${i.system.quantity}`));rowActions(r,descriptionButton(i));}}
+function items(p,a,types){const list=(a.items?.contents??[]).filter(i=>types.includes(i.type));if(!list.length)p.append(el('p','mp-muted',t("No entries.")));for(const i of list){const r=line(p,itemName(i),types.length===1?'':typeLabel(i.type));if(types.length===1)r.querySelector('strong').remove();r.classList.add('mp-document-row');if(i.system?.quantity!==undefined)r.append(el('small','',`×${i.system.quantity}`));tapRow(r,()=>showDescription(i));}}
 async function runNative(fn){nativeBusy=true;try{return await fn();}finally{nativeBusy=false;pruneRaised();}}
 function nativeRoll(fn){return act(()=>runNative(fn));}
 function offense(p,a){
@@ -224,7 +225,7 @@ function strikeCards(b,a,list){
  const dmg=el('div','mp-damage-grid');for(const [mode,label] of [['damage','Damage'],['critical','Critical damage']]){const btn=button(t(label),e=>nativeRoll(()=>executeStrike(a,strike,mode,0,e)));btn.disabled=busy||!ready||typeof strike[mode]!=='function';dmg.append(btn);}card.append(dmg);b.append(card);}
 }
 function actions(p,a){const b=block(p,t('Basic actions'));for(const slug of basicActions){const action=game.pf2e?.actions?.get?.(slug);if(typeof action?.use!=='function')continue;const r=line(b,loc(action.name??action.label??t(slug)),'');r.append(iconBtn('d20','Roll',e=>nativeRoll(()=>useBasicAction(a,slug,e)),'mp-roll'));}
- const panel=block(p,t('Character actions'));const list=(a.items?.contents??[]).filter(i=>i.type==='action'||(i.type==='feat'&&['action','reaction','free'].includes(i.system?.actionType?.value)));if(!list.length)panel.append(el('p','mp-muted',t('No entries.')));for(const i of list){const r=line(panel,itemName(i),typeLabel(i.type));r.classList.add('mp-document-row');const btn=iconBtn('chat','Post to chat',()=>act(()=>postAction(a,i.id)));btn.disabled=busy||typeof i.toMessage!=='function';rowActions(r,btn,descriptionButton(i));}}
+ const panel=block(p,t('Character actions'));const list=(a.items?.contents??[]).filter(i=>i.type==='action'||(i.type==='feat'&&['action','reaction','free'].includes(i.system?.actionType?.value)));if(!list.length)panel.append(el('p','mp-muted',t('No entries.')));for(const i of list){const r=line(panel,itemName(i),typeLabel(i.type));r.classList.add('mp-document-row');const btn=iconBtn('chat','Post to chat',()=>act(()=>postAction(a,i.id)));btn.disabled=busy||typeof i.toMessage!=='function';rowActions(r,btn);tapRow(r,()=>showDescription(i));}}
 function inventoryView(p,a){
  const summary=inventorySummary(a), top=block(p,t('Inventory'));const coins=el('div','mp-coins');for(const k of ['pp','gp','sp','cp']){const c=el('div','mp-coin');c.append(el('small','',t(k.toUpperCase())),el('strong','',summary.coins?.[k]??'—'));coins.append(c);}top.append(coins);coinControls(top,a,{el,button,act});customItemForm(top,a,{el,button,act});line(top,t('Bulk'),summary.bulk==null?'—':`${summary.bulk}${summary.max!=null?' / '+summary.max:''}`);
  const search=el('input','mp-search');search.type='search';search.placeholder=t('Search inventory');search.setAttribute('aria-label',t('Search inventory'));search.value=gearQuery;
@@ -416,6 +417,10 @@ function companionPanel(p,master,c,source,openByDefault){
  p.append(card);
 }
 function rowActions(row,...buttons){const group=el('div','mp-row-actions');group.append(...buttons);row.append(group);return group;}
+/** Ganze Zeile antippbar statt eigenem (i)-Knopf. Klicks auf Knöpfe, Felder und Links in der Zeile zählen nicht. */
+function tapRow(r,fn,expanded){r.classList.add('mp-row-tap');r.tabIndex=0;r.setAttribute('role','button');if(expanded!==undefined)r.setAttribute('aria-expanded',String(expanded));r.append(el('span','mp-row-chevron','›'));
+ r.addEventListener('click',e=>{if(e.target.closest('button:not(.mp-row-tap),a,input,select,textarea,label'))return;fn();});
+ r.addEventListener('keydown',e=>{if(e.target!==r)return;if(e.key==='Enter'||e.key===' '){e.preventDefault();fn();}});return r;}
 function descriptionButton(item){return iconBtn('info','Description',()=>showDescription(item));}
 function dialog(title){const d=el('dialog','mp-picker');d.setAttribute('aria-label',title);const heading=el('div','mp-picker-heading');const x=glyphBtn('close',()=>d.close(),'mp-dialog-close');x.setAttribute('aria-label',t('Close'));x.title=t('Close');const h=el('h2','',title);h.tabIndex=-1;heading.append(h,x);d.append(heading);root.append(d);d.addEventListener('close',()=>{d.remove();if(!root?.querySelector('dialog[open]'))schedule();},{once:true});d.showModal();h.focus({preventScroll:true});return d;}
 let activeSheet=null,sheetScroll=0;
@@ -447,6 +452,7 @@ async function browse(a,types,allowAdd,context={}){
 
  function fillFooter(){footer.replaceChildren();if(!selected){footer.hidden=true;return;}footer.hidden=false;const {row,pack,names}=selected;const price=priceTag(row);
   const head=el('div','mp-picker-footer-head');head.append(el('strong','',names.primary));if(price)head.append(el('small','mp-muted',price));footer.append(head);
+  if(allowAdd){const cc=coinCounts(a);const coins=el('div','mp-footer-coins');for(const k of ['pp','gp','sp','cp']){const c=el('span','mp-footer-coin');c.append(el('small','',t(k.toUpperCase())),el('strong','',String(cc[k])));coins.append(c);}footer.append(coins);}
   const acts=el('div','mp-result-actions');
   if(context.onChoose){const verdict=context.evaluate?.(row);const choose=button(t(context.chooseLabel??'Plan feat'),async()=>{if(picking)return;picking=true;choose.disabled=true;try{const doc=await getChoice(pack,row._id,types);if(!d.isConnected)return;if(context.predicate&&!context.predicate(doc))throw Error('Feat does not fit this slot.');if(context.evaluate?.(doc)?.state==='blocked')throw Error('Feat does not fit this slot.');if(engine)safeLevelerEvaluator(engine,a,context.leveler.level,context.leveler)(doc);await context.onChoose(doc,pack);if(d.isConnected)d.close();}catch(e){if(d.isConnected){results.prepend(el('p','mp-plan-blocked',t(e.message)));choose.disabled=false;}}finally{picking=false;}},'mp-primary');choose.disabled=verdict?.state==='blocked';acts.append(choose);}
   if(allowAdd&&pack)acts.append(buyButton(a,()=>getChoice(pack,row._id,types),{button,act,itemLabel:d=>itemName(d)}));

@@ -390,3 +390,17 @@ html.mp-boot :is(#interface,#board,#hud,#pause,#camera-views,#loading){display:n
 #pf2e-mobile-player .mp-picker-footer-head{display:flex;align-items:baseline;justify-content:space-between;gap:var(--mp-space-3);min-width:0}
 #pf2e-mobile-player .mp-picker-footer-head strong{min-width:0;overflow-wrap:anywhere}
 #pf2e-mobile-player .mp-picker-footer .mp-result-actions{margin-top:0}
+#pf2e-mobile-player .mp-footer-coins{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--mp-space-2)}
+#pf2e-mobile-player .mp-footer-coin{display:flex;align-items:baseline;justify-content:center;gap:var(--mp-space-1);min-width:0}
+#pf2e-mobile-player .mp-footer-coin small{color:var(--mp-gold)}
+#pf2e-mobile-player .mp-footer-coin strong{font-variant-numeric:tabular-nums}
+/* Antippbare Zeilen statt (i)-Knopf */
+#pf2e-mobile-player .mp-row-tap{cursor:pointer;min-height:44px;align-items:center}
+#pf2e-mobile-player .mp-row-tap:focus-visible{outline:2px solid var(--mp-gold);outline-offset:-2px}
+#pf2e-mobile-player .mp-row-chevron{flex:none;color:var(--mp-muted);font-size:22px;line-height:1;padding-inline:var(--mp-space-1)}
+#pf2e-mobile-player .mp-document-row>.mp-row-chevron{grid-column:2;grid-row:1/span 2}
+#pf2e-mobile-player .mp-row-tap[aria-expanded=true]>.mp-row-chevron{transform:rotate(90deg)}
+/* Kopf des Kompendiumfensters verdichten: Feldnamen entfallen, die Auswahl sagt es selbst */
+#pf2e-mobile-player dialog.mp-picker .mp-filter>span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+#pf2e-mobile-player dialog.mp-picker .mp-picker-filters{gap:var(--mp-space-2);margin:0}
+#pf2e-mobile-player dialog.mp-picker .mp-filter select{margin:0}
