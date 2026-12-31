@@ -29,6 +29,7 @@
   ],
   "styles": [
     "styles/tokens.css",
+    "styles/theme-light.css",
     "styles/mobile.css",
     "styles/design-system.css",
     "styles/compact.css",

@@ -1024,5 +1024,9 @@
   "PF2EMP.AU_36": "Bereits im Kampf:",
   "PF2EMP.AU_37": "Der Kampf ist angelegt, aber noch nicht gestartet. Würfle Initiative, um beizutreten.",
   "PF2EMP.AU_38": "Kein passender Gegenstand im Inventar. Wähle noch einmal und nimm stattdessen einen neuen Gegenstand.",
-  "PF2EMP.AU_39": "Neu wählen"
+  "PF2EMP.AU_39": "Neu wählen",
+  "PF2EMP.TH_1": "Darstellung",
+  "PF2EMP.TH_2": "Dunkel",
+  "PF2EMP.TH_3": "Hell",
+  "PF2EMP.TH_4": "Gilt nur auf diesem Gerät. Das helle Design ist noch ein Platzhalter."
 }

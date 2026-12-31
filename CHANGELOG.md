@@ -1,3 +1,11 @@
+# Unveröffentlicht (Entwurf, kein Release)
+
+## Dunkel und Hell im Menü wählbar
+
+- Menü, Block "Menü": neue Auswahl "Darstellung" (Dunkel, Hell). Gespeichert pro Gerät (Client-Einstellung `theme`, unsichtbar in den Foundry-Einstellungen), wirkt sofort ohne Neuladen. Standard ist Dunkel, das bisherige Aussehen bleibt unverändert.
+- Grundlage: das Thema steht als `data-mp-theme` am `<html>`-Element; Dunkel liegt in `styles/tokens.css`, Hell überschreibt nur Tokens in `styles/theme-light.css`. Neue Gestaltung bleibt token-basiert (siehe DESIGN-SYSTEM.md).
+- Das helle Design ist ein Platzhalter (schlichte Pergamentfarben). Die Relief- und Knopftexturen aus `assets/codex/` sind noch dunkel und werden mit den Mockups ersetzt. Nicht ausliefern, bevor die Mockups eingesetzt sind.
+
 # 0.13.9
 
 ## Seltenheit und offene Punkte

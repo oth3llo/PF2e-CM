@@ -27,6 +27,7 @@ Stand 22.12.2026. Palette seit 0.7.10 wieder die kühle Codex-Palette (Jules, 22
 | `mobile.css`, `design-system.css`, `compact.css` | Bestandskomponenten. Enthalten keine Hex-Werte mehr, nur Tokens. |
 | `codex.css` | Zuletzt geladen. Materialschicht: Leder (Kopf), geätzter Stahl (Navigation, Kennwerte, Karten), Reliefsymbole, 9-Slice-Hauptbuttons, Trennlinien unter Abschnittstiteln. Texturen und Verläufe sind Tokens (`--codex-*` in `tokens.css`), Grafiken in `assets/codex/` (18 Dateien, 144 KB). |
 | `polish.css` | 0.13.8: Klarheitskorrekturen aus dem Design-Audit (Reiterverlauf, Planerfarben, Kompendiumzeile, Tragezustände, TP-Gruppen, Zauberkarte). Lädt nach `codex.css`, damit es dessen Reliefstile überstimmt, und vor `tablet.css`. |
+| `theme-light.css` | Helles Design (Platzhalter bis zu den Mockups). Nur Token-Überschreibungen unter `html[data-mp-theme="light"]`, lädt direkt nach `tokens.css`. Dunkel ist der Standard in `tokens.css`. Umschalten: `src/theme.mjs`, Menü "Darstellung", Client-Einstellung `theme`. Offen: Bildmaterial (`assets/codex/`) hat nur dunkle Fassungen. |
 | `tablet.css` | Wird ganz zuletzt geladen. Nur Layout fuer Tablets: ab 768 px zweispaltige Entwicklungsansicht, ab 1024 px im Querformat Seitenleiste statt oberer Leiste. Alles hinter `min-width`, Handy bleibt unberuehrt. |
 | `rpg.css` | Wird zuletzt geladen. Typografie-Rollen, linierte Abschnitte, Buttons, Stufenleiste, Slots, Statuszeilen, Bottom Sheets. Neue Gestaltung gehört hierher, nicht in die älteren Dateien. |
 

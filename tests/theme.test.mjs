@@ -1,0 +1,12 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {THEMES,DEFAULT_THEME,normalizeTheme,readTheme,applyTheme,saveTheme} from '../src/theme.mjs';
+const css=readFileSync(new URL('../styles/theme-light.css',import.meta.url),'utf8');
+const tokens=readFileSync(new URL('../styles/tokens.css',import.meta.url),'utf8');
+const manifest=JSON.parse(readFileSync(new URL('../module.json',import.meta.url)));
+test('TH-1 unknown or missing values fall back to dark',()=>{assert.deepEqual(THEMES,['dark','light']);for(const v of [undefined,null,'',' light','sepia',1])assert.equal(normalizeTheme(v),DEFAULT_THEME);assert.equal(normalizeTheme('light'),'light');});
+test('TH-2 readTheme survives missing or throwing settings',()=>{assert.equal(readTheme(undefined),'dark');assert.equal(readTheme({get:()=>{throw new Error('x');}}),'dark');assert.equal(readTheme({get:(i,k)=>i==='m'&&k==='theme'?'light':'dark'},'m'),'light');});
+test('TH-3 applyTheme sets the attribute on <html> and normalizes',()=>{const attrs={};const doc={documentElement:{setAttribute:(k,v)=>{attrs[k]=v;}}};assert.equal(applyTheme('light',doc),'light');assert.equal(attrs['data-mp-theme'],'light');assert.equal(applyTheme('bogus',doc),'dark');assert.equal(attrs['data-mp-theme'],'dark');});
+test('TH-4 saveTheme writes only the client setting',async()=>{const calls=[];await saveTheme('light',{set:async(...a)=>{calls.push(a);}},'m');assert.deepEqual(calls,[['m','theme','light']]);});
+test('TH-5 light block only overrides tokens, loads after tokens.css, and tokens.css stays the dark default',()=>{assert.ok(manifest.styles.indexOf('styles/theme-light.css')===manifest.styles.indexOf('styles/tokens.css')+1);assert.doesNotMatch(css,/\n\s*\.mp-[a-z-]+[^{]*\{/);assert.match(css,/data-mp-theme="light"/);assert.doesNotMatch(tokens,/data-mp-theme/);for(const t of ['--mp-bg','--mp-text','--mp-surface-1','--mp-gold','--mp-line'])assert.ok(css.includes(t+':'),t);});

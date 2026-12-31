@@ -1,0 +1,17 @@
+/* Helles Design: PLATZHALTER. Die endgültigen Werte kommen aus den GPT-Mockups (Jules, 31.12.2026).
+   Hier steht nur, was der Schalter braucht, damit er sichtbar wirkt: Flächen, Text, Linien, Schriftfarbe,
+   Materialflächen ohne dunkle Texturen. Alle Werte sind Tokens, keine Komponentenregeln.
+   Mockups einsetzen = nur diesen Block ändern. Das dunkle Design liegt unverändert in tokens.css. */
+html[data-mp-theme="light"] #pf2e-mobile-player,html[data-mp-theme="light"] .mp-launcher,html[data-mp-theme="light"] #pf2e-mp-boot,html[data-mp-theme="light"] .mp-native-roll,html[data-mp-theme="light"] .mp-native-window{
+ color-scheme:light;
+ --mp-bg:#efe6d2; --mp-surface-1:#f6efdf; --mp-surface-2:#e8dcc2; --mp-surface-3:#dccfb0; --mp-inset:#e3d7bb;
+ --mp-text:#2a2218; --mp-text-2:#43392b; --mp-muted:#5e5342; --mp-disabled:#8a7f6b;
+ --mp-gold:#7a5a1e; --mp-gold-bright:#5c4010; --mp-heading:#3a2a0e; --mp-on-gold:#fbf5e6;
+ --mp-crimson:#8a2f2f; --mp-crimson-bg:#f0d9d4; --mp-magic:#2f5a98; --mp-magic-bg:#dbe5f3;
+ --mp-ok:#3d6b35; --mp-warn:#8a5a00; --mp-err:#a02c20;
+ --mp-line:#c6b896; --mp-edge:#a88b55;
+ --mp-scrim:#000a; --mp-badge-bg:#d9cba8;
+ --codex-bg-steel:var(--mp-surface-1); --codex-bg-card:var(--mp-surface-1); --codex-bg-hero:var(--mp-surface-2);
+ --codex-bg-tabs:var(--mp-inset); --codex-bg-picker:var(--mp-surface-1);
+ --codex-shadow:inset 0 1px 0 #fff6,inset 0 -1px 2px #0002;
+}

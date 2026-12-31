@@ -8,7 +8,7 @@ const reg=[...main.matchAll(/game\.settings\.register\(ID,([^,]+),\{(.*)\}\);/g)
 const menus=[...main.matchAll(/game\.settings\.registerMenu\(ID,'([^']+)'/g)].map(m=>m[1]);
 const GROUPS=['Writing','Rules','Variant','Device'];
 test('SET-1 stored setting keys stay unchanged (no lost values)',()=>{
- assert.deepEqual(reg.map(r=>r.key).sort(),['ANCESTRY_FILTER_KEY','DEDICATION_KEY','ENFORCE_KEY','accessSlugs','accessUncommon','ancestryParagon','dualClass','gmSeen','levelTarget','mobileCleanup','writeBuild','createPermissionGrant','playerCreateCharacters','writeCharacterBuild','writeCompanion','writeLevelUp','writeXp'].sort());
+ assert.deepEqual(reg.map(r=>r.key).sort(),['ANCESTRY_FILTER_KEY','DEDICATION_KEY','ENFORCE_KEY','accessSlugs','accessUncommon','ancestryParagon','dualClass','gmSeen','levelTarget','mobileCleanup','THEME_KEY','writeBuild','createPermissionGrant','playerCreateCharacters','writeCharacterBuild','writeCompanion','writeLevelUp','writeXp'].sort());
  assert.match(main,/ENFORCE_KEY='enforcePrerequisites'|from '\.\/prerequisite-policy/);
 });
 test('SET-2 visible settings are listed grouped, with the group as name prefix',()=>{

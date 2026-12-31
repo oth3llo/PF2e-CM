@@ -28,6 +28,7 @@ Menüs (Reihenfolge): Änderungen seit dem letzten Login (GM), Zielstufen (GM), 
 
 ## Unsichtbar (`config:false`)
 
+- `theme`: Darstellung Dunkel/Hell (Client, Standard `dark`), gewählt im Modulmenü unter "Menü".
 - `levelTarget`: Zielstufen (Welt). Hat zusätzlich ein gleichnamiges Menü, das ist in Foundry getrennt registriert und unproblematisch.
 - `gmSeen`: zuletzt vom GM gesehener Stand (Welt).
 
