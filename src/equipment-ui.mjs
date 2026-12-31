@@ -45,13 +45,14 @@ export function customItemForm(parent,a,{el,button,act}){
 }
 
 /** Kaufen-Knopf für eine Zeile im Compendium. getDoc liefert das Dokument. */
-export function buyButton(a,getDoc,{button,act,itemLabel}){
+export function buyButton(a,getDoc,{button,act,itemLabel,onDone}){
   return button(t('Buy'),async()=>{
     let doc;try{doc=await getDoc();}catch(e){return act(()=>{throw e;});}
     let per,cost;try{per=priceOf(doc).per;cost=costFor(doc,per);}catch(e){return act(()=>{throw e;});}
     const label=itemLabel(doc);
     if(!await askConfirm({title:t('Buy'),message:t('Buy {count} × {name} for {price}?',{count:per,name:label,price:cost?coinText(copperToCoins(cost)):t('free')}),confirmLabel:t('Buy')}))return;
-    await act(()=>buyItem(a,doc,per));
+    const ok=await act(()=>buyItem(a,doc,per));
+    if(ok===true)onDone?.({count:per,cost,label});
   });
 }
 

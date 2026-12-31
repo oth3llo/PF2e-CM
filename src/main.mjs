@@ -38,7 +38,7 @@ import {inventoryItems,carryOptions,carryItem,containers,stowItem,unstowItem,con
 import {compactAttackLabel,isRollDialog,nativeElement,ownActorRoll,visibleRollTotals} from './roll-ui.mjs';
 import {askConfirm} from './confirm.mjs';
 import {coinControls,customItemForm,buyButton,gearExtras,shieldControls} from './equipment-ui.mjs';
-import {coinCounts} from './equipment.mjs';
+import {coinCounts,coinText,copperToCoins} from './equipment.mjs';
 import {t,loc,conditionLabel,typeLabel,attributeLabel,rankLabel,rankName,statisticLabel,iwrLabel,armorClassShort} from './i18n.mjs';
 import {pairCompanions,companionKind,isCompanion} from './companions.mjs';
 import {openCreateWizard,openChangeWizard,openLevelOne,askChoice} from './build-ui.mjs';
@@ -450,13 +450,22 @@ async function browse(a,types,allowAdd,context={}){
  function priceTag(row){const v=row?.system?.price?.value;if(!v||typeof v!=='object')return '';const parts=['pp','gp','sp','cp'].filter(k=>Number(v[k])>0).map(k=>`${v[k]} ${t(k.toUpperCase())}`);const per=Number(row.system.price.per);return parts.join(' ')+(per>1?` / ${per}`:'');}
  function facets(select,values,labeler=v=>t(v)){const old=select.value;select.replaceChildren();option(select,'',select.dataset.neutral||t('All items'));for(const v of [...new Set(values.filter(Boolean))].sort())option(select,v,labeler(v));if([...select.options].some(o=>o.value===old))select.value=old;}
 
+ let footerNote=null;
+ // Kaufen/Hinzufügen im offenen Kompendium: kein render() (das würde das Fenster schließen), Ergebnis steht als Hinweis in der Fußleiste.
+ const keepAct=async fn=>{
+  if(busy){footerNote={error:true,text:t('Another change is still running. Wait a moment.')};fillFooter();return false;}
+  busy=true;root?.classList.add('mp-busy');let ok=false;
+  try{await fn();ok=true;}catch(e){footerNote={error:true,text:t(e?.message??'Operation failed.')};console.error(ID,e);}
+  finally{busy=false;root?.classList.remove('mp-busy');}
+  fillFooter();return ok;};
  function fillFooter(){footer.replaceChildren();if(!selected){footer.hidden=true;return;}footer.hidden=false;const {row,pack,names}=selected;const price=priceTag(row);
+  if(footerNote){const note=el('p','mp-footer-note'+(footerNote.error?' mp-plan-blocked':''),footerNote.text);note.setAttribute('role',footerNote.error?'alert':'status');footer.append(note);}
   const head=el('div','mp-picker-footer-head');head.append(el('strong','',names.primary));if(price)head.append(el('small','mp-muted',price));footer.append(head);
   if(allowAdd){const cc=coinCounts(a);const coins=el('div','mp-footer-coins');for(const k of ['pp','gp','sp','cp']){const c=el('span','mp-footer-coin');c.append(el('small','',t(k.toUpperCase())),el('strong','',String(cc[k])));coins.append(c);}footer.append(coins);}
   const acts=el('div','mp-result-actions');
   if(context.onChoose){const verdict=context.evaluate?.(row);const choose=button(t(context.chooseLabel??'Plan feat'),async()=>{if(picking)return;picking=true;choose.disabled=true;try{const doc=await getChoice(pack,row._id,types);if(!d.isConnected)return;if(context.predicate&&!context.predicate(doc))throw Error('Feat does not fit this slot.');if(context.evaluate?.(doc)?.state==='blocked')throw Error('Feat does not fit this slot.');if(engine)safeLevelerEvaluator(engine,a,context.leveler.level,context.leveler)(doc);await context.onChoose(doc,pack);if(d.isConnected)d.close();}catch(e){if(d.isConnected){results.prepend(el('p','mp-plan-blocked',t(e.message)));choose.disabled=false;}}finally{picking=false;}},'mp-primary');choose.disabled=verdict?.state==='blocked';acts.append(choose);}
-  if(allowAdd&&pack)acts.append(buyButton(a,()=>getChoice(pack,row._id,types),{button,act,itemLabel:d=>itemName(d)}));
-  if(allowAdd)acts.append(button(t('Add to inventory'),async()=>{if(!await askConfirm({title:t('Add to inventory'),message:names.primary+'?',confirmLabel:t('Add to inventory')}))return;await act(()=>addEquipment(a,pack,row._id,types));}));
+  if(allowAdd&&pack)acts.append(buyButton(a,()=>getChoice(pack,row._id,types),{button,act:keepAct,itemLabel:d=>itemName(d),onDone:({count,cost,label})=>{footerNote={text:t('Bought {count} × {name} for {price}. Coins now: {coins}.',{count,name:label,price:cost?coinText(copperToCoins(cost)):t('free'),coins:coinText(coinCounts(a))})};fillFooter();}}));
+  if(allowAdd)acts.append(button(t('Add to inventory'),async()=>{if(!await askConfirm({title:t('Add to inventory'),message:names.primary+'?',confirmLabel:t('Add to inventory')}))return;if(await keepAct(()=>addEquipment(a,pack,row._id,types))){footerNote={text:t('Added to the inventory: {name}.',{name:names.primary})};fillFooter();}}));
   if(acts.childNodes.length)footer.append(acts);else footer.hidden=true;}
  function renderRows(){if(!d.isConnected)return;const search=q.value.trim().toLocaleLowerCase();const allowed=new Set(readablePacks().map(p=>p.collection));const found=filterChoices(allRows.filter(i=>allowed.has(i.mpPack)&&(!context.predicate||context.predicate(i))&&matchesSearch(i,search)&&(!context.evaluate||blocked.checked||context.evaluate(i).state!=='blocked')),{type:kind.value,category:category.value,rarity:rarity.value,trait:trait.value,tradition:tradition.value,maxLevel:max.value,sort:sort.value});if(context.leveler){renderFeatRows(found);return;}results.replaceChildren(el('p','mp-muted',t('{count} results',{count:found.length})));const shown=types.includes('feat')?rankFeats(found,row=>context.evaluate?.(row)?.state??'met').map(x=>x.row):found;selected=null;footer.hidden=true;footer.replaceChildren();
   for(const row of shown.slice(0,100)){
@@ -468,9 +477,9 @@ async function browse(a,types,allowAdd,context={}){
    const detail=el('div','mp-feat-detail');detail.hidden=true;
    const toggle=button('',async()=>{
     const open=toggle.getAttribute('aria-expanded')==='true';
-    if(open){toggle.setAttribute('aria-expanded','false');detail.hidden=true;if(selected?.row===row){selected=null;footer.hidden=true;footer.replaceChildren();}return;}
+    if(open){toggle.setAttribute('aria-expanded','false');detail.hidden=true;if(selected?.row===row){selected=null;footerNote=null;footer.hidden=true;footer.replaceChildren();}return;}
     for(const other of results.querySelectorAll('.mp-gear-option .mp-feat-detail')){other.hidden=true;other.previousElementSibling.setAttribute('aria-expanded','false');}
-    toggle.setAttribute('aria-expanded','true');detail.hidden=false;selected={row,pack,names};fillFooter();
+    toggle.setAttribute('aria-expanded','true');detail.hidden=false;selected={row,pack,names};footerNote=null;fillFooter();
     if(detail.dataset.loaded)return;detail.replaceChildren(el('p','mp-muted',t('Loading…')));
     try{const doc=await getChoice(pack,row._id,types);if(!detail.isConnected)return;detail.replaceChildren();
      if(verdict)detail.append(el('small',verdict.state==='blocked'?'mp-plan-blocked':'mp-plan-review',t(verdict.reason)));
