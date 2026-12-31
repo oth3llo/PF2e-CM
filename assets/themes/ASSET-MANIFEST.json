@@ -1,962 +1,922 @@
 [
-  {
-    "file": "assets/themes/art/eisen/bar.webp",
-    "size": [
-      177,
-      11
-    ],
-    "mode": "RGB",
-    "bytes": 1160,
-    "sha256": "328dcba12822bf8e598cfa97d8ed792e2a56c40c527b6cd89f1b613320c7ceae"
-  },
-  {
-    "file": "assets/themes/art/eisen/blue-button.png",
-    "size": [
-      44,
-      44
-    ],
-    "mode": "RGBA",
-    "bytes": 3907,
-    "sha256": "89a7eaadd753f9d15a40b6d5531317fa3138e42c0255617e18dbd205b5d92152"
-  },
-  {
-    "file": "assets/themes/art/eisen/blue-surface.webp",
-    "size": [
-      512,
-      512
-    ],
-    "mode": "RGB",
-    "bytes": 24040,
-    "sha256": "39181614a0fd9e08374939a6e732dc29ace4a9d8d9eb5c818ae5818342f59eb2"
-  },
-  {
-    "file": "assets/themes/art/eisen/divider.webp",
-    "size": [
-      96,
-      15
-    ],
-    "mode": "RGB",
-    "bytes": 1022,
-    "sha256": "b3482b1e12aff96ba354dd12dfabb3be465bdc60e9e22eaab2b62f927ac066f6"
-  },
-  {
-    "file": "assets/themes/art/eisen/green-button.png",
-    "size": [
-      44,
-      44
-    ],
-    "mode": "RGBA",
-    "bytes": 3839,
-    "sha256": "b4b4bd3502fa5354687c7784a48575578e493deb523ac8bee50ffe00de1c91b1"
-  },
-  {
-    "file": "assets/themes/art/eisen/green-surface.webp",
-    "size": [
-      512,
-      512
-    ],
-    "mode": "RGB",
-    "bytes": 24196,
-    "sha256": "f840fca1d3f3ae64c24396bd2a457be5db547f203c371933f66359b751b1e2ed"
-  },
-  {
-    "file": "assets/themes/art/eisen/hero-frame.png",
-    "size": [
-      96,
-      96
-    ],
-    "mode": "RGBA",
-    "bytes": 13735,
-    "sha256": "746f1c2d934376ced812734fbb4f779ca4ef479b38db0d3a743d0b0c3c442594"
-  },
-  {
-    "file": "assets/themes/art/eisen/hero.webp",
-    "size": [
-      512,
-      512
-    ],
-    "mode": "RGB",
-    "bytes": 24544,
-    "sha256": "e64797a1b26a668c8b825c5a4a6adeb583a2fb0350b05e8d14982d18a393ed79"
-  },
-  {
-    "file": "assets/themes/art/eisen/nav.webp",
-    "size": [
-      512,
-      512
-    ],
-    "mode": "RGB",
-    "bytes": 9304,
-    "sha256": "420c7c273e82d728c971e96f84d093356badc40693987d2903e806049ee93e85"
-  },
-  {
-    "file": "assets/themes/art/eisen/neutral-button.png",
-    "size": [
-      44,
-      44
-    ],
-    "mode": "RGBA",
-    "bytes": 3819,
-    "sha256": "3961398a0b3d9fb7b016bfabe0fe013c9a7c0b6be03eb5da5750c350551afa36"
-  },
-  {
-    "file": "assets/themes/art/eisen/neutral-surface.webp",
-    "size": [
-      512,
-      512
-    ],
-    "mode": "RGB",
-    "bytes": 24220,
-    "sha256": "e5a432a63385453ed7e2bebe07249b6ffea47273dc4f134dbc36d1ed23058e4d"
-  },
-  {
-    "file": "assets/themes/art/eisen/page.webp",
-    "size": [
-      512,
-      512
-    ],
-    "mode": "RGB",
-    "bytes": 15722,
-    "sha256": "a57fbeccada169af95bf074838c4bb18ede94b9b3a1feb1024c2d8577fb8c85d"
-  },
-  {
-    "file": "assets/themes/art/eisen/panel-frame.png",
-    "size": [
-      86,
-      86
-    ],
-    "mode": "RGBA",
-    "bytes": 8736,
-    "sha256": "4d8cb28f788ec0e1abf86501992dcbea54d3c0dd8d2ddb7d724539d8242134eb"
-  },
-  {
-    "file": "assets/themes/art/eisen/panel.webp",
-    "size": [
-      512,
-      512
-    ],
-    "mode": "RGB",
-    "bytes": 20060,
-    "sha256": "2b9412d2b3275563b196df4e10a3857be2e8e50bd5683a0e848be9e2b76db597"
-  },
-  {
-    "file": "assets/themes/art/eisen/red-button.png",
-    "size": [
-      44,
-      44
-    ],
-    "mode": "RGBA",
-    "bytes": 3887,
-    "sha256": "6bc4f6da85a7604e70af751f0daf5dfe8320ff64aff59d8cc7cb7b5235f96b9e"
-  },
-  {
-    "file": "assets/themes/art/eisen/red-surface.webp",
-    "size": [
-      512,
-      512
-    ],
-    "mode": "RGB",
-    "bytes": 26630,
-    "sha256": "f249e6ec631117b277f30f1838b686af78ef7ec31a76f165ba0902a1370b625b"
-  },
-  {
-    "file": "assets/themes/art/eisen/selected.webp",
-    "size": [
-      512,
-      512
-    ],
-    "mode": "RGB",
-    "bytes": 26382,
-    "sha256": "b4c061b979a6102126ca210bf9d57169ee37f7e732ad68667120790d65e585a5"
-  },
-  {
-    "file": "assets/themes/art/icons/combat-conditions-ink.png",
-    "size": [
-      64,
-      64
-    ],
-    "mode": "RGBA",
-    "bytes": 1934,
-    "sha256": "91b6c63f16c7bc23f9be88936393285986c04448da027056619ef9e714dc0e4a"
-  },
-  {
-    "file": "assets/themes/art/icons/combat-conditions.png",
-    "size": [
-      64,
-      64
-    ],
-    "mode": "RGBA",
-    "bytes": 2473,
-    "sha256": "8a090b01f9d132396de4b62b5e555bf1d337c36b25882d6761010757bc7a5328"
-  },
-  {
-    "file": "assets/themes/art/icons/combat-dying-ink.png",
-    "size": [
-      64,
-      64
-    ],
-    "mode": "RGBA",
-    "bytes": 2408,
-    "sha256": "541a61af5c93fdd3a6385b7ab5a12472cb4eb6d082099b22ce49c25a0fb0cd5e"
-  },
-  {
-    "file": "assets/themes/art/icons/combat-dying.png",
-    "size": [
-      64,
-      64
-    ],
-    "mode": "RGBA",
-    "bytes": 3355,
-    "sha256": "a1acfe374245da1c9db4411734c30a16be6a65618bf377baedd03fd01279835f"
-  },
-  {
-    "file": "assets/themes/art/icons/combat-hp-ink.png",
-    "size": [
-      64,
-      64
-    ],
-    "mode": "RGBA",
-    "bytes": 5184,
-    "sha256": "43e0515f745f1c85f2720a879fdb8f036f290df31306b77ac139e50b2b6a4a39"
-  },
-  {
-    "file": "assets/themes/art/icons/combat-hp.png",
-    "size": [
-      64,
-      64
-    ],
-    "mode": "RGBA",
-    "bytes": 5184,
-    "sha256": "43e0515f745f1c85f2720a879fdb8f036f290df31306b77ac139e50b2b6a4a39"
-  },
-  {
-    "file": "assets/themes/art/icons/combat-stances-ink.png",
-    "size": [
-      64,
-      64
-    ],
-    "mode": "RGBA",
-    "bytes": 1939,
-    "sha256": "c5263df77161136907a2d7d8b611a1d3d893a54fb91113e5a9ea7990af62ec78"
-  },
-  {
-    "file": "assets/themes/art/icons/combat-stances.png",
-    "size": [
-      64,
-      64
-    ],
-    "mode": "RGBA",
-    "bytes": 2718,
-    "sha256": "7f967907e3bbd9aec3470f422bb08f76c8eaa8e663f358d01a209b62f68f84dd"
-  },
-  {
-    "file": "assets/themes/art/icons/relief-actions-ink.png",
-    "size": [
-      94,
-      94
-    ],
-    "mode": "RGBA",
-    "bytes": 14293,
-    "sha256": "52276bc1cf1a697792ddfab1bce19dfafed754f1ac509d433bde1acc14555297"
-  },
-  {
-    "file": "assets/themes/art/icons/relief-actions.png",
-    "size": [
-      94,
-      94
-    ],
-    "mode": "RGBA",
-    "bytes": 22133,
-    "sha256": "b19de533d3bb7970e69dafa95d969941db1e737b62cf31f1b0d15bc1855f1343"
-  },
-  {
-    "file": "assets/themes/art/icons/relief-book-ink.png",
-    "size": [
-      94,
-      94
-    ],
-    "mode": "RGBA",
-    "bytes": 12802,
-    "sha256": "54e9f894f6342d6bbd08b8ee68fbb6dc0537e2d5f57018c8efac230c468ba1a9"
-  },
-  {
-    "file": "assets/themes/art/icons/relief-book.png",
-    "size": [
-      94,
-      94
-    ],
-    "mode": "RGBA",
-    "bytes": 20169,
-    "sha256": "67a5c298bc513be72f6074cc09c69fb58e94d81990522bba21835870e7a25e1f"
-  },
-  {
-    "file": "assets/themes/art/icons/relief-boot-ink.png",
-    "size": [
-      94,
-      94
-    ],
-    "mode": "RGBA",
-    "bytes": 13487,
-    "sha256": "cbeb9d796d555257db3ba8a12f94c8b76edb8ff754133520c9f10cb1b88bb6f5"
-  },
-  {
-    "file": "assets/themes/art/icons/relief-boot.png",
-    "size": [
-      94,
-      94
-    ],
-    "mode": "RGBA",
-    "bytes": 20301,
-    "sha256": "1d085510b45b54cb8e7b6de55c0aa678882743a34825be4d0a7f4a0bd8754d34"
-  },
-  {
-    "file": "assets/themes/art/icons/relief-bow-ink.png",
-    "size": [
-      94,
-      94
-    ],
-    "mode": "RGBA",
-    "bytes": 13876,
-    "sha256": "b78f41fcbe69d92b7f5e70bf62238be097d43b9bd5dc0de60496ea0692ae7a1d"
-  },
-  {
-    "file": "assets/themes/art/icons/relief-bow.png",
-    "size": [
-      94,
-      94
-    ],
-    "mode": "RGBA",
-    "bytes": 21040,
-    "sha256": "ca663f775fb0e701f95cbc6ec73c8b90092e1fc48ce28207e877a5a810334dac"
-  },
-  {
-    "file": "assets/themes/art/icons/relief-character-ink.png",
-    "size": [
-      94,
-      94
-    ],
-    "mode": "RGBA",
-    "bytes": 13985,
-    "sha256": "7df39b466724dec11373588f6ab7e6d13306ac1d233fb9ee3aa558635558fafd"
-  },
-  {
-    "file": "assets/themes/art/icons/relief-character.png",
-    "size": [
-      94,
-      94
-    ],
-    "mode": "RGBA",
-    "bytes": 21442,
-    "sha256": "e9d48c6c92c7f0ccbfdd07de4cacf65971cf923823b5de9cbc6736874742da05"
-  },
-  {
-    "file": "assets/themes/art/icons/relief-chat-ink.png",
-    "size": [
-      94,
-      94
-    ],
-    "mode": "RGBA",
-    "bytes": 10900,
-    "sha256": "582488e82d95f3a210163d541284365e3e329029388e3a72bc0e3d06b109356b"
-  },
-  {
-    "file": "assets/themes/art/icons/relief-chat.png",
-    "size": [
-      94,
-      94
-    ],
-    "mode": "RGBA",
-    "bytes": 17503,
-    "sha256": "fdd4b9a41ffe7653e631d49168f8d4ccd51ebd95ba726becaf4ee724ab650e48"
-  },
-  {
-    "file": "assets/themes/art/icons/relief-check-ink.png",
-    "size": [
-      94,
-      94
-    ],
-    "mode": "RGBA",
-    "bytes": 11891,
-    "sha256": "1fea9ff32c85adea9eaa83648ad55db70e75efb084e7f20f1c69f2eb6ab5ae35"
-  },
-  {
-    "file": "assets/themes/art/icons/relief-check.png",
-    "size": [
-      94,
-      94
-    ],
-    "mode": "RGBA",
-    "bytes": 18411,
-    "sha256": "a01d93433a8fa98af539757f5a44d06d299aef82cd40b31c2b16c16cf05b26d8"
-  },
-  {
-    "file": "assets/themes/art/icons/relief-d20-ink.png",
-    "size": [
-      94,
-      94
-    ],
-    "mode": "RGBA",
-    "bytes": 14670,
-    "sha256": "c2878186e13d39a3db6191fd8b053d8241f10b07ec0b104ec608ccd8b81b5cc3"
-  },
-  {
-    "file": "assets/themes/art/icons/relief-d20.png",
-    "size": [
-      94,
-      94
-    ],
-    "mode": "RGBA",
-    "bytes": 22289,
-    "sha256": "6f66d5970754e0afc23398224d6fda5c40c18d02f954c66fd9bd0658bc9bc767"
-  },
-  {
-    "file": "assets/themes/art/icons/relief-development-ink.png",
-    "size": [
-      94,
-      94
-    ],
-    "mode": "RGBA",
-    "bytes": 13307,
-    "sha256": "b5ee9530add04e589347c9dc81a83bc3ba1fad259f4b4225174af4bc38c8f3c4"
-  },
-  {
-    "file": "assets/themes/art/icons/relief-development.png",
-    "size": [
-      94,
-      94
-    ],
-    "mode": "RGBA",
-    "bytes": 20394,
-    "sha256": "db8da7e248240fb54325d8ab2496729722799552a53e8e8487632e48f6c69993"
-  },
-  {
-    "file": "assets/themes/art/icons/relief-equip-ink.png",
-    "size": [
-      94,
-      94
-    ],
-    "mode": "RGBA",
-    "bytes": 13361,
-    "sha256": "3e897426c041d4f3c6e6a88ea6a4607d93d97e1dd148c2bc0087e39e10e70801"
-  },
-  {
-    "file": "assets/themes/art/icons/relief-equip.png",
-    "size": [
-      94,
-      94
-    ],
-    "mode": "RGBA",
-    "bytes": 20882,
-    "sha256": "270a72d24c8b786313fe87cb70c08bbc11e8e5b436a5d97e002977a28834bdf6"
-  },
-  {
-    "file": "assets/themes/art/icons/relief-feats-ink.png",
-    "size": [
-      94,
-      94
-    ],
-    "mode": "RGBA",
-    "bytes": 12667,
-    "sha256": "eedad03f93a050189693e34c268824492ef40b4685278cbe20b5c033c0ae5538"
-  },
-  {
-    "file": "assets/themes/art/icons/relief-feats.png",
-    "size": [
-      94,
-      94
-    ],
-    "mode": "RGBA",
-    "bytes": 19832,
-    "sha256": "f3cc71d9a5d365e952efe6d4866c1811b14b696fe49395c168d6a4bf060427d9"
-  },
-  {
-    "file": "assets/themes/art/icons/relief-filter-ink.png",
-    "size": [
-      94,
-      94
-    ],
-    "mode": "RGBA",
-    "bytes": 11882,
-    "sha256": "3b7d68a3a3006ffacf36b13f4310f5ce908d3b8bc8c1f656f298ebfbd7deb114"
-  },
-  {
-    "file": "assets/themes/art/icons/relief-filter.png",
-    "size": [
-      94,
-      94
-    ],
-    "mode": "RGBA",
-    "bytes": 18835,
-    "sha256": "b3d0582e25d6db2e76692172d5847b84ad0f63a6f62c58010232e20c15a76894"
-  },
-  {
-    "file": "assets/themes/art/icons/relief-flask-ink.png",
-    "size": [
-      94,
-      94
-    ],
-    "mode": "RGBA",
-    "bytes": 12957,
-    "sha256": "aa4be3cff90d258c8240538e4881fdb05b40aa6c2300c0feb81404f6ba3a87e8"
-  },
-  {
-    "file": "assets/themes/art/icons/relief-flask.png",
-    "size": [
-      94,
-      94
-    ],
-    "mode": "RGBA",
-    "bytes": 20088,
-    "sha256": "4df20f7c66a920e7dff52b04a689c30925cb305bd708b6cb547ca022046f65e5"
-  },
-  {
-    "file": "assets/themes/art/icons/relief-hand-ink.png",
-    "size": [
-      94,
-      94
-    ],
-    "mode": "RGBA",
-    "bytes": 11996,
-    "sha256": "89ade94307857b44749b0abe6327ce0afef62e6eb788fd5253295869a703193a"
-  },
-  {
-    "file": "assets/themes/art/icons/relief-hand.png",
-    "size": [
-      94,
-      94
-    ],
-    "mode": "RGBA",
-    "bytes": 19338,
-    "sha256": "ae9a3d44bd65e392bd8e0bf04f44ef863c9641839927105b058b77c5fd7282a1"
-  },
-  {
-    "file": "assets/themes/art/icons/relief-info-ink.png",
-    "size": [
-      94,
-      94
-    ],
-    "mode": "RGBA",
-    "bytes": 12566,
-    "sha256": "d6cb2f2b62abf0e2a9eb67755b5b6116ff95301fd775c5e486147308ad10f997"
-  },
-  {
-    "file": "assets/themes/art/icons/relief-info.png",
-    "size": [
-      94,
-      94
-    ],
-    "mode": "RGBA",
-    "bytes": 20170,
-    "sha256": "f739653a7e55ff42d64123295664368070d4e96f5b89dfe235400a61b41a55e4"
-  },
-  {
-    "file": "assets/themes/art/icons/relief-inventory-ink.png",
-    "size": [
-      94,
-      94
-    ],
-    "mode": "RGBA",
-    "bytes": 14320,
-    "sha256": "c199735780baef6fbf0de19b2a89654086d7664578190d37e8a0932b9ecc7c07"
-  },
-  {
-    "file": "assets/themes/art/icons/relief-inventory.png",
-    "size": [
-      94,
-      94
-    ],
-    "mode": "RGBA",
-    "bytes": 21576,
-    "sha256": "16b8b21f4accdd1d7d6746387fa966527a1fdad1cd033e18016bae4bf0b97776"
-  },
-  {
-    "file": "assets/themes/art/icons/relief-lightning-ink.png",
-    "size": [
-      94,
-      94
-    ],
-    "mode": "RGBA",
-    "bytes": 11474,
-    "sha256": "baacb144d5aad79b438b1366bcfdc7f27c7a4bf14fb6d7ee66d52a1d55d0d388"
-  },
-  {
-    "file": "assets/themes/art/icons/relief-lightning.png",
-    "size": [
-      94,
-      94
-    ],
-    "mode": "RGBA",
-    "bytes": 18351,
-    "sha256": "82e830ec261d4b6dd37595f8fbf7769b4110a70ba5f81b06616dc9608d5d19e1"
-  },
-  {
-    "file": "assets/themes/art/icons/relief-menu-ink.png",
-    "size": [
-      94,
-      94
-    ],
-    "mode": "RGBA",
-    "bytes": 10204,
-    "sha256": "18652305318044d72df2520a61529f7b8b901413871b8b44fffec037bc8d8c94"
-  },
-  {
-    "file": "assets/themes/art/icons/relief-menu.png",
-    "size": [
-      94,
-      94
-    ],
-    "mode": "RGBA",
-    "bytes": 16581,
-    "sha256": "b9aceb816af9ba347ff407c06f72ebbfc0ac4e64912a89584918c80e5d2b6c13"
-  },
-  {
-    "file": "assets/themes/art/icons/relief-pets-ink.png",
-    "size": [
-      94,
-      94
-    ],
-    "mode": "RGBA",
-    "bytes": 13117,
-    "sha256": "d18e5e393b1b14ad777f749fc40cb44cab16f86df473c4653680e1e5ebd846f1"
-  },
-  {
-    "file": "assets/themes/art/icons/relief-pets.png",
-    "size": [
-      94,
-      94
-    ],
-    "mode": "RGBA",
-    "bytes": 21018,
-    "sha256": "5b9f4917c4a70096e551d5b141d07f08f3abecacd24ad9ded5b7bbbc062ece4a"
-  },
-  {
-    "file": "assets/themes/art/icons/relief-shield-ink.png",
-    "size": [
-      94,
-      94
-    ],
-    "mode": "RGBA",
-    "bytes": 13814,
-    "sha256": "bda72c86ab31a2d5b15877614081b95879c5417227303a4d48c20ea5964bdd6d"
-  },
-  {
-    "file": "assets/themes/art/icons/relief-shield.png",
-    "size": [
-      94,
-      94
-    ],
-    "mode": "RGBA",
-    "bytes": 21667,
-    "sha256": "8983bf93f6a9ee7597d59dad1b26f02853b28a8928e51e2e366fdebdff40c5ed"
-  },
-  {
-    "file": "assets/themes/art/icons/relief-skills-ink.png",
-    "size": [
-      94,
-      94
-    ],
-    "mode": "RGBA",
-    "bytes": 10827,
-    "sha256": "0e9d94d1d7c62a6d0794b0fe2252db5468456a72a0db79ef31a958bbe8a7bb54"
-  },
-  {
-    "file": "assets/themes/art/icons/relief-skills.png",
-    "size": [
-      94,
-      94
-    ],
-    "mode": "RGBA",
-    "bytes": 17279,
-    "sha256": "eeb86129d371244ced0f29d5efaa9b1e088370f91af746e5f6884921df185992"
-  },
-  {
-    "file": "assets/themes/art/icons/relief-spark-ink.png",
-    "size": [
-      94,
-      94
-    ],
-    "mode": "RGBA",
-    "bytes": 13480,
-    "sha256": "785f7d9c7b59d35b4edd5fc9855f6bb3d754f19e694ffc08b9f222d252bb7d19"
-  },
-  {
-    "file": "assets/themes/art/icons/relief-spark.png",
-    "size": [
-      94,
-      94
-    ],
-    "mode": "RGBA",
-    "bytes": 21203,
-    "sha256": "e50620a0a46dbbc837e1fbbfbf014d6e714dec7702e7a0f977a37647fdc32a6c"
-  },
-  {
-    "file": "assets/themes/art/icons/relief-stow-ink.png",
-    "size": [
-      94,
-      94
-    ],
-    "mode": "RGBA",
-    "bytes": 11194,
-    "sha256": "bfb8f24c23420600c785717b8c02ee69c3d3622f53a4f305d29300f0246cc0c7"
-  },
-  {
-    "file": "assets/themes/art/icons/relief-stow.png",
-    "size": [
-      94,
-      94
-    ],
-    "mode": "RGBA",
-    "bytes": 18287,
-    "sha256": "baf7ebc5c58a634ce2a4904c4b6112b50451b56574d48199f8b33417ee2df1d3"
-  },
-  {
-    "file": "assets/themes/art/icons/relief-trash-ink.png",
-    "size": [
-      94,
-      94
-    ],
-    "mode": "RGBA",
-    "bytes": 11304,
-    "sha256": "0659c4c0c86f2570d878b72e83e9a81f3a76ab22a9718f253b256f8909ccf4d3"
-  },
-  {
-    "file": "assets/themes/art/icons/relief-trash.png",
-    "size": [
-      94,
-      94
-    ],
-    "mode": "RGBA",
-    "bytes": 18338,
-    "sha256": "c953cbbff021001c1abbfe8bdce7959f69740be4f0989c29bb1a5f567449910a"
-  },
-  {
-    "file": "assets/themes/art/icons/relief-undo-ink.png",
-    "size": [
-      94,
-      94
-    ],
-    "mode": "RGBA",
-    "bytes": 11750,
-    "sha256": "173cf7c13275814ed296cd585c896b3b440b1abd3528862a4d8e9e1d729258cc"
-  },
-  {
-    "file": "assets/themes/art/icons/relief-undo.png",
-    "size": [
-      94,
-      94
-    ],
-    "mode": "RGBA",
-    "bytes": 18747,
-    "sha256": "17d14491a3286030fa3832ca54ec9c055cf75d53440b20f9fa37aad74e397e36"
-  },
-  {
-    "file": "assets/themes/art/icons/relief-unstow-ink.png",
-    "size": [
-      94,
-      94
-    ],
-    "mode": "RGBA",
-    "bytes": 11085,
-    "sha256": "bf4d17c6a8269e052d7cc2faa78c616216aa7a0cafc4bc5c7816ed88d82a4105"
-  },
-  {
-    "file": "assets/themes/art/icons/relief-unstow.png",
-    "size": [
-      94,
-      94
-    ],
-    "mode": "RGBA",
-    "bytes": 18216,
-    "sha256": "adee0b60a3b6fa2283b359648f938bad916b36bdfd5a8a5f8fee3129ca150b91"
-  },
-  {
-    "file": "assets/themes/art/icons/relief-worn-ink.png",
-    "size": [
-      94,
-      94
-    ],
-    "mode": "RGBA",
-    "bytes": 14046,
-    "sha256": "856b4935487cd99179ff41a4f3bf24f47036ca40d6d5a28cbf179ece7e01d6d2"
-  },
-  {
-    "file": "assets/themes/art/icons/relief-worn.png",
-    "size": [
-      94,
-      94
-    ],
-    "mode": "RGBA",
-    "bytes": 21131,
-    "sha256": "e3c3172b0965e35fc04b8369c17073dce2670ad1f60fc54d15ffc49ad9f37aaa"
-  },
-  {
-    "file": "assets/themes/art/pergament/bar.webp",
-    "size": [
-      169,
-      9
-    ],
-    "mode": "RGB",
-    "bytes": 1142,
-    "sha256": "33d129ca639c35a7f48cf13906283321f39930ba1bfffa3a01cf7ad36bee2134"
-  },
-  {
-    "file": "assets/themes/art/pergament/blue-button.png",
-    "size": [
-      44,
-      44
-    ],
-    "mode": "RGBA",
-    "bytes": 4119,
-    "sha256": "a417705614ab9f8174de6ee9145249cf50b9b15239ebe7647960c6d978a2d2e8"
-  },
-  {
-    "file": "assets/themes/art/pergament/blue-surface.webp",
-    "size": [
-      512,
-      512
-    ],
-    "mode": "RGB",
-    "bytes": 59452,
-    "sha256": "2293444a1a83f97ea53a2bb889e26624ffcf5a7edbca3b73dcb15b6a94cb8d34"
-  },
-  {
-    "file": "assets/themes/art/pergament/divider.webp",
-    "size": [
-      96,
-      15
-    ],
-    "mode": "RGB",
-    "bytes": 1050,
-    "sha256": "4da74cbafcc55e45bb5e8ff2a5363163dd0f3057f4dd1bf54e36ddb80c326afb"
-  },
-  {
-    "file": "assets/themes/art/pergament/green-button.png",
-    "size": [
-      44,
-      44
-    ],
-    "mode": "RGBA",
-    "bytes": 4016,
-    "sha256": "c2a76cf56a66e4575e3471917963fd3350b516c945620a2c931a96b447a93ee5"
-  },
-  {
-    "file": "assets/themes/art/pergament/green-surface.webp",
-    "size": [
-      512,
-      512
-    ],
-    "mode": "RGB",
-    "bytes": 60116,
-    "sha256": "5d4e671eff08fa0ae859c83c4cd2a2fe5405262a31e329bf54d7af69d569dc64"
-  },
-  {
-    "file": "assets/themes/art/pergament/hero-frame.png",
-    "size": [
-      96,
-      96
-    ],
-    "mode": "RGBA",
-    "bytes": 14244,
-    "sha256": "f3ee90e4280eec78af6ef8368f551e51bd8b8d75a0e5f3029bed538da45a1546"
-  },
-  {
-    "file": "assets/themes/art/pergament/hero.webp",
-    "size": [
-      512,
-      512
-    ],
-    "mode": "RGB",
-    "bytes": 35344,
-    "sha256": "7aa5a02530f81d67cefe27c88a513e2a2a7eca3e5bef0c1162cd56f89f9bf391"
-  },
-  {
-    "file": "assets/themes/art/pergament/nav.webp",
-    "size": [
-      512,
-      512
-    ],
-    "mode": "RGB",
-    "bytes": 27980,
-    "sha256": "365347ed9a153c812b744b40c965f38c3f8dbfdb86f812051a4caea99d14387f"
-  },
-  {
-    "file": "assets/themes/art/pergament/neutral-button.png",
-    "size": [
-      44,
-      44
-    ],
-    "mode": "RGBA",
-    "bytes": 4021,
-    "sha256": "6e0d5658351e0e48ab03cd89083f10c90a3d1579cbfcdbf5ecb494edf3b3a41d"
-  },
-  {
-    "file": "assets/themes/art/pergament/neutral-surface.webp",
-    "size": [
-      512,
-      512
-    ],
-    "mode": "RGB",
-    "bytes": 60050,
-    "sha256": "7eb47ce3bfde0caacc9817f134dae1fb01cc0e76ada8072183ca2d1318d53f7e"
-  },
-  {
-    "file": "assets/themes/art/pergament/page.webp",
-    "size": [
-      512,
-      512
-    ],
-    "mode": "RGB",
-    "bytes": 16762,
-    "sha256": "c56025fbf376e2b0a820660971af8c882a8a53cf8f84a2a5f06707cfe376980b"
-  },
-  {
-    "file": "assets/themes/art/pergament/panel-frame.png",
-    "size": [
-      86,
-      86
-    ],
-    "mode": "RGBA",
-    "bytes": 9608,
-    "sha256": "7e13d2a5a95336fb2b4810c5d310b01220aa5ca719fb41e23e5d5f150126b89d"
-  },
-  {
-    "file": "assets/themes/art/pergament/panel.webp",
-    "size": [
-      512,
-      512
-    ],
-    "mode": "RGB",
-    "bytes": 25548,
-    "sha256": "85af551cb12136eda43547bdf1324e154cb3bc1e2670b800342f0481c66f8f0a"
-  },
-  {
-    "file": "assets/themes/art/pergament/red-button.png",
-    "size": [
-      44,
-      44
-    ],
-    "mode": "RGBA",
-    "bytes": 4066,
-    "sha256": "09929cc493009a24da83d222835f359cdc8526a08ae4c9dadb20d7380a33e09e"
-  },
-  {
-    "file": "assets/themes/art/pergament/red-surface.webp",
-    "size": [
-      512,
-      512
-    ],
-    "mode": "RGB",
-    "bytes": 62944,
-    "sha256": "51e621a3fe0a17798eac0e60b6927d1c6daa6bffa9dda30934e0ea2bca6bf9c8"
-  },
-  {
-    "file": "assets/themes/art/pergament/selected.webp",
-    "size": [
-      512,
-      512
-    ],
-    "mode": "RGB",
-    "bytes": 63760,
-    "sha256": "c56cedca5cbb482a232cb0e04eefe8e8c05f44a2e71f60ed897877df6512c60e"
-  }
+ {
+  "file": "assets/themes/art/eisen/bar.webp",
+  "size": [
+   177,
+   11
+  ],
+  "mode": "RGB",
+  "bytes": 1160,
+  "sha256": "328dcba12822bf8e598cfa97d8ed792e2a56c40c527b6cd89f1b613320c7ceae"
+ },
+ {
+  "file": "assets/themes/art/eisen/blue-button.png",
+  "size": [
+   44,
+   44
+  ],
+  "mode": "RGBA",
+  "bytes": 3907,
+  "sha256": "89a7eaadd753f9d15a40b6d5531317fa3138e42c0255617e18dbd205b5d92152"
+ },
+ {
+  "file": "assets/themes/art/eisen/blue-surface.webp",
+  "size": [
+   512,
+   512
+  ],
+  "mode": "RGB",
+  "bytes": 24040,
+  "sha256": "39181614a0fd9e08374939a6e732dc29ace4a9d8d9eb5c818ae5818342f59eb2"
+ },
+ {
+  "file": "assets/themes/art/eisen/divider.webp",
+  "size": [
+   96,
+   15
+  ],
+  "mode": "RGB",
+  "bytes": 1022,
+  "sha256": "b3482b1e12aff96ba354dd12dfabb3be465bdc60e9e22eaab2b62f927ac066f6"
+ },
+ {
+  "file": "assets/themes/art/eisen/green-button.png",
+  "size": [
+   44,
+   44
+  ],
+  "mode": "RGBA",
+  "bytes": 3839,
+  "sha256": "b4b4bd3502fa5354687c7784a48575578e493deb523ac8bee50ffe00de1c91b1"
+ },
+ {
+  "file": "assets/themes/art/eisen/green-surface.webp",
+  "size": [
+   512,
+   512
+  ],
+  "mode": "RGB",
+  "bytes": 24196,
+  "sha256": "f840fca1d3f3ae64c24396bd2a457be5db547f203c371933f66359b751b1e2ed"
+ },
+ {
+  "file": "assets/themes/art/eisen/hero.webp",
+  "size": [
+   512,
+   512
+  ],
+  "mode": "RGB",
+  "bytes": 24544,
+  "sha256": "e64797a1b26a668c8b825c5a4a6adeb583a2fb0350b05e8d14982d18a393ed79"
+ },
+ {
+  "file": "assets/themes/art/eisen/nav.webp",
+  "size": [
+   512,
+   512
+  ],
+  "mode": "RGB",
+  "bytes": 9304,
+  "sha256": "420c7c273e82d728c971e96f84d093356badc40693987d2903e806049ee93e85"
+ },
+ {
+  "file": "assets/themes/art/eisen/neutral-button.png",
+  "size": [
+   44,
+   44
+  ],
+  "mode": "RGBA",
+  "bytes": 3819,
+  "sha256": "3961398a0b3d9fb7b016bfabe0fe013c9a7c0b6be03eb5da5750c350551afa36"
+ },
+ {
+  "file": "assets/themes/art/eisen/neutral-surface.webp",
+  "size": [
+   512,
+   512
+  ],
+  "mode": "RGB",
+  "bytes": 24220,
+  "sha256": "e5a432a63385453ed7e2bebe07249b6ffea47273dc4f134dbc36d1ed23058e4d"
+ },
+ {
+  "file": "assets/themes/art/eisen/page.webp",
+  "size": [
+   512,
+   512
+  ],
+  "mode": "RGB",
+  "bytes": 15722,
+  "sha256": "a57fbeccada169af95bf074838c4bb18ede94b9b3a1feb1024c2d8577fb8c85d"
+ },
+ {
+  "file": "assets/themes/art/eisen/panel.webp",
+  "size": [
+   512,
+   512
+  ],
+  "mode": "RGB",
+  "bytes": 20060,
+  "sha256": "2b9412d2b3275563b196df4e10a3857be2e8e50bd5683a0e848be9e2b76db597"
+ },
+ {
+  "file": "assets/themes/art/eisen/red-button.png",
+  "size": [
+   44,
+   44
+  ],
+  "mode": "RGBA",
+  "bytes": 3887,
+  "sha256": "6bc4f6da85a7604e70af751f0daf5dfe8320ff64aff59d8cc7cb7b5235f96b9e"
+ },
+ {
+  "file": "assets/themes/art/eisen/red-surface.webp",
+  "size": [
+   512,
+   512
+  ],
+  "mode": "RGB",
+  "bytes": 26630,
+  "sha256": "f249e6ec631117b277f30f1838b686af78ef7ec31a76f165ba0902a1370b625b"
+ },
+ {
+  "file": "assets/themes/art/eisen/selected.webp",
+  "size": [
+   512,
+   512
+  ],
+  "mode": "RGB",
+  "bytes": 26382,
+  "sha256": "b4c061b979a6102126ca210bf9d57169ee37f7e732ad68667120790d65e585a5"
+ },
+ {
+  "file": "assets/themes/art/icons/combat-conditions-ink.png",
+  "size": [
+   64,
+   64
+  ],
+  "mode": "RGBA",
+  "bytes": 1934,
+  "sha256": "91b6c63f16c7bc23f9be88936393285986c04448da027056619ef9e714dc0e4a"
+ },
+ {
+  "file": "assets/themes/art/icons/combat-conditions.png",
+  "size": [
+   64,
+   64
+  ],
+  "mode": "RGBA",
+  "bytes": 2473,
+  "sha256": "8a090b01f9d132396de4b62b5e555bf1d337c36b25882d6761010757bc7a5328"
+ },
+ {
+  "file": "assets/themes/art/icons/combat-dying-ink.png",
+  "size": [
+   64,
+   64
+  ],
+  "mode": "RGBA",
+  "bytes": 2408,
+  "sha256": "541a61af5c93fdd3a6385b7ab5a12472cb4eb6d082099b22ce49c25a0fb0cd5e"
+ },
+ {
+  "file": "assets/themes/art/icons/combat-dying.png",
+  "size": [
+   64,
+   64
+  ],
+  "mode": "RGBA",
+  "bytes": 3355,
+  "sha256": "a1acfe374245da1c9db4411734c30a16be6a65618bf377baedd03fd01279835f"
+ },
+ {
+  "file": "assets/themes/art/icons/combat-hp-ink.png",
+  "size": [
+   64,
+   64
+  ],
+  "mode": "RGBA",
+  "bytes": 5184,
+  "sha256": "43e0515f745f1c85f2720a879fdb8f036f290df31306b77ac139e50b2b6a4a39"
+ },
+ {
+  "file": "assets/themes/art/icons/combat-hp.png",
+  "size": [
+   64,
+   64
+  ],
+  "mode": "RGBA",
+  "bytes": 5184,
+  "sha256": "43e0515f745f1c85f2720a879fdb8f036f290df31306b77ac139e50b2b6a4a39"
+ },
+ {
+  "file": "assets/themes/art/icons/combat-stances-ink.png",
+  "size": [
+   64,
+   64
+  ],
+  "mode": "RGBA",
+  "bytes": 1939,
+  "sha256": "c5263df77161136907a2d7d8b611a1d3d893a54fb91113e5a9ea7990af62ec78"
+ },
+ {
+  "file": "assets/themes/art/icons/combat-stances.png",
+  "size": [
+   64,
+   64
+  ],
+  "mode": "RGBA",
+  "bytes": 2718,
+  "sha256": "7f967907e3bbd9aec3470f422bb08f76c8eaa8e663f358d01a209b62f68f84dd"
+ },
+ {
+  "file": "assets/themes/art/icons/relief-actions-ink.png",
+  "size": [
+   94,
+   94
+  ],
+  "mode": "RGBA",
+  "bytes": 14293,
+  "sha256": "52276bc1cf1a697792ddfab1bce19dfafed754f1ac509d433bde1acc14555297"
+ },
+ {
+  "file": "assets/themes/art/icons/relief-actions.png",
+  "size": [
+   94,
+   94
+  ],
+  "mode": "RGBA",
+  "bytes": 22133,
+  "sha256": "b19de533d3bb7970e69dafa95d969941db1e737b62cf31f1b0d15bc1855f1343"
+ },
+ {
+  "file": "assets/themes/art/icons/relief-book-ink.png",
+  "size": [
+   94,
+   94
+  ],
+  "mode": "RGBA",
+  "bytes": 12802,
+  "sha256": "54e9f894f6342d6bbd08b8ee68fbb6dc0537e2d5f57018c8efac230c468ba1a9"
+ },
+ {
+  "file": "assets/themes/art/icons/relief-book.png",
+  "size": [
+   94,
+   94
+  ],
+  "mode": "RGBA",
+  "bytes": 20169,
+  "sha256": "67a5c298bc513be72f6074cc09c69fb58e94d81990522bba21835870e7a25e1f"
+ },
+ {
+  "file": "assets/themes/art/icons/relief-boot-ink.png",
+  "size": [
+   94,
+   94
+  ],
+  "mode": "RGBA",
+  "bytes": 13487,
+  "sha256": "cbeb9d796d555257db3ba8a12f94c8b76edb8ff754133520c9f10cb1b88bb6f5"
+ },
+ {
+  "file": "assets/themes/art/icons/relief-boot.png",
+  "size": [
+   94,
+   94
+  ],
+  "mode": "RGBA",
+  "bytes": 20301,
+  "sha256": "1d085510b45b54cb8e7b6de55c0aa678882743a34825be4d0a7f4a0bd8754d34"
+ },
+ {
+  "file": "assets/themes/art/icons/relief-bow-ink.png",
+  "size": [
+   94,
+   94
+  ],
+  "mode": "RGBA",
+  "bytes": 13876,
+  "sha256": "b78f41fcbe69d92b7f5e70bf62238be097d43b9bd5dc0de60496ea0692ae7a1d"
+ },
+ {
+  "file": "assets/themes/art/icons/relief-bow.png",
+  "size": [
+   94,
+   94
+  ],
+  "mode": "RGBA",
+  "bytes": 21040,
+  "sha256": "ca663f775fb0e701f95cbc6ec73c8b90092e1fc48ce28207e877a5a810334dac"
+ },
+ {
+  "file": "assets/themes/art/icons/relief-character-ink.png",
+  "size": [
+   94,
+   94
+  ],
+  "mode": "RGBA",
+  "bytes": 13985,
+  "sha256": "7df39b466724dec11373588f6ab7e6d13306ac1d233fb9ee3aa558635558fafd"
+ },
+ {
+  "file": "assets/themes/art/icons/relief-character.png",
+  "size": [
+   94,
+   94
+  ],
+  "mode": "RGBA",
+  "bytes": 21442,
+  "sha256": "e9d48c6c92c7f0ccbfdd07de4cacf65971cf923823b5de9cbc6736874742da05"
+ },
+ {
+  "file": "assets/themes/art/icons/relief-chat-ink.png",
+  "size": [
+   94,
+   94
+  ],
+  "mode": "RGBA",
+  "bytes": 10900,
+  "sha256": "582488e82d95f3a210163d541284365e3e329029388e3a72bc0e3d06b109356b"
+ },
+ {
+  "file": "assets/themes/art/icons/relief-chat.png",
+  "size": [
+   94,
+   94
+  ],
+  "mode": "RGBA",
+  "bytes": 17503,
+  "sha256": "fdd4b9a41ffe7653e631d49168f8d4ccd51ebd95ba726becaf4ee724ab650e48"
+ },
+ {
+  "file": "assets/themes/art/icons/relief-check-ink.png",
+  "size": [
+   94,
+   94
+  ],
+  "mode": "RGBA",
+  "bytes": 11891,
+  "sha256": "1fea9ff32c85adea9eaa83648ad55db70e75efb084e7f20f1c69f2eb6ab5ae35"
+ },
+ {
+  "file": "assets/themes/art/icons/relief-check.png",
+  "size": [
+   94,
+   94
+  ],
+  "mode": "RGBA",
+  "bytes": 18411,
+  "sha256": "a01d93433a8fa98af539757f5a44d06d299aef82cd40b31c2b16c16cf05b26d8"
+ },
+ {
+  "file": "assets/themes/art/icons/relief-d20-ink.png",
+  "size": [
+   94,
+   94
+  ],
+  "mode": "RGBA",
+  "bytes": 14670,
+  "sha256": "c2878186e13d39a3db6191fd8b053d8241f10b07ec0b104ec608ccd8b81b5cc3"
+ },
+ {
+  "file": "assets/themes/art/icons/relief-d20.png",
+  "size": [
+   94,
+   94
+  ],
+  "mode": "RGBA",
+  "bytes": 22289,
+  "sha256": "6f66d5970754e0afc23398224d6fda5c40c18d02f954c66fd9bd0658bc9bc767"
+ },
+ {
+  "file": "assets/themes/art/icons/relief-development-ink.png",
+  "size": [
+   94,
+   94
+  ],
+  "mode": "RGBA",
+  "bytes": 13307,
+  "sha256": "b5ee9530add04e589347c9dc81a83bc3ba1fad259f4b4225174af4bc38c8f3c4"
+ },
+ {
+  "file": "assets/themes/art/icons/relief-development.png",
+  "size": [
+   94,
+   94
+  ],
+  "mode": "RGBA",
+  "bytes": 20394,
+  "sha256": "db8da7e248240fb54325d8ab2496729722799552a53e8e8487632e48f6c69993"
+ },
+ {
+  "file": "assets/themes/art/icons/relief-equip-ink.png",
+  "size": [
+   94,
+   94
+  ],
+  "mode": "RGBA",
+  "bytes": 13361,
+  "sha256": "3e897426c041d4f3c6e6a88ea6a4607d93d97e1dd148c2bc0087e39e10e70801"
+ },
+ {
+  "file": "assets/themes/art/icons/relief-equip.png",
+  "size": [
+   94,
+   94
+  ],
+  "mode": "RGBA",
+  "bytes": 20882,
+  "sha256": "270a72d24c8b786313fe87cb70c08bbc11e8e5b436a5d97e002977a28834bdf6"
+ },
+ {
+  "file": "assets/themes/art/icons/relief-feats-ink.png",
+  "size": [
+   94,
+   94
+  ],
+  "mode": "RGBA",
+  "bytes": 12667,
+  "sha256": "eedad03f93a050189693e34c268824492ef40b4685278cbe20b5c033c0ae5538"
+ },
+ {
+  "file": "assets/themes/art/icons/relief-feats.png",
+  "size": [
+   94,
+   94
+  ],
+  "mode": "RGBA",
+  "bytes": 19832,
+  "sha256": "f3cc71d9a5d365e952efe6d4866c1811b14b696fe49395c168d6a4bf060427d9"
+ },
+ {
+  "file": "assets/themes/art/icons/relief-filter-ink.png",
+  "size": [
+   94,
+   94
+  ],
+  "mode": "RGBA",
+  "bytes": 11882,
+  "sha256": "3b7d68a3a3006ffacf36b13f4310f5ce908d3b8bc8c1f656f298ebfbd7deb114"
+ },
+ {
+  "file": "assets/themes/art/icons/relief-filter.png",
+  "size": [
+   94,
+   94
+  ],
+  "mode": "RGBA",
+  "bytes": 18835,
+  "sha256": "b3d0582e25d6db2e76692172d5847b84ad0f63a6f62c58010232e20c15a76894"
+ },
+ {
+  "file": "assets/themes/art/icons/relief-flask-ink.png",
+  "size": [
+   94,
+   94
+  ],
+  "mode": "RGBA",
+  "bytes": 12957,
+  "sha256": "aa4be3cff90d258c8240538e4881fdb05b40aa6c2300c0feb81404f6ba3a87e8"
+ },
+ {
+  "file": "assets/themes/art/icons/relief-flask.png",
+  "size": [
+   94,
+   94
+  ],
+  "mode": "RGBA",
+  "bytes": 20088,
+  "sha256": "4df20f7c66a920e7dff52b04a689c30925cb305bd708b6cb547ca022046f65e5"
+ },
+ {
+  "file": "assets/themes/art/icons/relief-hand-ink.png",
+  "size": [
+   94,
+   94
+  ],
+  "mode": "RGBA",
+  "bytes": 11996,
+  "sha256": "89ade94307857b44749b0abe6327ce0afef62e6eb788fd5253295869a703193a"
+ },
+ {
+  "file": "assets/themes/art/icons/relief-hand.png",
+  "size": [
+   94,
+   94
+  ],
+  "mode": "RGBA",
+  "bytes": 19338,
+  "sha256": "ae9a3d44bd65e392bd8e0bf04f44ef863c9641839927105b058b77c5fd7282a1"
+ },
+ {
+  "file": "assets/themes/art/icons/relief-info-ink.png",
+  "size": [
+   94,
+   94
+  ],
+  "mode": "RGBA",
+  "bytes": 12566,
+  "sha256": "d6cb2f2b62abf0e2a9eb67755b5b6116ff95301fd775c5e486147308ad10f997"
+ },
+ {
+  "file": "assets/themes/art/icons/relief-info.png",
+  "size": [
+   94,
+   94
+  ],
+  "mode": "RGBA",
+  "bytes": 20170,
+  "sha256": "f739653a7e55ff42d64123295664368070d4e96f5b89dfe235400a61b41a55e4"
+ },
+ {
+  "file": "assets/themes/art/icons/relief-inventory-ink.png",
+  "size": [
+   94,
+   94
+  ],
+  "mode": "RGBA",
+  "bytes": 14320,
+  "sha256": "c199735780baef6fbf0de19b2a89654086d7664578190d37e8a0932b9ecc7c07"
+ },
+ {
+  "file": "assets/themes/art/icons/relief-inventory.png",
+  "size": [
+   94,
+   94
+  ],
+  "mode": "RGBA",
+  "bytes": 21576,
+  "sha256": "16b8b21f4accdd1d7d6746387fa966527a1fdad1cd033e18016bae4bf0b97776"
+ },
+ {
+  "file": "assets/themes/art/icons/relief-lightning-ink.png",
+  "size": [
+   94,
+   94
+  ],
+  "mode": "RGBA",
+  "bytes": 11474,
+  "sha256": "baacb144d5aad79b438b1366bcfdc7f27c7a4bf14fb6d7ee66d52a1d55d0d388"
+ },
+ {
+  "file": "assets/themes/art/icons/relief-lightning.png",
+  "size": [
+   94,
+   94
+  ],
+  "mode": "RGBA",
+  "bytes": 18351,
+  "sha256": "82e830ec261d4b6dd37595f8fbf7769b4110a70ba5f81b06616dc9608d5d19e1"
+ },
+ {
+  "file": "assets/themes/art/icons/relief-menu-ink.png",
+  "size": [
+   94,
+   94
+  ],
+  "mode": "RGBA",
+  "bytes": 10204,
+  "sha256": "18652305318044d72df2520a61529f7b8b901413871b8b44fffec037bc8d8c94"
+ },
+ {
+  "file": "assets/themes/art/icons/relief-menu.png",
+  "size": [
+   94,
+   94
+  ],
+  "mode": "RGBA",
+  "bytes": 16581,
+  "sha256": "b9aceb816af9ba347ff407c06f72ebbfc0ac4e64912a89584918c80e5d2b6c13"
+ },
+ {
+  "file": "assets/themes/art/icons/relief-pets-ink.png",
+  "size": [
+   94,
+   94
+  ],
+  "mode": "RGBA",
+  "bytes": 13117,
+  "sha256": "d18e5e393b1b14ad777f749fc40cb44cab16f86df473c4653680e1e5ebd846f1"
+ },
+ {
+  "file": "assets/themes/art/icons/relief-pets.png",
+  "size": [
+   94,
+   94
+  ],
+  "mode": "RGBA",
+  "bytes": 21018,
+  "sha256": "5b9f4917c4a70096e551d5b141d07f08f3abecacd24ad9ded5b7bbbc062ece4a"
+ },
+ {
+  "file": "assets/themes/art/icons/relief-shield-ink.png",
+  "size": [
+   94,
+   94
+  ],
+  "mode": "RGBA",
+  "bytes": 13814,
+  "sha256": "bda72c86ab31a2d5b15877614081b95879c5417227303a4d48c20ea5964bdd6d"
+ },
+ {
+  "file": "assets/themes/art/icons/relief-shield.png",
+  "size": [
+   94,
+   94
+  ],
+  "mode": "RGBA",
+  "bytes": 21667,
+  "sha256": "8983bf93f6a9ee7597d59dad1b26f02853b28a8928e51e2e366fdebdff40c5ed"
+ },
+ {
+  "file": "assets/themes/art/icons/relief-skills-ink.png",
+  "size": [
+   94,
+   94
+  ],
+  "mode": "RGBA",
+  "bytes": 10827,
+  "sha256": "0e9d94d1d7c62a6d0794b0fe2252db5468456a72a0db79ef31a958bbe8a7bb54"
+ },
+ {
+  "file": "assets/themes/art/icons/relief-skills.png",
+  "size": [
+   94,
+   94
+  ],
+  "mode": "RGBA",
+  "bytes": 17279,
+  "sha256": "eeb86129d371244ced0f29d5efaa9b1e088370f91af746e5f6884921df185992"
+ },
+ {
+  "file": "assets/themes/art/icons/relief-spark-ink.png",
+  "size": [
+   94,
+   94
+  ],
+  "mode": "RGBA",
+  "bytes": 13480,
+  "sha256": "785f7d9c7b59d35b4edd5fc9855f6bb3d754f19e694ffc08b9f222d252bb7d19"
+ },
+ {
+  "file": "assets/themes/art/icons/relief-spark.png",
+  "size": [
+   94,
+   94
+  ],
+  "mode": "RGBA",
+  "bytes": 21203,
+  "sha256": "e50620a0a46dbbc837e1fbbfbf014d6e714dec7702e7a0f977a37647fdc32a6c"
+ },
+ {
+  "file": "assets/themes/art/icons/relief-stow-ink.png",
+  "size": [
+   94,
+   94
+  ],
+  "mode": "RGBA",
+  "bytes": 11194,
+  "sha256": "bfb8f24c23420600c785717b8c02ee69c3d3622f53a4f305d29300f0246cc0c7"
+ },
+ {
+  "file": "assets/themes/art/icons/relief-stow.png",
+  "size": [
+   94,
+   94
+  ],
+  "mode": "RGBA",
+  "bytes": 18287,
+  "sha256": "baf7ebc5c58a634ce2a4904c4b6112b50451b56574d48199f8b33417ee2df1d3"
+ },
+ {
+  "file": "assets/themes/art/icons/relief-trash-ink.png",
+  "size": [
+   94,
+   94
+  ],
+  "mode": "RGBA",
+  "bytes": 11304,
+  "sha256": "0659c4c0c86f2570d878b72e83e9a81f3a76ab22a9718f253b256f8909ccf4d3"
+ },
+ {
+  "file": "assets/themes/art/icons/relief-trash.png",
+  "size": [
+   94,
+   94
+  ],
+  "mode": "RGBA",
+  "bytes": 18338,
+  "sha256": "c953cbbff021001c1abbfe8bdce7959f69740be4f0989c29bb1a5f567449910a"
+ },
+ {
+  "file": "assets/themes/art/icons/relief-undo-ink.png",
+  "size": [
+   94,
+   94
+  ],
+  "mode": "RGBA",
+  "bytes": 11750,
+  "sha256": "173cf7c13275814ed296cd585c896b3b440b1abd3528862a4d8e9e1d729258cc"
+ },
+ {
+  "file": "assets/themes/art/icons/relief-undo.png",
+  "size": [
+   94,
+   94
+  ],
+  "mode": "RGBA",
+  "bytes": 18747,
+  "sha256": "17d14491a3286030fa3832ca54ec9c055cf75d53440b20f9fa37aad74e397e36"
+ },
+ {
+  "file": "assets/themes/art/icons/relief-unstow-ink.png",
+  "size": [
+   94,
+   94
+  ],
+  "mode": "RGBA",
+  "bytes": 11085,
+  "sha256": "bf4d17c6a8269e052d7cc2faa78c616216aa7a0cafc4bc5c7816ed88d82a4105"
+ },
+ {
+  "file": "assets/themes/art/icons/relief-unstow.png",
+  "size": [
+   94,
+   94
+  ],
+  "mode": "RGBA",
+  "bytes": 18216,
+  "sha256": "adee0b60a3b6fa2283b359648f938bad916b36bdfd5a8a5f8fee3129ca150b91"
+ },
+ {
+  "file": "assets/themes/art/icons/relief-worn-ink.png",
+  "size": [
+   94,
+   94
+  ],
+  "mode": "RGBA",
+  "bytes": 14046,
+  "sha256": "856b4935487cd99179ff41a4f3bf24f47036ca40d6d5a28cbf179ece7e01d6d2"
+ },
+ {
+  "file": "assets/themes/art/icons/relief-worn.png",
+  "size": [
+   94,
+   94
+  ],
+  "mode": "RGBA",
+  "bytes": 21131,
+  "sha256": "e3c3172b0965e35fc04b8369c17073dce2670ad1f60fc54d15ffc49ad9f37aaa"
+ },
+ {
+  "file": "assets/themes/art/pergament/bar.webp",
+  "size": [
+   169,
+   9
+  ],
+  "mode": "RGB",
+  "bytes": 1142,
+  "sha256": "33d129ca639c35a7f48cf13906283321f39930ba1bfffa3a01cf7ad36bee2134"
+ },
+ {
+  "file": "assets/themes/art/pergament/blue-button.png",
+  "size": [
+   44,
+   44
+  ],
+  "mode": "RGBA",
+  "bytes": 4119,
+  "sha256": "a417705614ab9f8174de6ee9145249cf50b9b15239ebe7647960c6d978a2d2e8"
+ },
+ {
+  "file": "assets/themes/art/pergament/blue-surface.webp",
+  "size": [
+   512,
+   512
+  ],
+  "mode": "RGB",
+  "bytes": 59452,
+  "sha256": "2293444a1a83f97ea53a2bb889e26624ffcf5a7edbca3b73dcb15b6a94cb8d34"
+ },
+ {
+  "file": "assets/themes/art/pergament/divider.webp",
+  "size": [
+   96,
+   15
+  ],
+  "mode": "RGB",
+  "bytes": 1050,
+  "sha256": "4da74cbafcc55e45bb5e8ff2a5363163dd0f3057f4dd1bf54e36ddb80c326afb"
+ },
+ {
+  "file": "assets/themes/art/pergament/green-button.png",
+  "size": [
+   44,
+   44
+  ],
+  "mode": "RGBA",
+  "bytes": 4016,
+  "sha256": "c2a76cf56a66e4575e3471917963fd3350b516c945620a2c931a96b447a93ee5"
+ },
+ {
+  "file": "assets/themes/art/pergament/green-surface.webp",
+  "size": [
+   512,
+   512
+  ],
+  "mode": "RGB",
+  "bytes": 60116,
+  "sha256": "5d4e671eff08fa0ae859c83c4cd2a2fe5405262a31e329bf54d7af69d569dc64"
+ },
+ {
+  "file": "assets/themes/art/pergament/hero.webp",
+  "size": [
+   512,
+   512
+  ],
+  "mode": "RGB",
+  "bytes": 35344,
+  "sha256": "7aa5a02530f81d67cefe27c88a513e2a2a7eca3e5bef0c1162cd56f89f9bf391"
+ },
+ {
+  "file": "assets/themes/art/pergament/nav.webp",
+  "size": [
+   512,
+   512
+  ],
+  "mode": "RGB",
+  "bytes": 27980,
+  "sha256": "365347ed9a153c812b744b40c965f38c3f8dbfdb86f812051a4caea99d14387f"
+ },
+ {
+  "file": "assets/themes/art/pergament/neutral-button.png",
+  "size": [
+   44,
+   44
+  ],
+  "mode": "RGBA",
+  "bytes": 4021,
+  "sha256": "6e0d5658351e0e48ab03cd89083f10c90a3d1579cbfcdbf5ecb494edf3b3a41d"
+ },
+ {
+  "file": "assets/themes/art/pergament/neutral-surface.webp",
+  "size": [
+   512,
+   512
+  ],
+  "mode": "RGB",
+  "bytes": 60050,
+  "sha256": "7eb47ce3bfde0caacc9817f134dae1fb01cc0e76ada8072183ca2d1318d53f7e"
+ },
+ {
+  "file": "assets/themes/art/pergament/page.webp",
+  "size": [
+   512,
+   512
+  ],
+  "mode": "RGB",
+  "bytes": 16762,
+  "sha256": "c56025fbf376e2b0a820660971af8c882a8a53cf8f84a2a5f06707cfe376980b"
+ },
+ {
+  "file": "assets/themes/art/pergament/panel.webp",
+  "size": [
+   512,
+   512
+  ],
+  "mode": "RGB",
+  "bytes": 25548,
+  "sha256": "85af551cb12136eda43547bdf1324e154cb3bc1e2670b800342f0481c66f8f0a"
+ },
+ {
+  "file": "assets/themes/art/pergament/red-button.png",
+  "size": [
+   44,
+   44
+  ],
+  "mode": "RGBA",
+  "bytes": 4066,
+  "sha256": "09929cc493009a24da83d222835f359cdc8526a08ae4c9dadb20d7380a33e09e"
+ },
+ {
+  "file": "assets/themes/art/pergament/red-surface.webp",
+  "size": [
+   512,
+   512
+  ],
+  "mode": "RGB",
+  "bytes": 62944,
+  "sha256": "51e621a3fe0a17798eac0e60b6927d1c6daa6bffa9dda30934e0ea2bca6bf9c8"
+ },
+ {
+  "file": "assets/themes/art/pergament/selected.webp",
+  "size": [
+   512,
+   512
+  ],
+  "mode": "RGB",
+  "bytes": 63760,
+  "sha256": "c56cedca5cbb482a232cb0e04eefe8e8c05f44a2e71f60ed897877df6512c60e"
+ }
 ]
