@@ -11,6 +11,19 @@
 - Geplante Talente mit offener Auswahl (z. B. Witch Basic Lesson mit Filter-Wahl): Sie blockieren den Aufstieg nicht mehr, sondern werden beim Übernehmen in der Modul-Maske gefragt. Nur Fragen, die PF2e nur aus eigenen Gegenständen beantworten kann, bleiben gesperrt.
 - Weiter offen (selten): fehlender Fokuszauber-Eintrag wird nicht neu angelegt, Hexenlektion-Fokuszauber kommt erst beim nächsten Aufstieg. Nur per Unit-Test geprüft, nicht im Emulator.
 
+## Entwicklungstab
+
+- Klasse, Abstammung, Erbe und Hintergrund wechseln läuft über den Entwicklungstab: Zeile antippen (Stufe 1: Zeilen im Entwurf, sonst unter "Aktueller Aufbau"), dann "… wechseln". Die vier Knöpfe im Menü sind weg, dort bleibt "Charakter anlegen".
+- Zweizeilige Texte in den Bildknöpfen (z. B. "Zurück zum Startmenü", "Charakter-Sicherung") bleiben innerhalb des Rahmens.
+
+## Kompaktere Tabs
+
+- Kampf: Der Trefferpunkte-Block ist etwa halb so hoch (Wert und Balken in einer Zeile, Rückgängig daneben, Menge/Schaden/Heilung in einer Zeile).
+- Kompendium: Eine Zeile antippen klappt sie auf und wählt sie aus. Die feste Fußleiste zeigt Name, Preis, Münzen sowie Kaufen und Hinzufügen. Keine (i)-Knöpfe mehr. Die Seltenheit steht nur noch als Farbe des Stufenkästchens (Wort als Label für Screenreader).
+- Fertigkeiten, Rettungswürfe, Feats, Aktionen, Zauber: Die Zeile selbst ist antippbar (Pfeil rechts), der (i)-Knopf entfällt. Zauberkarten stehen einzeilig (Name, Wirken, Chat).
+- Ausrüstung: Münzen als schmale Reihe. Begleiter: Erstellformular zweispaltig (ab 360 px).
+- Nach Kaufen oder Hinzufügen schließt sich das Kompendium weiterhin (Änderung folgt in 0.14.2).
+
 # 0.14.0
 
 ## Kein Klassenmerkmal und kein Talent braucht mehr den PF2e-Bogen
