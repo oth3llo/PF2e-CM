@@ -12,7 +12,9 @@
  * never converted to a string.
  */
 
-export const CHOICE_MODE = Object.freeze({ NONE: "none", PICK: "pick", DESKTOP: "desktop" });
+// LIVE: the feat grants an item that asks its own question (ChoiceSet inside a granted item). The question cannot be
+// answered in advance (the grant may depend on an earlier choice), so the module asks it while PF2e creates the item.
+export const CHOICE_MODE = Object.freeze({ NONE: "none", PICK: "pick", LIVE: "live", DESKTOP: "desktop" });
 
 /** Reasons a choice cannot be made on the phone (keys, not texts). */
 export const DESKTOP_REASON = Object.freeze({
@@ -63,7 +65,7 @@ function classifyChoiceSet(rule) {
  *
  * Returns { mode, rules: [{ index, flag, kind, mode, reason }] }. kind is
  * "choiceSet" or "grantItem". Overall mode: "none" without such rules, "desktop"
- * as soon as one rule is desktop, else "pick". ChoiceSets that already carry a
+ * as soon as one rule is desktop, "pick" when a ChoiceSet of the feat itself is open, else "live" (only granted items ask). ChoiceSets that already carry a
  * selection in the source are not asked by PF2e and do not count.
  */
 export function classifyChoiceRules(rules, { grantedChoiceUuids = [] } = {}) {
@@ -75,12 +77,13 @@ export function classifyChoiceRules(rules, { grantedChoiceUuids = [] } = {}) {
       if (hasSelection(rule)) return;
       out.push({ index, flag: explicitFlag(rule), kind: "choiceSet", ...classifyChoiceSet(rule) });
     } else if (rule.key === "GrantItem" && typeof rule.uuid === "string" && granted.has(rule.uuid)) {
-      out.push({ index, flag: null, kind: "grantItem", mode: CHOICE_MODE.DESKTOP, reason: DESKTOP_REASON.GRANTED_CHOICE });
+      out.push({ index, flag: null, kind: "grantItem", mode: CHOICE_MODE.LIVE, reason: DESKTOP_REASON.GRANTED_CHOICE });
     }
   });
   const mode = out.length === 0
     ? CHOICE_MODE.NONE
-    : out.some((r) => r.mode === CHOICE_MODE.DESKTOP) ? CHOICE_MODE.DESKTOP : CHOICE_MODE.PICK;
+    : out.some((r) => r.mode === CHOICE_MODE.DESKTOP) ? CHOICE_MODE.DESKTOP
+      : out.some((r) => r.mode === CHOICE_MODE.PICK) ? CHOICE_MODE.PICK : CHOICE_MODE.LIVE;
   return { mode, rules: out };
 }
 

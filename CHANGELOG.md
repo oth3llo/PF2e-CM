@@ -1,10 +1,12 @@
-# Unveröffentlicht (Entwurf, kein Release)
+# 0.14.0
 
-## Dunkel und Hell im Menü wählbar
+## Kein Klassenmerkmal und kein Talent braucht mehr den PF2e-Bogen
 
-- Menü, Block "Menü": neue Auswahl "Darstellung" (Dunkel, Hell). Gespeichert pro Gerät (Client-Einstellung `theme`, unsichtbar in den Foundry-Einstellungen), wirkt sofort ohne Neuladen. Standard ist Dunkel, das bisherige Aussehen bleibt unverändert.
-- Grundlage: das Thema steht als `data-mp-theme` am `<html>`-Element; Dunkel liegt in `styles/tokens.css`, Hell überschreibt nur Tokens in `styles/theme-light.css`. Neue Gestaltung bleibt token-basiert (siehe DESIGN-SYSTEM.md).
-- Das helle Design ist ein Platzhalter (schlichte Pergamentfarben). Die Relief- und Knopftexturen aus `assets/codex/` sind noch dunkel und werden mit den Mockups ersetzt. Nicht ausliefern, bevor die Mockups eingesetzt sind.
+- Verschachtelte Wahlen: Gewährt ein Klassenmerkmal oder Talent ein weiteres Merkmal mit eigener Frage (Gate's Threshold der Kineticists, Runelord, Bloodrager, Battle Creed, First Doctrine des Cloistered Clerics, Wand-Initiate, Energized Spark und weitere; Archetyp-Dedikationen; im Emulator mit Cleric Dedication und der Deity-Frage geprüft), beantwortet das Modul die Frage von PF2e beim Anlegen in seiner eigenen Maske. Vorher blieb das Merkmal gesperrt ("am Desktop-Bogen wählen") oder der Aufstieg brach beim ersten PF2e-Dialog ab. Ein Abbruch in der Maske nimmt den ganzen Aufstieg zurück.
+- Das gilt auch für Eidolon-Entwicklungstalente, Begleiter und Vertraute (dort brach bisher der erste PF2e-Dialog ab).
+- Ein Talent mit solcher Frage ist im Planer wieder wählbar (vorher als "nur am Bogen" gesperrt; geändert im Code, im Emulator nicht eigens geklickt).
+- Manuelle Attribute mit schrittweisen Steigerungen: Fehlen die früheren Boosts der Gruppe im Spiegelfeld des Bogens, füllt der Plan sie auf, wenn er für jede frühere Stufe der Gruppe genau eine Wahl kennt. Sonst bleibt die bisherige Sperre.
+- Bestandsaufnahme: Alle 882 Klassenmerkmale und 296 Talente mit Wahlen wurden gegen das PF2e-Kompendium gezählt (Wegwerf-Actor am Testserver). Unter den Dialogen, die PF2e beim Anlegen öffnet, bleibt nur "Wahl aus eigenen Gegenständen ohne passenden Gegenstand" (Exemplar-Ikonen, Implements): der Charakter muss den Gegenstand erst haben. Offen bleiben Hinweise im Zauberschritt (Blutlinien-Zauber von Drache, Elementar und Dschinn, fortgeschrittene Domäne bei mehreren Domänen, Fokuseintrag fehlt); siehe plans/Bogen-Bestandsaufnahme-0.14.0.md.
 
 # 0.13.9
 

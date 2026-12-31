@@ -25,7 +25,7 @@ import {spellNoteText} from './spell-notes.mjs';
 import {checkLevelUp} from './levelup-check.mjs';
 import {mountClassChoice} from './class-choice-ui.mjs';
 import {languageOptions,languageContext,knownLanguages,plannedLanguages} from './languages.mjs';
-import {applyLevelUp,recoverLevelUp,levelUpEnabled,markerOf} from './levelup.mjs';
+import {applyLevelUp,recoverLevelUp,levelUpEnabled,markerOf,setLiveAsk} from './levelup.mjs';
 import {backupActors,openBackupSheet,createBackupApp} from './backup-ui.mjs';
 import {suggestFromSheet,acceptSuggestion} from './plan-suggestion.mjs';
 import {planBuildWrites,writeEnabled,applyBuild,undoLast,ledgerOf} from './build-write.mjs';
@@ -41,7 +41,7 @@ import {askConfirm} from './confirm.mjs';
 import {coinControls,customItemForm,buyButton,gearExtras,shieldControls} from './equipment-ui.mjs';
 import {t,loc,conditionLabel,typeLabel,attributeLabel,rankLabel,rankName,statisticLabel,iwrLabel,armorClassShort} from './i18n.mjs';
 import {pairCompanions,companionKind,isCompanion} from './companions.mjs';
-import {openCreateWizard,openChangeWizard,openLevelOne} from './build-ui.mjs';
+import {openCreateWizard,openChangeWizard,openLevelOne,askChoice} from './build-ui.mjs';
 import {registerGmWorker as registerCharacterWorker} from './character-create-wire.mjs';
 import {chooseActor,loginState,informGm,FLAG as LAST_FLAG} from './login-assign.mjs';
 import {orderCharacters,startOptions} from './start-menu.mjs';
@@ -586,7 +586,7 @@ function levelReadyBlock(p,a){
  if(markerOf(a))b.append(el('p','mp-plan-review',t('A level up is already running or was interrupted.')),button(t('Clean up interrupted level up'),()=>act(()=>recoverLevelUp(a))));
  void checkLevelUp(a).then(r=>{
   if(r.status==='ready'){out.append(el('p','mp-muted',t(levelUpEnabled()?'The plan for this level is complete.':'The plan for this level is complete. Nothing is written yet.')));if(Number.isInteger(r.preview.hpGain))line(out,t('Hit points'),`+${r.preview.hpGain}`);if(r.preview.manualBoosts?.length){const fmt=n=>String(n).replace('.',',');for(const w of r.preview.manualBoosts)line(out,attributeLabel(w.key),`${fmt(w.before)} → ${fmt(w.after)}`);out.append(el('p','mp-plan-review',t('Manual attributes: the modifiers above are written directly. If a sheet shows 4 but the real value is 19, enter 4,5 on the PF2e sheet first.')));}for(const n of r.preview.spellNotes??[]){const nt=spellNoteText(n);out.append(el('p','mp-plan-review',t(nt.text,nt.params)));};
-   if(levelUpEnabled())out.append(button(t('Apply level'),async()=>{if(!await askConfirm({title:t('Apply level'),message:t('Apply this level to the character sheet? A backup is made first.'),confirmLabel:t('Apply level')}))return;return act(()=>applyLevelUp(a));},'mp-primary'));}
+   if(levelUpEnabled())out.append(button(t('Apply level'),async()=>{if(!await askConfirm({title:t('Apply level'),message:t('Apply this level to the character sheet? A backup is made first.'),confirmLabel:t('Apply level')}))return;return act(()=>applyLevelUp(a,{ask:info=>askChoice(info,{el,button,dialog})}));},'mp-primary'));}
   else for(const x of r.blocked){line(out,x.name??x.featKind??t({boosts:'Ability boosts',skills:'Skill increases',intskills:'Intelligence skills',languages:'Languages'}[x.kind]??'—'),t(levelUpReason[x.reason]??'Operation failed.'));if(x.kind==='class'&&x.uuid&&(x.reason==='class-choice'||x.reason==='class-stale'))mountClassChoice(out,a,{uuid:x.uuid,name:x.name},{el,pickRow,act});}
  }).catch(e=>{console.warn(ID,'level up check',e);out.append(el('p','mp-muted',t('Operation failed.')));});
 }
@@ -906,3 +906,5 @@ function startCleanup(mode){
  }catch(e){console.warn(ID,'phone cleanup failed',e);}
 }
 for(const hook of ['updateActor','createActor','deleteActor','createItem','updateItem','deleteItem','updateUser','createCombat','updateCombat','deleteCombat','createCombatant','updateCombatant','deleteCombatant','combatStart','combatTurnChange','combatRound'])Hooks.on(hook,schedule);
+// PF2e-Fragen beim Anlegen (Eidolon, Begleiter, Vertrauter, Stufenaufstieg) beantwortet das Modul in seiner eigenen Maske.
+setLiveAsk(info=>askChoice(info,{el,button,dialog}));

@@ -3,12 +3,13 @@
 // → ein Abschluss-Update mit Stufe, Boosts, Rängen, Ledger und ohne Marker (B2) → Nachlesen. Fehler: Rücknahme.
 // Hinter der Welteinstellung `writeLevelUp` (Standard aus). Schreibt nie hp.value, PF2e passt TP beim Stufenwechsel selbst an.
 import {classFeatureSource} from './class-choices.mjs';
+import {withChoiceDelegate} from './abc-write.mjs';
 import {prepareSpellStep,verifySpellWrites,revertSpellWrites} from './spell-write.mjs';
 import {ID} from './adapter.mjs';
 import {currentLevel,variantState,readPlan,levelSlots} from './planner.mjs';
 import {intSkillOwed} from './historical-state.mjs';
 import {knownLanguages} from './languages.mjs';
-import {advancement,boostCount,boostChoices,gradualKey,gradualIndex,sourceBoostBucket,isManual,manualMod,manualBoostWrites} from './advancement.mjs';
+import {advancement,gradualGroupBefore,boostCount,boostChoices,gradualKey,gradualIndex,sourceBoostBucket,isManual,manualMod,manualBoostWrites} from './advancement.mjs';
 import {guardedWrite} from './backup.mjs';
 import {xpDeduction, XP_PATH} from './xp.mjs';
 import {checkLevelUp} from './levelup-check.mjs';
@@ -64,7 +65,7 @@ export function buildStep(actor, level, plan, entries, docs, newId = randomId) {
     const gradual = variants.gab && level > 1;
     const path = `system.build.attributes.boosts.${gradual ? gradualKey(level) : level}`;
     before.boosts = get(src, path) ?? null; before.boostPath = path;
-    update[path] = gradual ? [...sourceBoostBucket(actor, gradualKey(level)).slice(0, gradualIndex(level)), ...boostChoices(actor, plan, level, variants)] : boostChoices(actor, plan, level, variants);
+    update[path] = gradual ? [...(gradualGroupBefore(actor, plan, level, variants) ?? sourceBoostBucket(actor, gradualKey(level)).slice(0, gradualIndex(level))), ...boostChoices(actor, plan, level, variants)] : boostChoices(actor, plan, level, variants);
     // Manuelle Attribute: PF2e rechnet die Boosts nicht ein (das Feld oben ist nur der Spiegel), also die Mods selbst anheben, als absolute Werte.
     if (isManual(actor)) {
       before.abilities = {};
@@ -115,6 +116,20 @@ export async function withPromptGuard(fn) {
   finally { for (const [name, id] of ids) H.off(name, id); }
 }
 
+// Mit `ask` beantwortet das Modul die Fragen, die PF2e beim Anlegen stellt (verschachtelte Wahlen in gewährten Merkmalen,
+// Wahlen, die vom Charakter abhängen), in seiner eigenen Oberfläche. Ohne `ask` bleibt es beim Abbruch beim ersten Dialog.
+// Rückgabe wie withPromptGuard: {result, prompts} (prompts leer, wenn alles beantwortet wurde).
+let liveAsk = null;
+// Die Oberfläche (main.mjs) meldet hier einmal ihre Fragemaske an; Schreibwege ohne eigenes `ask` (Eidolon, Begleiter,
+// Vertrauter) nutzen sie ebenfalls, statt beim ersten PF2e-Dialog abzubrechen.
+export const setLiveAsk = fn => { liveAsk = typeof fn === 'function' ? fn : null; };
+export async function withLevelUpPrompts(ask, fn) {
+  ask = ask ?? liveAsk;
+  if (typeof ask !== 'function') return withPromptGuard(fn);
+  const {result} = await withChoiceDelegate(ask, fn);
+  return {result, prompts: []};
+}
+
 const clearMarker = {[`flags.${ID}.levelup`]: null};
 const LEDGER2 = 'levelupLedger';
 export const levelUpLedgerOf = a => { const v = sourceOf(a).flags?.[ID]?.[LEDGER2]; return Array.isArray(v) ? v : []; };
@@ -159,7 +174,7 @@ async function rollBack(actor, marker, {restoreLevel}) {
   if (markerOf(actor)) throw Error('Written partially. Check the character.');
 }
 
-export async function applyLevelUp(actor, {user = globalThis.game?.user, now = clock(), deps = {}, wait = ms => new Promise(r => setTimeout(r, ms))} = {}) {
+export async function applyLevelUp(actor, {user = globalThis.game?.user, now = clock(), deps = {}, ask = null, wait = ms => new Promise(r => setTimeout(r, ms))} = {}) {
   if (!levelUpEnabled()) throw Error('Writing is switched off.');
   if (!actor?.isOwner || actor.type !== 'character') throw Error('Character is not editable.');
   if (busy.has(actor.id)) throw Error('Operation failed.');
@@ -196,7 +211,7 @@ export async function applyLevelUp(actor, {user = globalThis.game?.user, now = c
       if (!mine()) lost();
       // B1: Talente mit vorbelegten Wahlen
       if (step.creates.length) {
-        const {prompts} = await withPromptGuard(() => actor.createEmbeddedDocuments('Item', step.creates, {keepId: true}));
+        const {prompts} = await withLevelUpPrompts(ask, () => actor.createEmbeddedDocuments('Item', step.creates, {keepId: true}));
         if (prompts.length) throw Error('The level up opened a dialog. Nothing was changed.');
         if (step.createdIds.some(id => !actor.items?.get?.(id))) throw Error('Nothing was written.');
       }
@@ -216,7 +231,7 @@ export async function applyLevelUp(actor, {user = globalThis.game?.user, now = c
       if (xp) step.update[XP_PATH] = xp.value;
       marker = {...marker, phase: 'B2', heartbeat: clock(), snapshot: {...marker.snapshot, xpTaken: xp?.taken ?? null}};
       const entry = {id: marker.id, kind: 'levelup', at: now, by: user?.id ?? null, level, from: marker.from, hp: marker.snapshot.hp, createdItemIds: step.createdIds, changes: Object.entries(step.update).filter(([path]) => path !== XP_PATH).map(([path, after]) => ({path, after})), spells: spell.preview ?? [], notes: spell.notes ?? []};
-      const {prompts} = await withPromptGuard(() => actor.update({...step.update, [`flags.${ID}.levelup`]: marker, [`flags.${ID}.${LEDGER2}`]: [entry, ...levelUpLedgerOf(actor)].slice(0, LEDGER_MAX)}));
+      const {prompts} = await withLevelUpPrompts(ask, () => actor.update({...step.update, [`flags.${ID}.levelup`]: marker, [`flags.${ID}.${LEDGER2}`]: [entry, ...levelUpLedgerOf(actor)].slice(0, LEDGER_MAX)}));
       if (prompts.length) throw Error('The level up opened a dialog. Nothing was changed.');
       const src = sourceOf(actor);
       const ok = get(src, 'system.details.level.value') === level && step.createdIds.every(id => actor.items?.get?.(id)) && (marker.preIds ?? []).every(id => actor.items?.get?.(id))

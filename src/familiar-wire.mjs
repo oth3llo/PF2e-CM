@@ -2,7 +2,7 @@
 // (Welt, Standard aus), nur als Besitzer, vor Fähigkeiten-Änderungen eine Sicherung des Vertrauten.
 import {ID} from './adapter.mjs';
 import {guardedWrite} from './backup.mjs';
-import {withPromptGuard} from './levelup.mjs';
+import {withLevelUpPrompts} from './levelup.mjs';
 import {ABILITY_PACK,abilityState,checkAbilityDraft,checkAssign,checkMasterAbility,familiarsOf,freeFamiliars,masterIdOf,abilityItems,allowedAbilityUuid} from './familiar.mjs';
 
 export const writeEnabled=()=>{try{return globalThis.game?.settings?.get?.(ID,'writeCompanion')===true;}catch{return false;}};
@@ -47,7 +47,7 @@ export async function applyAbilities(familiar,master,draft,{now=Date.now()}={}){
   try{
    if(sources.length){
     const docs=sources.map(s=>({...s,_id:globalThis.foundry.utils.randomID()}));created=docs.map(d=>d._id);
-    const {prompts}=await withPromptGuard(()=>familiar.createEmbeddedDocuments('Item',docs,{keepId:true}));
+    const {prompts}=await withLevelUpPrompts(undefined,()=>familiar.createEmbeddedDocuments('Item',docs,{keepId:true}));
     if(prompts.length)throw Error('The change opened a dialog. Nothing was changed.');
     if(created.some(id=>!familiar.items.get(id)))throw Error('Nothing was written.');
    }

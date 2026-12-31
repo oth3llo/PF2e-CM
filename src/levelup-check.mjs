@@ -1,7 +1,7 @@
 // Stufenaufstieg, Prüfung und Vorschau (ADR-005 Paket 6, S3a). Nur Lesen: schreibt weder auf den Bogen noch ins Plan-Flag.
 // Beantwortet: Darf dieser Charakter jetzt auf Stufe N+1? Was würde geschrieben? Was fehlt?
 import {currentLevel,variantState,levelSlots,skillIncreaseCount,readPlan,classIdentity} from './planner.mjs';
-import {advancement,boostCount,boostChoices,validateBoosts,gradualIndex,gradualKey,sourceBoostBucket,isManual,manualMod,manualBoostWrites} from './advancement.mjs';
+import {advancement,gradualGroupBefore,boostCount,boostChoices,validateBoosts,gradualIndex,gradualKey,sourceBoostBucket,isManual,manualMod,manualBoostWrites} from './advancement.mjs';
 import {choicesComplete,optionsComplete} from './feat-choices.mjs';
 import {skillCap} from './skill-interval.mjs';
 import {intSkillOwed} from './historical-state.mjs';
@@ -43,7 +43,7 @@ export async function checkLevelUp(actor,{user=globalThis.game?.user,target=read
  if(count){
   const picks=boostChoices(actor,plan,level,variants);preview.boosts=picks;if(isManual(actor)&&picks.length===count)preview.manualBoosts=manualBoostWrites(actor,picks);
   // Gradual boosts are written one per level into the group bucket; the earlier boosts of the group must already be on the sheet (no holes).
-  if(variants.gab&&level>1&&sourceBoostBucket(actor,gradualKey(level)).length<gradualIndex(level))blocked.push({kind:'boosts',reason:isManual(actor)?'boosts-gap-manual':'boosts-gap'});
+  if(variants.gab&&level>1&&gradualGroupBefore(actor,plan,level,variants)===null)blocked.push({kind:'boosts',reason:isManual(actor)?'boosts-gap-manual':'boosts-gap'});
   else if(picks.length!==count)blocked.push({kind:'boosts',reason:'boosts-open',open:count-picks.length});
   else {
    let valid=true;
