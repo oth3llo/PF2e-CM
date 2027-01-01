@@ -1115,5 +1115,14 @@
   "PF2EMP.SU_27": "Die Einrichtung ist noch nicht abgeschlossen. Der GM muss sie zuerst abschließen.",
   "PF2EMP.SU_28": "{name} (Sicherung)",
   "PF2EMP.SU_29": "Der GM hat die Einrichtung noch nicht abgeschlossen. Bis dahin ändert das Modul nichts an deinem Charakter.",
-  "PF2EMP.SU_30": "Sicherungskopie (kein Charakter)"
+  "PF2EMP.SU_30": "Sicherungskopie (kein Charakter)",
+  "PF2EMP.PF_1": "Dieses Talent passt nicht auf diesen Platz.",
+  "PF2EMP.PF_2": "Voraussetzungen für vergangene Stufen lassen sich nicht zuverlässig prüfen.",
+  "PF2EMP.PF_3": "Das Schreiben des Aufbaus ist vom SL ausgeschaltet.",
+  "PF2EMP.PF_4": "Ein anderer Aufbauschritt läuft noch.",
+  "PF2EMP.PF_5": "Dieser Platz ist nicht mehr frei.",
+  "PF2EMP.PF_6": "Talent zu einer vergangenen Stufe hinzufügen?",
+  "PF2EMP.PF_7": "{name} wird dem Charakter als {kind} auf Stufe {level} hinzugefügt. Vorher wird eine Sicherung angelegt.",
+  "PF2EMP.PF_8": "Talent hinzufügen",
+  "PF2EMP.PF_9": "Vor dem Hinzufügen eines Talents zu einer vergangenen Stufe"
 }
