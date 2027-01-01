@@ -109,3 +109,11 @@ html[data-mp-theme=pergament] #pf2e-mobile-player .mp-hero .mp-identity .mp-gold
 #pf2e-mobile-player .mp-book-add{flex:none;align-self:center;width:46px;min-width:46px;height:46px;min-height:46px;padding:0;display:inline-grid;place-items:center}
 #pf2e-mobile-player .mp-book-add .mp-relief{margin:0;width:26px;height:26px}
 #pf2e-mobile-player .mp-inline-detail>.mp-primary{margin-top:var(--mp-space-2);width:100%}
+/* 0.15.2: Fertigkeiten zeigen Übungsrang und Zusammensetzung (Attribut, Übung, Gegenstand) immer, auf Handy und Tablet. */
+#pf2e-mobile-player .mp-stat-detail{display:flex;flex-wrap:wrap;align-items:center;gap:var(--mp-space-1) var(--mp-space-3);margin:-4px 0 var(--mp-space-2);padding:0 var(--mp-space-1) var(--mp-space-2);border-bottom:var(--mp-hairline,1px) solid var(--mp-line)}
+#pf2e-mobile-player .mp-rank-pips{display:inline-flex;gap:3px}
+#pf2e-mobile-player .mp-rank-pip{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;border:1px solid var(--mp-edge);font-size:11px;line-height:1;font-weight:700;color:var(--mp-text-2);background:transparent}
+#pf2e-mobile-player .mp-rank-pip[data-on]{background:var(--mp-gold);color:var(--mp-on-gold,#1d120a);border-color:var(--mp-gold)}
+#pf2e-mobile-player .mp-stat-part{display:inline-flex;align-items:baseline;gap:4px;font-size:var(--mp-fs-meta,13px)}
+#pf2e-mobile-player .mp-stat-part small{color:var(--mp-text-2)}
+#pf2e-mobile-player .mp-stat-part strong{font-variant-numeric:tabular-nums}

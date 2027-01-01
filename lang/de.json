@@ -1036,5 +1036,20 @@
   "PF2EMP.LO_1": "Zauber vorbereiten",
   "PF2EMP.LO_2": "Unbekannter Zauber",
   "PF2EMP.LO_3": "{name} steht nicht in deinem Zauberbuch. Tippe auf das Buchsymbol neben dem Zauber, um ihn einzutragen. Trotzdem vorbereiten?",
-  "PF2EMP.LO_4": "Trotzdem vorbereiten"
+  "PF2EMP.LO_4": "Trotzdem vorbereiten",
+  "PF2EMP.LO_5": "Übung",
+  "PF2EMP.LO_6": "Gegenst.",
+  "PF2EMP.LO_7": "Sonst",
+  "PF2EMP.LO_8": "Attr",
+  "PF2EMP.LO_9": "Kenntnisfertigkeit hinzufügen",
+  "PF2EMP.LO_10": "Deine SL vergibt Kenntnisfertigkeiten. Frag sie, wenn dein Charakter eine verdient hat.",
+  "PF2EMP.LO_11": "Thema, zum Beispiel Alkohol",
+  "PF2EMP.LO_12": "Thema der Kenntnisfertigkeit",
+  "PF2EMP.LO_13": "Kenntnis hinzufügen",
+  "PF2EMP.LO_14": "Die Kenntnis beginnt geübt. Weitere Stufen kommen über Fertigkeitssteigerungen.",
+  "PF2EMP.LO_15": "Schreiben · Kenntnisfertigkeiten",
+  "PF2EMP.LO_16": "Spieler können ihrem Charakter im Modul eine Kenntnisfertigkeit hinzufügen. Aus (Standard): nur die SL vergibt sie, die Gruppe spielt das nach Hausregel. Vorher wird eine Sicherung angelegt.",
+  "PF2EMP.LO_17": "Kenntnisfertigkeiten hinzufügen ist von der SL ausgeschaltet.",
+  "PF2EMP.LO_18": "Gib ein Thema für die Kenntnisfertigkeit ein.",
+  "PF2EMP.LO_19": "Diese Kenntnisfertigkeit gibt es schon."
 }

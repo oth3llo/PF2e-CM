@@ -1046,6 +1046,21 @@ const keys = {
 "Unknown spell":"PF2EMP.LO_2",
 "{name} is not in your spellbook. Tap the book icon next to the spell to add it. Prepare it anyway?":"PF2EMP.LO_3",
 "Prepare anyway":"PF2EMP.LO_4",
+"Prof":"PF2EMP.LO_5",
+"Item":"PF2EMP.LO_6",
+"Other":"PF2EMP.LO_7",
+"Attribute":"PF2EMP.LO_8",
+"Add a Lore skill":"PF2EMP.LO_9",
+"Your GM adds Lore skills. Ask them when your character has earned one.":"PF2EMP.LO_10",
+"Topic, for example Alcohol":"PF2EMP.LO_11",
+"Lore topic":"PF2EMP.LO_12",
+"Add Lore":"PF2EMP.LO_13",
+"The Lore starts trained. Further ranks come through skill increases.":"PF2EMP.LO_14",
+"Writing · Lore skills":"PF2EMP.LO_15",
+"Players can add a Lore skill to their character in the module. Off (default): only the GM adds Lore skills, as the group plays them by house rule. A backup is made first.":"PF2EMP.LO_16",
+"Adding a Lore is switched off by the GM.":"PF2EMP.LO_17",
+"Enter a topic for the Lore.":"PF2EMP.LO_18",
+"This Lore already exists.":"PF2EMP.LO_19",
 };
 
 export function loc(key) {
