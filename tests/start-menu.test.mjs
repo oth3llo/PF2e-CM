@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {orderCharacters,startOptions} from '../src/start-menu.mjs';
+import {orderCharacters,startOptions,resumeActorId} from '../src/start-menu.mjs';
 
 test('START-1 orderCharacters puts the last used character first, rest by name',()=>{
   const list=[{id:'c',name:'Zora'},{id:'a',name:'Ärger'},{id:'b',name:'Bran'}];
@@ -20,4 +20,12 @@ test('START-4 startOptions: creating is always possible, directly or by request'
   assert.equal(startOptions({canCreate:true}).create,'direct');
   assert.equal(startOptions({canCreate:false}).create,'request');
   assert.equal(startOptions({buildWrite:false,canCreate:true}).create,'direct');
+});
+test('START-5 resumeActorId resumes only an existing, loadable last character',()=>{
+  const list=[{id:'a'},{id:'b'}];
+  assert.equal(resumeActorId(list,'b'),'b');
+  assert.equal(resumeActorId(list,'gone'),null);
+  assert.equal(resumeActorId(list,null),null);
+  assert.equal(resumeActorId([],'a'),null);
+  assert.equal(resumeActorId(),null);
 });

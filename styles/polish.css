@@ -65,3 +65,9 @@
 #pf2e-mobile-player .mp-rarity:empty[data-rarity=uncommon]{background:var(--mp-rar-dot-uncommon)}
 #pf2e-mobile-player .mp-rarity:empty[data-rarity=rare]{background:var(--mp-rar-dot-rare)}
 #pf2e-mobile-player .mp-rarity:empty[data-rarity=unique]{background:var(--mp-rar-dot-unique)}
+
+/* 0.14.1: Klassen-/Abstammungswechsel läuft über den Entwicklungstab; zweizeilige Texte in Bildschirm-Buttons bleiben im Rahmen (Jules, 31.12.2026) */
+#pf2e-mobile-player button.mp-primary{padding-block:10px;padding-inline:4px;height:auto;line-height:1.2;overflow-wrap:anywhere;hyphens:auto;text-wrap:balance}
+#pf2e-mobile-player .mp-menu-actions>button{min-height:64px}
+#pf2e-mobile-player button.mp-build-row{display:grid;grid-template-columns:max-content minmax(0,1fr) 18px;align-items:center;gap:var(--mp-space-3);width:100%;height:auto;min-height:52px;padding:var(--mp-space-2) var(--mp-space-3);text-align:left;margin-top:var(--mp-space-2)}
+#pf2e-mobile-player button.mp-build-row>strong{text-align:right;overflow-wrap:anywhere}

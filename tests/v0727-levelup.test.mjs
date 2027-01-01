@@ -329,3 +329,20 @@ test('0.14.0-MAN-6 manual attributes with gradual boosts: the plan fills the ear
  assert.ok(r.blocked.some(b=>b.reason==='boosts-gap-manual'));
  const b=actor(4);globalThis.game.pf2e.settings.variants.gab=true;assert.equal(gradualGroupBefore(b,p,5,v),null,'a non-manual sheet still needs its real boosts');
 });
+test('0.14.0-LU-9 Advanced Domain with several domains: the module asks the domain and prepares the spell step again with it',async()=>{
+ const a=await casterActor(),user=env(plan5(),[entry]);
+ const calls=[];
+ const prep=async(actorArg,level,opts)=>{calls.push(opts.domainChoice??null);return opts.domainChoice?spellStep()():spellStep({notes:[{code:'domain-choice-needed',domains:['fire','air']}]})();};
+ const d={...deps([{key:'5:class:0',eligibility:'met'}]),prepareSpell:prep};d.check={...d.check,prepareSpell:spellStep()};
+ const asked=[];
+ await applyLevelUp(a,{user,now:1000,wait:async()=>{},ask:async info=>{asked.push(info.choices.map(c=>c.value));return 'air';},deps:d});
+ assert.deepEqual(asked,[['fire','air']]);assert.deepEqual(calls,[null,'air']);assert.equal(a._source.system.details.level.value,5);
+});
+test('0.14.0-LU-10 cancelling the domain question stops before anything is written',async()=>{
+ const a=await casterActor(),user=env(plan5(),[entry]);
+ const prep=async()=>spellStep({notes:[{code:'domain-choice-needed',domains:['fire','air']}]})();
+ const d={...deps([{key:'5:class:0',eligibility:'met'}]),prepareSpell:prep};d.check={...d.check,prepareSpell:spellStep()};
+ const {CANCEL}=await import('../src/abc-write.mjs');
+ await assert.rejects(applyLevelUp(a,{user,wait:async()=>{},ask:async()=>CANCEL,deps:d}),/Cancelled/);
+ assert.equal(a._source.system.details.level.value,4);assert.equal(a.calls.filter(c=>c[0]==='create'||c[0]==='update').length,0);assert.equal(markerOf(a),null);
+});

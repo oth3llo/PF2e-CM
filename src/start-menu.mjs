@@ -14,3 +14,10 @@ export function orderCharacters(list = [], lastId = null) {
 export function startOptions({ownedCount = 0, canCreate = false} = {}) {
   return {load: ownedCount > 0, create: canCreate ? 'direct' : 'request'};
 }
+
+// Beim Start direkt in den zuletzt benutzten Charakter, sofern er noch existiert und im Startmenü ladbar ist (Jules, 31.12.2026).
+// Rückgabe: Actor-ID oder null (dann erscheint das Startmenü).
+export function resumeActorId(list = [], lastId = null) {
+  if (!lastId) return null;
+  return list.some(a => a?.id === lastId) ? lastId : null;
+}

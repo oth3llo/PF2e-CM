@@ -71,7 +71,7 @@ const keys = {
 "No focus spell entry found for the new focus spell. Add it on the PF2e sheet.":"PF2EMP.SPX_20",
 "Several focus spell entries found. Add the new focus spell on the PF2e sheet.":"PF2EMP.SPX_21",
 "The domain of the new feat is not chosen yet. Add its focus spell after the level-up.":"PF2EMP.SPX_22",
-"Several domains: choose which domain the advanced spell belongs to on the PF2e sheet.":"PF2EMP.SPX_23",
+"Several domains: the module asks which domain the advanced spell belongs to when you apply the level.":"PF2EMP.SPX_23",
 "A new focus spell could not be found. Add it on the PF2e sheet.":"PF2EMP.SPX_24",
 "This feat lets you choose a focus spell. Add your choice on the PF2e sheet.":"PF2EMP.SPX_25",
 "Magic tradition":"PF2EMP.SPL1_1",
@@ -1038,6 +1038,10 @@ const keys = {
 "The encounter is set up but has not started. Roll initiative to join.":"PF2EMP.AU_37",
 "No matching item in your inventory. Choose again and pick a new item instead.":"PF2EMP.AU_38",
 "Choose again":"PF2EMP.AU_39",
+"Advanced domain":"PF2EMP.NB_1",
+"Which domain does the advanced spell belong to?":"PF2EMP.NB_2",
+"Bought {count} × {name} for {price}. Coins now: {coins}.":"PF2EMP.KP_1",
+"Added to the inventory: {name}.":"PF2EMP.KP_2",
 };
 
 export function loc(key) {

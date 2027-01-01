@@ -76,3 +76,16 @@ test('0.7.27-LUC-7 the check never writes: plan flags and actor stay as they wer
  await checkLevelUp(a,{user,target,deps:deps()});assert.equal(writes,0);
  assert.equal(openChoiceSets({system:{rules:[{key:'ChoiceSet',flag:'s',selection:'x'}]}}).length,0);assert.equal(openChoiceSets({system:{rules:[{key:'ChoiceSet',flag:'s'}]}}).length,1);
 });
+test('0.14.0-LUC-12 an open feat choice that PF2e can offer is asked live; one that cannot be answered still blocks',async()=>{
+ const a=actor(3,{slots:{class:[4],skill:[],general:[],ancestry:[]}});
+ const entry={slot:'4:class:0',level:4,pack:'p',id:'x1',name:'Basic Lesson'};
+ const user=env(empty(),[entry]);
+ const base=deps([{key:'4:class:0',eligibility:'met'}],{system:{rules:[{key:'ChoiceSet',flag:'lesson',choices:{filter:['item:tag:witch-lesson']}}]}});
+ const live={...base,classifyFeat:async()=>({mode:'pick'})};
+ const r=await checkLevelUp(a,{user,target,deps:live});
+ assert.equal(r.status,'ready');assert.deepEqual(r.preview.liveChoices,['Basic Lesson']);
+ const desk={...base,classifyFeat:async()=>({mode:'desktop'})};
+ assert.equal((await checkLevelUp(a,{user,target,deps:desk})).blocked[0].reason,'feat-choice');
+ const broken={...base,classifyFeat:async()=>{throw Error('x');}};
+ assert.equal((await checkLevelUp(a,{user,target,deps:broken})).blocked[0].reason,'feat-choice');
+});

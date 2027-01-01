@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # Unveröffentlicht (Entwurf, kein Release)
 
 ## Zwei Themes: Eisen & Glut und Pergament & Leder
@@ -7,6 +8,39 @@
 - Schriften lokal eingebunden (SIL OFL, ohne CDN): Cinzel und Alegreya für Überschriften, Source Sans 3 für Text und Werte. Dateien und Lizenzen in `assets/fonts/`.
 - Neues Bildmaterial in `assets/themes/` (rund 1,6 MB). Rechte: siehe `assets/themes/README.md`.
 - Der bisherige Platzhalter "Hell" aus dem Entwurf (PR 143) entfällt.
+=======
+# 0.14.2
+
+## Kompendium bleibt nach Kaufen und Hinzufügen offen
+
+- Nach Kaufen oder Hinzufügen schließt sich das Kompendium nicht mehr. Die Fußleiste zeigt einen deutlichen Hinweis ("Gekauft: 1 × … für … Münzen jetzt: …" bzw. "Zum Inventar hinzugefügt: …") und das neue Guthaben. Fehler (z. B. zu wenig Münzen) erscheinen ebenfalls dort. Beim nächsten Antippen einer Zeile verschwindet der Hinweis.
+
+# 0.14.1
+
+## Start mit dem letzten Charakter
+
+- Beim Start lädt das Modul direkt den zuletzt benutzten Charakter, wenn er noch existiert und dem Spieler zugänglich ist. Gibt es keinen, erscheint wie bisher das Startmenü. Über Menü > "Zurück zum Startmenü" bleibt es erreichbar (Neuer Charakter, anderer Charakter). Ein neu angelegter Charakter gilt danach als zuletzt benutzt.
+
+## Zauberschritt ohne Hinweis auf den PF2e-Bogen
+
+- Sorcerer mit Blutlinie Drache, Elementar oder Dschinn: Die Rangzauber der gewählten Variante (Tradition, Element, Dschinn-Art) werden beim Anlegen und Aufstieg selbst hinzugefügt. Vorher stand dort der Hinweis, die Zauber am Bogen einzutragen. Gegen die vollen Beschreibungen vom Testserver geprüft (Fixture sorcerer-bloodline-variants.json).
+- Kleriker mit Advanced Domain und mehreren Domänen: Das Modul fragt beim Übernehmen der Stufe, zu welcher Domäne der fortgeschrittene Zauber gehört. Abbruch nimmt den Aufstieg vor dem Schreiben zurück.
+- Geplante Talente mit offener Auswahl (z. B. Witch Basic Lesson mit Filter-Wahl): Sie blockieren den Aufstieg nicht mehr, sondern werden beim Übernehmen in der Modul-Maske gefragt. Nur Fragen, die PF2e nur aus eigenen Gegenständen beantworten kann, bleiben gesperrt.
+- Weiter offen (selten): fehlender Fokuszauber-Eintrag wird nicht neu angelegt, Hexenlektion-Fokuszauber kommt erst beim nächsten Aufstieg. Nur per Unit-Test geprüft, nicht im Emulator.
+
+## Entwicklungstab
+
+- Klasse, Abstammung, Erbe und Hintergrund wechseln läuft über den Entwicklungstab: Zeile antippen (Stufe 1: Zeilen im Entwurf, sonst unter "Aktueller Aufbau"), dann "… wechseln". Die vier Knöpfe im Menü sind weg, dort bleibt "Charakter anlegen".
+- Zweizeilige Texte in den Bildknöpfen (z. B. "Zurück zum Startmenü", "Charakter-Sicherung") bleiben innerhalb des Rahmens.
+
+## Kompaktere Tabs
+
+- Kampf: Der Trefferpunkte-Block ist etwa halb so hoch (Wert und Balken in einer Zeile, Rückgängig daneben, Menge/Schaden/Heilung in einer Zeile).
+- Kompendium: Eine Zeile antippen klappt sie auf und wählt sie aus. Die feste Fußleiste zeigt Name, Preis, Münzen sowie Kaufen und Hinzufügen. Keine (i)-Knöpfe mehr. Die Seltenheit steht nur noch als Farbe des Stufenkästchens (Wort als Label für Screenreader).
+- Fertigkeiten, Rettungswürfe, Feats, Aktionen, Zauber: Die Zeile selbst ist antippbar (Pfeil rechts), der (i)-Knopf entfällt. Zauberkarten stehen einzeilig (Name, Wirken, Chat).
+- Ausrüstung: Münzen als schmale Reihe. Begleiter: Erstellformular zweispaltig (ab 360 px).
+- Nach Kaufen oder Hinzufügen schließt sich das Kompendium weiterhin (Änderung folgt in 0.14.2).
+>>>>>>> origin/main
 
 # 0.14.0
 

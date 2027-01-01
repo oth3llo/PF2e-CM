@@ -686,7 +686,7 @@
   "PF2EMP.SPX_20": "Für den neuen Fokuszauber gibt es keinen Fokuseintrag. Trage ihn auf dem PF2e-Bogen nach.",
   "PF2EMP.SPX_21": "Es gibt mehrere Fokuseinträge. Trage den neuen Fokuszauber auf dem PF2e-Bogen ein.",
   "PF2EMP.SPX_22": "Die Domäne des neuen Talents ist noch nicht gewählt. Trage ihren Fokuszauber nach dem Aufstieg nach.",
-  "PF2EMP.SPX_23": "Mehrere Domänen: Wähle auf dem PF2e-Bogen, zu welcher Domäne der fortgeschrittene Zauber gehört.",
+  "PF2EMP.SPX_23": "Mehrere Domänen: Das Modul fragt beim Übernehmen der Stufe, zu welcher Domäne der fortgeschrittene Zauber gehört.",
   "PF2EMP.SPX_24": "Ein neuer Fokuszauber wurde nicht gefunden. Trage ihn auf dem PF2e-Bogen nach.",
   "PF2EMP.SPX_25": "Dieses Talent lässt dich einen Fokuszauber wählen. Trage deine Wahl auf dem PF2e-Bogen ein.",
   "PF2EMP.SPX_26": "Der Zauber steht nicht in der Liste dieses Talents.",
@@ -1024,6 +1024,10 @@
   "PF2EMP.AU_36": "Bereits im Kampf:",
   "PF2EMP.AU_37": "Der Kampf ist angelegt, aber noch nicht gestartet. Würfle Initiative, um beizutreten.",
   "PF2EMP.AU_38": "Kein passender Gegenstand im Inventar. Wähle noch einmal und nimm stattdessen einen neuen Gegenstand.",
+  "PF2EMP.NB_1": "Vertiefte Domäne"
+  "PF2EMP.NB_2": "Zu welcher Domäne gehört der fortgeschrittene Zauber?"
+  "PF2EMP.KP_1": "Gekauft: {count} × {name} für {price}. Münzen jetzt: {coins}."
+  "PF2EMP.KP_2": "Zum Inventar hinzugefügt: {name}."
   "PF2EMP.AU_39": "Neu wählen",
   "PF2EMP.TH_1": "Darstellung",
   "PF2EMP.TH_2": "Eisen & Glut",
