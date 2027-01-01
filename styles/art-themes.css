@@ -50,7 +50,7 @@ html[data-mp-theme="eisen"] :is(#pf2e-mobile-player,#pf2e-mp-boot,.mp-launcher,.
  --art-focus:#f9d99b; --art-nav-text:#f1e4ce; --art-nav-bg:#1c1815; --art-action-text:#fff0d6;
  --mp-font-display:Cinzel,Eczar,Georgia,serif; --mp-font-text:"Source Sans 3","Roboto Condensed",Arial,sans-serif; --mp-font-label:"Source Sans 3","Roboto Condensed",Arial,sans-serif;
  --codex-bg-steel:var(--art-panel) center/320px auto; --codex-bg-card:var(--art-panel) center/320px auto;
- --codex-bg-hero:var(--art-hero) center/320px auto; --codex-bg-tabs:var(--art-nav) center/260px auto; --codex-bg-picker:var(--art-panel) center/320px auto;
+ --codex-bg-hero:var(--art-panel) center/320px auto; --codex-bg-tabs:var(--art-nav) center/260px auto; --codex-bg-picker:var(--art-panel) center/320px auto;
  --codex-selected:var(--art-selected); --codex-button:var(--art-nav); --codex-pressed:var(--art-selected); --codex-disabled:var(--art-panel); --codex-divider:var(--art-divider); --codex-bar-red:var(--art-bar);
  --codex-page-wash:transparent; --codex-panel-wash:transparent; --codex-gold-wash-strong:transparent; --codex-gold-wash-soft:transparent; --codex-ink:transparent;
  --codex-shadow:inset 0 1px 0 #ffffff20,inset 0 -1px 2px #24130936; --codex-shadow-deep:#0005; --codex-shadow-soft:#0003; --codex-sheen:#ffffff0b; --codex-dim:#0002;
@@ -107,7 +107,7 @@ html[data-mp-theme="pergament"] :is(#pf2e-mobile-player,#pf2e-mp-boot,.mp-launch
  --art-focus:#603820; --art-nav-text:#fff0d2; --art-nav-bg:#4b2c1e; --art-action-text:#fff2d6;
  --mp-font-display:Alegreya,Gelasio,Georgia,serif; --mp-font-text:"Source Sans 3","Roboto Condensed",Arial,sans-serif; --mp-font-label:"Source Sans 3","Roboto Condensed",Arial,sans-serif;
  --codex-bg-steel:var(--art-panel) center/320px auto; --codex-bg-card:var(--art-panel) center/320px auto;
- --codex-bg-hero:var(--art-hero) center/320px auto; --codex-bg-tabs:var(--art-nav) center/260px auto; --codex-bg-picker:var(--art-panel) center/320px auto;
+ --codex-bg-hero:var(--art-panel) center/320px auto; --codex-bg-tabs:var(--art-nav) center/260px auto; --codex-bg-picker:var(--art-panel) center/320px auto;
  --codex-selected:var(--art-selected); --codex-button:var(--art-nav); --codex-pressed:var(--art-selected); --codex-disabled:var(--art-panel); --codex-divider:var(--art-divider); --codex-bar-red:var(--art-bar);
  --codex-page-wash:transparent; --codex-panel-wash:transparent; --codex-gold-wash-strong:transparent; --codex-gold-wash-soft:transparent; --codex-ink:transparent;
  --codex-shadow:inset 0 1px 0 #ffffff20,inset 0 -1px 2px #24130936; --codex-shadow-deep:#0005; --codex-shadow-soft:#0003; --codex-sheen:#ffffff0b; --codex-dim:#0002;
@@ -115,7 +115,7 @@ html[data-mp-theme="pergament"] :is(#pf2e-mobile-player,#pf2e-mp-boot,.mp-launch
 }
 html[data-mp-theme] #pf2e-mobile-player{background:var(--mp-bg) var(--art-page) center/320px auto;color:var(--mp-text);font-family:var(--mp-font-label);font-variant-numeric:tabular-nums}
 html[data-mp-theme] #pf2e-mobile-player .mp-main{background:var(--mp-bg) var(--art-page) center/320px auto}
-html[data-mp-theme] #pf2e-mobile-player :is(.mp-main>.mp-hero,.mp-footer){background:var(--mp-panel) var(--art-hero) center/320px auto;border-color:transparent;border-image:var(--art-hero-frame) 96 / 11px round stretch;box-shadow:inset 0 0 12px #36231528}
+html[data-mp-theme] #pf2e-mobile-player :is(.mp-main>.mp-hero,.mp-footer){background:var(--mp-panel) var(--art-panel) center/320px auto;border-color:transparent;border-image:var(--art-hero-frame) 96 / 11px round stretch;box-shadow:inset 0 0 12px #36231528}
 html[data-mp-theme] #pf2e-mobile-player .mp-panel{background:var(--mp-panel) var(--art-panel) center/320px auto;border-style:solid;border-color:transparent;border-image:var(--art-panel-frame) 96 / 9px round stretch;box-shadow:0 2px 3px #0002,inset 0 0 10px #38261019}
 html[data-mp-theme] #pf2e-mobile-player .mp-panel>h2{font-family:var(--mp-font-display);font-weight:700;color:var(--mp-heading);text-shadow:none;letter-spacing:0;border-bottom-color:var(--mp-line)}
 html[data-mp-theme] #pf2e-mobile-player .mp-panel>h2::after{height:1px;background:var(--mp-line);opacity:.7}
@@ -158,7 +158,7 @@ html[data-mp-theme] #pf2e-mp-boot .mp-boot-glyph{background-image:url('../assets
 html[data-mp-theme=pergament] #pf2e-mp-boot .mp-boot-glyph{background-image:url('../assets/themes/art/icons/relief-book-ink.png')}
 html[data-mp-theme=pergament] body.mp-open .mp-native-roll.window-app{color-scheme:light}
 html[data-mp-theme] body.mp-open .mp-native-roll.window-app{background:var(--mp-panel) var(--art-panel) center/320px auto!important;border-color:var(--mp-edge)!important}
-html[data-mp-theme] body.mp-open .mp-native-roll .window-header{background:var(--mp-surface-1) var(--art-hero) center/320px auto!important}
+html[data-mp-theme] body.mp-open .mp-native-roll .window-header{background:var(--mp-panel) var(--art-panel) center/320px auto!important}
 html[data-mp-theme] body.mp-open .mp-native-roll button[type=submit]{background:var(--mp-surface-2)!important;border-image:var(--art-red-button) 96 / 10px round stretch!important;color:var(--art-action-text)!important;text-shadow:0 1px 1px #000!important}
 html[data-mp-theme] body.mp-open .mp-native-roll.window-app.dialog button[type=submit] :is(span,i,span.color,span.damage.instance.color),html[data-mp-theme] body.mp-open .mp-native-roll button[type=submit] *{color:var(--art-action-text)!important;-webkit-text-fill-color:var(--art-action-text)!important}
 html[data-mp-theme] :is(.pf2e-mp-backup,.pf2e-mp-gm-overview,.pf2e-mp-target,.pf2e-mp-xp-approve){background:var(--mp-panel) var(--art-panel) center/320px auto;color:var(--mp-text);font-family:var(--mp-font-label);border-color:var(--mp-edge)}
