@@ -243,3 +243,39 @@ html[data-mp-theme] #pf2e-mobile-player .mp-spell-group h3{color:var(--mp-headin
 #pf2e-mobile-player .mp-act.mp-act-inline{margin-inline-end:8px;vertical-align:-2px}
 #pf2e-mobile-player .mp-skill-row{column-gap:6px;box-sizing:border-box}
 #pf2e-mobile-player .mp-skill-row>button.mp-roll{margin:0}
+
+/* 0.15.8: Build als lange Stufenliste (Pathbuilder-Muster), keine Stufenleiste */
+#pf2e-mobile-player .mp-level-list{display:grid;gap:var(--mp-space-3,12px)}
+#pf2e-mobile-player .mp-level-section{display:grid;gap:var(--mp-space-2,8px);scroll-margin-top:8px}
+
+/* 0.15.8: Verteidigung ab 600 px (iPad hochkant): Rettungswürfe links, Rüstungs-Kompetenzgrade rechts im selben Feld. Rüstung und Schild stehen wieder untereinander. Phones bleiben einspaltig. */
+@media (min-width:600px){
+ #pf2e-mobile-player .mp-defense-saves{display:grid;grid-template-columns:minmax(0,1fr) minmax(200px,32%);column-gap:var(--mp-space-4);align-items:start;align-content:start}
+ #pf2e-mobile-player .mp-defense-saves>*{grid-column:1;min-width:0}
+ #pf2e-mobile-player .mp-defense-saves>h2,#pf2e-mobile-player .mp-defense-saves>details{grid-column:1/-1}
+ #pf2e-mobile-player .mp-defense-saves>.mp-armor-ranks{grid-column:2;grid-row:2/span 6;margin-top:0;padding-top:0;padding-inline-start:var(--mp-space-4);border-top:0;border-inline-start:1px solid var(--mp-border);grid-template-columns:repeat(2,minmax(0,1fr));row-gap:var(--mp-space-3);align-self:stretch;align-content:center}
+}
+
+/* 0.15.8: Schrift am Handy kleiner, keine sichtbaren Scrollbalken auf Touchgeräten */
+@media (max-width:600px){
+ #pf2e-mobile-player{font-size:14px;--mp-fs-meta:12.5px;--mp-fs-text:14px;--mp-fs-entry:16px;--mp-fs-section:18px;--mp-fs-name:22px}
+ #pf2e-mobile-player h2{font-size:var(--mp-fs-section)}
+}
+@media (pointer:coarse),(max-width:1100px){
+ #pf2e-mobile-player,#pf2e-mobile-player *{scrollbar-width:none}
+ #pf2e-mobile-player ::-webkit-scrollbar,#pf2e-mobile-player::-webkit-scrollbar{display:none;width:0;height:0}
+}
+
+/* 0.15.8: Stufen-Banner in voller Breite, Art.4-Grafiken (PNG, 224 Quellpixel feste Endstuecke links/rechts, nur die Mitte wird gestreckt).
+   Hoehe 48 px, Endstueck 1,4 x Hoehe; nie background-size:100% 100%. */
+#pf2e-mobile-player h2.mp-level-banner{--level-banner-height:48px;--level-banner-cap:calc(var(--level-banner-height) * 1.4);
+ box-sizing:border-box;position:relative;isolation:isolate;display:grid;place-items:center;min-width:0;min-height:var(--level-banner-height);
+ margin:var(--mp-space-3,12px) 0 0;padding:8px var(--level-banner-cap);background:none;border:0;box-shadow:none;
+ color:var(--art-action-text,var(--mp-on-status));text-shadow:0 1px 2px color-mix(in srgb,black 85%,transparent),0 2px 3px color-mix(in srgb,black 85%,transparent);
+ font-size:19px;line-height:1.2;text-align:center;text-transform:uppercase;letter-spacing:.06em}
+#pf2e-mobile-player h2.mp-level-banner span{display:block}
+#pf2e-mobile-player h2.mp-level-banner::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
+ border-style:solid;border-color:transparent;border-width:0 var(--level-banner-cap);border-image-source:var(--level-banner-image);
+ border-image-slice:0 224 fill;border-image-width:0 var(--level-banner-cap);border-image-repeat:stretch}
+html[data-mp-theme=eisen] #pf2e-mobile-player h2.mp-level-banner{--level-banner-image:url("../assets/themes/art/banner/level-eisen.png")}
+html[data-mp-theme=pergament] #pf2e-mobile-player h2.mp-level-banner{--level-banner-image:url("../assets/themes/art/banner/level-pergament.png")}
