@@ -1095,6 +1095,15 @@ const keys = {
 "Before removing a Lore skill":"PF2EMP.LR_9",
 "Class DC":"PF2EMP.RS_1",
 "Senses":"PF2EMP.RS_2",
+"This feat does not fit this slot.":"PF2EMP.PF_1",
+"Prerequisites for past levels cannot be checked reliably.":"PF2EMP.PF_2",
+"Writing the build is switched off by the GM.":"PF2EMP.PF_3",
+"Another build step is still running.":"PF2EMP.PF_4",
+"This slot is no longer free.":"PF2EMP.PF_5",
+"Add feat to a past level?":"PF2EMP.PF_6",
+"{name} will be added to the character as {kind} at level {level}. A backup is made first.":"PF2EMP.PF_7",
+"Add feat":"PF2EMP.PF_8",
+"Before adding a feat to a past level":"PF2EMP.PF_9",
 };
 
 export function loc(key) {

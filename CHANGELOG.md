@@ -2,7 +2,7 @@
 
 ## 0.15.9
 
-- Entwicklung, vergangene Stufen: jede Stufe bis zur aktuellen zeigt ihre Talentplätze (Klassen-, Fertigkeits-, allgemeines, Abstammungstalent). Belegte Plätze stehen mit dem Talent auf dem Bogen (Zuordnung über den Platz im PF2e-Talent, nicht mehr nur über die Stufe, auf der es genommen wurde); fehlende als "Nicht gewählt". Ein belegtes Talent antippen: Beschreibung und "Umlernen planen" (wie bisher).
+- Entwicklung, vergangene Stufen: jede Stufe bis zur aktuellen zeigt ihre Talentplätze (Klassen-, Fertigkeits-, allgemeines, Abstammungstalent). Belegte Plätze stehen mit dem Talent auf dem Bogen (Zuordnung über den Platz im PF2e-Talent, nicht mehr nur über die Stufe, auf der es genommen wurde); fehlende als "Nicht gewählt". Ein belegtes Talent antippen: Beschreibung und "Umlernen planen" (wie bisher). Ein leerer Platz lässt sich direkt befüllen (Talentauswahl, Bestätigung, vorher Sicherung; nur mit eingeschaltetem Schreiben des Aufbaus, nur Klassen-, Fertigkeits-, allgemeine und Abstammungstalente, keine Varianten-Plätze). Das Talent wird mit Platz und Stufe am Bogen angelegt; Zauberwahlen aus dem Talent ergänzt dieser Weg nicht.
 - Klassenmerkmale: bereits erhaltene Merkmale zeigen den deutschen Namen des Actors. Für zukünftige Stufen steht weiter der englische Name aus den Klassendaten.
 - Attributsverbesserungen und Start-Fertigkeiten zeigen beide ✓, wenn sie erledigt sind (Start-Fertigkeiten darunter "5 / 5").
 - Lange Namen (Hintergrund) laufen nicht mehr aus der Zeile, sondern brechen um.

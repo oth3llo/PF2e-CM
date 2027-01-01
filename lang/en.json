@@ -1085,5 +1085,14 @@
   "PF2EMP.LR_8": "Before changing a Lore rank",
   "PF2EMP.LR_9": "Before removing a Lore skill",
   "PF2EMP.RS_1": "Class DC",
-  "PF2EMP.RS_2": "Senses"
+  "PF2EMP.RS_2": "Senses",
+  "PF2EMP.PF_1": "This feat does not fit this slot.",
+  "PF2EMP.PF_2": "Prerequisites for past levels cannot be checked reliably.",
+  "PF2EMP.PF_3": "Writing the build is switched off by the GM.",
+  "PF2EMP.PF_4": "Another build step is still running.",
+  "PF2EMP.PF_5": "This slot is no longer free.",
+  "PF2EMP.PF_6": "Add feat to a past level?",
+  "PF2EMP.PF_7": "{name} will be added to the character as {kind} at level {level}. A backup is made first.",
+  "PF2EMP.PF_8": "Add feat",
+  "PF2EMP.PF_9": "Before adding a feat to a past level"
 }

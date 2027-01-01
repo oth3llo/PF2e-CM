@@ -6,7 +6,7 @@ import {askConfirm} from './confirm.mjs';
 import {takeSnapshot,listSnapshots,unpack,diffSummary,restoreSnapshot,downloadName,canBackup} from './backup.mjs';
 
 const CANCELLED = Symbol('cancelled');
-const reasons = {manual: 'Manual backup', 'add-item': 'Before adding an item', quantity: 'Before changing a quantity', daily: 'Daily backup', 'before-restore': 'Before restoring', 'build-change': 'Before a change to class, ancestry or background', 'lore-rank': 'Before changing a Lore rank', 'lore-remove': 'Before removing a Lore skill'};
+const reasons = {manual: 'Manual backup', 'add-item': 'Before adding an item', quantity: 'Before changing a quantity', daily: 'Daily backup', 'before-restore': 'Before restoring', 'build-change': 'Before a change to class, ancestry or background', 'lore-rank': 'Before changing a Lore rank', 'lore-remove': 'Before removing a Lore skill', 'past-feat': 'Before adding a feat to a past level'};
 
 function el(tag, text = '', cls = '') {
   const e = document.createElement(tag);
