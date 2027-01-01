@@ -1,5 +1,12 @@
 # 0.15.3
 
+## 0.15.8
+
+- Entwicklung: alle Stufen 1 bis 20 stehen als lange Liste untereinander (wie in Pathbuilder), jede Stufe mit ihren Platzhaltern, Kacheln und Klassenmerkmalen. Die Stufenleiste mit Kreisen, Legende und Stufenwahl entfällt.
+- Verteidigung: Rüstungs-Kompetenzgrade stehen schon ab 600 px Breite (iPad hochkant) neben den Rettungswürfen.
+- Schrift am Handy (bis 600 px) kleiner: Grundschrift 14 px, Überschriften 18 px, Einträge 16 px.
+- Scrollbalken sind auf Touchgeräten und schmalen Fenstern ausgeblendet (auch der rote in der Menüleiste).
+
 ## 0.15.7
 
 - Verteidigung: die Rüstungs-Kompetenzgrade (ungerüstet, leicht, mittel, schwer) stehen auf dem Tablet neben den Rettungswürfen. Rüstung und Schild stehen wieder untereinander.
