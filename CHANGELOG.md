@@ -1,5 +1,10 @@
 # 0.15.3
 
+## 0.15.5
+
+- Seitenleiste (Tablet quer): Charaktername und Klasse nutzen die helle Navigationsschrift, im Pergament-Theme war der Name dunkel auf dunklem Grund.
+- Fenster: Die Kopfzeile trägt jetzt dieselbe Fläche wie der Fensterkörper. Vorher hatte sie die Hero-Textur und zeichnete eine sichtbare Naht.
+
 ## 0.15.4
 
 - Fertigkeitszeilen brechen nie um, weder auf Deutsch noch auf Englisch: Name samt Wert (+9, +10) bleibt in einer Zeile. Keine Kürzung: alle Zeilen teilen sich eine einheitliche, gerade ausreichend kleinere Schrift (mindestens 10,5 px). Wird es noch enger, ersetzt ein Rangbuchstabe (U, T/E, M, L; U steht für untrainiert/untrained) die vier Rangkreise. Nur ein sehr langer, frei vergebener Kenntnisname (über 24 Zeichen) verkleinert allein seine Zeile.
