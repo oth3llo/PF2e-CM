@@ -162,14 +162,33 @@ async function act(fn,{queue=false}={}){
 }
 function counter(parent,a,key,label){const r=resource(a,key);const box=el('div','mp-counter');box.append(el('small','',label),el('strong','',`${r.value} / ${r.max}`));if(key==='hp'){const tmp=tempHP(a);if(tmp>0)box.append(el('small','mp-temp',`${t('Temp. HP')}: ${tmp}`));}const controls=el('div','mp-controls');for(const d of [-1,1]){const b=glyphBtn(d<0?'minus':'plus',()=>act(()=>changeResource(a,key,d),{queue:true}),'mp-queue');b.setAttribute('aria-label',t(d<0?'{label} decrease':'{label} increase',{label}));b.disabled=!Number.isFinite(r.value)||!Number.isFinite(r.max)||(d<0?r.value<=0:r.value>=r.max);controls.append(b);}box.append(controls);parent.append(box);}
 function profLabel(rank){return `${t('Proficiency rank')} ${rankName(rank)}`;}
+// Alle Fertigkeitszeilen bleiben einzeilig: eine einheitliche Schriftgröße für alle Zeilen, gerade so klein, dass der längste Name samt Wert passt (nie gekürzt, nie umbrochen).
+// Reicht selbst die Mindestgröße nicht, ersetzt ein einzelnes Rangzeichen die vier Kreise.
+function fitSkillRows(box){
+ if(!box?.isConnected)return;
+ const names=[...box.querySelectorAll('.mp-skill-row>.mp-skill-name')];if(!names.length)return;
+ const BASE=14,MIN=10.5,LONG=24;
+ const std=names.filter(n=>n.textContent.length<=LONG);const ref=std.length?std:names;
+ const need=list=>Math.max(...list.map(n=>n.scrollWidth/Math.max(1,n.clientWidth)));
+ const apply=px=>box.style.setProperty('--mp-skill-fs',px+'px');
+ const shrink=list=>{let r=need(list);if(r<=1)return;let px=Math.max(Math.floor(BASE/r*10)/10,MIN);apply(px);while(need(list)>1&&px>MIN){px=Math.max(MIN,Math.round((px-0.2)*10)/10);apply(px);}};
+ box.classList.remove('mp-skills-compact');for(const n of names)n.style.fontSize='';apply(BASE);
+ shrink(ref);
+ if(need(ref)>1){box.classList.add('mp-skills-compact');apply(BASE);shrink(ref);}
+ // Sehr lange Kenntnis-Namen (frei vom SL vergeben): nur diese Zeile geht bis zur Mindestgröße, danach bricht allein der Name um, der Wert bleibt in der Zeile.
+ for(const n of names){if(n.scrollWidth<=n.clientWidth+0.5)continue;const base=parseFloat(getComputedStyle(n).fontSize)||BASE;let px=base;
+  while(n.scrollWidth>n.clientWidth+0.5&&px>MIN){px=Math.max(MIN,Math.round((px-0.5)*10)/10);n.style.fontSize=px+'px';}
+  if(n.scrollWidth>n.clientWidth+0.5)n.classList.add('mp-skill-name-wrap');}
+}
+function watchSkillRows(box){if(typeof ResizeObserver!=='function')return;let last=0;const ro=new ResizeObserver(()=>{const w=box.clientWidth;if(w===last||!w)return;last=w;fitSkillRows(box);});ro.observe(box);}
 function skillLine(p,a,s){const mods=modifiers(a,s.slug).filter(m=>m.enabled!==false);const sum=f=>mods.filter(f).reduce((n,m)=>n+(Number(m.value)||0),0);
  const ab=mods.find(m=>m.type==='ability');const abilityName=ab?String(ab.slug?attributeLabel(ab.slug):t(loc(ab.label))).slice(0,3):t('Attribute');
  const parts=[[abilityName,sum(m=>m.type==='ability')],[t('Prof'),sum(m=>m.type==='proficiency')],[t('Item'),sum(m=>m.type==='item')]];
  const other=sum(m=>!['ability','proficiency','item'].includes(m.type));if(other)parts.push([t('Other'),other]);
- const r=el('div','mp-line mp-skill-row');const name=el('span','mp-skill-name',statisticLabel(s.slug,s.label));name.append(' ',el('strong','',signed(s.mod)));r.append(name);
+ const r=el('div','mp-line mp-skill-row');const name=el('span','mp-skill-name',statisticLabel(s.slug,s.label));name.append(' ',el('strong','',signed(s.mod)));r.append(name);const chip=el('span','mp-rank-chip',Number.isFinite(s.rank)&&s.rank>0?rankLabel(s.rank):'U');chip.setAttribute('aria-hidden','true');
  const pips=el('span','mp-rank-pips');pips.setAttribute('role','img');pips.setAttribute('aria-label',rankName(s.rank));
  for(let i=1;i<=4;i++){const pip=el('span','mp-rank-pip',rankLabel(i));if(Number.isFinite(s.rank)&&s.rank>=i)pip.dataset.on='1';pips.append(pip);}
- r.append(pips);const box=el('span','mp-stat-parts');for(const [label,value] of parts){const c=el('span','mp-stat-part');c.append(el('small','',label),el('strong','',signed(value)));box.append(c);}r.append(box);
+ r.append(pips,chip);const box=el('span','mp-stat-parts');for(const [label,value] of parts){const c=el('span','mp-stat-part');c.append(el('small','',label),el('strong','',signed(value)));box.append(c);}r.append(box);
  p.append(r);return r;}
 function openPortrait(a){
  const d=dialog(a.name);d.classList.add('mp-portrait-dialog');
@@ -919,7 +938,7 @@ function render(){if(!root)return;if(activeSheet){const o=root.querySelector('di
  if(tab==='About')unfinishedBlock(p,a);switch(tab){case 'About':{const sel=el('select','mp-select');sel.setAttribute('aria-label',t("Character"));for(const c of list){const o=el('option','',c.name);o.value=c.id;o.selected=c.id===a.id;sel.append(o);}sel.addEventListener('change',()=>{actorId=sel.value;game.user.setFlag?.(ID,LAST_FLAG,actorId)?.catch?.(()=>{});gearOpen='';gearQuery='';gearType='';spellQuery='';lastRoll=null;notice='';render();});const hero=el('div','mp-hero');{const img=el(portraitSrc(a)?'img':'span','mp-portrait');if(portraitSrc(a)){img.src=portraitSrc(a);img.alt='';}const tap=button('',()=>openPortrait(a),'mp-portrait-btn');tap.setAttribute('aria-label',t('Open portrait'));tap.append(img);hero.append(tap);}const identity=el('div','mp-identity');identity.append(el('small','mp-gold',t('Level {level} · {class}',{level:a.level??a.system.details.level.value,class:a.class?.name??t('Character')})),sel);hero.append(identity);p.append(hero);const vitals=el('div','mp-vitals');counter(vitals,a,'hp',t("Hit points"));const ac=el('div','mp-counter mp-ac');const acValue=a.system.attributes.ac?.value??'—';const acLabel=el('small','mp-ac-label',armorClassShort());acLabel.title=t('Armor class');ac.setAttribute('role','group');ac.setAttribute('aria-label',`${t('Armor class')}: ${acValue}`);ac.append(acLabel,el('strong','',acValue));vitals.append(ac);counter(vitals,a,'hero',t("Hero points"));p.append(vitals);const b=block(p,t("Attributes"));const grid=el('div','mp-attributes');for(const [k,v] of Object.entries(s.abilities??{})){const x=el('div','mp-attribute');x.append(el('small','',attributeLabel(k)),el('strong','',signed(v.mod)));grid.append(x);}b.append(grid);const d=block(p,t("Character"));line(d,typeLabel("ancestry"),a.ancestry?.name);line(d,typeLabel("background"),a.background?.name);line(d,typeLabel("class"),a.class?.name);xpLine(d,a);line(d,t("Speed"),landSpeed(a)??'—').firstChild.prepend(relief('boot'));break;}
  case 'Defense':defense(p,a);break;
  case 'Combat':combatView(p,a,{el,block,line,button,act,runNative,dialog,busy:()=>busy,quickRoll:()=>quickRoll});break;
- case 'Skills':{const b=block(p,t("Skill checks"));rollPreference(b);const input=el('input','mp-search');input.type='search';input.placeholder=t("Search skills");input.setAttribute('aria-label',t("Search skills"));input.value=skillQuery;const results=el('div');const draw=()=>{results.replaceChildren();const per=a.getStatistic?.('perception');if(per&&statisticLabel('perception',per.label??t('Perception')).toLocaleLowerCase().includes(skillQuery.toLocaleLowerCase()))statRow(results,a,{slug:'perception',label:per.label??t("Perception"),mod:per.mod,rank:per.rank},{detail:true});statRows(results,a,'skills',{detail:true});};input.addEventListener('input',()=>{skillQuery=input.value;draw();});b.append(input,results);draw();loreForm(b,a);break;}
+ case 'Skills':{const b=block(p,t("Skill checks"));rollPreference(b);const input=el('input','mp-search');input.type='search';input.placeholder=t("Search skills");input.setAttribute('aria-label',t("Search skills"));input.value=skillQuery;const results=el('div');const draw=()=>{results.replaceChildren();const per=a.getStatistic?.('perception');if(per&&statisticLabel('perception',per.label??t('Perception')).toLocaleLowerCase().includes(skillQuery.toLocaleLowerCase()))statRow(results,a,{slug:'perception',label:per.label??t("Perception"),mod:per.mod,rank:per.rank},{detail:true});statRows(results,a,'skills',{detail:true});};input.addEventListener('input',()=>{skillQuery=input.value;draw();});b.append(input,results);draw();watchSkillRows(results);requestAnimationFrame(()=>fitSkillRows(results));loreForm(b,a);break;}
  case 'Build':plannerView(p,a);break;
  case 'Offense':offense(p,a);break;
  case 'Gear':inventoryView(p,a);primeItemNameIndexes(inventoryItems(a)).then(changed=>{if(changed&&root&&tab==='Gear')schedule();});break;
