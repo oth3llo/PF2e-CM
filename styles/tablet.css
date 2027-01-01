@@ -34,11 +34,10 @@
  #pf2e-mobile-player .mp-tabs button[data-codex-section] .mp-nav-icon{flex:none}
 }
 
-/* 0.15.2: Verteidigung auf breiten Anzeigen: Rettungswürfe links, Rüstung und Schild rechts. Phones bleiben einspaltig. */
+/* 0.15.7: Verteidigung auf breiten Anzeigen: Rettungswürfe links, Rüstungs-Kompetenzgrade rechts im selben Feld. Rüstung und Schild stehen wieder untereinander. Phones bleiben einspaltig. */
 @media (min-width:768px){
- #pf2e-mobile-player .mp-defense{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:var(--mp-space-4);align-items:start;align-content:start}
- #pf2e-mobile-player .mp-defense>*{grid-column:1/-1;min-width:0;order:5}
- #pf2e-mobile-player .mp-defense>.mp-defense-vitals{order:0}
- #pf2e-mobile-player .mp-defense>.mp-defense-saves{grid-column:1;order:1}
- #pf2e-mobile-player .mp-defense>.mp-defense-gear{grid-column:2;order:2}
+ #pf2e-mobile-player .mp-defense-saves{display:grid;grid-template-columns:minmax(0,1fr) minmax(200px,32%);column-gap:var(--mp-space-4);align-items:start;align-content:start}
+ #pf2e-mobile-player .mp-defense-saves>*{grid-column:1;min-width:0}
+ #pf2e-mobile-player .mp-defense-saves>h2,#pf2e-mobile-player .mp-defense-saves>details{grid-column:1/-1}
+ #pf2e-mobile-player .mp-defense-saves>.mp-armor-ranks{grid-column:2;grid-row:2/span 6;margin-top:0;padding-top:0;padding-inline-start:var(--mp-space-4);border-top:0;border-inline-start:1px solid var(--mp-border);grid-template-columns:repeat(2,minmax(0,1fr));row-gap:var(--mp-space-3);align-self:stretch;align-content:center}
 }

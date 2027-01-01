@@ -1084,6 +1084,17 @@ const keys = {
 "Adopt anyway":"PF2EMP.PT_22",
 "Edit":"PF2EMP.PT_23",
 "Open portrait":"PF2EMP.PT_24",
+"Manage Lore skills":"PF2EMP.LR_1",
+"Remove Lore skill?":"PF2EMP.LR_2",
+"The Lore skill and its rank are removed from the character. A backup is made first.":"PF2EMP.LR_3",
+"New Lore skills start trained. You can change the rank at any time (house rule).":"PF2EMP.LR_4",
+"Lore not found.":"PF2EMP.LR_5",
+"Invalid rank.":"PF2EMP.LR_6",
+"This Lore is granted by another item and cannot be removed here.":"PF2EMP.LR_7",
+"Before changing a Lore rank":"PF2EMP.LR_8",
+"Before removing a Lore skill":"PF2EMP.LR_9",
+"Class DC":"PF2EMP.RS_1",
+"Senses":"PF2EMP.RS_2",
 };
 
 export function loc(key) {

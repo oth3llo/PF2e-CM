@@ -1,5 +1,18 @@
 # 0.15.3
 
+## 0.15.7
+
+- Verteidigung: die Rüstungs-Kompetenzgrade (ungerüstet, leicht, mittel, schwer) stehen auf dem Tablet neben den Rettungswürfen. Rüstung und Schild stehen wieder untereinander.
+- Zustände unter Verteidigung zeigen nur aktive Zustände, mit dem Namen aus dem PF2e-System.
+- Kenntnisfertigkeiten: Spieler legen sie jederzeit selbst an, setzen und ändern den Kompetenzgrad (ungeübt bis Legende) und entfernen sie wieder. Die Einstellung "Kenntnisfertigkeiten schreiben" entfällt.
+- Grundaktionen klappen ihre Beschreibung beim Antippen inline auf.
+- Übersicht zeigt Klassen-SG und Sinne (z. B. Dunkelsicht).
+- Ausgeklappte Gegenstände: Trage-Knöpfe in einer kompakten Zeile (44 px Tippfläche).
+- Kompetenzgrade und Aufschlüsselung (Attribut, Übung, Gegenstand) sitzen in Fertigkeiten, Rettungswürfen, Zauber-SG/-Angriff, Initiative und Klassen-SG in festen Spalten exakt untereinander.
+- Listen (Talente, Aktionen, Zauber, Zauberauswahl, Kompendium): Aktionssymbol (1 bis 3 Aktionen, freie Aktion, Reaktion) links vom Namen, Stufe/Grad als Zahl rechts, Kastenfarbe = Seltenheit. Aufklapp-Pfeile entfallen.
+- Zauberauswahl: der Sprungknopf zum Zauberbuch entfällt (der Buchknopf reicht).
+- Deutsche Begriffe an die offizielle PF2e-Übersetzung angeglichen: Verbesserungsrune (Potency), Schadensrune (Striking), Kränkelnd, Kraftlos, Todgeweiht, Ausgelaugt, Religionskunde, Überlebenskunde, Fortstoßen, Beschädigtwert, Attributsverbesserungen, Freie Archetypen, Herkunft, Natur (Tradition), Zauberei, Legende.
+
 ## 0.15.6
 
 - Übersichtsbox (Kopf mit Porträt und Name) und Fußleiste nutzen dieselbe Textur wie alle anderen Boxen statt der streifigen Hero-Textur. Rahmen unverändert.

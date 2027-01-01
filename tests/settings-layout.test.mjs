@@ -8,14 +8,14 @@ const reg=[...main.matchAll(/game\.settings\.register\(ID,([^,]+),\{(.*)\}\);/g)
 const menus=[...main.matchAll(/game\.settings\.registerMenu\(ID,'([^']+)'/g)].map(m=>m[1]);
 const GROUPS=['Writing','Rules','Variant','Device'];
 test('SET-1 stored setting keys stay unchanged (no lost values)',()=>{
- assert.deepEqual(reg.map(r=>r.key).sort(),['ANCESTRY_FILTER_KEY','DEDICATION_KEY','ENFORCE_KEY','accessSlugs','accessUncommon','ancestryParagon','dualClass','gmSeen','levelTarget','mobileCleanup','THEME_KEY','writeBuild','writeLore','createPermissionGrant','playerCreateCharacters','writeCharacterBuild','writeCompanion','writeLevelUp','writeXp'].sort());
+ assert.deepEqual(reg.map(r=>r.key).sort(),['ANCESTRY_FILTER_KEY','DEDICATION_KEY','ENFORCE_KEY','accessSlugs','accessUncommon','ancestryParagon','dualClass','gmSeen','levelTarget','mobileCleanup','THEME_KEY','writeBuild','createPermissionGrant','playerCreateCharacters','writeCharacterBuild','writeCompanion','writeLevelUp','writeXp'].sort());
  assert.match(main,/ENFORCE_KEY='enforcePrerequisites'|from '\.\/prerequisite-policy/);
 });
 test('SET-2 visible settings are listed grouped, with the group as name prefix',()=>{
  const visible=reg.filter(r=>/config:true/.test(r.body));
  let last=-1;
  for(const r of visible){const name=/name:t\('([^']+)'\)/.exec(r.body)[1];const g=GROUPS.findIndex(x=>name.startsWith(x+' · '));assert.ok(g>=0,`${r.key}: prefix`);assert.ok(g>=last,`${r.key}: group order`);last=g;}
- assert.equal(visible.length,13);
+ assert.equal(visible.length,12);
 });
 test('SET-3 hidden bookkeeping settings are not configurable',()=>{
  for(const k of ['gmSeen','levelTarget'])assert.match(reg.find(r=>r.key===k).body,/config:false/);

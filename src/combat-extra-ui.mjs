@@ -5,6 +5,7 @@ import {askConfirm} from './confirm.mjs';
 import {readablePacks,packRows,getChoice,enrichedDescription} from './compendium.mjs';
 import {structuredDescription} from './description.mjs';
 import {askChoice} from './build-ui.mjs';
+import {actionGlyph,levelBadge} from './row-badges.mjs';
 
 const DURATION_UNITS={rounds:'rounds',minutes:'minutes',hours:'hours',days:'days'};
 const durationLabel=d=>!d?'':d==='encounter'?t('Until the encounter ends'):(()=>{const [n,u]=d.split(' ');return DURATION_UNITS[u]?`${n} ${t(DURATION_UNITS[u])}`:d;})();
@@ -91,9 +92,9 @@ export function prepareControls(panel,a,entryId,entry,group,prepList,ctx,off){
       if(!list.length&&!listCaster)dl.append(el('p','mp-muted',t('No spell of this entry fits. Add spells on the PF2e sheet first.')));
       for(const spell of list){
         const rank=spell.isCantrip?'':t('Rank {rank}',{rank:spell.baseRank});
-        dl.append(spellPickRow(ctx,{label:`${spell.name}${rank?` · ${rank}`:''}`,fetchDoc:async()=>spell,onPrepare:()=>{dl.close();act(()=>prepareSlot(a,entryId,group.id,index,spell.id,slot?.spell?.id??null));}}));
+        dl.append(spellPickRow(ctx,{label:spell.name,item:spell,fetchDoc:async()=>spell,onPrepare:()=>{dl.close();act(()=>prepareSlot(a,entryId,group.id,index,spell.id,slot?.spell?.id??null));}}));
       }
-      if(listCaster){const book=isBookCaster(a,entry);const jump=button(t('Jump to {name}',{name:t(book?'Add to spellbook':'Spell list')}),()=>target?.scrollIntoView({block:'start'}),'mp-jump');jump.type='button';if(list.length>3)dl.insertBefore(jump,dl.children[1]??null);var target=listSection(dl,a,entry,entryId,group,index,slot,ctx);}
+      if(listCaster){listSection(dl,a,entry,entryId,group,index,slot,ctx);}
       dl.append(button(t('Cancel'),()=>dl.close()));
     }
     d.append(row);
@@ -103,11 +104,11 @@ export function prepareControls(panel,a,entryId,entry,group,prepList,ctx,off){
 }
 
 /** Zeile einer Zauberauswahl: Tippen klappt die Beschreibung auf (mit Knopf "Vorbereiten"), optional Buchknopf links. */
-function spellPickRow(ctx,{label,fetchDoc,onPrepare,onBook=null,bookName=''}){
+function spellPickRow(ctx,{label,item=null,fetchDoc,onPrepare,onBook=null,bookName=''}){
   const {el,button}=ctx;
   const wrap=el('div','mp-spell-result');const head=el('div','mp-spell-result-head');
   if(onBook){const add=button('',async()=>{add.disabled=true;try{await onBook();}finally{add.disabled=false;}},'mp-book-add');add.title=t('Add to spellbook');add.setAttribute('aria-label',`${t('Add to spellbook')}: ${bookName}`);const ic=el('span','mp-relief');ic.dataset.relief='book';ic.setAttribute('aria-hidden','true');add.append(ic);head.append(add);}
-  const row=el('div','mp-spell-result-row mp-row-tap');row.append(el('strong','',label));
+  const row=el('div','mp-spell-result-row mp-row-tap');{const g=item&&actionGlyph(el,item);if(g)row.append(g);}row.append(el('strong','',label));{const b=item&&levelBadge(el,item);if(b)row.append(b);}
   const detail=el('div','mp-inline-detail');detail.hidden=true;
   const prep=button(t('Prepare spell'),onPrepare,'mp-primary');
   let loaded=false;
@@ -118,7 +119,7 @@ function spellPickRow(ctx,{label,fetchDoc,onPrepare,onBook=null,bookName=''}){
     try{const doc=await fetchDoc();const raw=await enrichedDescription(doc);const body=el('div','mp-description');if(raw)body.append(structuredDescription(raw));if(!body.textContent.trim())body.textContent=t('No description available.');detail.replaceChildren(body,prep);}
     catch(e){loaded=false;detail.replaceChildren(el('p','mp-muted',t('No description available.')),prep);}
   };
-  row.tabIndex=0;row.setAttribute('role','button');row.setAttribute('aria-expanded','false');row.append(el('span','mp-row-chevron','›'));
+  row.tabIndex=0;row.setAttribute('role','button');row.setAttribute('aria-expanded','false');
   row.addEventListener('click',toggle);row.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();toggle();}});
   head.append(row);wrap.append(head,detail);return wrap;
 }
@@ -144,9 +145,9 @@ function listSection(dl,a,entry,entryId,group,index,slot,ctx){
     if(!list.length){out.replaceChildren(el('p','mp-muted',t('No matching spell.')));return;}
     // Jede Zeile: Tippen klappt die Beschreibung auf, dort steht "Vorbereiten". Zauberbücher haben zusätzlich einen Buchknopf (nur ins Zauberbuch schreiben).
     out.replaceChildren(...list.map(r=>{
-      const rank=Number(r.system?.level?.value);const label=`${r.name}${group.id==='cantrips'?'':` · ${t('Rank {rank}',{rank})}`}`;
+      const label=r.name;
       const fetchDoc=()=>getChoice(pack,r._id??r.id,['spell']);
-      return spellPickRow(ctx,{label,fetchDoc,
+      return spellPickRow(ctx,{label,item:r,fetchDoc,
         onPrepare:async()=>{
           if(book&&!await askConfirm({title:t('Unknown spell'),message:t('{name} is not in your spellbook. Tap the book icon next to the spell to add it. Prepare it anyway?',{name:r.name}),confirmLabel:t('Prepare anyway')}))return;
           dl.close();act(async()=>{const doc=await fetchDoc();return addListSpellAndPrepare(a,entryId,group.id,index,doc,slot?.spell?.id??null);});
