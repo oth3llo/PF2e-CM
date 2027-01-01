@@ -867,8 +867,8 @@ function plannerView(p,a){
  let entries=[];try{entries=readPlan(a);}catch(e){heading.append(el('p','mp-plan-blocked',t(e.message)));}
  if(typeof game.user?.setFlag!=='function'||typeof game.user?.getFlag!=='function')heading.append(el('p','mp-plan-blocked',t('Plan storage unavailable.')));
 
- const plan=advancement(a);const levelsBox=el('div','mp-level-list');p.append(levelsBox);const renderLevel=(selected)=>{const p=el('section','mp-level-section');p.dataset.level=String(selected);levelsBox.append(p);if(selected===1)creationView(p,a,plan);
- const slots=levelSlots(a,selected,variants);const section=block(p,`${t('Character level')} ${selected}`);section.classList.add('mp-plan-slots');
+ const plan=advancement(a);const levelsBox=el('div','mp-level-list');p.append(levelsBox);const renderLevel=(selected)=>{const p=el('section','mp-level-section');p.dataset.level=String(selected);levelsBox.append(p);{const ban=el('h2','mp-level-banner');ban.append(el('span','',`${t('Character level')} ${selected}`));p.append(ban);}if(selected===1)creationView(p,a,plan);
+ const slots=levelSlots(a,selected,variants);const section=block(p,`${t('Character level')} ${selected}`);section.classList.add('mp-plan-slots');section.querySelector(':scope>h2')?.remove();
  if(selected<=live){
   
   const actual=(a.items?.contents??[]).filter(i=>i.type==='feat'&&i.system?.level?.taken===selected);

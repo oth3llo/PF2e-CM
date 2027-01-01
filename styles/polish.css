@@ -265,3 +265,13 @@ html[data-mp-theme] #pf2e-mobile-player .mp-spell-group h3{color:var(--mp-headin
  #pf2e-mobile-player,#pf2e-mobile-player *{scrollbar-width:none}
  #pf2e-mobile-player ::-webkit-scrollbar,#pf2e-mobile-player::-webkit-scrollbar{display:none;width:0;height:0}
 }
+
+/* 0.15.8: Stufen-Banner in voller Breite (Pathbuilder-Muster). Ohne Bild: gezeichnetes Band mit Schwalbenschwanz-Enden in Themefarbe.
+   Spaeter eingesetzt werden kann pro Theme ein transparentes PNG (ca. 1600x200, Enden ca. 200 px verziert, Mitte dehnbar):
+   #pf2e-mobile-player{--mp-banner-art:url("../assets/themes/art/banner-eisen.png")} und Klasse mp-banner-art am Wurzelelement. */
+#pf2e-mobile-player h2.mp-level-banner{display:flex;align-items:center;justify-content:center;min-height:44px;margin:var(--mp-space-3,12px) calc(var(--mp-space-1,4px) * -1) 0;padding:0 28px;
+ background:color-mix(in srgb,var(--mp-err) 78%,black);color:var(--art-action-text,var(--mp-on-status));text-transform:uppercase;letter-spacing:.08em;font-size:var(--mp-fs-section);text-align:center;
+ clip-path:polygon(0 0,100% 0,calc(100% - 16px) 50%,100% 100%,0 100%,16px 50%);box-shadow:none;border:0}
+#pf2e-mobile-player h2.mp-level-banner span{display:block;padding-block:var(--mp-space-1,4px)}
+#pf2e-mobile-player.mp-banner-art h2.mp-level-banner{background:none;clip-path:none;padding:0;border-style:solid;border-width:0 44px;border-image:var(--mp-banner-art) 0 200 fill / 0 44px stretch}
+html[data-mp-theme=eisen] #pf2e-mobile-player h2.mp-level-banner{background:color-mix(in srgb,var(--mp-err) 42%,black)}
