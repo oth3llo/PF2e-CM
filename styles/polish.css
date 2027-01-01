@@ -196,3 +196,50 @@ html[data-mp-theme] #pf2e-mobile-player .mp-spell-group h3{color:var(--mp-headin
 #pf2e-mobile-player :is(.mp-cond-value,.mp-skill-name strong,.mp-stat-part strong){font-variant-numeric:tabular-nums}
 #pf2e-mobile-player .mp-spell-results>p.mp-muted{padding-inline:var(--mp-space-3)}
 #pf2e-mobile-player .mp-main>.mp-muted{padding-inline:var(--mp-space-3)}
+
+/* 0.15.7: aufgeklappter Gegenstand, Tragen-, Info- und Chat-Knopf in einer engen Zeile (44 px Trefferfläche). Auf Phones nur Symbole (Name per Tooltip und Screenreader), ab 600 px mit Text. */
+#pf2e-mobile-player .mp-gear-detail .mp-gear-actions{grid-template-columns:repeat(3,minmax(0,1fr)) 44px 44px;gap:var(--mp-space-2);align-items:center}
+#pf2e-mobile-player .mp-gear-detail .mp-gear-actions>.mp-carry{display:contents}
+#pf2e-mobile-player .mp-gear-detail button.mp-carry-btn{grid-row:1;min-height:44px;height:44px;padding:2px 6px;grid-template-rows:auto;align-content:center}
+#pf2e-mobile-player .mp-gear-detail button.mp-carry-btn:nth-child(1){grid-column:1}
+#pf2e-mobile-player .mp-gear-detail button.mp-carry-btn:nth-child(2){grid-column:2}
+#pf2e-mobile-player .mp-gear-detail button.mp-carry-btn:nth-child(3){grid-column:3}
+#pf2e-mobile-player .mp-gear-detail .mp-gear-actions>button.mp-icon-btn{order:0;grid-row:1;width:44px;height:44px;min-width:44px;min-height:44px;padding:0}
+#pf2e-mobile-player .mp-gear-detail .mp-carry-btn .mp-relief,#pf2e-mobile-player .mp-gear-detail .mp-gear-actions>button.mp-icon-btn .mp-relief{width:26px;height:26px}
+#pf2e-mobile-player .mp-gear-detail .mp-carry-text{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@media (min-width:600px){
+ #pf2e-mobile-player .mp-gear-detail button.mp-carry-btn{grid-template-columns:auto 1fr;grid-template-rows:auto;gap:var(--mp-space-2);justify-items:start}
+ #pf2e-mobile-player .mp-gear-detail .mp-carry-text{position:static;width:auto;height:auto;overflow:visible;clip-path:none;white-space:normal;text-align:left}
+}
+
+/* 0.15.7: feste Spalten in jeder Fertigkeitszeile (Name | Rang | Teilwerte | Würfel), damit Rangzeichen und Werte über alle Zeilen und Blöcke eines Tabs genau untereinander stehen. --np setzt fitSkillRows je Tab (3 oder 4 Teilwerte). */
+#pf2e-mobile-player .mp-skill-row{display:grid;grid-template-columns:minmax(0,1fr) var(--mp-pips-w,88px) calc(var(--np,3) * var(--mp-part-w,34px) + (var(--np,3) - 1) * var(--mp-part-gap,4px)) 40px;column-gap:var(--mp-space-2);align-items:center}
+#pf2e-mobile-player .mp-skill-row>.mp-skill-name{grid-column:1}
+#pf2e-mobile-player .mp-skill-row>.mp-rank-pips,#pf2e-mobile-player .mp-skill-row>.mp-rank-chip{grid-column:2;justify-self:center}
+#pf2e-mobile-player .mp-skill-row>.mp-stat-parts{grid-column:3;display:grid;grid-template-columns:repeat(var(--np,3),var(--mp-part-w,34px));gap:var(--mp-part-gap,4px);justify-content:end}
+#pf2e-mobile-player .mp-skill-row .mp-stat-part{min-width:0;width:var(--mp-part-w,34px)}
+#pf2e-mobile-player .mp-skill-row>button.mp-roll{grid-column:4}
+#pf2e-mobile-player .mp-skills-compact .mp-skill-row{grid-template-columns:minmax(0,1fr) 24px calc(var(--np,3) * var(--mp-part-w,34px) + (var(--np,3) - 1) * var(--mp-part-gap,4px)) 40px}
+@media (max-width:359px){#pf2e-mobile-player{--mp-pips-w:73px;--mp-part-w:30px;--mp-part-gap:3px}}
+
+/* 0.15.7: Aktionssymbol links, Stufe/Grad rechts, keine Aufklapp-Pfeile (Pathbuilder-Muster) */
+#pf2e-mobile-player .mp-row-tap>.mp-row-chevron,
+#pf2e-mobile-player .mp-spell-result-row>.mp-row-chevron{display:none}
+#pf2e-mobile-player .mp-act{display:inline-flex;align-items:center;gap:3px;flex:none;color:var(--mp-gold-bright);line-height:1;font-size:11px;font-weight:700}
+#pf2e-mobile-player .mp-act svg{display:block;width:auto;height:13px}
+#pf2e-mobile-player .mp-act-text{font-weight:600;color:var(--mp-muted);white-space:nowrap}
+#pf2e-mobile-player .mp-name-line{display:flex;align-items:center;gap:var(--mp-space-2,8px);min-width:0}
+#pf2e-mobile-player .mp-name-line strong{min-width:0}
+#pf2e-mobile-player .mp-spell-identity>.mp-feat-level,
+#pf2e-mobile-player .mp-document-row>.mp-feat-level,
+#pf2e-mobile-player .mp-spell-result-row>.mp-feat-level{margin-inline-start:auto;flex:none;min-width:28px;text-align:center}
+#pf2e-mobile-player .mp-document-row,#pf2e-mobile-player .mp-spell-result-row{align-items:center;gap:var(--mp-space-2,8px)}
+@media (max-width:599px){
+ #pf2e-mobile-player .mp-spell-card{grid-template-columns:minmax(0,1fr);row-gap:var(--mp-space-2,8px)}
+ #pf2e-mobile-player .mp-spell-card .mp-spell-controls{justify-content:flex-start}
+ #pf2e-mobile-player .mp-spell-card .mp-spell-controls>button.mp-cast{flex:1 1 auto}
+ #pf2e-mobile-player .mp-spell-name{overflow-wrap:break-word;word-break:normal;hyphens:auto}
+}
+#pf2e-mobile-player .mp-act.mp-act-inline{margin-inline-end:8px;vertical-align:-2px}
+#pf2e-mobile-player .mp-skill-row{column-gap:6px;box-sizing:border-box}
+#pf2e-mobile-player .mp-skill-row>button.mp-roll{margin:0}
