@@ -1,8 +1,9 @@
 // Kampf-Tab: Initiative, Reihenfolge, TP mit Rückgängig, sterbend/verwundet, Zustände.
 // Alle Helfer kommen aus main.mjs (ctx), damit die Ansicht dieselben Bausteine wie die übrigen Tabs nutzt.
 import {t,conditionLabel} from './i18n.mjs';
-import {currentCombat,combatInfo,vitalState,isDown,snapshot,TRACKED,VALUED,changeHp,fallUnconscious,applyRecovery,rollAndApplyRecovery,applyRecoveryReroll,avoidDeath,heroPoints,stepCondition,undoLast,undoSize,undoLabel,rollInitiative,endTurn} from './combat.mjs';
+import {currentCombat,combatInfo,vitalState,isDown,snapshot,TRACKED,VALUED,changeHp,fallUnconscious,applyRecovery,rollAndApplyRecovery,applyRecoveryReroll,avoidDeath,heroPoints,stepCondition,clearCondition,undoLast,undoSize,undoLabel,rollInitiative,endTurn} from './combat.mjs';
 import {staminaOn,staminaOf} from './adapter.mjs';
+import {conditionRow} from './condition-row.mjs';
 import {askConfirm} from './confirm.mjs';
 import {stancesBlock,restBlock} from './combat-extra-ui.mjs';
 
@@ -44,7 +45,7 @@ export function combatView(p,a,ctx){
   restBlock(p,a,ctx,off);
 }
 
-function encounterBlock(p,a,{el,block,line,button,act,runNative,quickRoll},off){
+function encounterBlock(p,a,{el,block,line,button,act,runNative,quickRoll,statLine},off){
   const b=block(p,t('Encounter'));b.classList.add('mp-combat-encounter');
   const info=combatInfo(currentCombat(),a);
   if(info.state==='none'){b.append(el('p','mp-muted',t('No encounter is running.')));return;}
@@ -59,6 +60,7 @@ function encounterBlock(p,a,{el,block,line,button,act,runNative,quickRoll},off){
     b.append(el('p','mp-muted',t('You are not in the encounter yet.')));
   }
   if(info.initiative!==null)line(b,t('Initiative'),String(info.initiative));
+  const ini=a.initiative?.statistic;if(typeof statLine==='function'&&Number.isFinite(ini?.mod))statLine(b,a,{slug:'initiative',text:t('Initiative'),mod:ini.mod,rank:ini.rank,statistic:ini});
   const row=el('div','mp-menu-actions');
   if(info.state==='notIn'||info.initiative===null){
     const roll=button(t('Roll initiative'),()=>act(()=>runNative(()=>rollInitiative(a,{skipDialog:quickRoll()}))),'mp-primary');roll.disabled=off;row.append(roll);
@@ -142,14 +144,9 @@ function dyingBlock(p,a,{el,block,line,button,act,runNative,quickRoll},off){
 }
 
 function stepper(parent,a,slug,value,max,{el,line,act,off}){
-  const r=line(parent,conditionLabel(slug),String(value));
-  for(const d of [-1,1]){
-    const x=el('button','mp-glyph-btn',d<0?'−':'+');x.type='button';
-    x.setAttribute('aria-label',t(d<0?'Decrease {name}':'Increase {name}',{name:conditionLabel(slug)}));
-    x.disabled=off||(d<0?value<=0:value>=max);
-    x.addEventListener('click',()=>act(()=>stepCondition(a,slug,d)));
-    r.append(x);
-  }
+  const item=a.getCondition?.(slug);
+  conditionRow(parent,{el,label:conditionLabel(slug),value,valued:true,max,locked:!!item?.isLocked,off,
+    onStep:d=>act(()=>stepCondition(a,slug,d)),onRemove:()=>act(()=>clearCondition(a,slug)),onAdd:()=>act(()=>stepCondition(a,slug,1))});
 }
 
 function conditionBlock(p,a,{el,block,line,button,act,runNative},off){
@@ -158,12 +155,9 @@ function conditionBlock(p,a,{el,block,line,button,act,runNative},off){
   const active=GENERAL.filter(s=>snap[s]>0);
   if(!active.length)c.append(el('p','mp-muted',t('No conditions.')));
   for(const slug of active){
-    const item=a.getCondition?.(slug);
-    const r=line(c,conditionLabel(slug),VALUED.includes(slug)||Number.isFinite(item?.value)?String(snap[slug]):t('Active'));
-    const locked=!!item?.isLocked;
-    const minus=el('button','mp-glyph-btn','−');minus.type='button';minus.setAttribute('aria-label',t('Decrease {name}',{name:conditionLabel(slug)}));minus.disabled=off||locked;
-    minus.addEventListener('click',()=>act(()=>stepCondition(a,slug,-1)));r.append(minus);
-    if(Number.isFinite(item?.value)){const plus=el('button','mp-glyph-btn','+');plus.type='button';plus.setAttribute('aria-label',t('Increase {name}',{name:conditionLabel(slug)}));plus.disabled=off||locked;plus.addEventListener('click',()=>act(()=>stepCondition(a,slug,1)));r.append(plus);}
+    const item=a.getCondition?.(slug);const valued=VALUED.includes(slug)||Number.isFinite(item?.value);
+    conditionRow(c,{el,label:conditionLabel(slug),value:valued?snap[slug]:null,valued,locked:!!item?.isLocked,off,
+      onStep:d=>act(()=>stepCondition(a,slug,d)),onRemove:()=>act(()=>clearCondition(a,slug)),onAdd:()=>act(()=>stepCondition(a,slug,1))});
   }
   persistentBlock(c,a,{el,line,button,act,runNative},off);
   const row=el('div','mp-hp-form');

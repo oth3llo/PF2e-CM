@@ -1,5 +1,13 @@
 # 0.15.3
 
+## 0.15.6
+
+- Übersichtsbox (Kopf mit Porträt und Name) und Fußleiste nutzen dieselbe Textur wie alle anderen Boxen statt der streifigen Hero-Textur. Rahmen unverändert.
+- Rettungswürfe, Wahrnehmung, Zauber-SG und Zauberangriff sowie der Initiative-Modifikator haben dasselbe Zeilendesign wie die Fertigkeiten: Rang, Aufschlüsselung, eine Zeile, kein Umbruch, einheitliche Schrift. Angriffskarten bleiben eigene Karten (drei Angriffsmali plus Schaden passen nicht in eine Zeile).
+- Alle Würfel-Knöpfe sind gleich groß (40 px Knopf, 28 px Symbol). Vorher waren die Symbole im Aktionen-Tab 44 px.
+- Zustände: Zeile = Name, Wert mit −/+ (nur bei Zuständen mit Wert), Schalter ganz rechts. Wert 0 oder Schalter aus entfernt den Zustand. Gleiche Zeile im Verteidigungs- und im Kampf-Tab, auch für Verwundet und Todgeweiht. Von Effekten vergebene Zustände bleiben gesperrt.
+- Rüstung/Schild ohne Eintrag: der Auswahlknopf überlappte auf schmalen Geräten die Überschrift, jetzt steht er darunter.
+
 ## 0.15.5
 
 - Seitenleiste (Tablet quer): Charaktername und Klasse nutzen die helle Navigationsschrift, im Pergament-Theme war der Name dunkel auf dunklem Grund.
