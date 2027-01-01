@@ -1,14 +1,14 @@
-<<<<<<< HEAD
 # Unveröffentlicht (Entwurf, kein Release)
 
 ## Zwei Themes: Eisen & Glut und Pergament & Leder
 
 - Neue Auswahl "Darstellung" im Menü (Block "Menü"): Eisen & Glut (dunkel, Standard) und Pergament & Leder (hell). Gespeichert pro Gerät (Client-Einstellung `theme`, unsichtbar in den Foundry-Einstellungen), wirkt sofort ohne Neuladen. Ein lokaler Zwischenspeicher setzt das Thema schon beim Laden des Moduls, damit der Start nicht kurz im falschen Design erscheint.
-- Nur die visuelle Schicht ändert sich: `styles/art-themes.css` (Farben, Materialflächen, Rahmen, Schaltflächen, Reliefsymbole, Schriften) liegt als letzte Schicht über den bestehenden Stilen. Inhalte, Anordnung, Navigation, Funktionen und die Verbesserungen aus A/B bleiben. Es gibt keine Änderung an Datenhaltung, Regeln oder Markup.
+- Nur die visuelle Schicht ändert sich (Designstand Art.4, von Jules freigegeben): `styles/art-themes.css` (Farben, Materialflächen, Schaltflächen, Reliefsymbole, Schriften) und `styles/art-frame-fix.css` (Rahmen als getrennte Ebenen mit Füllmasken und Portraitfassung) liegen als letzte Schichten über den bestehenden Stilen. Inhalte, Anordnung, Navigation, Funktionen und die Verbesserungen aus A/B bleiben. Es gibt keine Änderung an Datenhaltung, Regeln oder Markup.
 - Schriften lokal eingebunden (SIL OFL, ohne CDN): Cinzel und Alegreya für Überschriften, Source Sans 3 für Text und Werte. Dateien und Lizenzen in `assets/fonts/`.
 - Neues Bildmaterial in `assets/themes/` (rund 1,6 MB). Rechte: siehe `assets/themes/README.md`.
+- Stand Art.4 ersetzt die früheren Rasterrahmen durch hochaufgelöste Rahmen mit Füllmasken. Die zwischenzeitlichen SVG-Rahmen aus dem Entwurf entfallen.
 - Der bisherige Platzhalter "Hell" aus dem Entwurf (PR 143) entfällt.
-=======
+
 # 0.14.2
 
 ## Kompendium bleibt nach Kaufen und Hinzufügen offen
@@ -40,7 +40,6 @@
 - Fertigkeiten, Rettungswürfe, Feats, Aktionen, Zauber: Die Zeile selbst ist antippbar (Pfeil rechts), der (i)-Knopf entfällt. Zauberkarten stehen einzeilig (Name, Wirken, Chat).
 - Ausrüstung: Münzen als schmale Reihe. Begleiter: Erstellformular zweispaltig (ab 360 px).
 - Nach Kaufen oder Hinzufügen schließt sich das Kompendium weiterhin (Änderung folgt in 0.14.2).
->>>>>>> origin/main
 
 # 0.14.0
 

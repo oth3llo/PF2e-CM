@@ -1,0 +1,274 @@
+/* Art prototype 0.13.9-art.4: independent generated metalwork + matching surface masks.
+ * Do not turn the entire control into a clipped/masked box: that would cut
+ * focus rings, touch targets, text or popup content. Paint only the artwork.
+ * The original layout border widths, padding and DOM remain intact on ordinary
+ * panels and buttons. Dialogs use a real border so it never scrolls with the
+ * content; compensate their original padding wherever possible.
+ */
+
+/* Surface and frame are independent, non-interactive layers. The frame's
+ * transparent outer corners reveal the parent's material, never a rectangular
+ * red/green/paper fill. The inner fill overlaps the feathered inner edge by 2px.
+ * z-index:-1 is local to the isolated component, not to the full screen. */
+html[data-mp-theme] #pf2e-mobile-player :is(.mp-panel,.mp-main>.mp-hero,.mp-footer) {
+  position:relative;
+  isolation:isolate;
+  background:none;
+  border-color:transparent;
+  border-image:none;
+  box-shadow:none;
+  --art-local-frame:var(--art-panel-frame);
+  --art-local-mask:var(--art-panel-mask);
+  --art-local-slice:96;
+  --art-local-width:16px;
+  --art-local-fill:var(--mp-surface-1) var(--art-panel) center/320px auto repeat;
+  --art-frame-top:-1px;
+  --art-frame-right:0px;
+  --art-frame-bottom:0px;
+  --art-frame-left:0px;
+  --art-frame-bleed:2px;
+}
+html[data-mp-theme] #pf2e-mobile-player .mp-main>.mp-hero {
+  --art-local-frame:var(--art-hero-frame);
+  --art-local-mask:var(--art-hero-mask);
+  --art-local-slice:96;
+  --art-local-width:18px;
+  --art-local-fill:var(--mp-surface-1) var(--art-hero) center/320px auto repeat;
+  --art-frame-right:-1px;
+  --art-frame-bottom:-1px;
+  --art-frame-left:-1px;
+}
+html[data-mp-theme] #pf2e-mobile-player .mp-footer {
+  --art-local-frame:var(--art-hero-frame);
+  --art-local-mask:var(--art-hero-mask);
+  --art-local-slice:96;
+  --art-local-width:7px;
+  --art-local-fill:var(--mp-surface-1) var(--art-hero) center/320px auto repeat;
+}
+
+/* Match the strongest existing art-layer selectors, including active actions
+ * and empty plan slots. The common rule owns geometry; role-specific rules
+ * supply only material and frame values. */
+html[data-mp-theme] #pf2e-mobile-player :is(button.mp-primary,button.mp-damage,button.mp-heal,button.mp-cast,button.mp-hero-avoid,.mp-hp-form button.mp-damage,.mp-hp-form button.mp-heal,.mp-spell-controls>button.mp-cast,.mp-plan-slot[data-state=empty] button.mp-primary):not(:disabled):not(.mp-relief-btn),
+html[data-mp-theme] #pf2e-mp-boot .mp-boot-primary:not(:disabled),
+html[data-mp-theme] body.mp-open .mp-native-roll button[type=submit]:not(:disabled) {
+  position:relative;
+  isolation:isolate;
+  background:none;
+  border-image:none;
+  border-color:transparent;
+  box-shadow:none;
+  --art-local-frame:var(--art-role-frame,var(--art-red-button));
+  --art-local-mask:var(--art-role-mask,var(--art-function-mask));
+  --art-local-fill:var(--art-role-fill,#581a14 var(--art-red-surface) center/220px auto repeat);
+  --art-local-slice:var(--art-role-slice,96);
+  --art-local-width:var(--art-role-width,11px);
+  --art-frame-top:var(--art-button-y,-1px);
+  --art-frame-right:var(--art-button-x,-1px);
+  --art-frame-bottom:var(--art-button-y,-1px);
+  --art-frame-left:var(--art-button-x,-1px);
+  --art-frame-bleed:2px;
+}
+/* Primary buttons have the original Codex's wide, transparent side caps.
+ * Include them in the artwork area without changing the box model. */
+html[data-mp-theme] #pf2e-mobile-player button.mp-primary:not(:disabled),
+html[data-mp-theme] #pf2e-mp-boot .mp-boot-primary:not(:disabled) {
+  --art-button-x:calc(-1 * var(--codex-cap));
+  --art-button-y:0px;
+}
+html[data-mp-theme] #pf2e-mobile-player .mp-hp-form button.mp-heal:not(:disabled) {
+  --art-role-frame:var(--art-green-button);
+  --art-role-fill:#223518 var(--art-green-surface) center/220px auto repeat;
+}
+html[data-mp-theme] #pf2e-mobile-player .mp-spell-controls>button.mp-cast:not(:disabled) {
+  --art-role-frame:var(--art-blue-button);
+  --art-role-fill:#1c2d41 var(--art-blue-surface) center/220px auto repeat;
+}
+html[data-mp-theme] #pf2e-mobile-player .mp-plan-slot[data-state=empty] .mp-primary:not(:disabled) {
+  --art-role-frame:var(--art-panel-frame);
+  --art-role-mask:var(--art-panel-mask);
+  --art-role-fill:var(--mp-surface-2);
+  --art-role-slice:96;
+  --art-role-width:11px;
+}
+/* A native roll dialog uses Foundry's !important declarations. Override only
+ * the paint of its existing submit button, not its size or event handling. */
+html[data-mp-theme] body.mp-open .mp-native-roll button[type=submit]:not(:disabled) {
+  background:none!important;
+  border-color:transparent!important;
+  border-image:none!important;
+  box-shadow:none!important;
+}
+html[data-mp-theme] body.mp-open .mp-native-roll button[type=submit]:disabled {
+  background:var(--mp-surface-2)!important;
+  border-image:none!important;
+  border-color:var(--mp-line)!important;
+  color:var(--mp-disabled)!important;
+  text-shadow:none!important;
+}
+html[data-mp-theme] body.mp-open .mp-native-roll button[type=submit]:disabled * {
+  color:var(--mp-disabled)!important;
+  -webkit-text-fill-color:var(--mp-disabled)!important;
+}
+
+/* Use the exact same selectors for both layers. The border is rendered on a
+ * pseudo-element whose actual border width is the graphic width, so CSS never
+ * rescales the panel padding or lets the texture bleed through the corners. */
+html[data-mp-theme] #pf2e-mobile-player :is(.mp-panel,.mp-main>.mp-hero,.mp-footer)::before,
+html[data-mp-theme] #pf2e-mobile-player :is(button.mp-primary,button.mp-damage,button.mp-heal,button.mp-cast,button.mp-hero-avoid,.mp-hp-form button.mp-damage,.mp-hp-form button.mp-heal,.mp-spell-controls>button.mp-cast,.mp-plan-slot[data-state=empty] button.mp-primary):not(:disabled):not(.mp-relief-btn)::before,
+html[data-mp-theme] #pf2e-mp-boot .mp-boot-primary:not(:disabled)::before,
+html[data-mp-theme] body.mp-open .mp-native-roll button[type=submit]:not(:disabled)::before {
+  content:"";
+  position:absolute;
+  display:block;
+  box-sizing:border-box;
+  inset:calc(var(--art-frame-top) + 1px) calc(var(--art-frame-right) + 1px)
+        calc(var(--art-frame-bottom) + 1px) calc(var(--art-frame-left) + 1px);
+  background:var(--art-local-fill);
+  border:0;
+  box-shadow:none;
+  /* Fallback for browsers without the nine-slice mask property. */
+  clip-path:polygon(3px 0,calc(100% - 3px) 0,100% 3px,100% calc(100% - 3px),calc(100% - 3px) 100%,3px 100%,0 calc(100% - 3px),0 3px);
+  pointer-events:none;
+  z-index:-1;
+}
+html[data-mp-theme] #pf2e-mobile-player :is(.mp-panel,.mp-main>.mp-hero,.mp-footer)::after,
+html[data-mp-theme] #pf2e-mobile-player :is(button.mp-primary,button.mp-damage,button.mp-heal,button.mp-cast,button.mp-hero-avoid,.mp-hp-form button.mp-damage,.mp-hp-form button.mp-heal,.mp-spell-controls>button.mp-cast,.mp-plan-slot[data-state=empty] button.mp-primary):not(:disabled):not(.mp-relief-btn)::after,
+html[data-mp-theme] #pf2e-mp-boot .mp-boot-primary:not(:disabled)::after,
+html[data-mp-theme] body.mp-open .mp-native-roll button[type=submit]:not(:disabled)::after {
+  content:"";
+  position:absolute;
+  display:block;
+  box-sizing:border-box;
+  inset:var(--art-frame-top) var(--art-frame-right) var(--art-frame-bottom) var(--art-frame-left);
+  border:var(--art-local-width) solid transparent;
+  border-image:var(--art-local-frame) var(--art-local-slice) / 1 round;
+  background:none;
+  border-radius:0;
+  box-shadow:none;
+  pointer-events:none;
+  z-index:2;
+  filter:drop-shadow(0 1px .65px #1e100555);
+}
+/* Text labels aren't extra material layers. Deliberately leave badges,
+ * condition markers, images and icon masks alone. */
+html[data-mp-theme] #pf2e-mobile-player :is(.mp-panel>h2,.mp-identity,.mp-confirm-title,.mp-confirm-text,.mp-confirm-lines,.mp-picker-heading h2) {
+  background:transparent;
+}
+html[data-mp-theme] #pf2e-mobile-player :is(button.mp-primary,button.mp-damage,button.mp-heal,button.mp-cast,button.mp-hero-avoid):not(:disabled)>:is(span:not([class]),strong:not([class]),small:not([class])) {
+  background:transparent;
+}
+/* Ordinary inset fields keep their usable solid fill but do not paint it
+ * through their physical border. No clipping of text, caret or focus ring. */
+html[data-mp-theme] #pf2e-mobile-player :is(input:not([type=checkbox]):not([type=radio]),select,textarea,.mp-counter,.mp-defense-ac,.mp-health,.mp-attribute,.mp-gear-card,.mp-strike,.mp-spell-card,.mp-turn,.mp-plan-slot[data-state=filled],.mp-health-bar) {
+  background-clip:padding-box;
+}
+
+/* Modal sheets scroll; pseudo-elements positioned inside the scroll surface
+ * would scroll out of sight. Use a real 6px border with the same nine-slice
+ * artwork and clip the background to its padding box. Unlike art.1's 8px
+ * border-image painted on a 0/3px border, children cannot cover the graphic.
+ * Compensate padding where it existed; padding-free content gains a 3-6px
+ * protective frame, with the existing flow, header and scroll container kept.
+ */
+html[data-mp-theme] #pf2e-mobile-player dialog.mp-picker {
+  border:6px solid transparent;
+  border-image:var(--art-hero-frame) 96 / 12px round;
+  border-radius:0;
+  background-clip:padding-box;
+  padding:9px;
+}
+html[data-mp-theme] #pf2e-mobile-player dialog.mp-picker .mp-picker-heading {
+  background-clip:padding-box;
+  top:-9px;
+}
+html[data-mp-theme] #pf2e-mobile-player dialog.mp-picker.mp-confirm[open] {
+  padding:13px 13px max(21px,calc(13px + env(safe-area-inset-bottom)));
+}
+html[data-mp-theme] #pf2e-mobile-player dialog.mp-picker:is(.mp-description-dialog,.mp-feat-picker,.mp-backup-sheet)[open] {
+  padding:0;
+}
+@media (max-width:767px) {
+  html[data-mp-theme] #pf2e-mobile-player dialog.mp-picker[open] {
+    border:6px solid transparent;
+    border-image:var(--art-hero-frame) 96 / 12px round;
+    border-radius:0;
+    padding-inline:max(0px,calc(max(var(--mp-space-3),env(safe-area-inset-left)) - 6px)) max(0px,calc(max(var(--mp-space-3),env(safe-area-inset-right)) - 6px));
+    padding-bottom:max(0px,calc(env(safe-area-inset-bottom) - 6px));
+  }
+  html[data-mp-theme] #pf2e-mobile-player dialog.mp-picker.mp-confirm[open] {
+    padding-top:13px;
+    padding-inline:max(0px,calc(max(var(--mp-space-3),env(safe-area-inset-left)) - 6px)) max(0px,calc(max(var(--mp-space-3),env(safe-area-inset-right)) - 6px));
+    padding-bottom:max(18px,calc(10px + env(safe-area-inset-bottom)));
+  }
+  html[data-mp-theme] #pf2e-mobile-player dialog.mp-picker:is(.mp-description-dialog,.mp-feat-picker,.mp-backup-sheet)[open] {
+    padding-top:0;
+    padding-inline:max(0px,calc(max(var(--mp-space-3),env(safe-area-inset-left)) - 6px)) max(0px,calc(max(var(--mp-space-3),env(safe-area-inset-right)) - 6px));
+  }
+}
+/* Preserve existing focus geometry; the decorative frame is not an event layer. */
+html[data-mp-theme] #pf2e-mobile-player :is(button,input,select,textarea,summary):focus-visible {
+  outline:2px solid var(--art-focus);
+  outline-offset:2px;
+}
+
+
+/* The surface has the exact outer contour of the frame. Unlike masking the
+ * control, masking this separate paint layer never clips content or focus. */
+@supports (-webkit-mask-box-image: url("x") 1 fill / 1 round) or (mask-border: url("x") 1 fill / 1 round) {
+html[data-mp-theme] #pf2e-mobile-player :is(.mp-panel,.mp-main>.mp-hero,.mp-footer)::before,
+html[data-mp-theme] #pf2e-mobile-player :is(button.mp-primary,button.mp-damage,button.mp-heal,button.mp-cast,button.mp-hero-avoid,.mp-hp-form button.mp-damage,.mp-hp-form button.mp-heal,.mp-spell-controls>button.mp-cast,.mp-plan-slot[data-state=empty] button.mp-primary):not(:disabled):not(.mp-relief-btn)::before,
+html[data-mp-theme] #pf2e-mp-boot .mp-boot-primary:not(:disabled)::before,
+html[data-mp-theme] body.mp-open .mp-native-roll button[type=submit]:not(:disabled)::before {
+  inset:var(--art-frame-top) var(--art-frame-right) var(--art-frame-bottom) var(--art-frame-left);
+  border:var(--art-local-width) solid transparent;
+  background-clip:border-box;
+  clip-path:none;
+  -webkit-mask-box-image:var(--art-local-mask) var(--art-local-slice) fill / 1 round;
+  mask-border:var(--art-local-mask) var(--art-local-slice) fill / 1 round;
+ }
+}
+
+/* Modal frame must stay stationary when the picker scrolls. Its border-image
+ * is on the dialog box itself. The silhouette is outside its usable content. */
+@supports (-webkit-mask-box-image: url("x") 1 fill / 1 round) or (mask-border: url("x") 1 fill / 1 round) {
+ html[data-mp-theme] #pf2e-mobile-player dialog.mp-picker {
+  background-clip:border-box;
+  -webkit-mask-box-image:var(--art-hero-mask) 96 fill / 12px round;
+  mask-border:var(--art-hero-mask) 96 fill / 12px round;
+ }
+}
+
+/* Recessed functional fields. No decoration on checkbox/radio glyphs or
+ * semantic card-edge markers. Native text and focus remain unmasked. */
+html[data-mp-theme] #pf2e-mobile-player :is(input:not([type=checkbox]):not([type=radio]),select,textarea) {
+  border-image:var(--art-inset-frame) 48 / 3px round;
+  background-clip:padding-box;
+}
+
+/* Subordinate, neutral stat boxes use the same material in a flush recessed
+ * profile. Keep the semantic edge colors of combat order/spell/plan cards. */
+html[data-mp-theme] #pf2e-mobile-player :is(.mp-counter,.mp-attribute,.mp-defense-ac):not(.mp-health-summary .mp-defense-ac) {
+ border-image:var(--art-inset-frame) 48 / 2.5px round;
+ background-clip:padding-box;
+}
+
+/* Dedicated sculpted portrait frame; original outer dimensions retained. */
+html[data-mp-theme="eisen"] #pf2e-mobile-player .mp-portrait,
+html[data-mp-theme="eisen"] #pf2e-mobile-player .mp-side-portrait,
+html[data-mp-theme="eisen"] #pf2e-mobile-player .mp-start-card .mp-start-portrait {
+ border-style:solid; border-width:6px; border-color:transparent; border-radius:0;
+ border-image-source:url("../assets/themes/art/eisen/portrait-frame.png");
+ border-image-slice:90 86 90 86; border-image-width:10px; border-image-outset:3px; border-image-repeat:stretch;
+ box-shadow:0 2px 4px #0006;
+}
+
+/* Dedicated sculpted portrait frame; original outer dimensions retained. */
+html[data-mp-theme="pergament"] #pf2e-mobile-player .mp-portrait,
+html[data-mp-theme="pergament"] #pf2e-mobile-player .mp-side-portrait,
+html[data-mp-theme="pergament"] #pf2e-mobile-player .mp-start-card .mp-start-portrait {
+ border-style:solid; border-width:6px; border-color:transparent; border-radius:0;
+ border-image-source:url("../assets/themes/art/pergament/portrait-frame.png");
+ border-image-slice:90 86 90 86; border-image-width:10px; border-image-outset:3px; border-image-repeat:stretch;
+ box-shadow:0 2px 4px #0006;
+}

@@ -26,11 +26,6 @@ Echtes Safari auf iPhone/iPad (Schriftdarstellung, `border-image` auf Retina, Ra
 
 Keine unabhängige Rechteprüfung des Bildmaterials (siehe `assets/themes/README.md`). Klärung vor öffentlicher Weitergabe durch Jules.
 
-## Rahmenränder (Befund Jules, 31.12.2026)
+## Stand Art.4 (01.01.2027)
 
-Ursache: (1) Der Hintergrund der Knöpfe lag unter der ganzen Kante und schien in den abgeschrägten Knopfecken als farbiges Quadrat durch. (2) Boxen hatten kaum Rand im Layout, die Rahmengrafik lag über dem Innenabstand, Felder und Inhalt überdeckten sie. (3) Der Schlagschatten der Knöpfe endete an der Knopfkante und ließ einen hellen Rahmen stehen (Pergament). (4) Die Pergament-Knopfgrafiken hatten einen hellen Außenrand (oben 3 px, links 2 px, rechts 1 px), der jetzt transparent ist.
-Behoben in `styles/art-themes.css` (Rand 9 bzw. 11 px an Boxen, Hintergrund nur unter dem Innenbereich, 3-px-Kante an Knöpfen, `drop-shadow` statt `box-shadow`) und in den vier `pergament/*-button.png`. Auch die ChatGPT-Vorlagebilder zeigen die Quadrate hinter den Knopfecken, der Fehler stammt aus der Vorlage. Neue Grafiken sind nicht nötig. Rest: die Boxrahmen (`panel-frame.png`, `hero-frame.png`) haben eingebackene eckige Ecken, das fällt auf den glatten Flächen nicht auf.
-
-### Rahmen als SVG (31.12.2026, nach Ablehnung der Rasterrahmen)
-
-Die Raster-Rahmen (`panel-frame.png` 86 px, `hero-frame.png` 96 px) waren bei DPR 3 etwa 2-fach hochgerechnet, weich und an den Ecken eckig zusammengesetzt (Ober- und Seitenleiste stießen nicht an). Ersetzt durch `assets/themes/art/{eisen,pergament}/panel-frame.svg` und `hero-frame.svg`: konzentrische Linien als Rahmenband mit Eckknöpfen, scharf bei jeder Dichte, die Ecken sind nahtlos. Die Rahmen sind schlichter als die KI-Referenz (Abweichung, bewusst). Wer feinere Ornamente will, liefert Rahmen als SVG oder PNG mit mindestens 3-facher Pixeldichte (Rand 27 px bei 9 px CSS-Breite, Ecke 27 x 27 px) mit transparenter Mitte und Ecken. Die Knopfrahmen (44 px, werden verkleinert) sind weiter Raster und scharf.
+Von Jules freigegebener Prototyp, ersetzt alle früheren Stände. Rahmen, Füllmasken, Knopfrahmen und Portraitfassungen unverändert übernommen (`assets/themes/art/`, `styles/art-themes.css`, `styles/art-frame-fix.css`). Angepasst nur: Attributname `data-mp-theme` statt `data-pf2emp-art-theme`, Schriftfamilie `"Source Sans 3"` in Anführungszeichen (ungültig ohne), lokale Schriften (`styles/fonts.css`). Die früher selbst gebauten Korrekturen (SVG-Rahmen, Hintergrundclip, bereinigte Pergament-Knopfgrafiken) entfallen, weil Art.4 die Rahmen neu liefert. Die Anfrage an GPT nach neuen Rahmen erübrigt sich.

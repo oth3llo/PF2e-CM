@@ -37,7 +37,8 @@
     "styles/polish.css",
     "styles/tablet.css",
     "styles/fonts.css",
-    "styles/art-themes.css"
+    "styles/art-themes.css",
+    "styles/art-frame-fix.css"
   ],
   "languages": [
     {
