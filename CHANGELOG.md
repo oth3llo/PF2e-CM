@@ -1,5 +1,13 @@
 # 0.15.3
 
+## 0.15.9
+
+- Entwicklung, vergangene Stufen: jede Stufe bis zur aktuellen zeigt ihre Talentplätze (Klassen-, Fertigkeits-, allgemeines, Abstammungstalent). Belegte Plätze stehen mit dem Talent auf dem Bogen (Zuordnung über den Platz im PF2e-Talent, nicht mehr nur über die Stufe, auf der es genommen wurde); fehlende als "Nicht gewählt". Ein belegtes Talent antippen: Beschreibung und "Umlernen planen" (wie bisher).
+- Klassenmerkmale: bereits erhaltene Merkmale zeigen den deutschen Namen des Actors. Für zukünftige Stufen steht weiter der englische Name aus den Klassendaten.
+- Attributsverbesserungen und Start-Fertigkeiten zeigen beide ✓, wenn sie erledigt sind (Start-Fertigkeiten darunter "5 / 5").
+- Lange Namen (Hintergrund) laufen nicht mehr aus der Zeile, sondern brechen um.
+- Aufschlüsselung (Wahrnehmung usw.): inaktive Modifikatoren werden ausgeblendet, Zustände stehen deutsch.
+
 ## 0.15.8
 
 - Entwicklung: alle Stufen 1 bis 20 stehen als lange Liste untereinander (wie in Pathbuilder), jede Stufe mit ihren Platzhaltern, Kacheln und Klassenmerkmalen. Die Stufenleiste mit Kreisen, Legende und Stufenwahl entfällt. Jede Stufe beginnt mit einem Banner in voller Breite (Art.4-Grafiken je Theme, Endstücke unverzerrt, nur die Mitte wird gestreckt).
