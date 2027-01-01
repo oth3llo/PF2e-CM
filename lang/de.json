@@ -1028,5 +1028,9 @@
   "PF2EMP.NB_2": "Zu welcher Domäne gehört der fortgeschrittene Zauber?",
   "PF2EMP.KP_1": "Gekauft: {count} × {name} für {price}. Münzen jetzt: {coins}.",
   "PF2EMP.KP_2": "Zum Inventar hinzugefügt: {name}.",
-  "PF2EMP.AU_39": "Neu wählen"
+  "PF2EMP.AU_39": "Neu wählen",
+  "PF2EMP.TH_1": "Darstellung",
+  "PF2EMP.TH_2": "Eisen & Glut",
+  "PF2EMP.TH_3": "Pergament & Leder",
+  "PF2EMP.TH_4": "Gilt nur auf diesem Gerät."
 }

@@ -332,6 +332,10 @@ const keys = {
 
 "Language":"PF2EMP.V054_language",
 "Apply language":"PF2EMP.V054_apply",
+"Appearance":"PF2EMP.TH_1",
+"Theme iron":"PF2EMP.TH_2",
+"Theme parchment":"PF2EMP.TH_3",
+"Theme hint":"PF2EMP.TH_4",
 "Select shield":"PF2EMP.V054_shield",
 "Select armor":"PF2EMP.V054_armor",
 "More filters":"PF2EMP.V053_more",
