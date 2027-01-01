@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {xpState,xpDeduction,parseGain,addXp,pendingApprovals,approveTarget} from '../src/xp.mjs';
 const mk=(id,level,xp,max=1000)=>({id,name:id.toUpperCase(),type:'character',isOwner:true,_source:{system:{details:{level:{value:level},xp:{value:xp,max}}}},get level(){return this._source.system.details.level.value;},async update(u){this.calls=(this.calls??[]).concat([u]);for(const [p,v] of Object.entries(u))if(p==='system.details.xp.value')this._source.system.details.xp.value=v;}});
-const settings=(on=true)=>{globalThis.game={user:null,settings:{get:(m,k)=>k==='writeXp'?on:undefined}};};
+const settings=(on=true)=>{globalThis.game={user:null,settings:{get:(m,k)=>k==='setupDone'?true:k==='writeXp'?on:undefined}};};
 test('XP-1 level follows from XP: each full max is one level, capped at 20',()=>{
  assert.deepEqual(xpState(mk('a',3,999)),{value:999,max:1000,level:3,pending:0,derived:3});
  assert.equal(xpState(mk('a',3,1000)).derived,4);assert.equal(xpState(mk('a',3,2500)).derived,5);assert.equal(xpState(mk('a',19,5000)).derived,20);

@@ -1,12 +1,12 @@
 // Fenster "Charakter-Sicherung" in den Moduleinstellungen (Spieler und GM). Die Sicherungen selbst
 // laufen automatisch (backup.mjs); hier liegen nur Liste, Sichern, Zurückspielen und Herunterladen.
-import {ID} from './adapter.mjs';
+import {ID, isBackupCopy} from './adapter.mjs';
 import {t} from './i18n.mjs';
 import {askConfirm} from './confirm.mjs';
 import {takeSnapshot,listSnapshots,unpack,diffSummary,restoreSnapshot,downloadName,canBackup} from './backup.mjs';
 
 const CANCELLED = Symbol('cancelled');
-const reasons = {manual: 'Manual backup', 'add-item': 'Before adding an item', quantity: 'Before changing a quantity', daily: 'Daily backup', 'before-restore': 'Before restoring', 'build-change': 'Before a change to class, ancestry or background', 'lore-rank': 'Before changing a Lore rank', 'lore-remove': 'Before removing a Lore skill'};
+const reasons = {manual: 'Manual backup', 'add-item': 'Before adding an item', quantity: 'Before changing a quantity', daily: 'Daily backup', 'before-restore': 'Before restoring', 'build-change': 'Before a change to class, ancestry or background', 'lore-rank': 'Before changing a Lore rank', 'lore-remove': 'Before removing a Lore skill', 'past-feat': 'Before adding a feat to a past level'};
 
 function el(tag, text = '', cls = '') {
   const e = document.createElement(tag);
@@ -22,6 +22,7 @@ function btn(text, fn) {
 export function backupActors(game = globalThis.game) {
   const gm = game.user?.isGM;
   return (game.actors?.contents ?? []).filter(a => {
+    if (isBackupCopy(a)) return false;
     if (a.type === 'character' || a.type === 'familiar') return a.isOwner || gm;
     return !gm && a.isOwner && ['npc', 'vehicle'].includes(a.type);
   });

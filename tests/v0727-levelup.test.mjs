@@ -27,7 +27,7 @@ function actor(level=4){
 function env(plan,entries=[],{enabled=true,target=9}={}){const store={'advancement-a':plan,'plan-a':entries};const flags={};
  globalThis.Hooks={on:()=>1,off:()=>{}};
  globalThis.game={user:{id:'u',name:'P',getFlag:(m,k)=>store[k]??flags[k],setFlag:async(m,k,v)=>{flags[k]=v;}},users:{contents:[]},packs:new Map(),i18n:{lang:'en'},pf2e:{settings:{variants:{gab:false}}},
-  settings:{get:(m,k)=>k==='writeLevelUp'?enabled:k==='levelTarget'?{mode:'group',groupLevel:target,perActor:{}}:undefined}};return game.user;}
+  settings:{get:(m,k)=>k==='setupDone'?true:k==='writeLevelUp'?enabled:k==='levelTarget'?{mode:'group',groupLevel:target,perActor:{}}:undefined}};return game.user;}
 const feat={name:'Feat X',type:'feat',system:{rules:[{key:'ChoiceSet',flag:'skill',choices:[]}],level:{value:1,taken:null}},toObject(){return clone({name:this.name,type:'feat',system:this.system});}};
 const deps=(rows,doc=feat)=>({check:{inspect:async()=>rows,resolveDoc:async()=>doc,pendingFeatures:async()=>[],languageContext:()=>({rarities:{common:['taldane','elven'],uncommon:['aklo']},labels:{}})},resolveDoc:async()=>doc,newId:(n=>()=>'id'+(++n))(0)});
 const plan5=()=>{const p=empty();p.boosts[5]=['str','dex','con','wis'];p.skills[5]=['stealth'];return p;};

@@ -2,6 +2,7 @@
 // Der Spieler-Client schreibt nach Tipp auf "Übernehmen". Hinter der Welteinstellung `writeBuild` (Standard aus).
 // Kern (`planBuildWrites`, `undoUpdate`) ohne Foundry-Aufrufe, Anpassung an Foundry in `applyBuild` und `undoLast`.
 import {ID} from './adapter.mjs';
+import {setupComplete} from './setup-gate.mjs';
 import {currentLevel,variantState} from './planner.mjs';
 import {advancement,boostCount,validateBoosts,normalizeBoostBucket,boostChoices,sourceBoostChoices} from './advancement.mjs';
 import {exactSkillRanks,intSkillOwed} from './historical-state.mjs';
@@ -81,7 +82,7 @@ export function undoUpdate(entry, a) {
 }
 
 export const ledgerOf = a => { const v = a?.getFlag?.(ID, 'ledger') ?? a?._source?.flags?.[ID]?.ledger; return Array.isArray(v) ? v : []; };
-export const writeEnabled = () => { try { return globalThis.game?.settings?.get?.(ID, 'writeBuild') === true; } catch { return false; } };
+export const writeEnabled = () => { try { return setupComplete() && globalThis.game?.settings?.get?.(ID, 'writeBuild') === true; } catch { return false; } };
 
 const busy = new Set();
 const sameValue = (x, y) => JSON.stringify(x) === JSON.stringify(y);

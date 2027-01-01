@@ -1,11 +1,12 @@
 // Foundry-Anbindung: Eidolon auf die Stufe des Beschwörers heben (Logik und Prüfungen: eidolon-levelup.mjs).
 // Einstellung writeCompanion (Welt, Standard aus). Vor dem Schreiben immer eine Sicherung (guardedWrite, risky).
 import {ID} from './adapter.mjs';
+import {setupComplete} from './setup-gate.mjs';
 import {guardedWrite} from './backup.mjs';
 import {withLevelUpPrompts} from './levelup.mjs';
 import {featureKind, targetLevel, choiceSteps, checkPicks, stepKey, sourceWithPick} from './eidolon-levelup.mjs';
 
-export const raiseEnabled = () => { try { return globalThis.game?.settings?.get?.(ID, 'writeCompanion') === true; } catch { return false; } };
+export const raiseEnabled = () => { try { return setupComplete() && globalThis.game?.settings?.get?.(ID, 'writeCompanion') === true; } catch { return false; } };
 const sourceIdOf = i => i.sourceId ?? i._stats?.compendiumSource ?? null;
 const levelOf = a => a?.system?.details?.level?.value ?? a?.level;
 const wait = ms => new Promise(r => setTimeout(r, ms));

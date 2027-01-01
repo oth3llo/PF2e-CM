@@ -1,5 +1,6 @@
 // Foundry-Anbindung für das Anlegen von Begleitern (Paket C3, Entwurf). Logik und Prüfungen: companion-create.mjs.
 import {ID} from './adapter.mjs';
+import {setupComplete} from './setup-gate.mjs';
 import {FLAG,makeRequest,canAddRequest,validateRequest,execute,processAll,openRequests} from './companion-create.mjs';
 import {companionKind} from './companions.mjs';
 import {eidolonSpecs,resolvePicks,withSelections,ancestryForExistingClass,ancestryWithoutItems,stepOrder,initialUuidOf,choiceSetsOf,isAbilityItem,abilityWithPreselect} from './eidolon-choices.mjs';
@@ -117,6 +118,7 @@ const deps=(log=()=>{})=>({
 
 // Spieler-Client: direkt anlegen, wenn erlaubt; sonst Absicht ins eigene User-Flag.
 export async function requestCompanion(master,{kind,trigger,sourceUuid,name,choices}){
+ if(!setupComplete())return {ok:false,reason:'setup'};
  const req=makeRequest({masterId:master.id,kind,trigger,sourceUuid,name,choices});
  const flag=game.user.getFlag(ID,FLAG)??{};
  if(!canAddRequest(flag))return {ok:false,reason:'pending'};
@@ -144,7 +146,7 @@ export function requestContext(user,req,now=Date.now()){
 // Aktiver GM: arbeitet alle offenen Anfragen ab. Nur ein Weg, kein socketlib (Beratung 23.12.).
 let running=false;
 export async function gmSweep(){
- if(running||!game.user?.isGM||game.users.activeGM?.id!==game.user.id)return [];
+ if(running||!game.user?.isGM||game.users.activeGM?.id!==game.user.id||!setupComplete())return [];
  running=true;
  try{
   const users=game.users.filter(u=>!u.isGM&&openRequests(u.getFlag(ID,FLAG)).length);if(!users.length)return [];

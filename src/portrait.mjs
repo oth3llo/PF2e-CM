@@ -2,6 +2,7 @@
 // Im Modul ist es sofort und auf jedem Gerät sichtbar. Ein GM-Knopf lädt die Datei hoch und schreibt sie in Bogen, Prototype-Token und platzierte Tokens.
 // Spieler brauchen dafür kein Upload-Recht. Reihenfolge beim Veröffentlichen: Upload, Actor, Tokens, erst dann Flag löschen (bei Fehlern bleibt das Bild geparkt).
 import {guardedWrite} from './backup.mjs';
+import {assertSetup} from './setup-gate.mjs';
 
 export const ID = 'pf2e-mobile-player';
 export const MAX_CHARS = 140000; // Länge der data-URL, wie bei den Sicherungen (150000 je Flag)
@@ -69,6 +70,7 @@ export const tokenReplaceable = (tokenSrc, oldImages) => {
  * Gibt {path, tokens, keptTokens} zurück. Das Flag wird erst nach Erfolg gelöscht und nur, wenn kein neueres Bild dazukam.
  */
 export async function publishPortrait({actor, user, entry}, {upload, reencode, scenes = globalThis.game?.scenes, guard = guardedWrite} = {}) {
+  assertSetup();
   if (!isSafeDataUrl(entry?.data)) throw Error('Picture unavailable.');
   const {blob, ext} = await reencode(entry.data);
   const file = new File([blob], `${actor.id}-${entry.at}.${ext}`, {type: blob.type});

@@ -2,7 +2,7 @@
 // entweder eine Stufe für die ganze Gruppe oder eine je Charakter. Das Modul senkt nie eine Stufe.
 // Gespeichert als Welteinstellung `levelTarget`. Clientseitiger Fehlerschutz, keine Absicherung:
 // nur der GM kann die Einstellung schreiben, aber ein Spieler-Client könnte die Prüfung umgehen.
-import {ID} from './adapter.mjs';
+import {ID, isBackupCopy} from './adapter.mjs';
 import {currentLevel} from './planner.mjs';
 import {isCompanion} from './companions.mjs';
 
@@ -31,7 +31,7 @@ export function targetLevelFor(raw, actorId, level) {
 // Charaktere, für die eine Zielstufe gilt: Spielerfiguren (mindestens ein Spieler ist Besitzer), keine Begleiter.
 export function levelCharacters(game = globalThis.game) {
   const levelOwners = a => Object.entries(a.ownership ?? {}).some(([uid, lvl]) => lvl >= 3 && uid !== 'default' && game.users?.get?.(uid) && !game.users.get(uid).isGM);
-  return (game.actors?.contents ?? []).filter(a => a.type === 'character' && a.class && !isCompanion(a) && levelOwners(a));
+  return (game.actors?.contents ?? []).filter(a => a.type === 'character' && !isBackupCopy(a) && a.class && !isCompanion(a) && levelOwners(a));
 }
 
 export const readTarget = (game = globalThis.game) => { try { return normalizeTarget(game.settings.get(ID, 'levelTarget')); } catch { return normalizeTarget(null); } };

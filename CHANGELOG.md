@@ -1,5 +1,20 @@
 # 0.15.3
 
+## 0.16.0
+
+- Einrichtungsassistent für den GM (Moduleinstellungen > Menü "Einrichtungsassistent", erscheint beim GM-Login von selbst, solange die Einrichtung offen ist). Schritt 1 legt von jedem einem Spieler zugewiesenen Charakter (auch Eidolon, Tiergefährte, Vertrauter) eine Kopie im Akteur-Ordner "PF2e Mobile Player Sicherung" an. Die Kopien gehören nur dem GM, tragen keine Modul-Flags des Originals und tauchen im Modul nicht als Charaktere auf (Markierung `flags.pf2e-mobile-player.backupCopy`). Vorhandene Kopien werden nie überschrieben, ein zweiter Lauf legt keine Duplikate an. Schritt 2 zeigt die Schreibschalter, Schritt 3 schließt ab (nur möglich, wenn jede Quelle eine Kopie hat).
+- Solange die Einrichtung offen ist (Welteinstellung `setupDone`, Standard aus, auch in Bestandswelten), schreibt das Modul nichts auf Bögen: Stufenaufstieg, Ränge und Steigerungen, EP, Klassen-/Abstammungswechsel, Gegenstände, Kenntnisfertigkeiten, Eidolon, Vertrauter, Porträt-Übernahme, Wiederherstellung und Neuanlage von Charakteren und Begleitern ruhen, und das Foundry-Recht "Actors erstellen" wird nicht angefasst. Trefferpunkte, Ressourcen, Zustände und Würfe laufen weiter. Spieler sehen einen Hinweis im Menü.
+- Nach dem Abschluss müssen Spieler die Seite einmal neu laden.
+- Nicht enthalten: Kopie "aktivieren" (Rückimport), Sicherung später angelegter Charaktere außer über erneutes Öffnen des Assistenten.
+
+Aus PR 159 (vorher als 0.15.9 geplant):
+
+- Entwicklung, vergangene Stufen: jede Stufe bis zur aktuellen zeigt ihre Talentplätze (Klassen-, Fertigkeits-, allgemeines, Abstammungstalent). Belegte Plätze stehen mit dem Talent auf dem Bogen (Zuordnung über den Platz im PF2e-Talent, nicht mehr nur über die Stufe, auf der es genommen wurde); fehlende als "Nicht gewählt". Ein belegtes Talent antippen: Beschreibung und "Umlernen planen" (wie bisher). Ein leerer Platz lässt sich direkt befüllen (Talentauswahl, Bestätigung, vorher Sicherung; nur mit eingeschaltetem Schreiben des Aufbaus, nur Klassen-, Fertigkeits-, allgemeine und Abstammungstalente, keine Varianten-Plätze). Das Talent wird mit Platz und Stufe am Bogen angelegt; Zauberwahlen aus dem Talent ergänzt dieser Weg nicht.
+- Klassenmerkmale: bereits erhaltene Merkmale zeigen den deutschen Namen des Actors. Für zukünftige Stufen steht weiter der englische Name aus den Klassendaten.
+- Attributsverbesserungen und Start-Fertigkeiten zeigen beide ✓, wenn sie erledigt sind (Start-Fertigkeiten darunter "5 / 5").
+- Lange Namen (Hintergrund) laufen nicht mehr aus der Zeile, sondern brechen um.
+- Aufschlüsselung (Wahrnehmung usw.): inaktive Modifikatoren werden ausgeblendet, Zustände stehen deutsch.
+
 ## 0.15.8
 
 - Entwicklung: alle Stufen 1 bis 20 stehen als lange Liste untereinander (wie in Pathbuilder), jede Stufe mit ihren Platzhaltern, Kacheln und Klassenmerkmalen. Die Stufenleiste mit Kreisen, Legende und Stufenwahl entfällt. Jede Stufe beginnt mit einem Banner in voller Breite (Art.4-Grafiken je Theme, Endstücke unverzerrt, nur die Mitte wird gestreckt).
