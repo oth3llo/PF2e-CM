@@ -65,6 +65,16 @@ test('SETUP-07 run creates one copy per source, a second run creates none (no du
   const r2=await runCopies(plan(),deps);
   assert.deepEqual(r2.map(r=>r.state),['skipped','skipped']);assert.equal(world.length,4);
 });
+test('SETUP-07b default ownership given by PF2e is reset to none; a copy that stays visible is removed',async()=>{
+  const actors=[mk('c1','character',{ownership:{p1:3},items})];const {world,deps}=env(actors);
+  const orig=deps.createActor;deps.createActor=async d=>{const a=await orig({...d,ownership:{default:1}});return a;};
+  deps.lockOwnership=async a=>{a.ownership={...a.ownership,default:0};};
+  let r=await runCopies(planCopies(findSources(world,users),copiesBySource(world)),deps);
+  assert.equal(r[0].state,'created');assert.equal(world.find(isBackupCopy).ownership.default,0);
+  const e2=env([mk('c1','character',{ownership:{p1:3},items})]);const o2=e2.deps.createActor;e2.deps.createActor=async d=>o2({...d,ownership:{default:1}});e2.deps.lockOwnership=async()=>{};
+  r=await runCopies(planCopies(findSources(e2.world,users),copiesBySource(e2.world)),e2.deps);
+  assert.equal(r[0].state,'failed');assert.equal(e2.world.filter(isBackupCopy).length,0);
+});
 test('SETUP-08 a copy made meanwhile by a second tab is found again before creating',async()=>{
   const actors=[mk('c1','character',{ownership:{p1:3},items})];const {world,deps}=env(actors);
   const plan=planCopies(findSources(world,users),copiesBySource(world));

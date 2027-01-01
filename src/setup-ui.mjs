@@ -31,6 +31,7 @@ export async function createCopies(game = globalThis.game) {
       folderId, now: Date.now(), label: n => t('{name} (backup)', {name: n}),
       findCopy: id => copiesBySource(game.actors.contents).get(id) ?? null,
       createActor: data => Actor.create(data, {renderSheet: false}),
+      lockOwnership: a => a.update({'ownership.default': 0}),
       deleteActor: a => a.delete(),
     });
     return {results};

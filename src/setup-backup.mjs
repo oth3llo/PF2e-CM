@@ -92,7 +92,10 @@ export async function runCopies(plan, deps) {
       const masterCopy = p.masterId ? (made.get(p.masterId) ?? deps.findCopy(p.masterId)) : null;
       const data = buildCopyData(p.actor, {folderId: deps.folderId, masterCopyId: masterCopy?.id ?? null, now: deps.now, label: deps.label});
       const actor = await deps.createActor(data);
+      // PF2e gibt neuen Charakteren das Standardrecht "Eingeschränkt"; die Kopie soll für Spieler unsichtbar sein.
+      if ((actor.ownership?.default ?? 0) !== 0 && deps.lockOwnership) await deps.lockOwnership(actor);
       const check = verifyCopy(actor.toObject(), p.actor.toObject());
+      if (check.ok && (actor.ownership?.default ?? 0) !== 0) check.ok = false, check.reason = 'ownership';
       if (!check.ok) { try { await deps.deleteActor(actor); } catch { /* bleibt als Hinweis im Ordner */ } results.push({id: p.id, name: p.name, state: 'failed', reason: check.reason}); continue; }
       made.set(p.id, actor); results.push({id: p.id, name: p.name, state: 'created'});
     } catch (e) { results.push({id: p.id, name: p.name, state: 'failed', reason: String(e?.message ?? e)}); }
