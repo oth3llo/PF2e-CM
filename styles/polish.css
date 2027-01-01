@@ -129,7 +129,7 @@ html[data-mp-theme] #pf2e-mobile-player .mp-level-legend-item[data-status=invali
 
 /* 0.15.3: Fertigkeitszeile einzeilig wie in Pathbuilder: Name und Wert, Rang (G/E/M/L), Attribut/Übung/Gegenstand untereinander beschriftet, kleiner Würfelknopf. */
 #pf2e-mobile-player .mp-skill-row{display:flex;align-items:center;gap:var(--mp-space-2);min-height:52px;padding-block:var(--mp-space-1)}
-#pf2e-mobile-player .mp-skill-row>.mp-skill-name{flex:1 1 0;min-width:0;overflow-wrap:anywhere;hyphens:auto;line-height:1.2}
+#pf2e-mobile-player .mp-skill-row>.mp-skill-name{flex:1 1 0;min-width:0;overflow:hidden;white-space:nowrap;font-size:var(--mp-skill-fs,14px);line-height:1.2}
 #pf2e-mobile-player .mp-skill-row>.mp-skill-name strong{margin-left:2px;white-space:nowrap}
 #pf2e-mobile-player .mp-skill-row>.mp-row-chevron{display:none}
 #pf2e-mobile-player .mp-skill-row>button.mp-roll{flex:none;width:40px;min-width:40px;height:40px;min-height:40px;padding:0}
@@ -150,3 +150,11 @@ html[data-mp-theme] #pf2e-mobile-player .mp-level-legend-item[data-status=invali
 #pf2e-mobile-player .mp-portrait-dialog>small,#pf2e-mobile-player .mp-portrait-dialog>p{display:block;padding:0 var(--mp-space-3)}
 #pf2e-mobile-player .mp-portrait-actions{display:flex;flex-wrap:wrap;gap:var(--mp-space-2);padding:var(--mp-space-3)}
 #pf2e-mobile-player .mp-portrait-actions>button{flex:1 1 140px}
+/* 0.15.4: Fertigkeitszeilen umbrechen nie; Schriftgröße setzt fitSkillRows einheitlich. Im engen Fall ein Rangzeichen statt vier Kreise. */
+#pf2e-mobile-player .mp-rank-chip{display:none}
+#pf2e-mobile-player .mp-skills-compact .mp-rank-pips{display:none}
+#pf2e-mobile-player .mp-skills-compact .mp-rank-chip{display:inline-grid;place-items:center;flex:none;width:22px;height:22px;border-radius:50%;border:1px solid var(--mp-edge);font-size:11px;font-weight:700}
+#pf2e-mobile-player .mp-skill-row .mp-stat-part,#pf2e-mobile-player .mp-skill-row .mp-stat-part *{white-space:nowrap}
+#pf2e-mobile-player .mp-skill-row>.mp-skill-name.mp-skill-name-wrap{white-space:normal;overflow:visible;overflow-wrap:anywhere}
+#pf2e-mobile-player .mp-skill-row>.mp-skill-name.mp-skill-name-wrap strong{white-space:nowrap}
+#pf2e-mobile-player .mp-skill-row .mp-stat-parts{gap:6px}

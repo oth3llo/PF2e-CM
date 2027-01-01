@@ -1,5 +1,9 @@
 # 0.15.3
 
+## 0.15.4
+
+- Fertigkeitszeilen brechen nie um, weder auf Deutsch noch auf Englisch: Name samt Wert (+9, +10) bleibt in einer Zeile. Keine Kürzung: alle Zeilen teilen sich eine einheitliche, gerade ausreichend kleinere Schrift (mindestens 10,5 px). Wird es noch enger, ersetzt ein Rangbuchstabe die vier Rangkreise. Nur ein sehr langer, frei vergebener Kenntnisname (über 24 Zeichen) verkleinert allein seine Zeile.
+
 ## Porträt im eigenen Fenster, einzeilige Fertigkeiten
 
 - Porträt: Der Knopf im Block "Charakter" entfällt. Tippen auf das Bild (Kopf der Übersicht, Seitenleiste im Querformat) öffnet es groß in einem Fenster, unten "Bearbeiten" (Bild wählen) und ggf. "Bild verwerfen". Das geparkte Bild bleibt sichtbar, bis die SL es übernimmt.
