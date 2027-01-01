@@ -1038,7 +1038,7 @@
   "PF2EMP.LO_3": "{name} steht nicht in deinem Zauberbuch. Tippe auf das Buchsymbol neben dem Zauber, um ihn einzutragen. Trotzdem vorbereiten?",
   "PF2EMP.LO_4": "Trotzdem vorbereiten",
   "PF2EMP.LO_5": "Übung",
-  "PF2EMP.LO_6": "Gegenst.",
+  "PF2EMP.LO_6": "Item",
   "PF2EMP.LO_7": "Sonst",
   "PF2EMP.LO_8": "Attr",
   "PF2EMP.LO_9": "Kenntnisfertigkeit hinzufügen",
@@ -1072,5 +1072,7 @@
   "PF2EMP.PT_19": "{count} Token aktualisiert",
   "PF2EMP.PT_20": "{count} Token mit eigenem Bild unverändert",
   "PF2EMP.PT_21": "Das Bogenbild wurde geändert, nachdem dieses gewählt wurde. Übernehmen ersetzt das neue Bogenbild.",
-  "PF2EMP.PT_22": "Trotzdem übernehmen"
+  "PF2EMP.PT_22": "Trotzdem übernehmen",
+  "PF2EMP.PT_23": "Bearbeiten",
+  "PF2EMP.PT_24": "Porträt öffnen"
 }

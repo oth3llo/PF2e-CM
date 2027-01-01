@@ -1,3 +1,10 @@
+# 0.15.3
+
+## Porträt im eigenen Fenster, einzeilige Fertigkeiten
+
+- Porträt: Der Knopf im Block "Charakter" entfällt. Tippen auf das Bild (Kopf der Übersicht, Seitenleiste im Querformat) öffnet es groß in einem Fenster, unten "Bearbeiten" (Bild wählen) und ggf. "Bild verwerfen". Das geparkte Bild bleibt sichtbar, bis die SL es übernimmt.
+- Fertigkeiten: jede Zeile einzeilig wie in Pathbuilder: Name und Wert, Rang (G/E/M/L), darunter beschriftet Attribut, Übung und Item, am Ende ein kleinerer Würfelknopf. Bis 320 px geprüft. Tippen auf die Zeile zeigt weiter die Einzelheiten.
+
 # 0.15.2
 
 ## Layout und Bedienung nach 0.15.0 (Jules' Liste vom 01.01.2027)

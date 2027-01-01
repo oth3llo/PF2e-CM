@@ -1082,6 +1082,8 @@ const keys = {
 "{count} tokens with own artwork kept":"PF2EMP.PT_20",
 "The sheet picture was changed after this one was chosen. Adopting replaces the new sheet picture.":"PF2EMP.PT_21",
 "Adopt anyway":"PF2EMP.PT_22",
+"Edit":"PF2EMP.PT_23",
+"Open portrait":"PF2EMP.PT_24",
 };
 
 export function loc(key) {

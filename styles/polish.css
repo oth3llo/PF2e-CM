@@ -109,14 +109,7 @@ html[data-mp-theme=pergament] #pf2e-mobile-player .mp-hero .mp-identity .mp-gold
 #pf2e-mobile-player .mp-book-add{flex:none;align-self:center;width:46px;min-width:46px;height:46px;min-height:46px;padding:0;display:inline-grid;place-items:center}
 #pf2e-mobile-player .mp-book-add .mp-relief{margin:0;width:26px;height:26px}
 #pf2e-mobile-player .mp-inline-detail>.mp-primary{margin-top:var(--mp-space-2);width:100%}
-/* 0.15.2: Fertigkeiten zeigen Übungsrang und Zusammensetzung (Attribut, Übung, Gegenstand) immer, auf Handy und Tablet. */
-#pf2e-mobile-player .mp-stat-detail{display:flex;flex-wrap:wrap;align-items:center;gap:var(--mp-space-1) var(--mp-space-3);margin:-4px 0 var(--mp-space-2);padding:0 var(--mp-space-1) var(--mp-space-2);border-bottom:var(--mp-hairline,1px) solid var(--mp-line)}
-#pf2e-mobile-player .mp-rank-pips{display:inline-flex;gap:3px}
-#pf2e-mobile-player .mp-rank-pip{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;border:1px solid var(--mp-edge);font-size:11px;line-height:1;font-weight:700;color:var(--mp-text-2);background:transparent}
-#pf2e-mobile-player .mp-rank-pip[data-on]{background:var(--mp-gold);color:var(--mp-on-gold,#1d120a);border-color:var(--mp-gold)}
-#pf2e-mobile-player .mp-stat-part{display:inline-flex;align-items:baseline;gap:4px;font-size:var(--mp-fs-meta,13px)}
-#pf2e-mobile-player .mp-stat-part small{color:var(--mp-text-2)}
-#pf2e-mobile-player .mp-stat-part strong{font-variant-numeric:tabular-nums}
+
 /* 0.15.2: Stufenstrahl: der Zustand steht in der Farbe des Stufenfelds (fertig grün, offen bernstein, gegen die Regeln rot), ohne zusätzliche Zeichen. Die Legende bleibt als Farbschlüssel. */
 html[data-mp-theme] #pf2e-mobile-player .mp-level-node .mp-level-flag{display:none}
 html[data-mp-theme] #pf2e-mobile-player .mp-level-node[data-status]::before{--node:26px;border:2px solid var(--lv);background:var(--lv);box-shadow:none}
@@ -133,7 +126,27 @@ html[data-mp-theme] #pf2e-mobile-player .mp-level-legend-item[data-status=invali
 /* 0.15.2: Texte am Rand: lange deutsche Kacheltitel umbrechen statt am Rand zu kleben; Fenster haben etwas mehr Seitenabstand (art-frame-fix.css). */
 #pf2e-mobile-player .mp-tiles{grid-template-columns:repeat(auto-fit,minmax(116px,1fr))}
 #pf2e-mobile-player button.mp-tile small{max-width:100%;overflow-wrap:anywhere;hyphens:auto;line-height:1.2;padding-inline:2px}
-/* 0.15.2: Porträt ändern im Block "Charakter". */
-#pf2e-mobile-player .mp-portrait-controls{display:grid;gap:var(--mp-space-1);margin:var(--mp-space-2) 0}
-#pf2e-mobile-player .mp-portrait-row{display:flex;flex-wrap:wrap;gap:var(--mp-space-2)}
-#pf2e-mobile-player .mp-portrait-row>button{flex:1 1 140px}
+
+/* 0.15.3: Fertigkeitszeile einzeilig wie in Pathbuilder: Name und Wert, Rang (G/E/M/L), Attribut/Übung/Gegenstand untereinander beschriftet, kleiner Würfelknopf. */
+#pf2e-mobile-player .mp-skill-row{display:flex;align-items:center;gap:var(--mp-space-2);min-height:52px;padding-block:var(--mp-space-1)}
+#pf2e-mobile-player .mp-skill-row>.mp-skill-name{flex:1 1 0;min-width:0;overflow-wrap:anywhere;hyphens:auto;line-height:1.2}
+#pf2e-mobile-player .mp-skill-row>.mp-skill-name strong{margin-left:2px;white-space:nowrap}
+#pf2e-mobile-player .mp-skill-row>.mp-row-chevron{display:none}
+#pf2e-mobile-player .mp-skill-row>button.mp-roll{flex:none;width:40px;min-width:40px;height:40px;min-height:40px;padding:0}
+#pf2e-mobile-player .mp-skill-row .mp-relief,#pf2e-mobile-player .mp-skill-row button.mp-roll>*{max-width:28px;max-height:28px}
+#pf2e-mobile-player .mp-rank-pips{display:inline-flex;gap:2px;flex:none}
+#pf2e-mobile-player .mp-rank-pip{display:inline-grid;place-items:center;width:19px;height:19px;border-radius:50%;border:1px solid var(--mp-edge);font-size:10px;line-height:1;font-weight:700;color:var(--mp-text-2);background:transparent}
+#pf2e-mobile-player .mp-rank-pip[data-on]{background:var(--mp-gold);color:var(--mp-on-gold,#1d120a);border-color:var(--mp-gold)}
+#pf2e-mobile-player .mp-stat-parts{display:inline-flex;gap:6px;flex:none}
+#pf2e-mobile-player .mp-stat-part{display:inline-flex;flex-direction:column;align-items:center;min-width:26px;font-size:12px;line-height:1.15}
+#pf2e-mobile-player .mp-stat-part small{color:var(--mp-text-2);font-size:11px;white-space:nowrap}
+#pf2e-mobile-player .mp-stat-part strong{font-variant-numeric:tabular-nums}
+@media (max-width:359px){#pf2e-mobile-player .mp-skill-row{gap:4px}#pf2e-mobile-player .mp-rank-pip{width:16px;height:16px;font-size:9px}#pf2e-mobile-player .mp-stat-parts{gap:4px}#pf2e-mobile-player .mp-stat-part{min-width:24px}#pf2e-mobile-player .mp-skill-row>button.mp-roll{width:34px;min-width:34px;height:34px;min-height:34px}}
+/* 0.15.3: Porträt: Tippen auf das Bild öffnet es groß, unten "Bearbeiten". */
+#pf2e-mobile-player button.mp-portrait-btn{padding:0;min-height:0;width:auto;background:none;border:0;box-shadow:none;border-image:none;flex:none;cursor:pointer}
+#pf2e-mobile-player .mp-portrait-btn .mp-portrait{display:block}
+#pf2e-mobile-player .mp-portrait-large{display:grid;place-items:center;padding:var(--mp-space-2)}
+#pf2e-mobile-player .mp-portrait-large img{display:block;max-width:100%;max-height:min(60dvh,560px);object-fit:contain;border:3px double var(--mp-gold)}
+#pf2e-mobile-player .mp-portrait-dialog>small,#pf2e-mobile-player .mp-portrait-dialog>p{display:block;padding:0 var(--mp-space-3)}
+#pf2e-mobile-player .mp-portrait-actions{display:flex;flex-wrap:wrap;gap:var(--mp-space-2);padding:var(--mp-space-3)}
+#pf2e-mobile-player .mp-portrait-actions>button{flex:1 1 140px}

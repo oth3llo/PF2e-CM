@@ -1072,5 +1072,7 @@
   "PF2EMP.PT_19": "{count} tokens updated",
   "PF2EMP.PT_20": "{count} tokens with own artwork kept",
   "PF2EMP.PT_21": "The sheet picture was changed after this one was chosen. Adopting replaces the new sheet picture.",
-  "PF2EMP.PT_22": "Adopt anyway"
+  "PF2EMP.PT_22": "Adopt anyway",
+  "PF2EMP.PT_23": "Edit",
+  "PF2EMP.PT_24": "Open portrait"
 }
