@@ -1032,5 +1032,9 @@
   "PF2EMP.TH_1": "Appearance",
   "PF2EMP.TH_2": "Iron & Ember",
   "PF2EMP.TH_3": "Parchment & Leather",
-  "PF2EMP.TH_4": "Applies to this device only."
+  "PF2EMP.TH_4": "Applies to this device only.",
+  "PF2EMP.LO_1": "Prepare spell",
+  "PF2EMP.LO_2": "Unknown spell",
+  "PF2EMP.LO_3": "{name} is not in your spellbook. Tap the book icon next to the spell to add it. Prepare it anyway?",
+  "PF2EMP.LO_4": "Prepare anyway"
 }

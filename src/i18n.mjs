@@ -1042,6 +1042,10 @@ const keys = {
 "Which domain does the advanced spell belong to?":"PF2EMP.NB_2",
 "Bought {count} × {name} for {price}. Coins now: {coins}.":"PF2EMP.KP_1",
 "Added to the inventory: {name}.":"PF2EMP.KP_2",
+"Prepare spell":"PF2EMP.LO_1",
+"Unknown spell":"PF2EMP.LO_2",
+"{name} is not in your spellbook. Tap the book icon next to the spell to add it. Prepare it anyway?":"PF2EMP.LO_3",
+"Prepare anyway":"PF2EMP.LO_4",
 };
 
 export function loc(key) {

@@ -255,10 +255,10 @@ export function listCandidates(rows, {tradition, groupId, query = '', have = new
   return out.sort((a, b) => (Number(a.system?.level?.value) - Number(b.system?.level?.value)) || String(a.name).localeCompare(String(b.name))).slice(0, limit);
 }
 
-/** Zauber der Liste in den Eintrag legen (falls er dort fehlt) und den Platz belegen. doc: Spell-Dokument aus dem Paket. */
-export async function addListSpellAndPrepare(actor, entryId, groupId, index, doc, expectedId = null) {
+/** Zauber der Liste in den Eintrag legen (falls er dort fehlt), ohne einen Platz zu belegen (Zauberbuch lernen). Gibt den Zauber des Eintrags zurück. */
+export async function addListSpell(actor, entryId, groupId, doc) {
   if (!owned(actor)) throw Error('Character is not editable.');
-  if (!validGroup(groupId) || !Number.isInteger(index) || index < 0) throw Error('Spell slot unavailable.');
+  if (!validGroup(groupId)) throw Error('Spell slot unavailable.');
   const collection = actor.spellcasting?.collections?.get?.(entryId);
   const entry = collection?.entry;
   if (!collection || !canAddFromList(actor, entry)) throw Error('Spells of this entry cannot be prepared here.');
@@ -277,6 +277,13 @@ export async function addListSpellAndPrepare(actor, entryId, groupId, index, doc
     }));
   }
   if (!spell || spell.type !== 'spell') throw Error('Adding the spell failed.');
+  return spell;
+}
+
+/** Zauber der Liste in den Eintrag legen (falls er dort fehlt) und den Platz belegen. doc: Spell-Dokument aus dem Paket. */
+export async function addListSpellAndPrepare(actor, entryId, groupId, index, doc, expectedId = null) {
+  if (!Number.isInteger(index) || index < 0) throw Error('Spell slot unavailable.');
+  const spell = await addListSpell(actor, entryId, groupId, doc);
   return prepareSlot(actor, entryId, groupId, index, spell.id, expectedId);
 }
 

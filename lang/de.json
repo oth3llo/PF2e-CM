@@ -1032,5 +1032,9 @@
   "PF2EMP.TH_1": "Darstellung",
   "PF2EMP.TH_2": "Eisen & Glut",
   "PF2EMP.TH_3": "Pergament & Leder",
-  "PF2EMP.TH_4": "Gilt nur auf diesem Gerät."
+  "PF2EMP.TH_4": "Gilt nur auf diesem Gerät.",
+  "PF2EMP.LO_1": "Zauber vorbereiten",
+  "PF2EMP.LO_2": "Unbekannter Zauber",
+  "PF2EMP.LO_3": "{name} steht nicht in deinem Zauberbuch. Tippe auf das Buchsymbol neben dem Zauber, um ihn einzutragen. Trotzdem vorbereiten?",
+  "PF2EMP.LO_4": "Trotzdem vorbereiten"
 }

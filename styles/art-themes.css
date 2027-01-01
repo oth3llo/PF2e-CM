@@ -273,16 +273,6 @@ html[data-mp-theme] #pf2e-mp-boot .mp-boot-primary{background:#581a14 var(--art-
 html[data-mp-theme] body.mp-open .mp-native-roll button[type=submit]{background:#581a14 var(--art-red-surface) center/220px auto!important;}
 html[data-mp-theme] #pf2e-mobile-player :is(button.mp-primary,button.mp-damage,button.mp-heal,button.mp-cast):not(:disabled):not(.mp-relief-btn){font-family:Gelasio,Georgia,serif;}
 html[data-mp-theme] #pf2e-mobile-player .mp-tabs button{font-family:Gelasio,Georgia,serif;}
-html[data-mp-theme] #pf2e-mobile-player .mp-combat-encounter>h2::before{content:"";display:inline-block;width:25px;height:25px;margin-right:7px;vertical-align:-5px;background:url("../assets/themes/art/icons/relief-d20.png") center/contain no-repeat;pointer-events:none;}
-html[data-mp-theme="pergament"] #pf2e-mobile-player .mp-combat-encounter>h2::before{background-image:url("../assets/themes/art/icons/relief-d20-ink.png");}
-html[data-mp-theme] #pf2e-mobile-player .mp-combat-hp>h2::before{content:"";display:inline-block;width:25px;height:25px;margin-right:7px;vertical-align:-5px;background:url("../assets/themes/art/icons/combat-hp.png") center/contain no-repeat;pointer-events:none;}
-html[data-mp-theme="pergament"] #pf2e-mobile-player .mp-combat-hp>h2::before{background-image:url("../assets/themes/art/icons/combat-hp-ink.png");}
-html[data-mp-theme] #pf2e-mobile-player .mp-combat-dying>h2::before{content:"";display:inline-block;width:25px;height:25px;margin-right:7px;vertical-align:-5px;background:url("../assets/themes/art/icons/combat-dying.png") center/contain no-repeat;pointer-events:none;}
-html[data-mp-theme="pergament"] #pf2e-mobile-player .mp-combat-dying>h2::before{background-image:url("../assets/themes/art/icons/combat-dying-ink.png");}
-html[data-mp-theme] #pf2e-mobile-player .mp-combat-conditions>h2::before{content:"";display:inline-block;width:25px;height:25px;margin-right:7px;vertical-align:-5px;background:url("../assets/themes/art/icons/combat-conditions.png") center/contain no-repeat;pointer-events:none;}
-html[data-mp-theme="pergament"] #pf2e-mobile-player .mp-combat-conditions>h2::before{background-image:url("../assets/themes/art/icons/combat-conditions-ink.png");}
-html[data-mp-theme] #pf2e-mobile-player .mp-combat-stances>h2::before{content:"";display:inline-block;width:25px;height:25px;margin-right:7px;vertical-align:-5px;background:url("../assets/themes/art/icons/combat-stances.png") center/contain no-repeat;pointer-events:none;}
-html[data-mp-theme="pergament"] #pf2e-mobile-player .mp-combat-stances>h2::before{background-image:url("../assets/themes/art/icons/combat-stances-ink.png");}
 
 html[data-mp-theme] #pf2e-mobile-player .mp-main>.mp-hero .mp-select{font-family:var(--mp-font-display);font-weight:700;color:var(--mp-heading);}
 html[data-mp-theme] #pf2e-mobile-player :is(button.mp-glyph-btn,button.mp-step,button.mp-set,button.mp-confirm-cancel):not(:disabled){background:var(--mp-surface-2);border-color:var(--mp-edge);box-shadow:inset 0 1px 0 #ffffff35,inset 0 -2px 3px #2417092e,0 1px 2px #0002;}

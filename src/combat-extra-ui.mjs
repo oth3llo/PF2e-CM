@@ -1,8 +1,9 @@
 // Kampf-Tab Teil 2 (Haltungen und Effekte, Rast) und Vorbereitungsfenster in der Zauberansicht.
 import {t} from './i18n.mjs';
-import {effectRows,selfEffectRows,useSelfEffect,removeEffect,stepEffect,restBlocker,restForTheNight,lastRestAt,canRefocus,refocus,canPrepare,prepCandidates,prepareSlot,isListCaster,isBookCaster,canAddFromList,entryTradition,listCandidates,addListSpellAndPrepare,sourceOf} from './combat-extra.mjs';
+import {effectRows,selfEffectRows,useSelfEffect,removeEffect,stepEffect,restBlocker,restForTheNight,lastRestAt,canRefocus,refocus,canPrepare,prepCandidates,prepareSlot,isListCaster,isBookCaster,canAddFromList,entryTradition,listCandidates,addListSpell,addListSpellAndPrepare,sourceOf} from './combat-extra.mjs';
 import {askConfirm} from './confirm.mjs';
-import {readablePacks,packRows,getChoice} from './compendium.mjs';
+import {readablePacks,packRows,getChoice,enrichedDescription} from './compendium.mjs';
+import {structuredDescription} from './description.mjs';
 import {askChoice} from './build-ui.mjs';
 
 const DURATION_UNITS={rounds:'rounds',minutes:'minutes',hours:'hours',days:'days'};
@@ -90,7 +91,7 @@ export function prepareControls(panel,a,entryId,entry,group,prepList,ctx,off){
       if(!list.length&&!listCaster)dl.append(el('p','mp-muted',t('No spell of this entry fits. Add spells on the PF2e sheet first.')));
       for(const spell of list){
         const rank=spell.isCantrip?'':t('Rank {rank}',{rank:spell.baseRank});
-        dl.append(button(`${spell.name}${rank?` · ${rank}`:''}`,()=>{dl.close();act(()=>prepareSlot(a,entryId,group.id,index,spell.id,slot?.spell?.id??null));},'mp-slot-row'));
+        dl.append(spellPickRow(ctx,{label:`${spell.name}${rank?` · ${rank}`:''}`,fetchDoc:async()=>spell,onPrepare:()=>{dl.close();act(()=>prepareSlot(a,entryId,group.id,index,spell.id,slot?.spell?.id??null));}}));
       }
       if(listCaster){const book=isBookCaster(a,entry);const jump=button(t('Jump to {name}',{name:t(book?'Add to spellbook':'Spell list')}),()=>target?.scrollIntoView({block:'start'}),'mp-jump');jump.type='button';if(list.length>3)dl.insertBefore(jump,dl.children[1]??null);var target=listSection(dl,a,entry,entryId,group,index,slot,ctx);}
       dl.append(button(t('Cancel'),()=>dl.close()));
@@ -99,6 +100,27 @@ export function prepareControls(panel,a,entryId,entry,group,prepList,ctx,off){
   });
   if(!canAddFromList(a,entry))d.append(el('small','mp-muted',t('Only spells that are already in this spellcasting entry are offered.')));
   panel.append(d);
+}
+
+/** Zeile einer Zauberauswahl: Tippen klappt die Beschreibung auf (mit Knopf "Vorbereiten"), optional Buchknopf links. */
+function spellPickRow(ctx,{label,fetchDoc,onPrepare,onBook=null,bookName=''}){
+  const {el,button}=ctx;
+  const wrap=el('div','mp-spell-result');const head=el('div','mp-spell-result-head');
+  if(onBook){const add=button('',async()=>{add.disabled=true;try{await onBook();}finally{add.disabled=false;}},'mp-book-add');add.title=t('Add to spellbook');add.setAttribute('aria-label',`${t('Add to spellbook')}: ${bookName}`);const ic=el('span','mp-relief');ic.dataset.relief='book';ic.setAttribute('aria-hidden','true');add.append(ic);head.append(add);}
+  const row=el('div','mp-spell-result-row mp-row-tap');row.append(el('strong','',label));
+  const detail=el('div','mp-inline-detail');detail.hidden=true;
+  const prep=button(t('Prepare spell'),onPrepare,'mp-primary');
+  let loaded=false;
+  const toggle=async()=>{
+    if(row.getAttribute('aria-expanded')==='true'){row.setAttribute('aria-expanded','false');detail.hidden=true;return;}
+    row.setAttribute('aria-expanded','true');detail.hidden=false;
+    if(loaded)return;loaded=true;detail.replaceChildren(el('p','mp-muted',t('Loading…')));
+    try{const doc=await fetchDoc();const raw=await enrichedDescription(doc);const body=el('div','mp-description');if(raw)body.append(structuredDescription(raw));if(!body.textContent.trim())body.textContent=t('No description available.');detail.replaceChildren(body,prep);}
+    catch(e){loaded=false;detail.replaceChildren(el('p','mp-muted',t('No description available.')),prep);}
+  };
+  row.tabIndex=0;row.setAttribute('role','button');row.setAttribute('aria-expanded','false');row.append(el('span','mp-row-chevron','›'));
+  row.addEventListener('click',toggle);row.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();toggle();}});
+  head.append(row);wrap.append(head,detail);return wrap;
 }
 
 /** Kleriker, Druide und Animist wählen aus der ganzen Traditionsliste: Suchfeld, Treffer legen den Zauber in den Eintrag und belegen den Platz. */
@@ -120,9 +142,16 @@ function listSection(dl,a,entry,entryId,group,index,slot,ctx){
     if(mine!==seq)return;
     const list=listCandidates(rows,{tradition,groupId:group.id,query:q.value,have});
     if(!list.length){out.replaceChildren(el('p','mp-muted',t('No matching spell.')));return;}
+    // Jede Zeile: Tippen klappt die Beschreibung auf, dort steht "Vorbereiten". Zauberbücher haben zusätzlich einen Buchknopf (nur ins Zauberbuch schreiben).
     out.replaceChildren(...list.map(r=>{
       const rank=Number(r.system?.level?.value);const label=`${r.name}${group.id==='cantrips'?'':` · ${t('Rank {rank}',{rank})}`}`;
-      return button(label,()=>{dl.close();act(async()=>{const doc=await getChoice(pack,r._id??r.id,['spell']);return addListSpellAndPrepare(a,entryId,group.id,index,doc,slot?.spell?.id??null);});},'mp-slot-row');
+      const fetchDoc=()=>getChoice(pack,r._id??r.id,['spell']);
+      return spellPickRow(ctx,{label,fetchDoc,
+        onPrepare:async()=>{
+          if(book&&!await askConfirm({title:t('Unknown spell'),message:t('{name} is not in your spellbook. Tap the book icon next to the spell to add it. Prepare it anyway?',{name:r.name}),confirmLabel:t('Prepare anyway')}))return;
+          dl.close();act(async()=>{const doc=await fetchDoc();return addListSpellAndPrepare(a,entryId,group.id,index,doc,slot?.spell?.id??null);});
+        },
+        onBook:book?()=>act(async()=>{await addListSpell(a,entryId,group.id,await fetchDoc());}):null,bookName:r.name});
     }));
   };
   q.addEventListener('input',()=>{clearTimeout(timer);timer=setTimeout(render,250);});
