@@ -332,6 +332,12 @@ export async function stepCondition(actor,slug,direction){
   await recorded(actor,'Condition',()=>setConditionValue(actor,slug,Math.max(0,have+direction)));
 }
 
+export async function clearCondition(actor,slug){
+  if(!owned(actor)||!TRACKED.includes(slug))throw Error('Condition change not allowed.');
+  if(!snapshot(actor).conditions[slug])return;
+  await recorded(actor,'Condition',()=>setConditionValue(actor,slug,0));
+}
+
 // ---------------------------------------------------------------- Initiative
 
 /** Aktiver Kampf der Welt vor dem angezeigten: ein alter, nicht gestarteter Kampf darf Initiative und Zug nicht abfangen. */

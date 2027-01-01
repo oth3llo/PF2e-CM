@@ -33,7 +33,7 @@ html[data-mp-theme] #pf2e-mobile-player .mp-main>.mp-hero {
   --art-local-mask:var(--art-hero-mask);
   --art-local-slice:96;
   --art-local-width:18px;
-  --art-local-fill:var(--mp-surface-1) var(--art-hero) center/320px auto repeat;
+  --art-local-fill:var(--mp-panel) var(--art-panel) center/320px auto repeat;
   --art-frame-right:-1px;
   --art-frame-bottom:-1px;
   --art-frame-left:-1px;
@@ -43,7 +43,7 @@ html[data-mp-theme] #pf2e-mobile-player .mp-footer {
   --art-local-mask:var(--art-hero-mask);
   --art-local-slice:96;
   --art-local-width:7px;
-  --art-local-fill:var(--mp-surface-1) var(--art-hero) center/320px auto repeat;
+  --art-local-fill:var(--mp-panel) var(--art-panel) center/320px auto repeat;
 }
 
 /* Match the strongest existing art-layer selectors, including active actions

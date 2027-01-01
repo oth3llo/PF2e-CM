@@ -87,8 +87,16 @@ export async function adjustCondition(a,slug,direction){
   if(direction===1&&(()=>{const all=a.getCondition?.(slug,{all:true});return Array.isArray(all)?all:[];})().some(c=>c&&(c.value==null||!Number.isFinite(c.value))))return;
   return a[method](slug);
 }
-export function modifiers(a,slug){
-  const s=a.getStatistic?.(slug);
+export async function removeCondition(a,slug){
+  if(!owned(a)||!conditionChoices.includes(slug))throw Error('Condition change not allowed.');
+  if(typeof a.decreaseCondition!=='function')throw Error('PF2e condition API unavailable.');
+  const current=a.getCondition?.(slug);
+  if(!current)throw Error('No active condition.');
+  if(current.isLocked||current.readonly)throw Error('Condition is controlled by another effect.');
+  return a.decreaseCondition(slug,{forceRemove:true});
+}
+export function modifiers(a,slug,stat){
+  const s=stat??a.getStatistic?.(slug);
   return Array.from(s?.check?.modifiers??s?.modifiers??[]).map(m=>({label:m.label??m.slug??'Modifier',...(m.slug?{slug:m.slug}:{}),...(m.type?{type:m.type}:{}),value:m.modifier??m.value,enabled:m.enabled!==false&&!m.ignored}));
 }
 export async function setHP(a,value){
