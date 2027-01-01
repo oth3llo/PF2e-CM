@@ -1,3 +1,9 @@
+# 0.15.1
+
+## Kompendium-Zeilen überlappen nicht mehr
+
+- Im Kompendiumfenster (Ausrüstung, Zauber, Talente) überlagerten sich auf Tablets die Zeilen: eine feste Knopfhöhe von 44 px hielt die Zeile klein, Name, Zweitname und Meta liefen in die Nachbarzeile. Die Zeile wächst jetzt mit dem Inhalt.
+
 # 0.15.0
 
 ## Zwei Themes: Eisen & Glut und Pergament & Leder

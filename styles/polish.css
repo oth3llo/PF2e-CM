@@ -85,3 +85,6 @@
 #pf2e-mobile-player .mp-gear-detail .mp-hp-form:has(>button.mp-danger){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--mp-space-2)}
 #pf2e-mobile-player .mp-gear-detail .mp-hp-form:has(>button.mp-danger)>:not(button){grid-column:1/-1}
 #pf2e-mobile-player .mp-gear-detail .mp-hp-form:has(>button.mp-danger)>button{min-height:44px;width:100%}
+/* 0.15.1: Zeilen im Kompendium wachsen mit ihrem Inhalt (Name, Zweitname, Meta). Vorher hielt eine feste Knopfhöhe die Zeile bei 44 px, der Titel lief in die Nachbarzeile. */
+html #pf2e-mobile-player .mp-feat-toggle{height:auto;align-items:flex-start}
+html #pf2e-mobile-player .mp-feat-toggle .mp-feat-level{align-self:center}
