@@ -36,10 +36,9 @@
 
 /* 0.15.2: Verteidigung auf breiten Anzeigen: Rettungswürfe links, Rüstung und Schild rechts. Phones bleiben einspaltig. */
 @media (min-width:768px){
- #pf2e-mobile-player .mp-defense{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:var(--mp-space-4);align-items:start}
+ #pf2e-mobile-player .mp-defense{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:var(--mp-space-4);align-items:start;align-content:start}
  #pf2e-mobile-player .mp-defense>*{grid-column:1/-1;min-width:0;order:5}
  #pf2e-mobile-player .mp-defense>.mp-defense-vitals{order:0}
- #pf2e-mobile-player .mp-defense>.mp-defense-saves{grid-column:1;grid-row:span 2;order:1}
- #pf2e-mobile-player .mp-defense>.mp-defense-equipment{grid-column:2;order:2}
- #pf2e-mobile-player .mp-defense>.mp-defense-equipment~.mp-defense-equipment{order:3}
+ #pf2e-mobile-player .mp-defense>.mp-defense-saves{grid-column:1;order:1}
+ #pf2e-mobile-player .mp-defense>.mp-defense-gear{grid-column:2;order:2}
 }

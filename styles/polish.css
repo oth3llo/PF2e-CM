@@ -117,3 +117,19 @@ html[data-mp-theme=pergament] #pf2e-mobile-player .mp-hero .mp-identity .mp-gold
 #pf2e-mobile-player .mp-stat-part{display:inline-flex;align-items:baseline;gap:4px;font-size:var(--mp-fs-meta,13px)}
 #pf2e-mobile-player .mp-stat-part small{color:var(--mp-text-2)}
 #pf2e-mobile-player .mp-stat-part strong{font-variant-numeric:tabular-nums}
+/* 0.15.2: Stufenstrahl: der Zustand steht in der Farbe des Stufenfelds (fertig grün, offen bernstein, gegen die Regeln rot), ohne zusätzliche Zeichen. Die Legende bleibt als Farbschlüssel. */
+html[data-mp-theme] #pf2e-mobile-player .mp-level-node .mp-level-flag{display:none}
+html[data-mp-theme] #pf2e-mobile-player .mp-level-node[data-status]::before{--node:26px;border:2px solid var(--lv);background:var(--lv);box-shadow:none}
+html[data-mp-theme] #pf2e-mobile-player .mp-level-node[data-status=done]{--lv:var(--mp-status-ok)}
+html[data-mp-theme] #pf2e-mobile-player .mp-level-node[data-status=open]{--lv:var(--mp-status-warn)}
+html[data-mp-theme] #pf2e-mobile-player .mp-level-node[data-status=invalid]{--lv:var(--mp-status-err)}
+html[data-mp-theme] #pf2e-mobile-player .mp-level-node[data-status]{color:var(--mp-on-status);font-weight:800;text-shadow:0 1px 1px #0008}
+html[data-mp-theme] #pf2e-mobile-player .mp-level-node[data-status][data-state=selected]::before{--node:34px;background:var(--lv);border:3px solid var(--mp-gold-bright);box-shadow:0 0 0 2px var(--lv)}
+html[data-mp-theme] #pf2e-mobile-player .mp-level-node[data-status][data-state=selected]{color:var(--mp-on-status)}
+html[data-mp-theme] #pf2e-mobile-player .mp-level-legend-item .mp-level-flag{display:inline-block;position:static;width:14px;height:14px;font-size:0;border:0;border-radius:50%;background:var(--lv)}
+html[data-mp-theme] #pf2e-mobile-player .mp-level-legend-item[data-status=done]{--lv:var(--mp-status-ok)}
+html[data-mp-theme] #pf2e-mobile-player .mp-level-legend-item[data-status=open]{--lv:var(--mp-status-warn)}
+html[data-mp-theme] #pf2e-mobile-player .mp-level-legend-item[data-status=invalid]{--lv:var(--mp-status-err)}
+/* 0.15.2: Texte am Rand: lange deutsche Kacheltitel umbrechen statt am Rand zu kleben; Fenster haben etwas mehr Seitenabstand (art-frame-fix.css). */
+#pf2e-mobile-player .mp-tiles{grid-template-columns:repeat(auto-fit,minmax(116px,1fr))}
+#pf2e-mobile-player button.mp-tile small{max-width:100%;overflow-wrap:anywhere;hyphens:auto;line-height:1.2;padding-inline:2px}

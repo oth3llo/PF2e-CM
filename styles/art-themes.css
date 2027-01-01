@@ -19,7 +19,8 @@ html[data-mp-theme="eisen"] :is(#pf2e-mobile-player,#pf2e-mp-boot,.mp-launcher,.
  --mp-magic-bg:#1d2836;
  --mp-ok:#b8d5a3;
  --mp-warn:#f0c16f;
- --mp-err:#ffc0b1;
+ --mp-err:#ff7f72;
+ --mp-status-ok:#3f7a3a; --mp-status-warn:#b57a12; --mp-status-err:#b02a2a; --mp-on-status:#fff7e6;
  --mp-line:#655441;
  --mp-edge:#ad9778;
  --mp-rar-dot-uncommon:#dc9256;
@@ -49,7 +50,7 @@ html[data-mp-theme="eisen"] :is(#pf2e-mobile-player,#pf2e-mp-boot,.mp-launcher,.
  --art-focus:#f9d99b; --art-nav-text:#f1e4ce; --art-nav-bg:#1c1815; --art-action-text:#fff0d6;
  --mp-font-display:Cinzel,Eczar,Georgia,serif; --mp-font-text:"Source Sans 3","Roboto Condensed",Arial,sans-serif; --mp-font-label:"Source Sans 3","Roboto Condensed",Arial,sans-serif;
  --codex-bg-steel:var(--art-panel) center/320px auto; --codex-bg-card:var(--art-panel) center/320px auto;
- --codex-bg-hero:var(--art-hero) center/320px auto; --codex-bg-tabs:var(--art-nav) center/260px auto; --codex-bg-picker:var(--art-page) center/320px auto;
+ --codex-bg-hero:var(--art-hero) center/320px auto; --codex-bg-tabs:var(--art-nav) center/260px auto; --codex-bg-picker:var(--art-panel) center/320px auto;
  --codex-selected:var(--art-selected); --codex-button:var(--art-nav); --codex-pressed:var(--art-selected); --codex-disabled:var(--art-panel); --codex-divider:var(--art-divider); --codex-bar-red:var(--art-bar);
  --codex-page-wash:transparent; --codex-panel-wash:transparent; --codex-gold-wash-strong:transparent; --codex-gold-wash-soft:transparent; --codex-ink:transparent;
  --codex-shadow:inset 0 1px 0 #ffffff20,inset 0 -1px 2px #24130936; --codex-shadow-deep:#0005; --codex-shadow-soft:#0003; --codex-sheen:#ffffff0b; --codex-dim:#0002;
@@ -76,6 +77,7 @@ html[data-mp-theme="pergament"] :is(#pf2e-mobile-player,#pf2e-mp-boot,.mp-launch
  --mp-ok:#365620;
  --mp-warn:#704609;
  --mp-err:#8a2922;
+ --mp-status-ok:#4d7a30; --mp-status-warn:#b98214; --mp-status-err:#a8281f; --mp-on-status:#fff7e6;
  --mp-line:#aa8250;
  --mp-edge:#87603b;
  --mp-rar-dot-uncommon:#a04919;
@@ -105,7 +107,7 @@ html[data-mp-theme="pergament"] :is(#pf2e-mobile-player,#pf2e-mp-boot,.mp-launch
  --art-focus:#603820; --art-nav-text:#fff0d2; --art-nav-bg:#4b2c1e; --art-action-text:#fff2d6;
  --mp-font-display:Alegreya,Gelasio,Georgia,serif; --mp-font-text:"Source Sans 3","Roboto Condensed",Arial,sans-serif; --mp-font-label:"Source Sans 3","Roboto Condensed",Arial,sans-serif;
  --codex-bg-steel:var(--art-panel) center/320px auto; --codex-bg-card:var(--art-panel) center/320px auto;
- --codex-bg-hero:var(--art-hero) center/320px auto; --codex-bg-tabs:var(--art-nav) center/260px auto; --codex-bg-picker:var(--art-page) center/320px auto;
+ --codex-bg-hero:var(--art-hero) center/320px auto; --codex-bg-tabs:var(--art-nav) center/260px auto; --codex-bg-picker:var(--art-panel) center/320px auto;
  --codex-selected:var(--art-selected); --codex-button:var(--art-nav); --codex-pressed:var(--art-selected); --codex-disabled:var(--art-panel); --codex-divider:var(--art-divider); --codex-bar-red:var(--art-bar);
  --codex-page-wash:transparent; --codex-panel-wash:transparent; --codex-gold-wash-strong:transparent; --codex-gold-wash-soft:transparent; --codex-ink:transparent;
  --codex-shadow:inset 0 1px 0 #ffffff20,inset 0 -1px 2px #24130936; --codex-shadow-deep:#0005; --codex-shadow-soft:#0003; --codex-sheen:#ffffff0b; --codex-dim:#0002;
@@ -145,7 +147,7 @@ html[data-mp-theme] #pf2e-mobile-player button:disabled:not(.mp-relief-btn){bord
 html[data-mp-theme] #pf2e-mobile-player :is(button.mp-relief-btn,button.mp-relief-btn:hover,button.mp-relief-btn:active:not(:disabled)){background:transparent;box-shadow:none}
 html[data-mp-theme] #pf2e-mobile-player button.mp-carry-btn.mp-relief-btn.is-active{box-shadow:inset 0 0 0 1px var(--mp-gold),0 0 0 1px var(--mp-gold);background:var(--mp-surface-3);color:var(--mp-heading)}
 html[data-mp-theme] #pf2e-mobile-player button.mp-carry-btn:not(.is-active) .mp-relief{filter:none;opacity:.85}
-html[data-mp-theme] #pf2e-mobile-player dialog.mp-picker{background:var(--mp-surface-1) var(--art-page) center/320px auto;border-color:transparent;border-image:var(--art-hero-frame) 96 / 8px round stretch;color:var(--mp-text)}
+html[data-mp-theme] #pf2e-mobile-player dialog.mp-picker{background:var(--mp-panel) var(--art-panel) center/320px auto;border-color:transparent;border-image:var(--art-hero-frame) 96 / 8px round stretch;color:var(--mp-text)}
 html[data-mp-theme] #pf2e-mobile-player .mp-picker-heading{background:var(--mp-surface-1) var(--art-hero) center/320px auto;border-bottom-color:var(--mp-edge)}
 html[data-mp-theme] #pf2e-mobile-player .mp-level-node[data-state=selected]::before{background:var(--art-selected) center/cover}
 html[data-mp-theme] #pf2e-mobile-player .mp-level-node[data-state=selected]{color:#fff3dc;text-shadow:0 1px 2px #000}
@@ -155,11 +157,11 @@ html[data-mp-theme] #pf2e-mp-boot .mp-boot-primary{background:var(--mp-surface-1
 html[data-mp-theme] #pf2e-mp-boot .mp-boot-glyph{background-image:url('../assets/themes/art/icons/relief-book.png')}
 html[data-mp-theme=pergament] #pf2e-mp-boot .mp-boot-glyph{background-image:url('../assets/themes/art/icons/relief-book-ink.png')}
 html[data-mp-theme=pergament] body.mp-open .mp-native-roll.window-app{color-scheme:light}
-html[data-mp-theme] body.mp-open .mp-native-roll.window-app{background:var(--mp-surface-1) var(--art-page) center/320px auto!important;border-color:var(--mp-edge)!important}
+html[data-mp-theme] body.mp-open .mp-native-roll.window-app{background:var(--mp-panel) var(--art-panel) center/320px auto!important;border-color:var(--mp-edge)!important}
 html[data-mp-theme] body.mp-open .mp-native-roll .window-header{background:var(--mp-surface-1) var(--art-hero) center/320px auto!important}
 html[data-mp-theme] body.mp-open .mp-native-roll button[type=submit]{background:var(--mp-surface-2)!important;border-image:var(--art-red-button) 96 / 10px round stretch!important;color:var(--art-action-text)!important;text-shadow:0 1px 1px #000!important}
 html[data-mp-theme] body.mp-open .mp-native-roll.window-app.dialog button[type=submit] :is(span,i,span.color,span.damage.instance.color),html[data-mp-theme] body.mp-open .mp-native-roll button[type=submit] *{color:var(--art-action-text)!important;-webkit-text-fill-color:var(--art-action-text)!important}
-html[data-mp-theme] :is(.pf2e-mp-backup,.pf2e-mp-gm-overview,.pf2e-mp-target,.pf2e-mp-xp-approve){background:var(--mp-surface-1) var(--art-page) center/320px auto;color:var(--mp-text);font-family:var(--mp-font-label);border-color:var(--mp-edge)}
+html[data-mp-theme] :is(.pf2e-mp-backup,.pf2e-mp-gm-overview,.pf2e-mp-target,.pf2e-mp-xp-approve){background:var(--mp-panel) var(--art-panel) center/320px auto;color:var(--mp-text);font-family:var(--mp-font-label);border-color:var(--mp-edge)}
 html[data-mp-theme] :is(.pf2e-mp-backup,.pf2e-mp-gm-overview,.pf2e-mp-target,.pf2e-mp-xp-approve) :is(.window-content,.window-header){background:var(--mp-surface-1) var(--art-panel) center/320px auto;color:var(--mp-text)}
 html[data-mp-theme] :is(.pf2e-mp-backup,.pf2e-mp-gm-overview,.pf2e-mp-target,.pf2e-mp-xp-approve) :is(button,select,input){background:var(--mp-inset);color:var(--mp-text);border-color:var(--mp-edge);font-family:var(--mp-font-label)}
 @media (prefers-reduced-motion:reduce){html[data-mp-theme] #pf2e-mp-boot .mp-boot-spinner{animation:none}}

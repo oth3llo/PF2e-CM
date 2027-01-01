@@ -193,17 +193,17 @@ html[data-mp-theme] #pf2e-mobile-player dialog.mp-picker:is(.mp-description-dial
     border:6px solid transparent;
     border-image:var(--art-hero-frame) 96 / 12px round;
     border-radius:0;
-    padding-inline:max(0px,calc(max(var(--mp-space-3),env(safe-area-inset-left)) - 6px)) max(0px,calc(max(var(--mp-space-3),env(safe-area-inset-right)) - 6px));
+    padding-inline:max(0px,calc(max(var(--mp-space-3),env(safe-area-inset-left)) - 2px)) max(0px,calc(max(var(--mp-space-3),env(safe-area-inset-right)) - 2px));
     padding-bottom:max(0px,calc(env(safe-area-inset-bottom) - 6px));
   }
   html[data-mp-theme] #pf2e-mobile-player dialog.mp-picker.mp-confirm[open] {
     padding-top:13px;
-    padding-inline:max(0px,calc(max(var(--mp-space-3),env(safe-area-inset-left)) - 6px)) max(0px,calc(max(var(--mp-space-3),env(safe-area-inset-right)) - 6px));
+    padding-inline:max(0px,calc(max(var(--mp-space-3),env(safe-area-inset-left)) - 2px)) max(0px,calc(max(var(--mp-space-3),env(safe-area-inset-right)) - 2px));
     padding-bottom:max(18px,calc(10px + env(safe-area-inset-bottom)));
   }
   html[data-mp-theme] #pf2e-mobile-player dialog.mp-picker:is(.mp-description-dialog,.mp-feat-picker,.mp-backup-sheet)[open] {
     padding-top:0;
-    padding-inline:max(0px,calc(max(var(--mp-space-3),env(safe-area-inset-left)) - 6px)) max(0px,calc(max(var(--mp-space-3),env(safe-area-inset-right)) - 6px));
+    padding-inline:max(0px,calc(max(var(--mp-space-3),env(safe-area-inset-left)) - 2px)) max(0px,calc(max(var(--mp-space-3),env(safe-area-inset-right)) - 2px));
   }
 }
 /* Preserve existing focus geometry; the decorative frame is not an event layer. */
