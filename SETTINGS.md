@@ -28,6 +28,7 @@ Menüs (Reihenfolge): Änderungen seit dem letzten Login (GM), Zielstufen (GM), 
 
 ## Unsichtbar (`config:false`)
 
+- `setupDone`: Einrichtung abgeschlossen (Welt, Standard aus). Solange aus, ruhen alle Schreibwege des Moduls auf Bögen (`src/setup-gate.mjs`), Menü "Einrichtungsassistent" (erstes Menü).
 - `theme`: Darstellung `eisen` oder `pergament` (Client, Standard `eisen`), gewählt im Modulmenü unter "Menü". Spiegel im localStorage-Schlüssel `pf2emp-theme`, damit das Thema vor dem Foundry-Start gilt.
 - `levelTarget`: Zielstufen (Welt). Hat zusätzlich ein gleichnamiges Menü, das ist in Foundry getrennt registriert und unproblematisch.
 - `gmSeen`: zuletzt vom GM gesehener Stand (Welt).

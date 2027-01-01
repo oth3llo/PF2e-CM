@@ -1,6 +1,6 @@
 // Fenster "Charakter-Sicherung" in den Moduleinstellungen (Spieler und GM). Die Sicherungen selbst
 // laufen automatisch (backup.mjs); hier liegen nur Liste, Sichern, Zurückspielen und Herunterladen.
-import {ID} from './adapter.mjs';
+import {ID, isBackupCopy} from './adapter.mjs';
 import {t} from './i18n.mjs';
 import {askConfirm} from './confirm.mjs';
 import {takeSnapshot,listSnapshots,unpack,diffSummary,restoreSnapshot,downloadName,canBackup} from './backup.mjs';
@@ -22,6 +22,7 @@ function btn(text, fn) {
 export function backupActors(game = globalThis.game) {
   const gm = game.user?.isGM;
   return (game.actors?.contents ?? []).filter(a => {
+    if (isBackupCopy(a)) return false;
     if (a.type === 'character' || a.type === 'familiar') return a.isOwner || gm;
     return !gm && a.isOwner && ['npc', 'vehicle'].includes(a.type);
   });

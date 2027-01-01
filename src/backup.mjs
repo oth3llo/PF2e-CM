@@ -2,6 +2,7 @@
 // je Charakter sechs feste Plätze: 3x vor einer Änderung, 2x täglich, 1x manuell. Ein Platz = ein Flag-Schlüssel,
 // damit Foundry beim Schreiben nur diesen Schlüssel sendet. Nichts davon liegt am Actor selbst.
 import {ID} from './adapter.mjs';
+import {assertSetup} from './setup-gate.mjs';
 
 export const SCHEMA = 1;
 export const SLOTS = {pre: 3, day: 2, manual: 1};
@@ -85,6 +86,7 @@ export async function takeSnapshot(actor, {reason = 'manual', kind = 'pre', now 
 // risk 'risky': immer einen Snapshot vor dem Schreiben, scheitert er, wird nicht geschrieben.
 // risk 'routine': höchstens alle 30 Minuten, scheitert er, wird trotzdem geschrieben (Warnung über onWarn).
 export async function guardedWrite(actor, {reason, risk = 'routine', now = Date.now(), onWarn, users} = {}, fn) {
+  assertSetup();
   const last = latest(actor?.id, users)?.meta;
   const due = risk === 'risky' || !last || now - last.at >= ROUTINE_GAP_MS;
   if (due) {
@@ -129,6 +131,7 @@ export function restoreData(current, snap, {keepVitals = true} = {}) {
 }
 
 export async function restoreSnapshot(actor, entry, {now = Date.now(), keepVitals = true} = {}) {
+  assertSetup();
   if (!actor?.isOwner && !globalThis.game?.user?.isGM) throw Error('Character is not editable.');
   if (typeof actor.importFromJSON !== 'function') throw Error('Backup unavailable.');
   const snap = await unpack(entry.user.getFlag(ID, entry.key).data);

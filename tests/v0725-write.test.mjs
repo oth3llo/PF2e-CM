@@ -19,7 +19,7 @@ function actor(level=4,{boosts5=['str','dex','con','wis']}={}){
  const raw=replayAbilityChoices(a,empty(),level).raw;a.system.abilities=Object.fromEntries(keys.map(k=>[k,{mod:Math.trunc(raw[k]),base:Math.trunc(raw[k])}]));
  return a;}
 function env(plan,{enabled=true}={}){const flags={};const user={id:'u',getFlag:(m,k)=>k==='advancement-a'||k.startsWith('advancement')?plan:flags[k],setFlag:async(m,k,v)=>{flags[k]=v;}};
- globalThis.game={user,users:{contents:[]},packs:new Map(),i18n:{lang:'en'},pf2e:{settings:{variants:{gab:false}}},settings:{get:(m,k)=>k==='writeBuild'?enabled:undefined}};return user;}
+ globalThis.game={user,users:{contents:[]},packs:new Map(),i18n:{lang:'en'},pf2e:{settings:{variants:{gab:false}}},settings:{get:(m,k)=>k==='setupDone'?true:k==='writeBuild'?enabled:undefined}};return user;}
 const full=(over={})=>{const p=empty();p.creation.skills=['stealth','acrobatics','arcana'];p.skills[3]=['athletics'];return {...p,...over};};
 test('0.7.26-W1 open ranks are raised to the plan, equal ranks are not written, nothing is lowered',()=>{
  const a=actor(4);env(full());

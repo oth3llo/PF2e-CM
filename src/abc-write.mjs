@@ -5,6 +5,7 @@
 // Attributswahlen stehen vorab im Item, ChoiceSet-Fragen reicht der Dialogwächter an die Modul-Oberfläche weiter.
 // Abbruch oder Fehler: Wiederherstellung aus der Sicherung (Bestehender Charakter) oder Items entfernen (neuer Actor).
 import {ID} from './adapter.mjs';
+import {assertSetup} from './setup-gate.mjs';
 import {classSpellcasting, spellNeeds, SPELLBOOK_CLASSES} from './spell-needs.mjs';
 import {loreItemData} from './focus-spells.mjs';
 
@@ -235,6 +236,7 @@ export async function addItem(actor, kind, uuid, picks, ask) {
 // Mehrere Schritte als ein Vorgang. steps: [{kind, uuid, picks}]. deps: {snapshot, restore, ask, now}.
 // Neuer Actor ohne Items: Rücknahme löscht alle Items. Sonst Wiederherstellung aus der Sicherung (ohne TP behalten).
 export async function writeBuild(actor, steps, {ask, snapshot, restore, extraUpdate = {}, now = Date.now()} = {}) {
+  assertSetup();
   if (!actor?.isOwner || actor.type !== 'character') throw Error('Character is not editable.');
   if (busy.has(actor.id)) throw Error('Operation failed.');
   const old = markerOf(actor);
@@ -296,6 +298,7 @@ export function validMore(more, actor = null) {
 export const backgroundLores = actor => [...new Set((actor?.background?.system?.trainedSkills?.lore ?? []).filter(n => typeof n === 'string' && /^[\w' -]{3,60}Lore$/.test(n.trim())).map(n => n.trim()))];
 
 export async function writeLevelOne(actor, {feats = [], skills = [], spell = null, more = [], lores = [], ask, snapshot, restore, extraUpdate = {}, now = Date.now()} = {}) {
+  assertSetup();
   if (!actor?.isOwner || actor.type !== 'character') throw Error('Character is not editable.');
   if (busy.has(actor.id)) throw Error('Operation failed.');
   const old = markerOf(actor);

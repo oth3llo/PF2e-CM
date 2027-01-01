@@ -1,5 +1,6 @@
 // Foundry-Anbindung für das Anlegen leerer Charaktere (Paket 2, Entwurf). Logik: character-create.mjs.
 import {ID} from './adapter.mjs';
+import {setupComplete} from './setup-gate.mjs';
 import {FLAG,makeRequest,canAddRequest,validateRequest,execute,processAll,openRequests} from './character-create.mjs';
 
 export const canCreateDirectly=()=>Boolean(game.user?.can?.('ACTOR_CREATE'));
@@ -14,6 +15,7 @@ const deps=()=>({findByRequest:id=>created().find(a=>a.flags[ID].created.request
 
 // Spieler-Client. Rückgabe: {ok, direct, actor} oder {ok:false, reason}; bei GM-Weg {ok:true, direct:false}.
 export async function requestCharacter({name}){
+ if(!setupComplete())return {ok:false,reason:'setup'};
  const req=makeRequest({name});
  const flag=game.user.getFlag(ID,FLAG)??{};
  if(!canAddRequest(flag))return {ok:false,reason:'pending'};
@@ -44,7 +46,7 @@ export const hasOpenRequest=()=>openRequests(game.user?.getFlag?.(ID,FLAG)).leng
 
 let running=false,again=false;
 export async function gmSweep(){
- if(!game.user?.isGM||game.users.activeGM?.id!==game.user.id)return [];
+ if(!game.user?.isGM||game.users.activeGM?.id!==game.user.id||!setupComplete())return [];
  if(running){again=true;return [];}
  running=true;
  try{

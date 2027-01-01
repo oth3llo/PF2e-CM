@@ -180,7 +180,7 @@ function runWizard(deps, {title, kinds, actor = null, resume = null, name = fals
           let target = actor ?? st.target ?? resume;
           if (!target) {
             const r = await requestCharacter({name: st.name});
-            if (!r.ok) throw Error(r.reason === 'pending' ? 'Character request is waiting for a GM.' : r.reason === 'limit' ? 'You own too many characters.' : r.reason === 'rate' ? 'Too many characters created today.' : 'Character could not be created.');
+            if (!r.ok) throw Error(r.reason === 'setup' ? 'Setup not finished.' : r.reason === 'pending' ? 'Character request is waiting for a GM.' : r.reason === 'limit' ? 'You own too many characters.' : r.reason === 'rate' ? 'Too many characters created today.' : 'Character could not be created.');
             if (r.direct) target = r.actor;
             else {
               const w = st.w = waitForActor(r.requestId);

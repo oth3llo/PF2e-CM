@@ -3,6 +3,7 @@
 // `max` steht dem Charakter eine Stufe zu. Beim Anwenden einer Stufe (levelup.mjs) wird einmal `max` abgezogen.
 // Ohne Freigabe des GM (Zielstufe) steigt niemand auf: die abgeleitete Stufe ist nur ein Vorschlag für den GM.
 import {ID, owned} from './adapter.mjs';
+import {setupComplete} from './setup-gate.mjs';
 import {guardedWrite} from './backup.mjs';
 import {currentLevel} from './planner.mjs';
 import {targetLevelFor, normalizeTarget, TARGET_MODE, MAX_LEVEL} from './target-level.mjs';
@@ -12,7 +13,7 @@ export const MAX_GAIN = 5000;
 const sourceOf = a => a?._source ?? (typeof a?.toObject === 'function' ? a.toObject() : a) ?? {};
 const num = v => (Number.isFinite(Number(v)) ? Number(v) : null);
 
-export const xpEnabled = () => { try { return globalThis.game?.settings?.get?.(ID, 'writeXp') === true; } catch { return false; } };
+export const xpEnabled = () => { try { return setupComplete() && globalThis.game?.settings?.get?.(ID, 'writeXp') === true; } catch { return false; } };
 
 // {value, max, level, pending, derived}; pending/derived null, wenn max oder Stufe fehlen.
 export function xpState(actor) {

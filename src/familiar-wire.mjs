@@ -1,13 +1,14 @@
 // Foundry-Anbindung für Vertraute (Logik und Prüfungen: familiar.mjs). Schreiben nur mit Einstellung writeCompanion
 // (Welt, Standard aus), nur als Besitzer, vor Fähigkeiten-Änderungen eine Sicherung des Vertrauten.
-import {ID} from './adapter.mjs';
+import {ID,isBackupCopy} from './adapter.mjs';
+import {setupComplete} from './setup-gate.mjs';
 import {guardedWrite} from './backup.mjs';
 import {withLevelUpPrompts} from './levelup.mjs';
 import {ABILITY_PACK,abilityState,checkAbilityDraft,checkAssign,checkMasterAbility,familiarsOf,freeFamiliars,masterIdOf,abilityItems,allowedAbilityUuid} from './familiar.mjs';
 
-export const writeEnabled=()=>{try{return globalThis.game?.settings?.get?.(ID,'writeCompanion')===true;}catch{return false;}};
+export const writeEnabled=()=>{try{return setupComplete()&&globalThis.game?.settings?.get?.(ID,'writeCompanion')===true;}catch{return false;}};
 const sourceIdOf=i=>i.sourceId??i._stats?.compendiumSource??null;
-const worldActors=()=>Array.from(globalThis.game?.actors?.contents??[]);
+const worldActors=()=>Array.from(globalThis.game?.actors?.contents??[]).filter(a=>!isBackupCopy(a));
 
 /** Familiare des Charakters und freie Familiare, die der Spieler ihm zuordnen könnte. */
 export function familiarsFor(master){

@@ -8,7 +8,7 @@ const reg=[...main.matchAll(/game\.settings\.register\(ID,([^,]+),\{(.*)\}\);/g)
 const menus=[...main.matchAll(/game\.settings\.registerMenu\(ID,'([^']+)'/g)].map(m=>m[1]);
 const GROUPS=['Writing','Rules','Variant','Device'];
 test('SET-1 stored setting keys stay unchanged (no lost values)',()=>{
- assert.deepEqual(reg.map(r=>r.key).sort(),['ANCESTRY_FILTER_KEY','DEDICATION_KEY','ENFORCE_KEY','accessSlugs','accessUncommon','ancestryParagon','dualClass','gmSeen','levelTarget','mobileCleanup','THEME_KEY','writeBuild','createPermissionGrant','playerCreateCharacters','writeCharacterBuild','writeCompanion','writeLevelUp','writeXp'].sort());
+ assert.deepEqual(reg.map(r=>r.key).sort(),['ANCESTRY_FILTER_KEY','DEDICATION_KEY','ENFORCE_KEY','accessSlugs','accessUncommon','ancestryParagon','dualClass','gmSeen','levelTarget','mobileCleanup','THEME_KEY','writeBuild','createPermissionGrant','DONE_KEY','playerCreateCharacters','writeCharacterBuild','writeCompanion','writeLevelUp','writeXp'].sort());
  assert.match(main,/ENFORCE_KEY='enforcePrerequisites'|from '\.\/prerequisite-policy/);
 });
 test('SET-2 visible settings are listed grouped, with the group as name prefix',()=>{
@@ -20,7 +20,7 @@ test('SET-2 visible settings are listed grouped, with the group as name prefix',
 test('SET-3 hidden bookkeeping settings are not configurable',()=>{
  for(const k of ['gmSeen','levelTarget'])assert.match(reg.find(r=>r.key===k).body,/config:false/);
 });
-test('SET-4 menus: test opener comes last',()=>{assert.equal(menus.at(-1),'openMobileView');assert.deepEqual(menus.slice(0,3),['gmOverview','levelTarget','characterBackup']);});
+test('SET-4 menus: test opener comes last',()=>{assert.equal(menus.at(-1),'openMobileView');assert.deepEqual(menus.slice(0,4),['setupAssistant','gmOverview','levelTarget','characterBackup']);});
 test('SET-5 world switches are GM-only by scope, so hints do not repeat it',()=>{
  for(const r of reg.filter(r=>/config:true/.test(r.body)&&r.key!=='mobileCleanup'))assert.match(r.body,/scope:'world'/);
  assert.match(reg.find(r=>r.key==='mobileCleanup').body,/scope:'client'/);
