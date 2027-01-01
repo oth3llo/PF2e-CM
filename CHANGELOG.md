@@ -1,4 +1,4 @@
-# Unveröffentlicht (Entwurf, kein Release)
+# 0.15.0
 
 ## Zwei Themes: Eisen & Glut und Pergament & Leder
 
@@ -8,6 +8,12 @@
 - Neues Bildmaterial in `assets/themes/` (rund 1,6 MB). Rechte: siehe `assets/themes/README.md`.
 - Stand Art.4 ersetzt die früheren Rasterrahmen durch hochaufgelöste Rahmen mit Füllmasken. Die zwischenzeitlichen SVG-Rahmen aus dem Entwurf entfallen.
 - Der bisherige Platzhalter "Hell" aus dem Entwurf (PR 143) entfällt.
+
+## Aufgeklappter Ausrüstungsgegenstand aufgeräumt (vormals Entwurf 0.14.3, PR 150)
+
+- Die Handzahl (1 oder 2) sitzt am Handsymbol und überlagert nicht mehr den Text "Hold in one hand" / "Hold in two hands".
+- Tragen-Knöpfe und Symbolknöpfe (Beschreibung, Chat) liegen in denselben drei Spalten. Verbrauchen und Investieren stehen als eigene Zeile darüber.
+- Menge und "Menge setzen" stehen in einer Zeile (auch bei 320 px), Verkaufen und Wegwerfen teilen sich die Breite, das Mengenfeld hat normale Höhe.
 
 # 0.14.2
 
