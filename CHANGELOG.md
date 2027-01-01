@@ -1,3 +1,21 @@
+# 0.15.2
+
+## Layout und Bedienung nach 0.15.0 (Jules' Liste vom 01.01.2027)
+
+- Die Überlappung im Kompendium (0.15.1, PR 151) ist enthalten.
+- Schnitt: Auswahlfelder (Sprache, Darstellung, Kategorien) bekommen ausdrückliche Zeilenhöhe und Innenabstand, damit Unterlängen wie das "g" nicht abgeschnitten werden. Auf einem echten iPad noch nicht bestätigt (im Emulator trat der Fehler nicht auf).
+- Pergament: Die Zeile "Stufe · Klasse" im Kopf ist dunkel und fett statt hellgold.
+- Symbole vor Abschnittstiteln (Kampf-Begegnung, Zustände, Trefferpunkte, Haltungen) entfallen. Das Buchsymbol steht auf jedem Knopf, der das Kompendium öffnet.
+- Kompendium-Knopf: nur noch in Ausrüstung (Inventar) und Angriff, als kompakter Knopf rechts in der Titelzeile des Blocks. Auf Talente und Zauber entfällt er.
+- Verteidigung ab 768 px: Rettungswürfe links, Rüstung und Schild rechts.
+- Talente und Aktionen klappen in der Zeile auf (kein Fenster unten mehr), die Auswahl bleibt über das Neuzeichnen offen.
+- Zauber vorbereiten: Tippen auf einen Zauber klappt die Beschreibung auf, dort steht "Zauber vorbereiten". Zauberbücher haben einen Buchknopf (nur ins Zauberbuch schreiben). Steht der Zauber nicht im Zauberbuch, fragt das Modul vor dem Vorbereiten nach ("Unbekannter Zauber").
+- Fertigkeiten zeigen immer Übungsrang (G/E/M/L) und Zusammensetzung (Attribut, Übung, Gegenstand, ggf. Sonstiges), auf Handy und Tablet.
+- Kenntnisfertigkeit hinzufügen (Fertigkeiten-Tab): die SL immer, Spieler nur mit der neuen Welteinstellung "Schreiben · Kenntnisfertigkeiten" (Standard aus, Hausregel). Die Kenntnis beginnt geübt.
+- Stufenstrahl: Der Zustand steht in der Farbe des Felds (grün vollständig, bernstein unvollständig, rot regelwidrig) statt in Zusatzzeichen. Das Rot gesperrter Einträge ist im Eisen-Thema kräftiger (von Blassrosa auf Rot, klar von der Glut-Farbe getrennt).
+- Fenster (Auswahl, Würfel, SL-Fenster) nutzen dieselbe Fläche wie die Blöcke statt der Seitenfläche. Mehr Seitenabstand in Fenstern, lange Kachelbeschriftungen brechen um.
+- Porträt: Im Block "Charakter" der Übersicht wählt der Spieler ein Bild (wird auf 512 px verkleinert) und sieht es sofort im Modul, auf jedem Gerät (Kopie im eigenen Benutzer-Flag). Das Bild des Bogens bleibt Standard, solange nichts Neues gewählt wurde. Neues GM-Menü "Porträts übernehmen" (Modul-Einstellungen): lädt hoch (worlds/<Welt>/pf2emp-portraits), schreibt Bogen und Prototype-Token, aktualisiert platzierte Token mit Standard- oder altem Bild (eigene Token-Kunst bleibt) und löscht danach die Kopie. Hat sich das Bogenbild zwischenzeitlich geändert, wird nicht still überschrieben ("Trotzdem übernehmen").
+
 # 0.15.1
 
 ## Kompendium-Zeilen überlappen nicht mehr
