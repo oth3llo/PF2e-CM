@@ -71,3 +71,17 @@
 #pf2e-mobile-player .mp-menu-actions>button{min-height:64px}
 #pf2e-mobile-player button.mp-build-row{display:grid;grid-template-columns:max-content minmax(0,1fr) 18px;align-items:center;gap:var(--mp-space-3);width:100%;height:auto;min-height:52px;padding:var(--mp-space-2) var(--mp-space-3);text-align:left;margin-top:var(--mp-space-2)}
 #pf2e-mobile-player button.mp-build-row>strong{text-align:right;overflow-wrap:anywhere}
+
+/* 0.14.3: Aufgeklappter Ausrüstungsgegenstand. Tragen-Knöpfe und Symbolknöpfe teilen sich dieselben drei Spalten, die Handzahl sitzt am Handsymbol statt auf dem Text, Verkaufen und Wegwerfen teilen die Breite. */
+#pf2e-mobile-player .mp-gear-detail .mp-gear-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--mp-space-2);align-items:stretch}
+#pf2e-mobile-player .mp-gear-detail .mp-gear-actions>.mp-carry{order:0;grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--mp-space-2)}
+#pf2e-mobile-player .mp-gear-detail button.mp-carry-btn{position:relative;min-width:0;width:100%}
+#pf2e-mobile-player .mp-gear-detail button.mp-carry-btn .mp-icon-badge{position:absolute;top:6px;bottom:auto;right:auto;left:calc(50% + 12px)}
+#pf2e-mobile-player .mp-gear-detail .mp-gear-actions>button.mp-icon-btn{margin:0;justify-self:center}
+#pf2e-mobile-player .mp-gear-detail .mp-qty-form{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:var(--mp-space-2);align-items:end}
+#pf2e-mobile-player .mp-gear-detail .mp-gear-actions>button:not(.mp-icon-btn){order:1;grid-column:1/-1;min-height:44px}
+#pf2e-mobile-player .mp-gear-detail .mp-gear-actions>button.mp-icon-btn{order:2}
+#pf2e-mobile-player .mp-gear-detail .mp-hp-form:has(>button.mp-danger) .mp-field>input{flex:none;height:44px;min-height:44px}
+#pf2e-mobile-player .mp-gear-detail .mp-hp-form:has(>button.mp-danger){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--mp-space-2)}
+#pf2e-mobile-player .mp-gear-detail .mp-hp-form:has(>button.mp-danger)>:not(button){grid-column:1/-1}
+#pf2e-mobile-player .mp-gear-detail .mp-hp-form:has(>button.mp-danger)>button{min-height:44px;width:100%}

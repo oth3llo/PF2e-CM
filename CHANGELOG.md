@@ -1,3 +1,11 @@
+# 0.14.3
+
+## Aufgeklappter Ausrüstungsgegenstand aufgeräumt
+
+- Die Handzahl (1 oder 2) sitzt am Handsymbol und überlagert nicht mehr den Text "Hold in one hand" / "Hold in two hands".
+- Tragen-Knöpfe und Symbolknöpfe (Beschreibung, Chat) liegen in denselben drei Spalten. Verbrauchen und Investieren stehen als eigene Zeile darüber.
+- Menge und "Menge setzen" stehen in einer Zeile (auch bei 320 px), Verkaufen und Wegwerfen teilen sich die Breite, das Mengenfeld hat normale Höhe.
+
 # 0.14.2
 
 ## Kompendium bleibt nach Kaufen und Hinzufügen offen
