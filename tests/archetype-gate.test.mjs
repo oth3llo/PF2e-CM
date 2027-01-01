@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {archetypeGate, artifactName} from '../src/archetype-gate.mjs';
 
-const feat = (traits, extra = {}) => ({type: 'feat', system: {traits: {value: traits}, prerequisites: {value: []}, description: {value: ''}, ...extra}});
+const feat = (traits, extra = {}) => ({type: "feat", slug: extra.slug, system: {traits: {value: traits}, prerequisites: {value: []}, description: {value: ''}, ...extra}});
 const owned = (items = [], dedications = 0) => ({items, dedications});
 
 test('ARCG-1 artifact archetype feat needs the named item', () => {
@@ -28,4 +28,13 @@ test('ARCG-4 dedication feats, plain feats and feats with prerequisites are not 
   assert.equal(archetypeGate(feat(['archetype', 'dedication']), owned()), null);
   assert.equal(archetypeGate(feat(['general']), owned()), null);
   assert.equal(archetypeGate(feat(['archetype'], {prerequisites: {value: [{value: 'x'}]}}), owned()), null);
+});
+
+test('ARCG-5 mapped groups need the exact base feat, entries stay open', () => {
+  const fang = feat(['archetype'], {slug: 'fearsome-fangs'});
+  assert.equal(archetypeGate(fang, {items: [], dedications: 3, featSlugs: ['snowcaster']}).state, 'blocked');
+  assert.equal(archetypeGate(fang, {items: [], dedications: 0, featSlugs: ['ursine-avenger-form']}), null);
+  assert.equal(archetypeGate({type: 'feat', name: 'Schneezauberei/Snowcaster', system: {traits: {value: ['archetype']}, prerequisites: {value: []}}}, owned()), null);
+  const snow = {type: 'feat', name: 'Erster Frost/First Frost', system: {traits: {value: ['archetype']}, prerequisites: {value: []}}};
+  assert.equal(archetypeGate(snow, owned([], 2)).state, 'blocked');
 });

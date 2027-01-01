@@ -5,6 +5,12 @@
 - Rüstungsgrade (ungerüstet, leicht, mittel, schwer): die Rangkästchen sitzen auf gleicher Höhe, auch wenn eine Beschriftung umbricht.
 - Erledigt-Anzeige: Kacheln zeigen entweder ✓ oder den Zähler, nie beides. Start-Fertigkeiten zeigen bei vollständiger Auswahl nur ✓, sonst "n / m".
 - Archetyp-Talente ohne eingetragene Voraussetzung zeigten "erfüllt" (z. B. Gestalt des Rächenden Bären). Jetzt strikt ja/nein: Talente eines Artefakt-Archetyps brauchen den Gegenstand im Besitz (Name aus der Talentbeschreibung, in der Liste vorerst nur "irgendein Artefakt"), andere Archetyp-Talente ohne Voraussetzung brauchen mindestens ein Widmungstalent. Das gilt bei der Talentplanung.
+- Archetyp-Talente: Zuordnung zum richtigen Basistalent (Schneezauberei-Gruppe verlangt Schneezauberei, Bären-Gruppe verlangt Gestalt des Rächenden Bären). Das Kompendium verknüpft sie nicht, die Tabelle steht in `src/archetype-gate.mjs`. Fünf Talente (Rachsüchtige Geister, Seelensenke, Branding Spell, Liberated Mind, Unfettering Strike) fallen auf "irgendeine Widmung".
+- Angriffe: Waffenbild (PF2e) statt gekreuzter Schwerter.
+- Runen und Material: zwei Felder je Zeile ab 520 px, darunter volle Breite, Speichern-Knöpfe volle Breite.
+- Charakterplanung: unter "Aktuelle Stufe" stehen alle Stufen, die unvollständig oder regelwidrig sind (gleiche Prüfung wie die Talentauswahl, inklusive Archetyp-Zugang). Antippen springt zur Stufe.
+- Zustände alphabetisch (Auswahl und aktive Zustände, nach übersetztem Namen).
+- Fertigkeiten: Antippen zeigt den Infotext (Kenntnis-Beschreibung) und nur zusätzliche Boni/Mali; ohne beides klappt nichts auf.
 
 ## 0.16.0
 

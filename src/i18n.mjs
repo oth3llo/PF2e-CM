@@ -1137,6 +1137,8 @@ const keys = {
 "Requires the archetype's artifact item.":"PF2EMP.AG_1",
 "Requires the item {item}.":"PF2EMP.AG_2",
 "Requires an archetype dedication feat.":"PF2EMP.AG_3",
+"Incomplete":"PF2EMP.UC_1",
+"Requires the feat {item}.":"PF2EMP.AG_4",
 };
 
 export function loc(key) {
