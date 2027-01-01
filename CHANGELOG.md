@@ -2,7 +2,7 @@
 
 ## 0.15.8
 
-- Entwicklung: alle Stufen 1 bis 20 stehen als lange Liste untereinander (wie in Pathbuilder), jede Stufe mit ihren Platzhaltern, Kacheln und Klassenmerkmalen. Die Stufenleiste mit Kreisen, Legende und Stufenwahl entfällt. Jede Stufe beginnt mit einem Banner in voller Breite (gezeichnetes Band in Themefarbe; später per PNG ersetzbar).
+- Entwicklung: alle Stufen 1 bis 20 stehen als lange Liste untereinander (wie in Pathbuilder), jede Stufe mit ihren Platzhaltern, Kacheln und Klassenmerkmalen. Die Stufenleiste mit Kreisen, Legende und Stufenwahl entfällt. Jede Stufe beginnt mit einem Banner in voller Breite (Art.4-Grafiken je Theme, Endstücke unverzerrt, nur die Mitte wird gestreckt).
 - Verteidigung: Rüstungs-Kompetenzgrade stehen schon ab 600 px Breite (iPad hochkant) neben den Rettungswürfen.
 - Schrift am Handy (bis 600 px) kleiner: Grundschrift 14 px, Überschriften 18 px, Einträge 16 px.
 - Scrollbalken sind auf Touchgeräten und schmalen Fenstern ausgeblendet (auch der rote in der Menüleiste).
