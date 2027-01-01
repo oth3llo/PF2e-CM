@@ -185,7 +185,7 @@ function skillLine(p,a,s){const mods=modifiers(a,s.slug).filter(m=>m.enabled!==f
  const ab=mods.find(m=>m.type==='ability');const abilityName=ab?String(ab.slug?attributeLabel(ab.slug):t(loc(ab.label))).slice(0,3):t('Attribute');
  const parts=[[abilityName,sum(m=>m.type==='ability')],[t('Prof'),sum(m=>m.type==='proficiency')],[t('Item'),sum(m=>m.type==='item')]];
  const other=sum(m=>!['ability','proficiency','item'].includes(m.type));if(other)parts.push([t('Other'),other]);
- const r=el('div','mp-line mp-skill-row');const name=el('span','mp-skill-name',statisticLabel(s.slug,s.label));name.append(' ',el('strong','',signed(s.mod)));r.append(name);const chip=el('span','mp-rank-chip',rankLabel(Number.isFinite(s.rank)?s.rank:0));chip.setAttribute('aria-hidden','true');
+ const r=el('div','mp-line mp-skill-row');const name=el('span','mp-skill-name',statisticLabel(s.slug,s.label));name.append(' ',el('strong','',signed(s.mod)));r.append(name);const chip=el('span','mp-rank-chip',Number.isFinite(s.rank)&&s.rank>0?rankLabel(s.rank):'U');chip.setAttribute('aria-hidden','true');
  const pips=el('span','mp-rank-pips');pips.setAttribute('role','img');pips.setAttribute('aria-label',rankName(s.rank));
  for(let i=1;i<=4;i++){const pip=el('span','mp-rank-pip',rankLabel(i));if(Number.isFinite(s.rank)&&s.rank>=i)pip.dataset.on='1';pips.append(pip);}
  r.append(pips,chip);const box=el('span','mp-stat-parts');for(const [label,value] of parts){const c=el('span','mp-stat-part');c.append(el('small','',label),el('strong','',signed(value)));box.append(c);}r.append(box);
