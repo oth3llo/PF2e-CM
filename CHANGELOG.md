@@ -1,5 +1,11 @@
 # 0.15.3
 
+## 0.16.1
+
+- Rüstungsgrade (ungerüstet, leicht, mittel, schwer): die Rangkästchen sitzen auf gleicher Höhe, auch wenn eine Beschriftung umbricht.
+- Erledigt-Anzeige: Kacheln zeigen entweder ✓ oder den Zähler, nie beides. Start-Fertigkeiten zeigen bei vollständiger Auswahl nur ✓, sonst "n / m".
+- Archetyp-Talente ohne eingetragene Voraussetzung zeigten "erfüllt" (z. B. Gestalt des Rächenden Bären). Jetzt strikt ja/nein: Talente eines Artefakt-Archetyps brauchen den Gegenstand im Besitz (Name aus der Talentbeschreibung, in der Liste vorerst nur "irgendein Artefakt"), andere Archetyp-Talente ohne Voraussetzung brauchen mindestens ein Widmungstalent. Das gilt bei der Talentplanung.
+
 ## 0.16.0
 
 - Einrichtungsassistent für den GM (Moduleinstellungen > Menü "Einrichtungsassistent", erscheint beim GM-Login von selbst, solange die Einrichtung offen ist). Schritt 1 legt von jedem einem Spieler zugewiesenen Charakter (auch Eidolon, Tiergefährte, Vertrauter) eine Kopie im Akteur-Ordner "PF2e Mobile Player Sicherung" an. Die Kopien gehören nur dem GM, tragen keine Modul-Flags des Originals und tauchen im Modul nicht als Charaktere auf (Markierung `flags.pf2e-mobile-player.backupCopy`). Vorhandene Kopien werden nie überschrieben, ein zweiter Lauf legt keine Duplikate an. Schritt 2 zeigt die Schreibschalter, Schritt 3 schließt ab (nur möglich, wenn jede Quelle eine Kopie hat).

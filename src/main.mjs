@@ -3,6 +3,7 @@ import {loadLeveler, safeLevelerEvaluator} from './leveler-loader.mjs';
 import {rarityMarker} from './rarity.mjs';
 import {actionGlyph,levelBadge,costOf} from './row-badges.mjs';
 import {openPastSlots,validatePastFeat,writePastFeat} from './past-feat.mjs';
+import {archetypeGate,ownedFacts} from './archetype-gate.mjs';
 import {writeEnabled as pastWriteEnabled} from './build-write.mjs';
 import {enforcePrerequisites,passesRules,ENFORCE_KEY,DEDICATION_KEY} from './prerequisite-policy.mjs';
 import {ANCESTRY_FILTER_KEY} from './ancestry-access.mjs';
@@ -589,6 +590,7 @@ async function browse(a,types,allowAdd,context={}){
  function computeVerdict(row,evalFn){
   if(Number.isFinite(row.system?.level?.value)&&row.system.level.value>context.maxLevel)return {state:'blocked',reason:t('Requires character level {level}.',{level:row.system.level.value})};
   const base=context.evaluate?.(row);if(base?.state==='blocked')return {state:'blocked',reason:t(base.reason)};
+  {const gate=context.leveler&&!context.loreOnly?archetypeGate(row,ownedFacts(a)):null;if(gate?.state==='blocked')return {state:'blocked',reason:t(gate.reason,{item:gate.item})};}
   const report=evalFn?.(row);if(report?.eligibility==='blocked'&&enforcePrerequisites()){const unmet=[...new Set((report.checks??[]).filter(c=>c.status==='unmet').map(c=>c.label??c.text))];return {state:'blocked',reason:unmet.length?t('Prerequisites not met: {list}.',{list:unmet.join('; ')}):t('Prerequisites not met.'),report};}
   // Rarity does not block feats for players (it is shown as marker). A skipped check names what could not be verified.
   const known=report?.status==='none'||passesRules(report?.eligibility);
@@ -906,7 +908,7 @@ function plannerView(p,a){
  const tiles=el('div','mp-tiles');
  if(count){const chosenN=boostChoices(a,plan,selected,variants).length;const open=Math.max(0,count-chosenN)+(selected===1?creationOpenBoosts(a,plan):0);
   tiles.append(tile(t('Ability boosts'),open,()=>openSheet('boosts-'+selected,t('Ability boosts')+` · ${t('Character level')} ${selected}`,(body,a2)=>{const pl=advancement(a2);boostPanel(body,a2,pl,selected,currentLevel(a2),variantState(),boostCount(selected,variantState().gab));})));}
- if(selected===1)tiles.append(tile(t('Initial skill training'),0,()=>openSheet('skills-1',t('Initial skill training'),(body,a2)=>initialSkillsPanel(body,a2,advancement(a2))),(()=>{const n=(plan.creation.skills??[]).length,lim=initialSkillBudget(a,plan).limit;return lim!==null&&n>=lim?`${n} / ${lim}`:'';})(),(()=>{const n=(plan.creation.skills??[]).length,lim=initialSkillBudget(a,plan).limit;return lim!==null?(n>=lim?'✓':`${n} / ${lim}`):n;})()));
+ if(selected===1)tiles.append(tile(t('Initial skill training'),0,()=>openSheet('skills-1',t('Initial skill training'),(body,a2)=>initialSkillsPanel(body,a2,advancement(a2))),'',(()=>{const n=(plan.creation.skills??[]).length,lim=initialSkillBudget(a,plan).limit;return lim!==null?(n>=lim?'✓':`${n} / ${lim}`):n;})()));
  if(skill>0&&selected>1){const chosenN=(plan.skills[selected]??[]).length;tiles.append(tile(t('Skill increases'),Math.max(0,skill-chosenN),()=>openSheet('skills-'+selected,t('Skill increases')+` · ${t('Character level')} ${selected}`,(body,a2)=>skillPanel(body,a2,advancement(a2),selected,currentLevel(a2),skillIncreaseCount(a2,selected)))));}
  if(selected>live){const sn=levelSpellState(a,selected,(()=>{try{return readSpellPlan(a);}catch{return [];}})());if(sn)tiles.append(tile(t('Spells'),sn.progress.open+sn.progress.signatureOpen.length,()=>openSheet('spells-'+selected,t('Spells')+` · ${t('Character level')} ${selected}`,(body,a2)=>spellPanel(body,a2,selected))));}
  {const owed=selected>=2?intSkillOwed(a,plan,selected):null;if(owed>0){const n=(plan.intSkills?.[selected]??[]).length,nl=(plan.intLanguages?.[selected]??[]).length;tiles.append(tile(t('Intelligence skills'),Math.max(0,owed-n)+Math.max(0,owed-nl),()=>openSheet('int-'+selected,t('Intelligence skills')+` · ${t('Character level')} ${selected}`,(body,a2)=>intSkillsPanel(body,a2,advancement(a2),selected))));}}

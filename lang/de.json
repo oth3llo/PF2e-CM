@@ -1124,5 +1124,8 @@
   "PF2EMP.PF_6": "Talent zu einer vergangenen Stufe hinzufügen?",
   "PF2EMP.PF_7": "{name} wird dem Charakter als {kind} auf Stufe {level} hinzugefügt. Vorher wird eine Sicherung angelegt.",
   "PF2EMP.PF_8": "Talent hinzufügen",
-  "PF2EMP.PF_9": "Vor dem Hinzufügen eines Talents zu einer vergangenen Stufe"
+  "PF2EMP.PF_9": "Vor dem Hinzufügen eines Talents zu einer vergangenen Stufe",
+  "PF2EMP.AG_1": "Benötigt den Artefakt-Gegenstand des Archetyps.",
+  "PF2EMP.AG_2": "Benötigt den Gegenstand {item}.",
+  "PF2EMP.AG_3": "Benötigt ein Widmungstalent eines Archetyps."
 }

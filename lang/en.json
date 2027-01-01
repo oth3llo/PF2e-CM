@@ -1124,5 +1124,8 @@
   "PF2EMP.PF_6": "Add feat to a past level?",
   "PF2EMP.PF_7": "{name} will be added to the character as {kind} at level {level}. A backup is made first.",
   "PF2EMP.PF_8": "Add feat",
-  "PF2EMP.PF_9": "Before adding a feat to a past level"
+  "PF2EMP.PF_9": "Before adding a feat to a past level",
+  "PF2EMP.AG_1": "Requires the archetype's artifact item.",
+  "PF2EMP.AG_2": "Requires the item {item}.",
+  "PF2EMP.AG_3": "Requires an archetype dedication feat."
 }
