@@ -9,7 +9,7 @@ test('invalid changes rejected',async()=>{await assert.rejects(changeResource(fi
 test('character filter',()=>{globalThis.game={actors:{contents:[fixture(),{...fixture(),isOwner:false},{...fixture(),type:'npc'}]}};assert.equal(characters().length,1);});
 test('delegated roll',async()=>{assert.deepEqual(await roll(fixture(),'athletics'),{skipDialog:true});});
 test('skill values',()=>{assert.deepEqual(statistics(fixture(),'skills'),[{slug:'athletics',label:'Athletics',mod:5,rank:1}]);});
-import {adjustCondition,setHP,modifiers} from '../src/adapter.mjs';
+import {adjustCondition,setHP,modifiers,conditionChoices} from '../src/adapter.mjs';
 test('condition delegates to PF2e',async()=>{const a=fixture();a.increaseCondition=async slug=>slug;assert.equal(await adjustCondition(a,'frightened',1),'frightened');});
 test('condition removal delegates to PF2e',async()=>{const a=fixture();a.getCondition=()=>({});a.decreaseCondition=async slug=>slug;assert.equal(await adjustCondition(a,'frightened',-1),'frightened');});
 test('condition rejects unknown slug and non-owner',async()=>{const a=fixture();await assert.rejects(adjustCondition(a,'unknown',1));a.isOwner=false;await assert.rejects(adjustCondition(a,'prone',1));});
@@ -45,4 +45,15 @@ test('AUD-B10 stamina variant: damage and healing go through the PF2e health cal
   assert.equal(staminaOf(a),null);
   assert.deepEqual(hpUpdates(a,3,'damage',{value:20,max:20,temp:0}),{'system.attributes.hp.value':17});
   delete globalThis.game;
+});
+
+test('new conditions are offered and valueless duplicates are not created',async()=>{
+ assert.ok(['blinded','deafened','unconscious'].every(s=>conditionChoices.includes(s)));
+ assert.ok(!conditionChoices.includes('dying')&&!conditionChoices.includes('hidden'));
+ const a=fixture();let n=0;a.getCondition=(s,o)=>o?.all?[{slug:s,value:null}]:null;a.increaseCondition=async()=>{n++;};
+ await adjustCondition(a,'blinded',1);assert.equal(n,0);
+ const b=fixture();b.getCondition=()=>({readonly:true});b.decreaseCondition=async()=>{};
+ await assert.rejects(adjustCondition(b,'blinded',-1));
+ const c=fixture();let m=0;c.getCondition=(s,o)=>o?.all?[]:null;c.increaseCondition=async()=>{m++;};
+ await adjustCondition(c,'blinded',1);assert.equal(m,1);
 });

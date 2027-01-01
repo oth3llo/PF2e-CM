@@ -3,6 +3,8 @@
 ## 0.15.5
 
 - Seitenleiste (Tablet quer): Charaktername und Klasse nutzen die helle Navigationsschrift, im Pergament-Theme war der Name dunkel auf dunklem Grund.
+- Zustände: Blind, Geblendet, Taub, Verborgen-ähnliche Zustände und weitere (Verdeckt, Unsichtbar, Verwirrt, Fasziniert, Fliehend, Gepackt, Festgehalten, Bewegungsunfähig, Gelähmt, Versteinert, Beschleunigt, Bewusstlos) lassen sich hinzufügen und mit „−“ entfernen. Von Effekten vergebene oder schreibgeschützte Zustände bleiben gesperrt, bereits aktive wertlose Zustände werden nicht doppelt angelegt.
+- Zauberseite (Pergament): Gruppenüberschriften (Zaubertricks, 1. Grad) waren fast unlesbar hell, jetzt Überschriftenfarbe.
 - Fenster: Die Kopfzeile trägt jetzt dieselbe Fläche wie der Fensterkörper. Vorher hatte sie die Hero-Textur und zeichnete eine sichtbare Naht.
 
 ## 0.15.4
