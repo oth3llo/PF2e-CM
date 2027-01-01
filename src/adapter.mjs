@@ -75,14 +75,16 @@ export async function roll(a,slug,skipDialog=true) {
   return stat.check.roll({skipDialog});
 }
 
-export const conditionChoices=['frightened','sickened','clumsy','enfeebled','stupefied','drained','off-guard','prone','slowed','stunned','fatigued'];
+export const conditionChoices=['frightened','sickened','clumsy','enfeebled','stupefied','drained','off-guard','prone','slowed','stunned','fatigued','blinded','dazzled','deafened','concealed','invisible','confused','fascinated','fleeing','grabbed','restrained','immobilized','paralyzed','petrified','quickened','unconscious'];
 export async function adjustCondition(a,slug,direction){
   if(!owned(a)||!conditionChoices.includes(slug)||![-1,1].includes(direction))throw Error('Condition change not allowed.');
   const method=direction===1?'increaseCondition':'decreaseCondition';
   if(typeof a[method]!=='function')throw Error('PF2e condition API unavailable.');
   const current=a.getCondition?.(slug);
-  if(current?.isLocked)throw Error('Condition is controlled by another effect.');
+  if(current?.isLocked||current?.readonly)throw Error('Condition is controlled by another effect.');
   if(direction===-1&&!current)throw Error('No active condition.');
+  // Wertlose Zustände, die schon (auch überlagert) am Bogen liegen, nicht doppelt anlegen.
+  if(direction===1&&(()=>{const all=a.getCondition?.(slug,{all:true});return Array.isArray(all)?all:[];})().some(c=>c&&(c.value==null||!Number.isFinite(c.value))))return;
   return a[method](slug);
 }
 export function modifiers(a,slug){
