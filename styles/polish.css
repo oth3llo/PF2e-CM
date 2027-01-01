@@ -141,7 +141,7 @@ html[data-mp-theme] #pf2e-mobile-player .mp-level-legend-item[data-status=invali
 #pf2e-mobile-player .mp-stat-part{display:inline-flex;flex-direction:column;align-items:center;min-width:26px;font-size:12px;line-height:1.15}
 #pf2e-mobile-player .mp-stat-part small{color:var(--mp-text-2);font-size:11px;white-space:nowrap}
 #pf2e-mobile-player .mp-stat-part strong{font-variant-numeric:tabular-nums}
-@media (max-width:359px){#pf2e-mobile-player .mp-skill-row{gap:4px}#pf2e-mobile-player .mp-rank-pip{width:16px;height:16px;font-size:9px}#pf2e-mobile-player .mp-stat-parts{gap:4px}#pf2e-mobile-player .mp-stat-part{min-width:24px}}
+@media (max-width:359px){#pf2e-mobile-player .mp-skill-row{gap:4px}#pf2e-mobile-player .mp-rank-pip{width:16px;height:16px;font-size:9px}#pf2e-mobile-player .mp-stat-parts{gap:4px}#pf2e-mobile-player .mp-stat-part{min-width:0}}
 /* 0.15.3: Porträt: Tippen auf das Bild öffnet es groß, unten "Bearbeiten". */
 #pf2e-mobile-player button.mp-portrait-btn{padding:0;min-height:0;width:auto;background:none;border:0;box-shadow:none;border-image:none;flex:none;cursor:pointer}
 #pf2e-mobile-player .mp-portrait-btn .mp-portrait{display:block}
@@ -194,3 +194,5 @@ html[data-mp-theme] #pf2e-mobile-player .mp-spell-group h3{color:var(--mp-headin
 #pf2e-mobile-player button.mp-switch{touch-action:manipulation}
 #pf2e-mobile-player button.mp-switch::after{content:"";position:absolute;inset:-7px -4px}
 #pf2e-mobile-player :is(.mp-cond-value,.mp-skill-name strong,.mp-stat-part strong){font-variant-numeric:tabular-nums}
+#pf2e-mobile-player .mp-spell-results>p.mp-muted{padding-inline:var(--mp-space-3)}
+#pf2e-mobile-player .mp-main>.mp-muted{padding-inline:var(--mp-space-3)}
