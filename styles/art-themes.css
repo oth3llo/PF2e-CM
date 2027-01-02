@@ -154,8 +154,8 @@ html[data-mp-theme] #pf2e-mobile-player .mp-level-node[data-state=selected]{colo
 html[data-mp-theme] #pf2e-mobile-player .mp-result-chip b{background:var(--mp-crimson);color:#fff4dc}
 html[data-mp-theme] #pf2e-mp-boot{background:var(--mp-bg) var(--art-page) center/320px auto}
 html[data-mp-theme] #pf2e-mp-boot .mp-boot-primary{background:var(--mp-surface-1);border-image:var(--art-red-button) 96 / 10px round stretch;color:var(--art-action-text);text-shadow:0 1px 2px #000}
-html[data-mp-theme] #pf2e-mp-boot .mp-boot-glyph{background-image:url('../assets/themes/art/icons/relief-book.png')}
-html[data-mp-theme=pergament] #pf2e-mp-boot .mp-boot-glyph{background-image:url('../assets/themes/art/icons/relief-book-ink.png')}
+html[data-mp-theme] #pf2e-mp-boot .mp-boot-glyph{background-image:url('../assets/themes/art/icons-v2/eisen/128/relief-book.png')}
+html[data-mp-theme=pergament] #pf2e-mp-boot .mp-boot-glyph{background-image:url('../assets/themes/art/icons-v2/pergament/128/relief-book.png')}
 html[data-mp-theme=pergament] body.mp-open .mp-native-roll.window-app{color-scheme:light}
 html[data-mp-theme] body.mp-open .mp-native-roll.window-app{background:var(--mp-panel) var(--art-panel) center/320px auto!important;border-color:var(--mp-edge)!important}
 html[data-mp-theme] body.mp-open .mp-native-roll .window-header{background:var(--mp-panel) var(--art-panel) center/320px auto!important}
@@ -166,102 +166,102 @@ html[data-mp-theme] :is(.pf2e-mp-backup,.pf2e-mp-gm-overview,.pf2e-mp-target,.pf
 html[data-mp-theme] :is(.pf2e-mp-backup,.pf2e-mp-gm-overview,.pf2e-mp-target,.pf2e-mp-xp-approve) :is(button,select,input){background:var(--mp-inset);color:var(--mp-text);border-color:var(--mp-edge);font-family:var(--mp-font-label)}
 @media (prefers-reduced-motion:reduce){html[data-mp-theme] #pf2e-mp-boot .mp-boot-spinner{animation:none}}
 
-html[data-mp-theme] #pf2e-mobile-player .mp-relief[data-relief="boot"]{background-image:url("../assets/themes/art/icons/relief-boot.png")}
-html[data-mp-theme="pergament"] #pf2e-mobile-player .mp-relief[data-relief="boot"]{background-image:url("../assets/themes/art/icons/relief-boot-ink.png")}
-html[data-mp-theme="pergament"] #pf2e-mobile-player :is(button.mp-primary:not(:disabled),button.mp-cast:not(:disabled)):not(.mp-relief-btn) .mp-relief[data-relief="boot"]{background-image:url("../assets/themes/art/icons/relief-boot.png")}
-html[data-mp-theme] #pf2e-mobile-player .mp-relief[data-relief="hand"]{background-image:url("../assets/themes/art/icons/relief-hand.png")}
-html[data-mp-theme="pergament"] #pf2e-mobile-player .mp-relief[data-relief="hand"]{background-image:url("../assets/themes/art/icons/relief-hand-ink.png")}
-html[data-mp-theme="pergament"] #pf2e-mobile-player :is(button.mp-primary:not(:disabled),button.mp-cast:not(:disabled)):not(.mp-relief-btn) .mp-relief[data-relief="hand"]{background-image:url("../assets/themes/art/icons/relief-hand.png")}
-html[data-mp-theme] #pf2e-mobile-player .mp-relief[data-relief="development"]{background-image:url("../assets/themes/art/icons/relief-development.png")}
-html[data-mp-theme="pergament"] #pf2e-mobile-player .mp-relief[data-relief="development"]{background-image:url("../assets/themes/art/icons/relief-development-ink.png")}
-html[data-mp-theme="pergament"] #pf2e-mobile-player :is(button.mp-primary:not(:disabled),button.mp-cast:not(:disabled)):not(.mp-relief-btn) .mp-relief[data-relief="development"]{background-image:url("../assets/themes/art/icons/relief-development.png")}
-html[data-mp-theme] #pf2e-mobile-player .mp-relief[data-relief="inventory"]{background-image:url("../assets/themes/art/icons/relief-inventory.png")}
-html[data-mp-theme="pergament"] #pf2e-mobile-player .mp-relief[data-relief="inventory"]{background-image:url("../assets/themes/art/icons/relief-inventory-ink.png")}
-html[data-mp-theme="pergament"] #pf2e-mobile-player :is(button.mp-primary:not(:disabled),button.mp-cast:not(:disabled)):not(.mp-relief-btn) .mp-relief[data-relief="inventory"]{background-image:url("../assets/themes/art/icons/relief-inventory.png")}
-html[data-mp-theme] #pf2e-mobile-player .mp-relief[data-relief="filter"]{background-image:url("../assets/themes/art/icons/relief-filter.png")}
-html[data-mp-theme="pergament"] #pf2e-mobile-player .mp-relief[data-relief="filter"]{background-image:url("../assets/themes/art/icons/relief-filter-ink.png")}
-html[data-mp-theme="pergament"] #pf2e-mobile-player :is(button.mp-primary:not(:disabled),button.mp-cast:not(:disabled)):not(.mp-relief-btn) .mp-relief[data-relief="filter"]{background-image:url("../assets/themes/art/icons/relief-filter.png")}
-html[data-mp-theme] #pf2e-mobile-player .mp-relief[data-relief="bow"]{background-image:url("../assets/themes/art/icons/relief-bow.png")}
-html[data-mp-theme="pergament"] #pf2e-mobile-player .mp-relief[data-relief="bow"]{background-image:url("../assets/themes/art/icons/relief-bow-ink.png")}
-html[data-mp-theme="pergament"] #pf2e-mobile-player :is(button.mp-primary:not(:disabled),button.mp-cast:not(:disabled)):not(.mp-relief-btn) .mp-relief[data-relief="bow"]{background-image:url("../assets/themes/art/icons/relief-bow.png")}
-html[data-mp-theme] #pf2e-mobile-player .mp-relief[data-relief="actions"]{background-image:url("../assets/themes/art/icons/relief-actions.png")}
-html[data-mp-theme="pergament"] #pf2e-mobile-player .mp-relief[data-relief="actions"]{background-image:url("../assets/themes/art/icons/relief-actions-ink.png")}
-html[data-mp-theme="pergament"] #pf2e-mobile-player :is(button.mp-primary:not(:disabled),button.mp-cast:not(:disabled)):not(.mp-relief-btn) .mp-relief[data-relief="actions"]{background-image:url("../assets/themes/art/icons/relief-actions.png")}
-html[data-mp-theme="pergament"] #pf2e-mobile-player .mp-plan-slot[data-state=empty] .mp-primary .mp-relief[data-relief="actions"]{background-image:url("../assets/themes/art/icons/relief-actions-ink.png")}
-html[data-mp-theme] #pf2e-mobile-player .mp-relief[data-relief="check"]{background-image:url("../assets/themes/art/icons/relief-check.png")}
-html[data-mp-theme="pergament"] #pf2e-mobile-player .mp-relief[data-relief="check"]{background-image:url("../assets/themes/art/icons/relief-check-ink.png")}
-html[data-mp-theme="pergament"] #pf2e-mobile-player :is(button.mp-primary:not(:disabled),button.mp-cast:not(:disabled)):not(.mp-relief-btn) .mp-relief[data-relief="check"]{background-image:url("../assets/themes/art/icons/relief-check.png")}
-html[data-mp-theme] #pf2e-mobile-player .mp-relief[data-relief="menu"]{background-image:url("../assets/themes/art/icons/relief-menu.png")}
-html[data-mp-theme="pergament"] #pf2e-mobile-player .mp-relief[data-relief="menu"]{background-image:url("../assets/themes/art/icons/relief-menu-ink.png")}
-html[data-mp-theme="pergament"] #pf2e-mobile-player :is(button.mp-primary:not(:disabled),button.mp-cast:not(:disabled)):not(.mp-relief-btn) .mp-relief[data-relief="menu"]{background-image:url("../assets/themes/art/icons/relief-menu.png")}
-html[data-mp-theme] #pf2e-mobile-player .mp-relief[data-relief="book"]{background-image:url("../assets/themes/art/icons/relief-book.png")}
-html[data-mp-theme="pergament"] #pf2e-mobile-player .mp-relief[data-relief="book"]{background-image:url("../assets/themes/art/icons/relief-book-ink.png")}
-html[data-mp-theme="pergament"] #pf2e-mobile-player :is(button.mp-primary:not(:disabled),button.mp-cast:not(:disabled)):not(.mp-relief-btn) .mp-relief[data-relief="book"]{background-image:url("../assets/themes/art/icons/relief-book.png")}
-html[data-mp-theme="pergament"] #pf2e-mobile-player .mp-plan-slot[data-state=empty] .mp-primary .mp-relief[data-relief="book"]{background-image:url("../assets/themes/art/icons/relief-book-ink.png")}
-html[data-mp-theme] #pf2e-mobile-player .mp-relief[data-relief="equip"]{background-image:url("../assets/themes/art/icons/relief-equip.png")}
-html[data-mp-theme="pergament"] #pf2e-mobile-player .mp-relief[data-relief="equip"]{background-image:url("../assets/themes/art/icons/relief-equip-ink.png")}
-html[data-mp-theme="pergament"] #pf2e-mobile-player :is(button.mp-primary:not(:disabled),button.mp-cast:not(:disabled)):not(.mp-relief-btn) .mp-relief[data-relief="equip"]{background-image:url("../assets/themes/art/icons/relief-equip.png")}
-html[data-mp-theme] #pf2e-mobile-player .mp-relief[data-relief="skills"]{background-image:url("../assets/themes/art/icons/relief-skills.png")}
-html[data-mp-theme="pergament"] #pf2e-mobile-player .mp-relief[data-relief="skills"]{background-image:url("../assets/themes/art/icons/relief-skills-ink.png")}
-html[data-mp-theme="pergament"] #pf2e-mobile-player :is(button.mp-primary:not(:disabled),button.mp-cast:not(:disabled)):not(.mp-relief-btn) .mp-relief[data-relief="skills"]{background-image:url("../assets/themes/art/icons/relief-skills.png")}
-html[data-mp-theme] #pf2e-mobile-player .mp-relief[data-relief="character"]{background-image:url("../assets/themes/art/icons/relief-character.png")}
-html[data-mp-theme="pergament"] #pf2e-mobile-player .mp-relief[data-relief="character"]{background-image:url("../assets/themes/art/icons/relief-character-ink.png")}
-html[data-mp-theme="pergament"] #pf2e-mobile-player :is(button.mp-primary:not(:disabled),button.mp-cast:not(:disabled)):not(.mp-relief-btn) .mp-relief[data-relief="character"]{background-image:url("../assets/themes/art/icons/relief-character.png")}
-html[data-mp-theme] #pf2e-mobile-player .mp-relief[data-relief="chat"]{background-image:url("../assets/themes/art/icons/relief-chat.png")}
-html[data-mp-theme="pergament"] #pf2e-mobile-player .mp-relief[data-relief="chat"]{background-image:url("../assets/themes/art/icons/relief-chat-ink.png")}
-html[data-mp-theme="pergament"] #pf2e-mobile-player :is(button.mp-primary:not(:disabled),button.mp-cast:not(:disabled)):not(.mp-relief-btn) .mp-relief[data-relief="chat"]{background-image:url("../assets/themes/art/icons/relief-chat.png")}
-html[data-mp-theme] #pf2e-mobile-player .mp-relief[data-relief="worn"]{background-image:url("../assets/themes/art/icons/relief-worn.png")}
-html[data-mp-theme="pergament"] #pf2e-mobile-player .mp-relief[data-relief="worn"]{background-image:url("../assets/themes/art/icons/relief-worn-ink.png")}
-html[data-mp-theme="pergament"] #pf2e-mobile-player :is(button.mp-primary:not(:disabled),button.mp-cast:not(:disabled)):not(.mp-relief-btn) .mp-relief[data-relief="worn"]{background-image:url("../assets/themes/art/icons/relief-worn.png")}
-html[data-mp-theme] #pf2e-mobile-player .mp-relief[data-relief="shield"]{background-image:url("../assets/themes/art/icons/relief-shield.png")}
-html[data-mp-theme="pergament"] #pf2e-mobile-player .mp-relief[data-relief="shield"]{background-image:url("../assets/themes/art/icons/relief-shield-ink.png")}
-html[data-mp-theme="pergament"] #pf2e-mobile-player :is(button.mp-primary:not(:disabled),button.mp-cast:not(:disabled)):not(.mp-relief-btn) .mp-relief[data-relief="shield"]{background-image:url("../assets/themes/art/icons/relief-shield.png")}
-html[data-mp-theme] #pf2e-mobile-player .mp-relief[data-relief="info"]{background-image:url("../assets/themes/art/icons/relief-info.png")}
-html[data-mp-theme="pergament"] #pf2e-mobile-player .mp-relief[data-relief="info"]{background-image:url("../assets/themes/art/icons/relief-info-ink.png")}
-html[data-mp-theme="pergament"] #pf2e-mobile-player :is(button.mp-primary:not(:disabled),button.mp-cast:not(:disabled)):not(.mp-relief-btn) .mp-relief[data-relief="info"]{background-image:url("../assets/themes/art/icons/relief-info.png")}
-html[data-mp-theme] #pf2e-mobile-player .mp-relief[data-relief="flask"]{background-image:url("../assets/themes/art/icons/relief-flask.png")}
-html[data-mp-theme="pergament"] #pf2e-mobile-player .mp-relief[data-relief="flask"]{background-image:url("../assets/themes/art/icons/relief-flask-ink.png")}
-html[data-mp-theme="pergament"] #pf2e-mobile-player :is(button.mp-primary:not(:disabled),button.mp-cast:not(:disabled)):not(.mp-relief-btn) .mp-relief[data-relief="flask"]{background-image:url("../assets/themes/art/icons/relief-flask.png")}
-html[data-mp-theme] #pf2e-mobile-player .mp-relief[data-relief="stow"]{background-image:url("../assets/themes/art/icons/relief-stow.png")}
-html[data-mp-theme="pergament"] #pf2e-mobile-player .mp-relief[data-relief="stow"]{background-image:url("../assets/themes/art/icons/relief-stow-ink.png")}
-html[data-mp-theme="pergament"] #pf2e-mobile-player :is(button.mp-primary:not(:disabled),button.mp-cast:not(:disabled)):not(.mp-relief-btn) .mp-relief[data-relief="stow"]{background-image:url("../assets/themes/art/icons/relief-stow.png")}
-html[data-mp-theme] #pf2e-mobile-player .mp-relief[data-relief="unstow"]{background-image:url("../assets/themes/art/icons/relief-unstow.png")}
-html[data-mp-theme="pergament"] #pf2e-mobile-player .mp-relief[data-relief="unstow"]{background-image:url("../assets/themes/art/icons/relief-unstow-ink.png")}
-html[data-mp-theme="pergament"] #pf2e-mobile-player :is(button.mp-primary:not(:disabled),button.mp-cast:not(:disabled)):not(.mp-relief-btn) .mp-relief[data-relief="unstow"]{background-image:url("../assets/themes/art/icons/relief-unstow.png")}
-html[data-mp-theme] #pf2e-mobile-player .mp-relief[data-relief="d20"]{background-image:url("../assets/themes/art/icons/relief-d20.png")}
-html[data-mp-theme="pergament"] #pf2e-mobile-player .mp-relief[data-relief="d20"]{background-image:url("../assets/themes/art/icons/relief-d20-ink.png")}
-html[data-mp-theme="pergament"] #pf2e-mobile-player :is(button.mp-primary:not(:disabled),button.mp-cast:not(:disabled)):not(.mp-relief-btn) .mp-relief[data-relief="d20"]{background-image:url("../assets/themes/art/icons/relief-d20.png")}
-html[data-mp-theme] #pf2e-mobile-player .mp-relief[data-relief="lightning"]{background-image:url("../assets/themes/art/icons/relief-lightning.png")}
-html[data-mp-theme="pergament"] #pf2e-mobile-player .mp-relief[data-relief="lightning"]{background-image:url("../assets/themes/art/icons/relief-lightning-ink.png")}
-html[data-mp-theme="pergament"] #pf2e-mobile-player :is(button.mp-primary:not(:disabled),button.mp-cast:not(:disabled)):not(.mp-relief-btn) .mp-relief[data-relief="lightning"]{background-image:url("../assets/themes/art/icons/relief-lightning.png")}
-html[data-mp-theme] #pf2e-mobile-player .mp-relief[data-relief="pets"]{background-image:url("../assets/themes/art/icons/relief-pets.png")}
-html[data-mp-theme="pergament"] #pf2e-mobile-player .mp-relief[data-relief="pets"]{background-image:url("../assets/themes/art/icons/relief-pets-ink.png")}
-html[data-mp-theme="pergament"] #pf2e-mobile-player :is(button.mp-primary:not(:disabled),button.mp-cast:not(:disabled)):not(.mp-relief-btn) .mp-relief[data-relief="pets"]{background-image:url("../assets/themes/art/icons/relief-pets.png")}
-html[data-mp-theme] #pf2e-mobile-player .mp-relief[data-relief="spark"]{background-image:url("../assets/themes/art/icons/relief-spark.png")}
-html[data-mp-theme="pergament"] #pf2e-mobile-player .mp-relief[data-relief="spark"]{background-image:url("../assets/themes/art/icons/relief-spark-ink.png")}
-html[data-mp-theme="pergament"] #pf2e-mobile-player :is(button.mp-primary:not(:disabled),button.mp-cast:not(:disabled)):not(.mp-relief-btn) .mp-relief[data-relief="spark"]{background-image:url("../assets/themes/art/icons/relief-spark.png")}
-html[data-mp-theme="pergament"] #pf2e-mobile-player .mp-plan-slot[data-state=empty] .mp-primary .mp-relief[data-relief="spark"]{background-image:url("../assets/themes/art/icons/relief-spark-ink.png")}
-html[data-mp-theme] #pf2e-mobile-player .mp-relief[data-relief="undo"]{background-image:url("../assets/themes/art/icons/relief-undo.png")}
-html[data-mp-theme="pergament"] #pf2e-mobile-player .mp-relief[data-relief="undo"]{background-image:url("../assets/themes/art/icons/relief-undo-ink.png")}
-html[data-mp-theme="pergament"] #pf2e-mobile-player :is(button.mp-primary:not(:disabled),button.mp-cast:not(:disabled)):not(.mp-relief-btn) .mp-relief[data-relief="undo"]{background-image:url("../assets/themes/art/icons/relief-undo.png")}
-html[data-mp-theme] #pf2e-mobile-player .mp-relief[data-relief="feats"]{background-image:url("../assets/themes/art/icons/relief-feats.png")}
-html[data-mp-theme="pergament"] #pf2e-mobile-player .mp-relief[data-relief="feats"]{background-image:url("../assets/themes/art/icons/relief-feats-ink.png")}
-html[data-mp-theme="pergament"] #pf2e-mobile-player :is(button.mp-primary:not(:disabled),button.mp-cast:not(:disabled)):not(.mp-relief-btn) .mp-relief[data-relief="feats"]{background-image:url("../assets/themes/art/icons/relief-feats.png")}
-html[data-mp-theme] #pf2e-mobile-player .mp-relief[data-relief="trash"]{background-image:url("../assets/themes/art/icons/relief-trash.png")}
-html[data-mp-theme="pergament"] #pf2e-mobile-player .mp-relief[data-relief="trash"]{background-image:url("../assets/themes/art/icons/relief-trash-ink.png")}
-html[data-mp-theme="pergament"] #pf2e-mobile-player :is(button.mp-primary:not(:disabled),button.mp-cast:not(:disabled)):not(.mp-relief-btn) .mp-relief[data-relief="trash"]{background-image:url("../assets/themes/art/icons/relief-trash.png")}
-html[data-mp-theme] #pf2e-mobile-player .mp-tabs button[data-codex-section="Build"]{--codex-nav:url("../assets/themes/art/icons/relief-development.png")}
-html[data-mp-theme] #pf2e-mobile-player .mp-tabs button[data-codex-section="About"]{--codex-nav:url("../assets/themes/art/icons/relief-character.png")}
-html[data-mp-theme] #pf2e-mobile-player .mp-tabs button[data-codex-section="Combat"]{--codex-nav:url("../assets/themes/art/icons/relief-d20.png")}
-html[data-mp-theme] #pf2e-mobile-player .mp-tabs button[data-codex-section="Defense"]{--codex-nav:url("../assets/themes/art/icons/relief-shield.png")}
-html[data-mp-theme] #pf2e-mobile-player .mp-tabs button[data-codex-section="Offense"]{--codex-nav:url("../assets/themes/art/icons/relief-actions.png")}
-html[data-mp-theme] #pf2e-mobile-player .mp-tabs button[data-codex-section="Gear"]{--codex-nav:url("../assets/themes/art/icons/relief-inventory.png")}
-html[data-mp-theme] #pf2e-mobile-player .mp-tabs button[data-codex-section="Skills"]{--codex-nav:url("../assets/themes/art/icons/relief-skills.png")}
-html[data-mp-theme] #pf2e-mobile-player .mp-tabs button[data-codex-section="Spells"]{--codex-nav:url("../assets/themes/art/icons/relief-spark.png")}
-html[data-mp-theme] #pf2e-mobile-player .mp-tabs button[data-codex-section="Pets"]{--codex-nav:url("../assets/themes/art/icons/relief-pets.png")}
-html[data-mp-theme] #pf2e-mobile-player .mp-tabs button[data-codex-section="Feats"]{--codex-nav:url("../assets/themes/art/icons/relief-feats.png")}
-html[data-mp-theme] #pf2e-mobile-player .mp-tabs button[data-codex-section="Actions"]{--codex-nav:url("../assets/themes/art/icons/relief-lightning.png")}
-html[data-mp-theme] #pf2e-mobile-player .mp-tabs button[data-codex-section="Menu"]{--codex-nav:url("../assets/themes/art/icons/relief-menu.png")}
+html[data-mp-theme] #pf2e-mobile-player .mp-relief[data-relief="boot"]{background-image:url("../assets/themes/art/icons-v2/eisen/128/relief-boot.png")}
+html[data-mp-theme="pergament"] #pf2e-mobile-player .mp-relief[data-relief="boot"]{background-image:url("../assets/themes/art/icons-v2/pergament/128/relief-boot.png")}
+html[data-mp-theme="pergament"] #pf2e-mobile-player :is(button.mp-primary:not(:disabled),button.mp-cast:not(:disabled)):not(.mp-relief-btn) .mp-relief[data-relief="boot"]{background-image:url("../assets/themes/art/icons-v2/pergament-leder/128/relief-boot.png")}
+html[data-mp-theme] #pf2e-mobile-player .mp-relief[data-relief="hand"]{background-image:url("../assets/themes/art/icons-v2/eisen/128/relief-hand.png")}
+html[data-mp-theme="pergament"] #pf2e-mobile-player .mp-relief[data-relief="hand"]{background-image:url("../assets/themes/art/icons-v2/pergament/128/relief-hand.png")}
+html[data-mp-theme="pergament"] #pf2e-mobile-player :is(button.mp-primary:not(:disabled),button.mp-cast:not(:disabled)):not(.mp-relief-btn) .mp-relief[data-relief="hand"]{background-image:url("../assets/themes/art/icons-v2/pergament-leder/128/relief-hand.png")}
+html[data-mp-theme] #pf2e-mobile-player .mp-relief[data-relief="development"]{background-image:url("../assets/themes/art/icons-v2/eisen/128/relief-development.png")}
+html[data-mp-theme="pergament"] #pf2e-mobile-player .mp-relief[data-relief="development"]{background-image:url("../assets/themes/art/icons-v2/pergament/128/relief-development.png")}
+html[data-mp-theme="pergament"] #pf2e-mobile-player :is(button.mp-primary:not(:disabled),button.mp-cast:not(:disabled)):not(.mp-relief-btn) .mp-relief[data-relief="development"]{background-image:url("../assets/themes/art/icons-v2/pergament-leder/128/relief-development.png")}
+html[data-mp-theme] #pf2e-mobile-player .mp-relief[data-relief="inventory"]{background-image:url("../assets/themes/art/icons-v2/eisen/128/relief-inventory.png")}
+html[data-mp-theme="pergament"] #pf2e-mobile-player .mp-relief[data-relief="inventory"]{background-image:url("../assets/themes/art/icons-v2/pergament/128/relief-inventory.png")}
+html[data-mp-theme="pergament"] #pf2e-mobile-player :is(button.mp-primary:not(:disabled),button.mp-cast:not(:disabled)):not(.mp-relief-btn) .mp-relief[data-relief="inventory"]{background-image:url("../assets/themes/art/icons-v2/pergament-leder/128/relief-inventory.png")}
+html[data-mp-theme] #pf2e-mobile-player .mp-relief[data-relief="filter"]{background-image:url("../assets/themes/art/icons-v2/eisen/128/relief-filter.png")}
+html[data-mp-theme="pergament"] #pf2e-mobile-player .mp-relief[data-relief="filter"]{background-image:url("../assets/themes/art/icons-v2/pergament/128/relief-filter.png")}
+html[data-mp-theme="pergament"] #pf2e-mobile-player :is(button.mp-primary:not(:disabled),button.mp-cast:not(:disabled)):not(.mp-relief-btn) .mp-relief[data-relief="filter"]{background-image:url("../assets/themes/art/icons-v2/pergament-leder/128/relief-filter.png")}
+html[data-mp-theme] #pf2e-mobile-player .mp-relief[data-relief="bow"]{background-image:url("../assets/themes/art/icons-v2/eisen/128/relief-bow.png")}
+html[data-mp-theme="pergament"] #pf2e-mobile-player .mp-relief[data-relief="bow"]{background-image:url("../assets/themes/art/icons-v2/pergament/128/relief-bow.png")}
+html[data-mp-theme="pergament"] #pf2e-mobile-player :is(button.mp-primary:not(:disabled),button.mp-cast:not(:disabled)):not(.mp-relief-btn) .mp-relief[data-relief="bow"]{background-image:url("../assets/themes/art/icons-v2/pergament-leder/128/relief-bow.png")}
+html[data-mp-theme] #pf2e-mobile-player .mp-relief[data-relief="actions"]{background-image:url("../assets/themes/art/icons-v2/eisen/128/relief-actions.png")}
+html[data-mp-theme="pergament"] #pf2e-mobile-player .mp-relief[data-relief="actions"]{background-image:url("../assets/themes/art/icons-v2/pergament/128/relief-actions.png")}
+html[data-mp-theme="pergament"] #pf2e-mobile-player :is(button.mp-primary:not(:disabled),button.mp-cast:not(:disabled)):not(.mp-relief-btn) .mp-relief[data-relief="actions"]{background-image:url("../assets/themes/art/icons-v2/pergament-leder/128/relief-actions.png")}
+html[data-mp-theme="pergament"] #pf2e-mobile-player .mp-plan-slot[data-state=empty] .mp-primary .mp-relief[data-relief="actions"]{background-image:url("../assets/themes/art/icons-v2/pergament/128/relief-actions.png")}
+html[data-mp-theme] #pf2e-mobile-player .mp-relief[data-relief="check"]{background-image:url("../assets/themes/art/icons-v2/eisen/128/relief-check.png")}
+html[data-mp-theme="pergament"] #pf2e-mobile-player .mp-relief[data-relief="check"]{background-image:url("../assets/themes/art/icons-v2/pergament/128/relief-check.png")}
+html[data-mp-theme="pergament"] #pf2e-mobile-player :is(button.mp-primary:not(:disabled),button.mp-cast:not(:disabled)):not(.mp-relief-btn) .mp-relief[data-relief="check"]{background-image:url("../assets/themes/art/icons-v2/pergament-leder/128/relief-check.png")}
+html[data-mp-theme] #pf2e-mobile-player .mp-relief[data-relief="menu"]{background-image:url("../assets/themes/art/icons-v2/eisen/128/relief-menu.png")}
+html[data-mp-theme="pergament"] #pf2e-mobile-player .mp-relief[data-relief="menu"]{background-image:url("../assets/themes/art/icons-v2/pergament/128/relief-menu.png")}
+html[data-mp-theme="pergament"] #pf2e-mobile-player :is(button.mp-primary:not(:disabled),button.mp-cast:not(:disabled)):not(.mp-relief-btn) .mp-relief[data-relief="menu"]{background-image:url("../assets/themes/art/icons-v2/pergament-leder/128/relief-menu.png")}
+html[data-mp-theme] #pf2e-mobile-player .mp-relief[data-relief="book"]{background-image:url("../assets/themes/art/icons-v2/eisen/128/relief-book.png")}
+html[data-mp-theme="pergament"] #pf2e-mobile-player .mp-relief[data-relief="book"]{background-image:url("../assets/themes/art/icons-v2/pergament/128/relief-book.png")}
+html[data-mp-theme="pergament"] #pf2e-mobile-player :is(button.mp-primary:not(:disabled),button.mp-cast:not(:disabled)):not(.mp-relief-btn) .mp-relief[data-relief="book"]{background-image:url("../assets/themes/art/icons-v2/pergament-leder/128/relief-book.png")}
+html[data-mp-theme="pergament"] #pf2e-mobile-player .mp-plan-slot[data-state=empty] .mp-primary .mp-relief[data-relief="book"]{background-image:url("../assets/themes/art/icons-v2/pergament/128/relief-book.png")}
+html[data-mp-theme] #pf2e-mobile-player .mp-relief[data-relief="equip"]{background-image:url("../assets/themes/art/icons-v2/eisen/128/relief-equip.png")}
+html[data-mp-theme="pergament"] #pf2e-mobile-player .mp-relief[data-relief="equip"]{background-image:url("../assets/themes/art/icons-v2/pergament/128/relief-equip.png")}
+html[data-mp-theme="pergament"] #pf2e-mobile-player :is(button.mp-primary:not(:disabled),button.mp-cast:not(:disabled)):not(.mp-relief-btn) .mp-relief[data-relief="equip"]{background-image:url("../assets/themes/art/icons-v2/pergament-leder/128/relief-equip.png")}
+html[data-mp-theme] #pf2e-mobile-player .mp-relief[data-relief="skills"]{background-image:url("../assets/themes/art/icons-v2/eisen/128/relief-skills.png")}
+html[data-mp-theme="pergament"] #pf2e-mobile-player .mp-relief[data-relief="skills"]{background-image:url("../assets/themes/art/icons-v2/pergament/128/relief-skills.png")}
+html[data-mp-theme="pergament"] #pf2e-mobile-player :is(button.mp-primary:not(:disabled),button.mp-cast:not(:disabled)):not(.mp-relief-btn) .mp-relief[data-relief="skills"]{background-image:url("../assets/themes/art/icons-v2/pergament-leder/128/relief-skills.png")}
+html[data-mp-theme] #pf2e-mobile-player .mp-relief[data-relief="character"]{background-image:url("../assets/themes/art/icons-v2/eisen/128/relief-character.png")}
+html[data-mp-theme="pergament"] #pf2e-mobile-player .mp-relief[data-relief="character"]{background-image:url("../assets/themes/art/icons-v2/pergament/128/relief-character.png")}
+html[data-mp-theme="pergament"] #pf2e-mobile-player :is(button.mp-primary:not(:disabled),button.mp-cast:not(:disabled)):not(.mp-relief-btn) .mp-relief[data-relief="character"]{background-image:url("../assets/themes/art/icons-v2/pergament-leder/128/relief-character.png")}
+html[data-mp-theme] #pf2e-mobile-player .mp-relief[data-relief="chat"]{background-image:url("../assets/themes/art/icons-v2/eisen/128/relief-chat.png")}
+html[data-mp-theme="pergament"] #pf2e-mobile-player .mp-relief[data-relief="chat"]{background-image:url("../assets/themes/art/icons-v2/pergament/128/relief-chat.png")}
+html[data-mp-theme="pergament"] #pf2e-mobile-player :is(button.mp-primary:not(:disabled),button.mp-cast:not(:disabled)):not(.mp-relief-btn) .mp-relief[data-relief="chat"]{background-image:url("../assets/themes/art/icons-v2/pergament-leder/128/relief-chat.png")}
+html[data-mp-theme] #pf2e-mobile-player .mp-relief[data-relief="worn"]{background-image:url("../assets/themes/art/icons-v2/eisen/128/relief-worn.png")}
+html[data-mp-theme="pergament"] #pf2e-mobile-player .mp-relief[data-relief="worn"]{background-image:url("../assets/themes/art/icons-v2/pergament/128/relief-worn.png")}
+html[data-mp-theme="pergament"] #pf2e-mobile-player :is(button.mp-primary:not(:disabled),button.mp-cast:not(:disabled)):not(.mp-relief-btn) .mp-relief[data-relief="worn"]{background-image:url("../assets/themes/art/icons-v2/pergament-leder/128/relief-worn.png")}
+html[data-mp-theme] #pf2e-mobile-player .mp-relief[data-relief="shield"]{background-image:url("../assets/themes/art/icons-v2/eisen/128/relief-shield.png")}
+html[data-mp-theme="pergament"] #pf2e-mobile-player .mp-relief[data-relief="shield"]{background-image:url("../assets/themes/art/icons-v2/pergament/128/relief-shield.png")}
+html[data-mp-theme="pergament"] #pf2e-mobile-player :is(button.mp-primary:not(:disabled),button.mp-cast:not(:disabled)):not(.mp-relief-btn) .mp-relief[data-relief="shield"]{background-image:url("../assets/themes/art/icons-v2/pergament-leder/128/relief-shield.png")}
+html[data-mp-theme] #pf2e-mobile-player .mp-relief[data-relief="info"]{background-image:url("../assets/themes/art/icons-v2/eisen/128/relief-info.png")}
+html[data-mp-theme="pergament"] #pf2e-mobile-player .mp-relief[data-relief="info"]{background-image:url("../assets/themes/art/icons-v2/pergament/128/relief-info.png")}
+html[data-mp-theme="pergament"] #pf2e-mobile-player :is(button.mp-primary:not(:disabled),button.mp-cast:not(:disabled)):not(.mp-relief-btn) .mp-relief[data-relief="info"]{background-image:url("../assets/themes/art/icons-v2/pergament-leder/128/relief-info.png")}
+html[data-mp-theme] #pf2e-mobile-player .mp-relief[data-relief="flask"]{background-image:url("../assets/themes/art/icons-v2/eisen/128/relief-flask.png")}
+html[data-mp-theme="pergament"] #pf2e-mobile-player .mp-relief[data-relief="flask"]{background-image:url("../assets/themes/art/icons-v2/pergament/128/relief-flask.png")}
+html[data-mp-theme="pergament"] #pf2e-mobile-player :is(button.mp-primary:not(:disabled),button.mp-cast:not(:disabled)):not(.mp-relief-btn) .mp-relief[data-relief="flask"]{background-image:url("../assets/themes/art/icons-v2/pergament-leder/128/relief-flask.png")}
+html[data-mp-theme] #pf2e-mobile-player .mp-relief[data-relief="stow"]{background-image:url("../assets/themes/art/icons-v2/eisen/128/relief-stow.png")}
+html[data-mp-theme="pergament"] #pf2e-mobile-player .mp-relief[data-relief="stow"]{background-image:url("../assets/themes/art/icons-v2/pergament/128/relief-stow.png")}
+html[data-mp-theme="pergament"] #pf2e-mobile-player :is(button.mp-primary:not(:disabled),button.mp-cast:not(:disabled)):not(.mp-relief-btn) .mp-relief[data-relief="stow"]{background-image:url("../assets/themes/art/icons-v2/pergament-leder/128/relief-stow.png")}
+html[data-mp-theme] #pf2e-mobile-player .mp-relief[data-relief="unstow"]{background-image:url("../assets/themes/art/icons-v2/eisen/128/relief-unstow.png")}
+html[data-mp-theme="pergament"] #pf2e-mobile-player .mp-relief[data-relief="unstow"]{background-image:url("../assets/themes/art/icons-v2/pergament/128/relief-unstow.png")}
+html[data-mp-theme="pergament"] #pf2e-mobile-player :is(button.mp-primary:not(:disabled),button.mp-cast:not(:disabled)):not(.mp-relief-btn) .mp-relief[data-relief="unstow"]{background-image:url("../assets/themes/art/icons-v2/pergament-leder/128/relief-unstow.png")}
+html[data-mp-theme] #pf2e-mobile-player .mp-relief[data-relief="d20"]{background-image:url("../assets/themes/art/icons-v2/eisen/128/relief-d20.png")}
+html[data-mp-theme="pergament"] #pf2e-mobile-player .mp-relief[data-relief="d20"]{background-image:url("../assets/themes/art/icons-v2/pergament/128/relief-d20.png")}
+html[data-mp-theme="pergament"] #pf2e-mobile-player :is(button.mp-primary:not(:disabled),button.mp-cast:not(:disabled)):not(.mp-relief-btn) .mp-relief[data-relief="d20"]{background-image:url("../assets/themes/art/icons-v2/pergament-leder/128/relief-d20.png")}
+html[data-mp-theme] #pf2e-mobile-player .mp-relief[data-relief="lightning"]{background-image:url("../assets/themes/art/icons-v2/eisen/128/relief-lightning.png")}
+html[data-mp-theme="pergament"] #pf2e-mobile-player .mp-relief[data-relief="lightning"]{background-image:url("../assets/themes/art/icons-v2/pergament/128/relief-lightning.png")}
+html[data-mp-theme="pergament"] #pf2e-mobile-player :is(button.mp-primary:not(:disabled),button.mp-cast:not(:disabled)):not(.mp-relief-btn) .mp-relief[data-relief="lightning"]{background-image:url("../assets/themes/art/icons-v2/pergament-leder/128/relief-lightning.png")}
+html[data-mp-theme] #pf2e-mobile-player .mp-relief[data-relief="pets"]{background-image:url("../assets/themes/art/icons-v2/eisen/128/relief-pets.png")}
+html[data-mp-theme="pergament"] #pf2e-mobile-player .mp-relief[data-relief="pets"]{background-image:url("../assets/themes/art/icons-v2/pergament/128/relief-pets.png")}
+html[data-mp-theme="pergament"] #pf2e-mobile-player :is(button.mp-primary:not(:disabled),button.mp-cast:not(:disabled)):not(.mp-relief-btn) .mp-relief[data-relief="pets"]{background-image:url("../assets/themes/art/icons-v2/pergament-leder/128/relief-pets.png")}
+html[data-mp-theme] #pf2e-mobile-player .mp-relief[data-relief="spark"]{background-image:url("../assets/themes/art/icons-v2/eisen/128/relief-spark.png")}
+html[data-mp-theme="pergament"] #pf2e-mobile-player .mp-relief[data-relief="spark"]{background-image:url("../assets/themes/art/icons-v2/pergament/128/relief-spark.png")}
+html[data-mp-theme="pergament"] #pf2e-mobile-player :is(button.mp-primary:not(:disabled),button.mp-cast:not(:disabled)):not(.mp-relief-btn) .mp-relief[data-relief="spark"]{background-image:url("../assets/themes/art/icons-v2/pergament-leder/128/relief-spark.png")}
+html[data-mp-theme="pergament"] #pf2e-mobile-player .mp-plan-slot[data-state=empty] .mp-primary .mp-relief[data-relief="spark"]{background-image:url("../assets/themes/art/icons-v2/pergament/128/relief-spark.png")}
+html[data-mp-theme] #pf2e-mobile-player .mp-relief[data-relief="undo"]{background-image:url("../assets/themes/art/icons-v2/eisen/128/relief-undo.png")}
+html[data-mp-theme="pergament"] #pf2e-mobile-player .mp-relief[data-relief="undo"]{background-image:url("../assets/themes/art/icons-v2/pergament/128/relief-undo.png")}
+html[data-mp-theme="pergament"] #pf2e-mobile-player :is(button.mp-primary:not(:disabled),button.mp-cast:not(:disabled)):not(.mp-relief-btn) .mp-relief[data-relief="undo"]{background-image:url("../assets/themes/art/icons-v2/pergament-leder/128/relief-undo.png")}
+html[data-mp-theme] #pf2e-mobile-player .mp-relief[data-relief="feats"]{background-image:url("../assets/themes/art/icons-v2/eisen/128/relief-feats.png")}
+html[data-mp-theme="pergament"] #pf2e-mobile-player .mp-relief[data-relief="feats"]{background-image:url("../assets/themes/art/icons-v2/pergament/128/relief-feats.png")}
+html[data-mp-theme="pergament"] #pf2e-mobile-player :is(button.mp-primary:not(:disabled),button.mp-cast:not(:disabled)):not(.mp-relief-btn) .mp-relief[data-relief="feats"]{background-image:url("../assets/themes/art/icons-v2/pergament-leder/128/relief-feats.png")}
+html[data-mp-theme] #pf2e-mobile-player .mp-relief[data-relief="trash"]{background-image:url("../assets/themes/art/icons-v2/eisen/128/relief-trash.png")}
+html[data-mp-theme="pergament"] #pf2e-mobile-player .mp-relief[data-relief="trash"]{background-image:url("../assets/themes/art/icons-v2/pergament/128/relief-trash.png")}
+html[data-mp-theme="pergament"] #pf2e-mobile-player :is(button.mp-primary:not(:disabled),button.mp-cast:not(:disabled)):not(.mp-relief-btn) .mp-relief[data-relief="trash"]{background-image:url("../assets/themes/art/icons-v2/pergament-leder/128/relief-trash.png")}
+html[data-mp-theme] #pf2e-mobile-player .mp-tabs button[data-codex-section="Build"]{--codex-nav:url("../assets/themes/art/icons-v2/eisen/128/relief-development.png")}
+html[data-mp-theme] #pf2e-mobile-player .mp-tabs button[data-codex-section="About"]{--codex-nav:url("../assets/themes/art/icons-v2/eisen/128/relief-character.png")}
+html[data-mp-theme] #pf2e-mobile-player .mp-tabs button[data-codex-section="Combat"]{--codex-nav:url("../assets/themes/art/icons-v2/eisen/128/relief-d20.png")}
+html[data-mp-theme] #pf2e-mobile-player .mp-tabs button[data-codex-section="Defense"]{--codex-nav:url("../assets/themes/art/icons-v2/eisen/128/relief-shield.png")}
+html[data-mp-theme] #pf2e-mobile-player .mp-tabs button[data-codex-section="Offense"]{--codex-nav:url("../assets/themes/art/icons-v2/eisen/128/relief-actions.png")}
+html[data-mp-theme] #pf2e-mobile-player .mp-tabs button[data-codex-section="Gear"]{--codex-nav:url("../assets/themes/art/icons-v2/eisen/128/relief-inventory.png")}
+html[data-mp-theme] #pf2e-mobile-player .mp-tabs button[data-codex-section="Skills"]{--codex-nav:url("../assets/themes/art/icons-v2/eisen/128/relief-skills.png")}
+html[data-mp-theme] #pf2e-mobile-player .mp-tabs button[data-codex-section="Spells"]{--codex-nav:url("../assets/themes/art/icons-v2/eisen/128/relief-spark.png")}
+html[data-mp-theme] #pf2e-mobile-player .mp-tabs button[data-codex-section="Pets"]{--codex-nav:url("../assets/themes/art/icons-v2/eisen/128/relief-pets.png")}
+html[data-mp-theme] #pf2e-mobile-player .mp-tabs button[data-codex-section="Feats"]{--codex-nav:url("../assets/themes/art/icons-v2/eisen/128/relief-feats.png")}
+html[data-mp-theme] #pf2e-mobile-player .mp-tabs button[data-codex-section="Actions"]{--codex-nav:url("../assets/themes/art/icons-v2/eisen/128/relief-lightning.png")}
+html[data-mp-theme] #pf2e-mobile-player .mp-tabs button[data-codex-section="Menu"]{--codex-nav:url("../assets/themes/art/icons-v2/eisen/128/relief-menu.png")}
 html[data-mp-theme] #pf2e-mobile-player .mp-tabs button.active[data-codex-section]{background-position:center 5px,center}
 @media(max-height:500px){html[data-mp-theme] #pf2e-mobile-player .mp-tabs button.active[data-codex-section]{background-position:center 3px,center}}
 @media(min-width:1024px) and (orientation:landscape){html[data-mp-theme] #pf2e-mobile-player .mp-tabs button.active[data-codex-section]{background-position:var(--mp-space-3) center,center}}
@@ -282,17 +282,32 @@ html[data-mp-theme] #pf2e-mobile-player :is(button.mp-glyph-btn,button.mp-step,b
 html[data-mp-theme=pergament] #pf2e-mobile-player .mp-tabs button.active{background-color:var(--mp-surface-1);background-image:var(--art-nav-active-icon,var(--codex-nav)),var(--art-panel);color:var(--mp-heading);text-shadow:none;box-shadow:inset 0 2px 0 #fff0c8,inset 0 -3px 4px #85522466;}
 html[data-mp-theme=pergament] #pf2e-mobile-player .mp-tabs button.active::after{border-color:var(--mp-edge);}
 html[data-mp-theme=pergament] #pf2e-mobile-player .mp-tabs button.active:focus-visible{outline:2px solid #452718;outline-offset:-4px;}
-html[data-mp-theme=pergament] #pf2e-mobile-player .mp-tabs button[data-codex-section="Build"]{--art-nav-active-icon:url("../assets/themes/art/icons/relief-development-ink.png")}
-html[data-mp-theme=pergament] #pf2e-mobile-player .mp-tabs button[data-codex-section="About"]{--art-nav-active-icon:url("../assets/themes/art/icons/relief-character-ink.png")}
-html[data-mp-theme=pergament] #pf2e-mobile-player .mp-tabs button[data-codex-section="Combat"]{--art-nav-active-icon:url("../assets/themes/art/icons/relief-d20-ink.png")}
-html[data-mp-theme=pergament] #pf2e-mobile-player .mp-tabs button[data-codex-section="Defense"]{--art-nav-active-icon:url("../assets/themes/art/icons/relief-shield-ink.png")}
-html[data-mp-theme=pergament] #pf2e-mobile-player .mp-tabs button[data-codex-section="Offense"]{--art-nav-active-icon:url("../assets/themes/art/icons/relief-actions-ink.png")}
-html[data-mp-theme=pergament] #pf2e-mobile-player .mp-tabs button[data-codex-section="Gear"]{--art-nav-active-icon:url("../assets/themes/art/icons/relief-inventory-ink.png")}
-html[data-mp-theme=pergament] #pf2e-mobile-player .mp-tabs button[data-codex-section="Skills"]{--art-nav-active-icon:url("../assets/themes/art/icons/relief-skills-ink.png")}
-html[data-mp-theme=pergament] #pf2e-mobile-player .mp-tabs button[data-codex-section="Spells"]{--art-nav-active-icon:url("../assets/themes/art/icons/relief-spark-ink.png")}
-html[data-mp-theme=pergament] #pf2e-mobile-player .mp-tabs button[data-codex-section="Pets"]{--art-nav-active-icon:url("../assets/themes/art/icons/relief-pets-ink.png")}
-html[data-mp-theme=pergament] #pf2e-mobile-player .mp-tabs button[data-codex-section="Feats"]{--art-nav-active-icon:url("../assets/themes/art/icons/relief-feats-ink.png")}
-html[data-mp-theme=pergament] #pf2e-mobile-player .mp-tabs button[data-codex-section="Actions"]{--art-nav-active-icon:url("../assets/themes/art/icons/relief-lightning-ink.png")}
-html[data-mp-theme=pergament] #pf2e-mobile-player .mp-tabs button[data-codex-section="Menu"]{--art-nav-active-icon:url("../assets/themes/art/icons/relief-menu-ink.png")}
-html[data-mp-theme] #pf2e-mobile-player .mp-tabs button[data-codex-section="Group"]{--codex-nav:url("../assets/themes/art/icons/relief-party.png")}
-html[data-mp-theme=pergament] #pf2e-mobile-player .mp-tabs button[data-codex-section="Group"]{--art-nav-active-icon:url("../assets/themes/art/icons/relief-party-ink.png")}
+html[data-mp-theme=pergament] #pf2e-mobile-player .mp-tabs button[data-codex-section="Build"]{--art-nav-active-icon:url("../assets/themes/art/icons-v2/pergament/128/relief-development.png")}
+html[data-mp-theme=pergament] #pf2e-mobile-player .mp-tabs button[data-codex-section="About"]{--art-nav-active-icon:url("../assets/themes/art/icons-v2/pergament/128/relief-character.png")}
+html[data-mp-theme=pergament] #pf2e-mobile-player .mp-tabs button[data-codex-section="Combat"]{--art-nav-active-icon:url("../assets/themes/art/icons-v2/pergament/128/relief-d20.png")}
+html[data-mp-theme=pergament] #pf2e-mobile-player .mp-tabs button[data-codex-section="Defense"]{--art-nav-active-icon:url("../assets/themes/art/icons-v2/pergament/128/relief-shield.png")}
+html[data-mp-theme=pergament] #pf2e-mobile-player .mp-tabs button[data-codex-section="Offense"]{--art-nav-active-icon:url("../assets/themes/art/icons-v2/pergament/128/relief-actions.png")}
+html[data-mp-theme=pergament] #pf2e-mobile-player .mp-tabs button[data-codex-section="Gear"]{--art-nav-active-icon:url("../assets/themes/art/icons-v2/pergament/128/relief-inventory.png")}
+html[data-mp-theme=pergament] #pf2e-mobile-player .mp-tabs button[data-codex-section="Skills"]{--art-nav-active-icon:url("../assets/themes/art/icons-v2/pergament/128/relief-skills.png")}
+html[data-mp-theme=pergament] #pf2e-mobile-player .mp-tabs button[data-codex-section="Spells"]{--art-nav-active-icon:url("../assets/themes/art/icons-v2/pergament/128/relief-spark.png")}
+html[data-mp-theme=pergament] #pf2e-mobile-player .mp-tabs button[data-codex-section="Pets"]{--art-nav-active-icon:url("../assets/themes/art/icons-v2/pergament/128/relief-pets.png")}
+html[data-mp-theme=pergament] #pf2e-mobile-player .mp-tabs button[data-codex-section="Feats"]{--art-nav-active-icon:url("../assets/themes/art/icons-v2/pergament/128/relief-feats.png")}
+html[data-mp-theme=pergament] #pf2e-mobile-player .mp-tabs button[data-codex-section="Actions"]{--art-nav-active-icon:url("../assets/themes/art/icons-v2/pergament/128/relief-lightning.png")}
+html[data-mp-theme=pergament] #pf2e-mobile-player .mp-tabs button[data-codex-section="Menu"]{--art-nav-active-icon:url("../assets/themes/art/icons-v2/pergament/128/relief-menu.png")}
+html[data-mp-theme] #pf2e-mobile-player .mp-tabs button[data-codex-section="Group"]{--codex-nav:url("../assets/themes/art/icons-v2/eisen/128/relief-party-inventory.png")}
+html[data-mp-theme=pergament] #pf2e-mobile-player .mp-tabs button[data-codex-section="Group"]{--art-nav-active-icon:url("../assets/themes/art/icons-v2/pergament/128/relief-party-inventory.png")}
+
+/* Art.4 Icon-Familie: Pergament-Navigation (inaktiv) auf dunklem Leder nutzt die helle Messingrolle */
+html[data-mp-theme=pergament] #pf2e-mobile-player .mp-tabs button[data-codex-section="Build"]{--codex-nav:url("../assets/themes/art/icons-v2/pergament-leder/128/relief-development.png")}
+html[data-mp-theme=pergament] #pf2e-mobile-player .mp-tabs button[data-codex-section="About"]{--codex-nav:url("../assets/themes/art/icons-v2/pergament-leder/128/relief-character.png")}
+html[data-mp-theme=pergament] #pf2e-mobile-player .mp-tabs button[data-codex-section="Combat"]{--codex-nav:url("../assets/themes/art/icons-v2/pergament-leder/128/relief-d20.png")}
+html[data-mp-theme=pergament] #pf2e-mobile-player .mp-tabs button[data-codex-section="Defense"]{--codex-nav:url("../assets/themes/art/icons-v2/pergament-leder/128/relief-shield.png")}
+html[data-mp-theme=pergament] #pf2e-mobile-player .mp-tabs button[data-codex-section="Offense"]{--codex-nav:url("../assets/themes/art/icons-v2/pergament-leder/128/relief-actions.png")}
+html[data-mp-theme=pergament] #pf2e-mobile-player .mp-tabs button[data-codex-section="Gear"]{--codex-nav:url("../assets/themes/art/icons-v2/pergament-leder/128/relief-inventory.png")}
+html[data-mp-theme=pergament] #pf2e-mobile-player .mp-tabs button[data-codex-section="Skills"]{--codex-nav:url("../assets/themes/art/icons-v2/pergament-leder/128/relief-skills.png")}
+html[data-mp-theme=pergament] #pf2e-mobile-player .mp-tabs button[data-codex-section="Spells"]{--codex-nav:url("../assets/themes/art/icons-v2/pergament-leder/128/relief-spark.png")}
+html[data-mp-theme=pergament] #pf2e-mobile-player .mp-tabs button[data-codex-section="Pets"]{--codex-nav:url("../assets/themes/art/icons-v2/pergament-leder/128/relief-pets.png")}
+html[data-mp-theme=pergament] #pf2e-mobile-player .mp-tabs button[data-codex-section="Feats"]{--codex-nav:url("../assets/themes/art/icons-v2/pergament-leder/128/relief-feats.png")}
+html[data-mp-theme=pergament] #pf2e-mobile-player .mp-tabs button[data-codex-section="Actions"]{--codex-nav:url("../assets/themes/art/icons-v2/pergament-leder/128/relief-lightning.png")}
+html[data-mp-theme=pergament] #pf2e-mobile-player .mp-tabs button[data-codex-section="Menu"]{--codex-nav:url("../assets/themes/art/icons-v2/pergament-leder/128/relief-menu.png")}
+html[data-mp-theme=pergament] #pf2e-mobile-player .mp-tabs button[data-codex-section="Group"]{--codex-nav:url("../assets/themes/art/icons-v2/pergament-leder/128/relief-party-inventory.png")}
