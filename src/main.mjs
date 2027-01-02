@@ -3,6 +3,7 @@ import {loadLeveler, safeLevelerEvaluator} from './leveler-loader.mjs';
 import {rarityMarker} from './rarity.mjs';
 import {actionGlyph,levelBadge,costOf} from './row-badges.mjs';
 import {openPastSlots,validatePastFeat,writePastFeat} from './past-feat.mjs';
+import {checkSwap,swapFeat,dropDraft} from './swap-feat.mjs';
 import {archetypeGate,ownedFacts} from './archetype-gate.mjs';
 import {writeEnabled as pastWriteEnabled} from './build-write.mjs';
 import {enforcePrerequisites,passesRules,ENFORCE_KEY,DEDICATION_KEY} from './prerequisite-policy.mjs';
@@ -291,6 +292,8 @@ function defense(p,a){
 }
 
 function items(p,a,types){const list=(a.items?.contents??[]).filter(i=>types.includes(i.type));if(!list.length)p.append(el('p','mp-muted',t("No entries.")));for(const i of list){const r=line(p,itemName(i),types.length===1?'':typeLabel(i.type));if(types.length===1)r.querySelector('strong').remove();r.classList.add('mp-document-row');if(i.system?.quantity!==undefined)r.append(el('small','',`×${i.system.quantity}`));decorateRow(r,i);expandRow(r,i);}}
+function nameGlyph(strong,item){const g=item&&actionGlyph(el,item);if(g){g.classList.add('mp-act-after');strong.append(' ',g);}return strong;}
+function nameGlyphAsync(strong,entry){const pk=entry&&readablePacks().find(x=>x.collection===entry.pack);if(!pk||!entry.id)return strong;getChoice(pk,entry.id,['feat']).then(doc=>{if(strong.isConnected&&!strong.querySelector('.mp-act'))nameGlyph(strong,doc);}).catch(()=>{});return strong;}
 function decorateRow(r,i){const g=actionGlyph(el,i);if(g){g.classList.add('mp-act-inline');(r.firstElementChild??r).prepend(g);}if(i.type==='feat'||i.type==='spell'){const b=levelBadge(el,i);if(b)r.append(b);}}
 async function runNative(fn){nativeBusy=true;try{return await fn();}finally{nativeBusy=false;pruneRaised();}}
 function nativeRoll(fn){return act(()=>runNative(fn));}
@@ -587,7 +590,7 @@ async function browse(a,types,allowAdd,context={}){
     }catch(e){if(detail.isConnected)detail.replaceChildren(el('p','mp-muted',t('Compendium unavailable.')));}
    },'mp-feat-toggle');
    toggle.setAttribute('aria-expanded','false');toggle.setAttribute('aria-label',names.primary+(mark?` · ${t(mark.rarity)}`:'')+(verdict?.state==='blocked'?` · ${t('Not selectable')}`:''));
-   toggle.append(...[actionGlyph(el,row),title,lvl].filter(Boolean));card.append(toggle,detail);results.append(card);
+   {const g=actionGlyph(el,row);if(g){g.classList.add('mp-act-after');title.firstElementChild.append(' ',g);}}toggle.append(...[title,lvl].filter(Boolean));card.append(toggle,detail);results.append(card);
   }if(found.length>100)results.append(el('p','mp-muted',t('Refine search to see more results.')));}
 
  const verdictMemo=new Map();
@@ -896,13 +899,29 @@ function plannerView(p,a){
   const locOf=i=>String(i.system?.location??'');const actual=(a.items?.contents??[]).filter(i=>i.type==='feat'&&(i.system?.level?.taken===selected||slots.some(sl=>locOf(i)===`${sl.kind}-${selected}`)));
   for(const i of actual){
    const row=el('article','mp-plan-slot mp-historical-feat');row.dataset.ruleKey=i.id;const draft=plan.retraining[i.id];row.dataset.hasDraft=String(!!draft);
-   const title=el('div','mp-history-title');{const lk=locOf(i).split('-')[0];title.append(el('strong','',itemName(i)),el('small','mp-muted',planKind[lk]?t(planKind[lk]):typeLabel(i.type)));}row.append(title);
-   if(draft){const note=el('div','mp-retraining-name');note.append(el('small','mp-muted',t('Retraining draft')),el('strong','',itemName(draft)));row.append(note);}
-   row.append(el('small','mp-auto-rule mp-plan-review'));const controls=el('div','mp-plan-controls');controls.append(descriptionButton(i));
+   const lk=locOf(i).split('-')[0],kindText=planKind[lk]?t(planKind[lk]):typeLabel(i.type);
+   const txt=el('span','mp-identity-text');
+   if(draft){txt.append(el('small','mp-slot-kind',`${kindText} · ${t('Retraining draft')}`),nameGlyphAsync(el('strong','',itemName(draft)),draft));}
+   else txt.append(el('small','mp-slot-kind',kindText),nameGlyph(el('strong','',itemName(i)),i));
    if(retrainingMatches(i,i)){
-    controls.append(button(t('Plan retraining'),()=>browse(a,['feat'],false,{title:`${t('Plan retraining')} · ${t('Character level')} ${selected}`,maxLevel:selected,predicate:f=>retrainingCandidateMatches(a,advancement(a),i,f,{ignoreLevel:true}),leveler:{level:selected,excludeFeat:i.id},evaluate:()=>({state:'review',reason:'Historical prerequisites and later dependencies need review.'}),onChoose:(f,pack)=>saveRetraining(a,i,f,pack.collection)})));
-    if(draft)controls.append(iconBtn('trash','Remove',()=>act(()=>removeRetraining(a,i.id))));
-   }row.append(controls);section.append(row);
+    // Tap the chosen feat: the list opens, picking another one swaps it on the character (backup first).
+    // Without write permission the pick stays a retraining draft.
+    const canSwap=a.isOwner&&pastWriteEnabled()&&!String(i.flags?.pf2e?.grantedBy?.id??'');
+    const swapOnChoose=async(f,pack)=>{
+     const doc=await getChoice(pack,f._id??f.id,['feat']);const res=await checkSwap(a,i.id,doc,pack.collection);
+     const lines=k=>k.map(x=>t(x.key,x.vars??{}));
+     if(res.state==='blocked'){await askConfirm({title:t('Swap not possible'),lines:lines(res.reasons),confirmLabel:t('Back'),danger:true});return;}
+     if(!await askConfirm({title:t('Swap feat?'),message:t('{old} will be replaced by {new} on the character. A backup is made first.',{old:itemName(i),new:itemName(doc)}),lines:lines(res.warnings),confirmLabel:t('Swap feat'),danger:res.warnings.length>0}))return;
+     await act(async()=>{await swapFeat(a,i.id,doc,pack.collection,{confirmed:res});await dropDraft(a,i.id);});
+    };
+    const open=button('',()=>browse(a,['feat'],false,{title:`${t(canSwap?'Swap feat':'Plan retraining')} · ${t('Character level')} ${selected}`,maxLevel:selected,predicate:f=>retrainingCandidateMatches(a,advancement(a),i,f,{ignoreLevel:true}),leveler:{level:selected,excludeFeat:i.id},evaluate:()=>({state:'review',reason:'Historical prerequisites and later dependencies need review.'}),chooseLabel:canSwap?'Swap feat':undefined,onChoose:canSwap?swapOnChoose:(f,pack)=>saveRetraining(a,i,f,pack.collection)}),'mp-slot-row');
+    open.setAttribute('aria-label',`${kindText}: ${txt.querySelector('strong').textContent}`);open.append(txt,el('span','mp-row-chevron'));row.append(open);
+    row.append(descriptionButton(i));
+    if(draft)row.append(iconBtn('trash','Remove',()=>act(()=>removeRetraining(a,i.id)),'mp-danger'));
+    row.append(el('small','mp-auto-rule mp-plan-review'));
+   }else{
+    const title=el('div','mp-history-title');title.append(txt);row.append(title,el('small','mp-auto-rule mp-plan-review'));const controls=el('div','mp-plan-controls');controls.append(descriptionButton(i));row.append(controls);
+   }section.append(row);
   }const openIds=new Set(openPastSlots(a,selected,variants).map(x=>x.key));for(const sl of slots){const have=actual.filter(i=>locOf(i)===`${sl.kind}-${selected}`).length;const want=slots.filter(x=>x.kind===sl.kind).indexOf(sl)+1;if(have>=want)continue;const row=el('article','mp-plan-slot');row.dataset.state='empty';const txt=el('span','mp-identity-text');txt.append(el('small','mp-slot-kind',t(planKind[sl.kind]??sl.kind)),el('strong','mp-not-selected',t('Not selected')));
    if(openIds.has(sl.key)&&a.isOwner&&pastWriteEnabled()){const open=button('',()=>browse(a,['feat'],false,{title:`${t(planKind[sl.kind])} · ${t('Character level')} ${sl.level}`,maxLevel:sl.level,predicate:i=>candidateMatches(a,sl,i,{ignoreLevel:true}),leveler:{level:sl.level},evaluate:i=>validatePastFeat(a,sl,i),chooseLabel:'Add feat',onChoose:async(i,pack)=>{const doc=await getChoice(pack,i._id??i.id,['feat']);if(!await askConfirm({title:t('Add feat to a past level?'),message:t('{name} will be added to the character as {kind} at level {level}. A backup is made first.',{name:itemName(doc),kind:t(planKind[sl.kind]),level:sl.level}),confirmLabel:t('Add feat')}))return;await act(()=>writePastFeat(a,sl,doc));}}),'mp-slot-row');open.append(txt,el('span','mp-row-chevron'));row.append(open);}else row.append(txt);section.append(row);}if(!actual.length&&!slots.length)section.append(el('p','mp-muted',t('No acquired feats for this level.')));
  }
@@ -912,7 +931,7 @@ function plannerView(p,a){
   const open=button('',()=>{if(!saved){browse(a,['feat'],false,pickerOpts());return;}openSheet('slot-'+slot.key,t(planKind[slot.kind]),sheetBuild);},'mp-slot-row');
   open.disabled=typeof game.user?.setFlag!=='function'||typeof game.user?.getFlag!=='function';
   const txt=el('span','mp-identity-text');txt.append(el('small','mp-slot-kind',t(planKind[slot.kind])));
-  if(saved){const pack=readablePacks().find(x=>x.collection===saved.pack);txt.append(el('strong','',pack?itemName({name:saved.name,sourceId:`Compendium.${saved.pack}.Item.${saved.id}`}):t('Compendium unavailable.')));const sm=rarityMarker({rarity:saved.rarity});if(sm){const b=el('small','mp-rarity','');b.dataset.rarity=sm.rarity;b.title=t(sm.rarity);b.setAttribute('role','img');b.setAttribute('aria-label',t(sm.rarity));txt.append(b);}}else txt.append(el('strong','mp-not-selected',t('Not selected')));
+  if(saved){const pack=readablePacks().find(x=>x.collection===saved.pack);txt.append(nameGlyphAsync(el('strong','',pack?itemName({name:saved.name,sourceId:`Compendium.${saved.pack}.Item.${saved.id}`}):t('Compendium unavailable.')),saved));const sm=rarityMarker({rarity:saved.rarity});if(sm){const b=el('small','mp-rarity','');b.dataset.rarity=sm.rarity;b.title=t(sm.rarity);b.setAttribute('role','img');b.setAttribute('aria-label',t(sm.rarity));txt.append(b);}}else txt.append(el('strong','mp-not-selected',t('Not selected')));
   if(saved?.skillSpecs?.length){const done=choicesComplete(saved.skillSpecs,saved.choices);txt.append(el('small',done?'mp-muted':'mp-plan-review',done?saved.skillSpecs.map(sp=>skillName(a,saved.choices[sp.flag])).join(', '):t('Skill choice open')));}
   if(saved?.optionSpecs?.length){const done=optionsComplete(saved.optionSpecs,saved.choices);txt.append(el('small',done?'mp-muted':'mp-plan-review',done?saved.optionSpecs.map(sp=>optionLabel(specOptions(sp,globalThis.CONFIG?.PF2E).find(o=>o.value===saved.choices[sp.flag])??{value:saved.choices[sp.flag],label:saved.choices[sp.flag]})).join(', '):t('Feat choice open')));}
   open.append(txt,el('span','mp-row-chevron'));open.setAttribute('aria-label',`${t(planKind[slot.kind])}: ${saved?txt.querySelector('strong').textContent:t('Not selected')}${saved?.skillSpecs?.length&&choicesComplete(saved.skillSpecs,saved.choices)?' · '+saved.skillSpecs.map(sp=>skillName(a,saved.choices[sp.flag])).join(', '):''}`);row.append(open);
