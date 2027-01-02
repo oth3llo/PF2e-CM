@@ -1191,5 +1191,22 @@
   "PF2EMP.ED_17": "Eigenschaftsrune",
   "PF2EMP.ED_18": "Keine Eigenschaftsrune",
   "PF2EMP.ED_19": "Erlös {price} je Stück",
-  "PF2EMP.ED_20": "Anzahl"
+  "PF2EMP.ED_20": "Anzahl",
+  "PF2EMP.SW_1": "Talent tauschen",
+  "PF2EMP.SW_2": "Talent tauschen?",
+  "PF2EMP.SW_3": "Tausch nicht möglich",
+  "PF2EMP.SW_4": "{old} wird auf dem Charakter durch {new} ersetzt. Vorher wird eine Sicherung angelegt.",
+  "PF2EMP.SW_5": "Dieses Talent kann hier nicht getauscht werden.",
+  "PF2EMP.SW_6": "Dieses Talent wurde von einem anderen Merkmal gewährt.",
+  "PF2EMP.SW_7": "Der Tausch würde auch Gegenstände oder Merkmale entfernen, die sich nicht sicher entfernen lassen.",
+  "PF2EMP.SW_8": "Das neue Talent passt nicht auf diesen Platz.",
+  "PF2EMP.SW_9": "Der Charakter hat dieses Talent bereits.",
+  "PF2EMP.SW_10": "Zusätzlich entfernt: {names}.",
+  "PF2EMP.SW_11": "Das alte Talent hat eventuell Fertigkeitsränge, Sprachen oder Zauber gewährt. Diese bleiben auf dem Bogen stehen und müssen geprüft werden.",
+  "PF2EMP.SW_12": "Die Prüfung der Voraussetzungen ist fehlgeschlagen. Es wird nichts geschrieben.",
+  "PF2EMP.SW_13": "Die Voraussetzungen des neuen Talents sind nicht erfüllt.",
+  "PF2EMP.SW_14": "Die Voraussetzungen des neuen Talents ließen sich nicht vollständig prüfen.",
+  "PF2EMP.SW_15": "{names} würde die Voraussetzungen nicht mehr erfüllen.",
+  "PF2EMP.SW_16": "Die Voraussetzungen von {names} lassen sich nicht mehr prüfen.",
+  "PF2EMP.SW_17": "Die Lage hat sich geändert. Tausch bitte neu prüfen."
 }

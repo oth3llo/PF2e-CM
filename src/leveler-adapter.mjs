@@ -46,7 +46,7 @@ export function dependsOnReplaced(actor,feat,creation){
  return false;
 }
 function leafTypes(node,map,aliases){if(!node)return;if(node.children){for(const c of node.children)leafTypes(c,map,aliases);}else if(node.child)leafTypes(node.child,map,aliases);else if(typeof node.text==='string'){if(!map.has(node.text))map.set(node.text,new Set());map.get(node.text).add(node.type??'unknown');if(typeof node.slug==='string'){if(!aliases.has(node.text))aliases.set(node.text,new Set());aliases.get(node.text).add(node.slug);}}}
-export function prerequisiteContext(actor,level,{excludeSlot=null,excludeFeat=null,plan=null,adv=null,invalidKeys=new Set(),uncertainKeys=new Set(),catalogue=new Set(),unmodeledGrants=false,grantedFeats=new Set(),skillGrantsUnknown=false,retrainingSkillSafe=false,projection=null,plannedArch=null,user=globalThis.game?.user}={}){
+export function prerequisiteContext(actor,level,{excludeSlot=null,excludeFeat=null,plan=null,adv=null,invalidKeys=new Set(),uncertainKeys=new Set(),catalogue=new Set(),unmodeledGrants=false,grantedFeats=new Set(),skillGrantsUnknown=false,retrainingSkillSafe=false,projection=null,plannedArch=null,removedIds=new Set(),user=globalThis.game?.user}={}){
  // `user` names whose plan is checked: a GM client reviewing a player's plan must pass the player, not itself.
  const live=currentLevel(actor);const draft=adv??advancement(actor,user);const entries=plan??readPlan(actor,user);
  // A retraining draft that swaps feats without skill or proficiency rules cannot change skill ranks, so it does not
@@ -64,6 +64,7 @@ export function prerequisiteContext(actor,level,{excludeSlot=null,excludeFeat=nu
  for(const feat of actual){
   if(feat.type!=='feat'&&feat.type!=='action')continue;
   if(feat.id===excludeFeat)continue;
+  if(removedIds.has(feat.id)){addAliases(removedFeats,feat);continue;}
   const taken=levelTaken(feat);
   if(taken===null&&historic){addAliases(possibleFeats,feat);continue;}if(taken!==null&&taken>level){addAliases(removedFeats,feat);continue;}
   const replacement=draft.retraining?.[feat.id];
@@ -262,12 +263,12 @@ function mayGrantUnknown(doc){return grantInfo(doc).unknown;}
 // Resolve the stored documents once; replay checks in level order so that
 // an invalid prerequisite cannot incorrectly validate a dependent later feat.
 // Same-level planned dependencies are not assigned an invented acquisition order.
-export async function inspectPlanPrerequisites(actor,knownNames=null,user=globalThis.game?.user){
+export async function inspectPlanPrerequisites(actor,knownNames=null,user=globalThis.game?.user,{removedIds=new Set()}={}){
  const entries=readPlan(actor,user),adv=advancement(actor,user),packs=new Map(readablePacks().map(p=>[p.collection,p])),jobs=[];
  const resolve=async e=>{try{return await getChoice(packs.get(e.pack),e.id,['feat']);}catch{return null;}};
  const missing=()=>({status:'missing',checks:[],summary:{met:0,unmet:0,unknown:1}});
  for(const feat of actor.items?.contents??[]){
-  if(feat.type!=='feat')continue;const level=levelTaken(feat);
+  if(feat.type!=='feat'||removedIds.has(feat.id))continue;const level=levelTaken(feat);
   if(level===null||level>currentLevel(actor)){jobs.push(Promise.resolve({key:feat.id,level:null,name:feat.name,doc:null,report:missing()}));continue;}
   const replacement=adv.retraining?.[feat.id];jobs.push((async()=>({key:feat.id,level,name:replacement?.name??feat.name,doc:replacement?await resolve(replacement):feat,planned:!!replacement,excludeFeat:feat.id}))());
  }
@@ -282,7 +283,7 @@ export async function inspectPlanPrerequisites(actor,knownNames=null,user=global
   for(const row of group){
    const priors=candidates.filter(r=>r.planned&&r.key!==row.key&&r.level<=level&&!invalidKeys.has(r.key)).map(r=>({r,g:grantInfo(r.doc,r.choices)}));
    const unmodeledGrants=priors.some(x=>x.g.unknown),skillGrantsUnknown=priors.some(x=>x.g.skills),grantedFeats=new Set(priors.flatMap(x=>[...x.g.slugs]));
-   const context=prerequisiteContext(actor,level,{plan:entries,adv,excludeSlot:row.excludeSlot,excludeFeat:row.excludeFeat,invalidKeys,uncertainKeys:sameLevel,catalogue,unmodeledGrants,grantedFeats,skillGrantsUnknown,retrainingSkillSafe:retrainSafe,plannedArch});
+   const context=prerequisiteContext(actor,level,{plan:entries,adv,excludeSlot:row.excludeSlot,excludeFeat:row.excludeFeat,invalidKeys,uncertainKeys:sameLevel,catalogue,unmodeledGrants,grantedFeats,skillGrantsUnknown,retrainingSkillSafe:retrainSafe,plannedArch,removedIds});
    const report=row.doc?reviewPrerequisites(row.doc,context):missing();
    // Missing/rare/unresolved plan entries must not serve as confirmed prior feats.
    const eligibility=row.stale||report.eligibility==='blocked'?'blocked':row.doc&&(report.status==='none'||report.eligibility==='met')&&(!row.planned||accessVerdict(row.doc).granted)?'met':'unknown';

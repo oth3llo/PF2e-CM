@@ -2,7 +2,10 @@
 
 ## 0.17.6
 
-- Tab Entwicklung: der große Knopf "Umlernen planen" entfällt. Ein bereits gewähltes Talent früherer Stufen ist eine antippbare Zeile (Art und Name, Pfeil rechts). Antippen öffnet direkt die Auswahlliste, ein anderes Talent ist mit einem Tipp gewählt (Vorbild Pathbuilder). Die Zeile zeigt dann das Ersatztalent mit "Umlernentwurf"; der Papierkorb daneben verwirft den Entwurf. Voraussetzungsprüfung, Hinweis auf abhängige Talente und die Sperre anderer Schreibvorgänge bei offenem Entwurf bleiben unverändert. Weiterhin wird nichts auf den Charakterbogen geschrieben.
+- Tab Entwicklung: der große Knopf "Umlernen planen" entfällt. Ein bereits gewähltes Talent früherer Stufen ist eine antippbare Zeile (Art und Name, Pfeil rechts). Antippen öffnet direkt die Auswahlliste (Vorbild Pathbuilder).
+- Echter Talenttausch: Die Wahl ersetzt das Talent auf dem Charakter (Ort und Stufe des alten Platzes bleiben). Ablauf: Prüfung, Bestätigung mit Warnungen, automatische Sicherung, neues Talent anlegen und prüfen, altes löschen und nachprüfen; bei Fehlern Rücknahme (auch der umgehängten Gewährungen und der TP), bei teilweisem Schreiben Hinweis auf die Sicherung.
+- Schutzregeln: gesperrt sind gewährte Talente, Talente mit nicht sicher entfernbaren Kindern, ein Talent, das nicht auf den Platz passt oder schon vorhanden ist, und jedes Talent, dessen Voraussetzungen durch den Tausch nachweislich brechen (dieselbe Prüfung wie im Plan, einmal ohne und einmal mit Tausch, inklusive mitgelöschter Kinder). Nicht mehr prüfbare Voraussetzungen und mögliche Altlasten (Fertigkeitsränge, Sprachen, Zauber aus dem alten Talent) erscheinen als Warnung vor der Bestätigung. Ist die Regel "Voraussetzungen erzwingen" aus, werden gebrochene Voraussetzungen zur Warnung.
+- Schreibt das Modul nicht (Schalter des SL aus oder kein Besitzer), bleibt die Wahl ein Umlernentwurf wie bisher. Nach einem Tausch verschwindet der Entwurf zu diesem Talent; Entwürfe zu nicht mehr vorhandenen Talenten blockieren nichts mehr. Fehler behoben: Das Verwerfen eines Entwurfs löschte den Schlüssel nur lokal.
 - Aktionskosten (1 bis 3 Aktionen, freie Aktion, Reaktion) stehen als PF2e-Aktionszeichen hinter dem Talentnamen, in der Stufenliste und in der Talentauswahl (vorher in der Auswahl davor).
 
 ## 0.17.3

@@ -1201,6 +1201,23 @@ const keys = {
 "No property rune":"PF2EMP.ED_18",
 "Sells for {price} each":"PF2EMP.ED_19",
 "Number of items":"PF2EMP.ED_20",
+"Swap feat":"PF2EMP.SW_1",
+"Swap feat?":"PF2EMP.SW_2",
+"Swap not possible":"PF2EMP.SW_3",
+"{old} will be replaced by {new} on the character. A backup is made first.":"PF2EMP.SW_4",
+"This feat cannot be swapped here.":"PF2EMP.SW_5",
+"This feat was granted by another feature.":"PF2EMP.SW_6",
+"Swapping would also remove items that cannot be removed safely.":"PF2EMP.SW_7",
+"The new feat does not fit this slot.":"PF2EMP.SW_8",
+"The character already has this feat.":"PF2EMP.SW_9",
+"Also removed: {names}.":"PF2EMP.SW_10",
+"The old feat may have granted skill ranks, languages or spells. These stay on the sheet and have to be checked.":"PF2EMP.SW_11",
+"The prerequisite check failed. Nothing is written.":"PF2EMP.SW_12",
+"The prerequisites of the new feat are not met.":"PF2EMP.SW_13",
+"The prerequisites of the new feat could not be fully checked.":"PF2EMP.SW_14",
+"{names} would no longer meet their prerequisites.":"PF2EMP.SW_15",
+"Prerequisites of {names} can no longer be verified.":"PF2EMP.SW_16",
+"The situation changed. Check the swap again.":"PF2EMP.SW_17",
 };
 
 export function loc(key) {

@@ -3,6 +3,7 @@ import {loadLeveler, safeLevelerEvaluator} from './leveler-loader.mjs';
 import {rarityMarker} from './rarity.mjs';
 import {actionGlyph,levelBadge,costOf} from './row-badges.mjs';
 import {openPastSlots,validatePastFeat,writePastFeat} from './past-feat.mjs';
+import {checkSwap,swapFeat,dropDraft} from './swap-feat.mjs';
 import {archetypeGate,ownedFacts} from './archetype-gate.mjs';
 import {writeEnabled as pastWriteEnabled} from './build-write.mjs';
 import {enforcePrerequisites,passesRules,ENFORCE_KEY,DEDICATION_KEY} from './prerequisite-policy.mjs';
@@ -903,8 +904,17 @@ function plannerView(p,a){
    if(draft){txt.append(el('small','mp-slot-kind',`${kindText} · ${t('Retraining draft')}`),nameGlyphAsync(el('strong','',itemName(draft)),draft));}
    else txt.append(el('small','mp-slot-kind',kindText),nameGlyph(el('strong','',itemName(i)),i));
    if(retrainingMatches(i,i)){
-    // Tap the chosen feat: the list opens, picking another one stores a retraining draft (nothing is written to the sheet).
-    const open=button('',()=>browse(a,['feat'],false,{title:`${t('Plan retraining')} · ${t('Character level')} ${selected}`,maxLevel:selected,predicate:f=>retrainingCandidateMatches(a,advancement(a),i,f,{ignoreLevel:true}),leveler:{level:selected,excludeFeat:i.id},evaluate:()=>({state:'review',reason:'Historical prerequisites and later dependencies need review.'}),onChoose:(f,pack)=>saveRetraining(a,i,f,pack.collection)}),'mp-slot-row');
+    // Tap the chosen feat: the list opens, picking another one swaps it on the character (backup first).
+    // Without write permission the pick stays a retraining draft.
+    const canSwap=a.isOwner&&pastWriteEnabled()&&!String(i.flags?.pf2e?.grantedBy?.id??'');
+    const swapOnChoose=async(f,pack)=>{
+     const doc=await getChoice(pack,f._id??f.id,['feat']);const res=await checkSwap(a,i.id,doc,pack.collection);
+     const lines=k=>k.map(x=>t(x.key,x.vars??{}));
+     if(res.state==='blocked'){await askConfirm({title:t('Swap not possible'),lines:lines(res.reasons),confirmLabel:t('Back'),danger:true});return;}
+     if(!await askConfirm({title:t('Swap feat?'),message:t('{old} will be replaced by {new} on the character. A backup is made first.',{old:itemName(i),new:itemName(doc)}),lines:lines(res.warnings),confirmLabel:t('Swap feat'),danger:res.warnings.length>0}))return;
+     await act(async()=>{await swapFeat(a,i.id,doc,pack.collection,{confirmed:res});await dropDraft(a,i.id);});
+    };
+    const open=button('',()=>browse(a,['feat'],false,{title:`${t(canSwap?'Swap feat':'Plan retraining')} · ${t('Character level')} ${selected}`,maxLevel:selected,predicate:f=>retrainingCandidateMatches(a,advancement(a),i,f,{ignoreLevel:true}),leveler:{level:selected,excludeFeat:i.id},evaluate:()=>({state:'review',reason:'Historical prerequisites and later dependencies need review.'}),chooseLabel:canSwap?'Swap feat':undefined,onChoose:canSwap?swapOnChoose:(f,pack)=>saveRetraining(a,i,f,pack.collection)}),'mp-slot-row');
     open.setAttribute('aria-label',`${kindText}: ${txt.querySelector('strong').textContent}`);open.append(txt,el('span','mp-row-chevron'));row.append(open);
     row.append(descriptionButton(i));
     if(draft)row.append(iconBtn('trash','Remove',()=>act(()=>removeRetraining(a,i.id)),'mp-danger'));
