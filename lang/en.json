@@ -1179,5 +1179,11 @@
   "PF2EMP.GRP_33": "Each member can carry a certain amount up to the encumbrance threshold. The group has the sum of what is left, and the group inventory uses it up. If the sum falls below zero, every member gets the Encumbered condition, as PF2e applies it to single characters. It needs the PF2e setting for encumbrance automation and an online GM. Off: the module only shows the capacity.",
   "PF2EMP.GRP_34": "Group inventory {stash} of {free} Bulk capacity",
   "PF2EMP.GRP_35": "The members can still carry {free} Bulk together before they are encumbered. The group inventory uses {stash}.",
-  "PF2EMP.GRP_36": "Left until the maximum: {free} Bulk"
+  "PF2EMP.GRP_36": "Left until the maximum: {free} Bulk",
+  "PF2EMP.GRP_37": "{name}: {item} ×{count} from {from} to {to} was booked again after an incomplete transfer.",
+  "PF2EMP.GRP_38": "{name}: moving {item} ×{count} from {from} to {to} ended unclear (source {left}, target {arrived}). Please check.",
+  "PF2EMP.GRP_39": "{name} puts {item} ×{count} into the group inventory.",
+  "PF2EMP.GRP_40": "{name} takes {item} ×{count} from the group inventory.",
+  "PF2EMP.GRP_41": "{name} pays {coins} into the group purse.",
+  "PF2EMP.GRP_42": "{name} takes {coins} from the group purse."
 }

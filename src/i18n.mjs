@@ -1,6 +1,12 @@
 // UI copy belongs to this module. PF2e rule labels are resolved via Foundry's
 // merged localization dictionary, which includes active translation modules.
 const keys = {
+"{name}: {item} ×{count} from {from} to {to} was booked again after an incomplete transfer.":"PF2EMP.GRP_37",
+"{name}: moving {item} ×{count} from {from} to {to} ended unclear (source {left}, target {arrived}). Please check.":"PF2EMP.GRP_38",
+"{name} puts {item} ×{count} into the group inventory.":"PF2EMP.GRP_39",
+"{name} takes {item} ×{count} from the group inventory.":"PF2EMP.GRP_40",
+"{name} pays {coins} into the group purse.":"PF2EMP.GRP_41",
+"{name} takes {coins} from the group purse.":"PF2EMP.GRP_42",
 "Left until the maximum: {free} Bulk":"PF2EMP.GRP_36",
 "Group inventory {stash} of {free} Bulk capacity":"PF2EMP.GRP_34",
 "The members can still carry {free} Bulk together before they are encumbered. The group inventory uses {stash}.":"PF2EMP.GRP_35",

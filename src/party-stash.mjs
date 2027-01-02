@@ -4,9 +4,10 @@
 // Transfer über den GM-Socket). Das Modul setzt dafür einzelne Besitzrechte (planPartyAccess), nie ownership.default.
 // Gleichzeitigkeit: PF2e schreibt Mengen absolut aus dem lokalen Stand und Quelle und Ziel nacheinander.
 // Darum wird pro Client nacheinander geschrieben, vor jedem Schritt frisch gelesen und nach jedem Schritt geprüft.
-import {owned, ID, isBackupCopy} from './adapter.mjs';
+import {owned, ID, isBackupCopy, partyStashEnabled} from './adapter.mjs';
+import {t} from './i18n.mjs';
 import {guardedWrite} from './backup.mjs';
-import {DENOMS, cleanCoins, coinCounts, coinsToCopper, copperToCoins, coinText, sellValue, removeProblem, unidentified} from './equipment.mjs';
+import {DENOMS, cleanCoins, coinCounts, coinsToCopper, coinText, removeProblem} from './equipment.mjs';
 
 export const PHYSICAL = ['weapon', 'armor', 'shield', 'equipment', 'consumable', 'treasure', 'backpack', 'book', 'ammo'];
 const qtyOf = i => Number(i?.quantity ?? i?.system?.quantity ?? 1);
@@ -23,7 +24,8 @@ export function partyOf(a, actors = globalThis.game?.actors) {
 export function partyAccess(party, user = globalThis.game?.user) {
   if (!party || !user) return 'none';
   if (user.isGM) return 'write';
-  if (party.testUserPermission?.(user, 'OWNER') ?? party.isOwner) return 'write';
+  if ((party.testUserPermission?.(user, 'OWNER') ?? party.isOwner) && partyStashEnabled()) return 'write';
+  if (party.testUserPermission?.(user, 'OWNER') ?? party.isOwner) return 'view';
   if (party.testUserPermission?.(user, 'OBSERVER') ?? party.isObserver) return 'view';
   return 'none';
 }
@@ -93,6 +95,7 @@ const totalKind = (holder, ref) => (holder?.items?.contents ?? []).filter(x => P
 
 /** Meldung für den SL in den Chat (nur an GMs geflüstert), damit Fehlbuchungen auffallen. */
 async function note(text) {
+  text = `<p>${esc(text)}</p>`;
   try {
     const gms = (globalThis.game?.users?.contents ?? []).filter(u => u.isGM).map(u => u.id);
     if (gms.length) await globalThis.ChatMessage?.create?.({content: text, whisper: gms, speaker: {alias: 'PF2e Mobile Player'}});
@@ -117,27 +120,32 @@ export async function moveItem(a, party, direction, itemId, amount) {
     if (why) throw Error(why);
     const qty = qtyOf(item), n = amount === undefined ? qty : amount;
     if (!Number.isSafeInteger(n) || n < 1 || n > qty) throw Error('Invalid quantity.');
-    const snap = item.toObject(), fromBefore = totalKind(from, item), toBefore = totalKind(to, item);
+    const snap = item.toObject();
     const run = async () => {
+      // Stand erst jetzt lesen (die Sicherung davor kann dauern), dann sofort schreiben.
+      const fresh = (from.items?.contents ?? []).find(x => x.id === itemId);
+      if (!fresh || qtyOf(fresh) < n) throw Error('Item unavailable.');
+      const fromBefore = totalKind(from, fresh), toBefore = totalKind(to, fresh);
       let moved = null, failure = null;
-      try { moved = await from.transferItemToActor(to, item, n, undefined, false); } catch (e) { failure = e; }
-      const fromNow = totalKind(from, item), toNow = totalKind(to, item);
-      const left = fromBefore - fromNow, arrived = toNow - toBefore;
+      try { moved = await from.transferItemToActor(to, fresh, n, undefined, false); } catch (e) { failure = e; }
+      const left = fromBefore - totalKind(from, fresh), arrived = totalKind(to, fresh) - toBefore;
       if (!failure && moved && left === n && arrived === n) return;
-      // Etwas ist schiefgegangen: nur das Fehlende ergänzen.
-      if (left > arrived) {
-        const lost = left - arrived;
+      // Nur der eindeutige Fall wird repariert: genau unsere Menge fehlt an der Quelle und nichts kam an.
+      // Alles andere (z. B. ein anderer Spieler hat gleichzeitig gleichartige Stücke bewegt) geht nur an die SL.
+      if (left === n && arrived === 0) {
         const data = foundry.utils.deepClone(snap);
         data._id = foundry.utils.randomID();
-        data.system.quantity = lost;
+        data.system.quantity = n;
         await to.createEmbeddedDocuments('Item', [data], {keepId: true});
-        await note(`<p>PF2e Mobile Player: ${esc(snap.name)} ×${lost} ${esc(from.name)} → ${esc(to.name)} wurde nachgebucht (Übertragung unvollständig).</p>`);
+        await note(t('{name}: {item} ×{count} from {from} to {to} was booked again after an incomplete transfer.', {name: a.name, item: snap.name, count: n, from: from.name, to: to.name}));
+      } else if (left !== arrived) {
+        await note(t('{name}: moving {item} ×{count} from {from} to {to} ended unclear (source {left}, target {arrived}). Please check.', {name: a.name, item: snap.name, count: n, from: from.name, to: to.name, left, arrived}));
       }
       if (failure) throw failure;
-      if (!moved && left === 0) throw Error('The change was refused.');
+      if (!moved) throw Error('The change was refused.');
     };
     const done = await guardedWrite(a, {reason: 'party-stash', risk: 'routine'}, run);
-    await note(`<p>PF2e Mobile Player: ${esc(a.name)} ${direction === 'in' ? 'legt' : 'nimmt'} ${esc(snap.name)} ×${n} ${direction === 'in' ? 'in die Gruppe' : 'aus der Gruppe'}.</p>`);
+    await note(t(direction === 'in' ? '{name} puts {item} ×{count} into the group inventory.' : '{name} takes {item} ×{count} from the group inventory.', {name: a.name, item: snap.name, count: n}));
     return done;
   });
 }
@@ -152,51 +160,12 @@ export async function moveCoins(a, party, direction, input) {
     const coins = cleanCoins(input), want = coinsToCopper(coins);
     if (want > coinsToCopper(coinCounts(from))) throw Error('Not enough coins.');
     await guardedWrite(a, {reason: 'party-coins', risk: 'routine'}, async () => {
-      const before = coinsToCopper(coinCounts(from));
-      let removed = false;
-      try { removed = await from.inventory.removeCoins(coins); } catch (e) { removed = false; }
-      const taken = before - coinsToCopper(coinCounts(from));
-      // removeCoins kann true melden, obwohl weniger fehlt, und wechselt Geld: verbucht wird, was wirklich fehlt.
-      if (!removed || taken !== want) {
-        if (taken > 0) await from.inventory.addCoins(copperToCoins(taken, {pp: true}));
-        throw Error('Not enough coins.');
-      }
+      // Die Mittel wurden oben frisch geprüft. Ein Fehlschlag von removeCoins heißt: nichts wurde abgezogen.
+      if (!await from.inventory.removeCoins(coins)) throw Error('Not enough coins.');
       try { await to.inventory.addCoins(coins); } catch (e) { await from.inventory.addCoins(coins); throw e; }
     });
-    await note(`<p>PF2e Mobile Player: ${esc(a.name)} ${direction === 'in' ? 'zahlt' : 'hebt'} ${esc(coinText(coins))} ${direction === 'in' ? 'in die Gruppenkasse ein' : 'aus der Gruppenkasse ab'}.</p>`);
+    await note(t(direction === 'in' ? '{name} pays {coins} into the group purse.' : '{name} takes {coins} from the group purse.', {name: a.name, coins: coinText(coins)}));
     return coinCounts(party);
-  });
-}
-
-/** Gegenstand der Gruppe verkaufen; das Geld geht in die Gruppenkasse. */
-export async function sellStashItem(party, itemId, amount) {
-  return serial(async () => {
-    assertWritable(party, null);
-    if (typeof party.inventory?.addCoins !== 'function') throw Error('Item operation unavailable.');
-    const item = (party.items?.contents ?? []).find(x => x.id === itemId && PHYSICAL.includes(x.type));
-    if (!item) throw Error('Item unavailable.');
-    const why = moveProblem(party, item);
-    if (why) throw Error(why);
-    if (unidentified(item)) throw Error('Identify the item first.');
-    const qty = qtyOf(item), n = amount === undefined ? qty : amount;
-    if (!Number.isSafeInteger(n) || n < 1 || n > qty) throw Error('Invalid quantity.');
-    const copper = sellValue(item, n);
-    if (copper <= 0) throw Error('This item has no sale value.');
-    const coins = copperToCoins(copper), snap = item.toObject();
-    if (n >= qty) {
-      // PF2e übergeht fehlende Ids beim Löschen still: nur zahlen, wenn genau dieses Stück gelöscht wurde.
-      const res = await party.deleteEmbeddedDocuments('Item', [itemId]);
-      if (!Array.isArray(res) ? true : res.length !== 1) throw Error('The change was refused.');
-    } else {
-      await item.update({'system.quantity': qty - n});
-      if (qtyOf((party.items?.contents ?? []).find(x => x.id === itemId) ?? {quantity: -1}) !== qty - n) throw Error('The change was refused.');
-    }
-    try { await party.inventory.addCoins(coins); } catch (e) {
-      if (n >= qty) await party.createEmbeddedDocuments('Item', [snap], {keepId: true}); else await item.update({'system.quantity': qty});
-      throw e;
-    }
-    await note(`<p>PF2e Mobile Player: ${esc(snap.name)} ×${n} aus der Gruppe für ${esc(coinText(coins))} verkauft.</p>`);
-    return coins;
   });
 }
 

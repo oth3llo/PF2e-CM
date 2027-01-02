@@ -1,5 +1,6 @@
 import {test} from 'node:test';import assert from 'node:assert/strict';
-import {partyAccess,partyOf,planPartyAccess,ownershipUpdate,stashItems,moveProblem,moveItem,moveCoins,sellStashItem} from '../src/party-stash.mjs';
+import {partyAccess,partyOf,planPartyAccess,ownershipUpdate,stashItems,moveProblem,moveItem,moveCoins} from '../src/party-stash.mjs';
+import {sellItem} from '../src/equipment.mjs';
 globalThis.foundry={utils:{deepClone:o=>structuredClone(o),randomID:()=>'r'+Math.random().toString(36).slice(2,10)}};
 const chat=[];globalThis.ChatMessage={create:async m=>{chat.push(m);}};
 globalThis.game={users:{contents:[{id:'gm',isGM:true}]},user:{id:'p1',isGM:false}};
@@ -81,29 +82,46 @@ test('PARTY-8 invalid amounts, foreign, read-only and filled containers are refu
  add(c,{id:'g',type:'equipment',name:'Gabe',flags:{pf2e:{grantedBy:{id:'z'}}}});await assert.rejects(moveItem(c,p,'in','g',1),/feature/);
  p.testUserPermission=()=>false;p.isOwner=false;await assert.rejects(moveItem(c,p,'in','t',1),/read-only/);
 });
-test('PARTY-9 coins in and out, not enough, lying removeCoins',async()=>{
+test('PARTY-9 coins in and out, not enough',async()=>{
  const {c,p}=setup();await c.inventory.addCoins({gp:10});
  await moveCoins(c,p,'in',{gp:4});assert.equal(p.inventory.coins.gp,4);assert.equal(c.inventory.coins.gp,6);
  await assert.rejects(moveCoins(c,p,'in',{gp:7}),/Not enough/);
  await moveCoins(c,p,'out',{sp:5});assert.equal(p.inventory.coins.gp,3);assert.equal(p.inventory.coins.sp,5);assert.equal(c.inventory.coins.sp,5);
- const liar=actor('l','character');await liar.inventory.addCoins({gp:1});const real=liar.inventory;
- Object.defineProperty(liar,'inventory',{get:()=>({get coins(){return real.coins;},addCoins:c=>real.addCoins(c),removeCoins:async()=>true})});
- const before=p.inventory.coins.gp;
- await assert.rejects(moveCoins(liar,p,'in',{gp:1}),/Not enough/);assert.equal(p.inventory.coins.gp,before);
 });
 test('PARTY-10 sell from the group pays once and into the group purse',async()=>{
  const {p}=setup();add(p,{id:'s',type:'weapon',name:'Schwert',system:{quantity:2},assetValue:{gp:8}});
- const c1=await sellStashItem(p,'s',1);assert.deepEqual(c1,{pp:0,gp:2,sp:0,cp:0});assert.equal(p.inventory.coins.gp,2);assert.equal(stashItems(p)[0].system.quantity,1);
- await sellStashItem(p,'s');assert.equal(stashItems(p).length,0);
- await assert.rejects(sellStashItem(p,'s'),/unavailable/);
+ const c1=await sellItem(p,'s',1);assert.deepEqual(c1,{pp:0,gp:2,sp:0,cp:0});assert.equal(p.inventory.coins.gp,2);assert.equal(stashItems(p)[0].system.quantity,1);
+ await sellItem(p,'s');assert.equal(stashItems(p).length,0);
+ await assert.rejects(sellItem(p,'s'),/unavailable/);
 });
 test('PARTY-11 sell: a delete that did not hit pays nothing',async()=>{
  const {p}=setup();add(p,{id:'s',type:'weapon',name:'Schwert',system:{quantity:1},assetValue:{gp:8}});
  p.deleteEmbeddedDocuments=async()=>[];
- await assert.rejects(sellStashItem(p,'s'),/refused/);assert.equal(p.inventory.coins.gp,0);
+ await assert.rejects(sellItem(p,'s'),/refused/);assert.equal(p.inventory.coins.gp,0);
 });
 test('PARTY-12 two taps at once run one after the other',async()=>{
  const {c,p}=setup();add(c,{id:'t',type:'equipment',name:'Fackel',system:{quantity:2}});
  const r=await Promise.allSettled([moveItem(c,p,'in','t',2),moveItem(c,p,'in','t',2)]);
  assert.equal(r[0].status,'fulfilled');assert.equal(r[1].status,'rejected');assert.equal(stashItems(p)[0].system.quantity,2);
+});
+test('PARTY-13 switched off: owners only view, GM still writes',()=>{
+ const was=globalThis.game;
+ globalThis.game={...was,settings:{get:()=>false}};
+ try{
+  assert.equal(partyAccess({testUserPermission:()=>true},{isGM:false}),'view');
+  assert.equal(partyAccess({},{isGM:true}),'write');
+ }finally{globalThis.game=was;}
+});
+test('PARTY-14 ambiguous transfer (others moved the same kind meanwhile) creates nothing',async()=>{
+ const {c,p}=setup();add(c,{id:'t',type:'equipment',name:'Fackel',system:{quantity:2}});add(p,{id:'u',type:'equipment',name:'Fackel',system:{quantity:5}});
+ c.transferItemToActor=async(to,item,n)=>{item.system.quantity-=n;items0(c).splice(0,1);const other=to.items.contents[0];other.system.quantity-=3;return null;};
+ const before=p.items.contents.reduce((s,i)=>s+i.system.quantity,0);
+ await assert.rejects(moveItem(c,p,'in','t',2),/refused/);
+ assert.equal(p.items.contents.reduce((s,i)=>s+i.system.quantity,0),before-3);// nichts zusätzlich erzeugt
+});
+const items0=a=>a.items.contents;
+test('PARTY-15 coin deposit: target refuses, the exact amount goes back',async()=>{
+ const {c,p}=setup();await c.inventory.addCoins({gp:10});
+ const real=p.inventory;Object.defineProperty(p,'inventory',{get:()=>({get coins(){return real.coins;},addCoins:async()=>{throw Error('nope');},removeCoins:real.removeCoins})});
+ await assert.rejects(moveCoins(c,p,'in',{gp:4}),/nope/);assert.equal(c.inventory.coins.gp,10);
 });

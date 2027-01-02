@@ -5,7 +5,8 @@ export const clamp = (n,min,max) => Math.min(max,Math.max(min,n));
 export const isBackupCopy = a => { const c = a?.flags?.[ID]?.backupCopy; return !!(c && typeof c.sourceId === 'string' && c.sourceId && c.sourceId !== a.id); };
 export const owned = a => a?.type === 'character' && a.isOwner && !isBackupCopy(a);
 /** Schreibzugriff auf die Gruppe (PF2e-Party): Besitzer des Party-Actors. */
-export const stash = a => a?.type === 'party' && a.isOwner === true;
+export const partyStashEnabled = () => { try { return globalThis.game?.settings?.get(ID, 'partyStash') !== false; } catch { return true; } };
+export const stash = a => a?.type === 'party' && a.isOwner === true && (!!globalThis.game?.user?.isGM || partyStashEnabled());
 export const characters = () => (game.actors?.contents ?? []).filter(owned);
 export function resource(a,key) {
   const r = key === 'hp' ? a.system.attributes.hp : key === 'focus' ? a.system.resources.focus : a.system.resources.heroPoints;

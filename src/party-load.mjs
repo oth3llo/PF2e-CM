@@ -69,13 +69,17 @@ export async function syncGroupLoad() {
       again = false;
       const enabled = (() => { try { return game.settings.get(ID, 'partyLoad') !== false; } catch { return true; } })();
       const automation = !!game.pf2e?.settings?.encumbrance;
+      // Gewünscht: Mitglieder belasteter Gruppen, die nicht selbst belastet sind. Alles andere, was unsere Markierung trägt, wird entfernt
+      // (auch bei Mitgliedern, die die Gruppe verlassen haben, und nach dem Löschen einer Gruppe).
+      const want = new Set();
       for (const party of (game.actors?.contents ?? []).filter(a => a.type === 'party')) {
         const load = loadOfParty(party);
-        const tagged = (party.members ?? []).filter(m => m.type === 'character' && taggedItem(m)).map(m => m.id);
-        const plan = planGroupCondition({load, enabled, automation, tagged});
-        for (const id of plan.remove) { const a = game.actors.get(id), it = a && taggedItem(a); if (it) await it.delete(); }
-        for (const id of plan.add) {
-          const a = game.actors.get(id); if (!a || taggedItem(a)) continue;
+        for (const id of planGroupCondition({load, enabled, automation, tagged: []}).add) want.add(id);
+      }
+      for (const a of (game.actors?.contents ?? []).filter(x => x.type === 'character')) {
+        const it = taggedItem(a);
+        if (it && !want.has(a.id)) await it.delete();
+        else if (!it && want.has(a.id)) {
           const doc = game.pf2e.ConditionManager.getCondition('encumbered'); if (!doc) continue;
           const data = doc.toObject(); delete data._id;
           data.flags = {...(data.flags ?? {}), [ID]: {[FLAG]: true}};
@@ -90,8 +94,10 @@ export async function syncGroupLoad() {
 export function registerGroupLoadSync() {
   let timer = null;
   const later = () => { clearTimeout(timer); timer = setTimeout(() => syncGroupLoad(), 700); };
-  const physical = i => ['weapon', 'armor', 'shield', 'equipment', 'consumable', 'treasure', 'backpack', 'book', 'ammo', 'effect'].includes(i?.type);
-  for (const h of ['createItem', 'updateItem', 'deleteItem']) globalThis.Hooks.on(h, i => { if (physical(i) && ['character', 'party'].includes(i.parent?.type)) later(); });
+  // Jede Item-Änderung an Charakteren und Gruppen (Talente und Effekte ändern Kapazitäten), nur Zustände nicht (eigene Schreibvorgänge lösen so keine Schleife aus).
+  for (const h of ['createItem', 'updateItem', 'deleteItem']) globalThis.Hooks.on(h, i => { if (i?.type !== 'condition' && ['character', 'party'].includes(i.parent?.type)) later(); });
+  // Umschalten der PF2e-Belastungsautomatik.
+  globalThis.Hooks.on('updateSetting', s => { if (/automation\.encumbrance$/.test(s?.key ?? '')) later(); });
   globalThis.Hooks.on('updateActor', a => { if (['character', 'party'].includes(a?.type)) later(); });
   later();
 }

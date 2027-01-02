@@ -1179,5 +1179,11 @@
   "PF2EMP.GRP_33": "Jedes Mitglied kann bis zur Belastungsschwelle noch etwas tragen. Die Gruppe hat die Summe des Restes, das Gruppeninventar verbraucht davon. Fällt die Summe unter null, bekommt jedes Mitglied den Zustand Belastet, so wie PF2e ihn bei einzelnen Charakteren anwendet. Nötig sind die PF2e-Einstellung zur Belastungsautomatik und eine anwesende SL. Aus: das Modul zeigt die Tragkraft nur an.",
   "PF2EMP.GRP_34": "Gruppeninventar {stash} von {free} Last Tragkraft",
   "PF2EMP.GRP_35": "Die Mitglieder können zusammen noch {free} Last tragen, bevor sie belastet sind. Das Gruppeninventar braucht davon {stash}.",
-  "PF2EMP.GRP_36": "Frei bis zum Maximum: {free} Last"
+  "PF2EMP.GRP_36": "Frei bis zum Maximum: {free} Last",
+  "PF2EMP.GRP_37": "{name}: {item} ×{count} von {from} nach {to} wurde nach einer unvollständigen Übertragung nachgebucht.",
+  "PF2EMP.GRP_38": "{name}: {item} ×{count} von {from} nach {to} zu verschieben endete unklar (Quelle {left}, Ziel {arrived}). Bitte prüfen.",
+  "PF2EMP.GRP_39": "{name} legt {item} ×{count} in das Gruppeninventar.",
+  "PF2EMP.GRP_40": "{name} nimmt {item} ×{count} aus dem Gruppeninventar.",
+  "PF2EMP.GRP_41": "{name} zahlt {coins} in die Gruppenkasse ein.",
+  "PF2EMP.GRP_42": "{name} hebt {coins} aus der Gruppenkasse ab."
 }
