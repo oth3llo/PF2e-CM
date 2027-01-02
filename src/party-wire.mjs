@@ -27,7 +27,7 @@ export async function syncPartyAccess() {
         const merged = {...grant, ...plan.grant};
         const fresh = {...merged, [party.id]: {...(grant[party.id] ?? {}), ...(plan.grant[party.id] ?? {})}};
         if (Object.keys(plan.set).length) await game.settings.set(ID, 'partyGrant', fresh);
-        if (Object.keys(plan.set).length || plan.remove.length) await party.update({ownership: ownershipUpdate(plan)}, {diff: false, recursive: true});
+        if (Object.keys(plan.set).length || plan.remove.length) await party.update({ownership: ownershipUpdate(plan, party.ownership)}, {diff: false, recursive: false});
         grant = plan.grant;
         await game.settings.set(ID, 'partyGrant', grant);
       }

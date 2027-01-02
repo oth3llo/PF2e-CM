@@ -1,6 +1,6 @@
 import {test} from 'node:test';import assert from 'node:assert/strict';
 import {partyAccess,partyOf,planPartyAccess,ownershipUpdate,stashItems,moveProblem,moveItem,moveCoins} from '../src/party-stash.mjs';
-import {sellItem} from '../src/equipment.mjs';
+import {sellItem,buyItem} from '../src/equipment.mjs';
 globalThis.foundry={utils:{deepClone:o=>structuredClone(o),randomID:()=>'r'+Math.random().toString(36).slice(2,10)}};
 const chat=[];globalThis.ChatMessage={create:async m=>{chat.push(m);}};
 globalThis.game={users:{contents:[{id:'gm',isGM:true}]},user:{id:'p1',isGM:false}};
@@ -49,7 +49,7 @@ test('PARTY-3 ownership plan grants OWNER, remembers old value, restores only it
  const fresh=planPartyAccess({enabled:true,party:{id:'P',ownership:{default:2}},users:[{id:'u9',ownsCharacter:true}],grant:{}});
  assert.deepEqual(fresh.grant,{P:{u9:null}});
  const back=planPartyAccess({enabled:false,party:{id:'P',ownership:{default:2,u9:3}},users:[{id:'u9',ownsCharacter:true}],grant:fresh.grant});
- assert.deepEqual(back.remove,['u9']);assert.deepEqual(ownershipUpdate(back),{'-=u9':null});
+ assert.deepEqual(back.remove,['u9']);assert.deepEqual(ownershipUpdate(back,{default:2,u9:3,u1:3}),{default:2,u1:3});assert.deepEqual(ownershipUpdate({set:{u1:3},remove:[]},{default:2}),{default:2,u1:3});
 });
 test('PARTY-4 ownership plan leaves a value alone that the GM changed afterwards',()=>{
  const grant={P:{u1:2}};const r=planPartyAccess({enabled:false,party:{id:'P',ownership:{u1:1}},users:[{id:'u1',ownsCharacter:true}],grant});
@@ -124,4 +124,11 @@ test('PARTY-15 coin deposit: target refuses, the exact amount goes back',async()
  const {c,p}=setup();await c.inventory.addCoins({gp:10});
  const real=p.inventory;Object.defineProperty(p,'inventory',{get:()=>({get coins(){return real.coins;},addCoins:async()=>{throw Error('nope');},removeCoins:real.removeCoins})});
  await assert.rejects(moveCoins(c,p,'in',{gp:4}),/nope/);assert.equal(c.inventory.coins.gp,10);
+});
+test('PARTY-16 buying from the compendium pays from the group purse',async()=>{
+ const {p}=setup();await p.inventory.addCoins({gp:5});
+ const doc={system:{price:{value:{gp:2},per:1}},toObject:()=>({_id:'q',name:'Fackel',type:'equipment',system:{price:{value:{gp:2}},quantity:1}})};
+ await buyItem(p,doc,2);assert.equal(p.inventory.coins.gp,1);assert.equal(stashItems(p)[0].system.quantity,2);
+ await assert.rejects(buyItem(p,doc,1),/Not enough/);
+ p.isOwner=false;await assert.rejects(buyItem(p,doc,1),/not editable/);
 });

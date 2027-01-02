@@ -57,9 +57,11 @@ export function planPartyAccess({enabled, party, users, grant}) {
   const changed = Object.keys(set).length > 0 || remove.length > 0 || JSON.stringify(nextMine) !== JSON.stringify(mine);
   return {set, remove, grant: {...(grant ?? {}), ...(party?.id ? {[party.id]: nextMine} : {})}, changed};
 }
-/** Update-Objekt für party.update({ownership}) aus dem Plan: Foundry löscht Einträge mit dem Schlüssel "-=id". */
-export function ownershipUpdate(plan) {
-  return {...plan.set, ...Object.fromEntries(plan.remove.map(id => [`-=${id}`, null]))};
+/** Vollständiges neues ownership-Objekt aus dem Plan (wird mit recursive:false geschrieben; "-=id" ist in Party-Daten ungültig). */
+export function ownershipUpdate(plan, current = {}) {
+  const next = {...current, ...plan.set};
+  for (const id of plan.remove) delete next[id];
+  return next;
 }
 
 // ------------------------------------------------------------------ Lesen
