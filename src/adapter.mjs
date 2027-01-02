@@ -4,6 +4,8 @@ export const clamp = (n,min,max) => Math.min(max,Math.max(min,n));
 // sourceId !== id hält das Original sichtbar, falls ein GM eine Kopie über das Original importiert.
 export const isBackupCopy = a => { const c = a?.flags?.[ID]?.backupCopy; return !!(c && typeof c.sourceId === 'string' && c.sourceId && c.sourceId !== a.id); };
 export const owned = a => a?.type === 'character' && a.isOwner && !isBackupCopy(a);
+/** Schreibzugriff auf die Gruppe (PF2e-Party): Besitzer des Party-Actors. */
+export const stash = a => a?.type === 'party' && a.isOwner === true;
 export const characters = () => (game.actors?.contents ?? []).filter(owned);
 export function resource(a,key) {
   const r = key === 'hp' ? a.system.attributes.hp : key === 'focus' ? a.system.resources.focus : a.system.resources.heroPoints;

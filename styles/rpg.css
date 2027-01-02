@@ -419,3 +419,12 @@ html.mp-boot :is(#interface,#board,#hud,#pause,#camera-views,#loading){display:n
 /* Hinweis in der Kompendium-Fußleiste nach Kaufen/Hinzufügen */
 #pf2e-mobile-player .mp-footer-note{margin:0;padding:var(--mp-space-2) var(--mp-space-3);border-left:3px solid var(--mp-ok);background:var(--mp-inset);font-weight:600;overflow-wrap:anywhere}
 #pf2e-mobile-player .mp-footer-note.mp-plan-blocked{border-left-color:var(--mp-err)}
+/* Lastanzeige (Charakter- und Gruppeninventar) */
+#pf2e-mobile-player .mp-load{display:grid;gap:var(--mp-space-1);margin-block:var(--mp-space-2)}
+#pf2e-mobile-player .mp-load-bar{position:relative;height:10px;background:var(--mp-inset);border:1px solid var(--mp-line)}
+#pf2e-mobile-player .mp-load-fill{height:100%;background:var(--mp-gold)}
+#pf2e-mobile-player .mp-load-fill.heavy{background:var(--mp-warn)}
+#pf2e-mobile-player .mp-load-fill.over{background:var(--mp-err)}
+#pf2e-mobile-player .mp-load-mark{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--mp-text)}
+#pf2e-mobile-player .mp-load-note{color:var(--mp-warn);font-size:var(--mp-fs-meta)}
+

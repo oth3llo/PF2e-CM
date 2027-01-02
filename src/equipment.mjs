@@ -3,7 +3,7 @@
 // Kleine Änderungen werden sofort geschrieben (Jules, 28.12.2026) und lassen sich mit "Rückgängig" zurücknehmen.
 // Der Rückgängig-Stapel liegt nur im Speicher. Ein Eintrag gilt nur, solange der Charakter noch genau so aussieht,
 // wie die Änderung ihn hinterlassen hat (`still`); sonst wird nichts zurückgeschrieben.
-import {owned} from './adapter.mjs';
+import {owned, stash} from './adapter.mjs';
 import {guardedWrite} from './backup.mjs';
 import {inventoryItems} from './inventory.mjs';
 
@@ -16,8 +16,9 @@ export const GRADES = ['low', 'standard', 'high'];
 export const RAISE_SLUG = 'effect-raise-a-shield';
 const UNDO_LIMIT = 10;
 
-function assertOwned(a) { if (!owned(a)) throw Error('Character is not editable.'); }
-const write = (a, reason, fn) => guardedWrite(a, {reason, risk: 'routine'}, fn);
+function assertOwned(a) { if (!owned(a) && !stash(a)) throw Error('Character is not editable.'); }
+// Die Gruppe hat keine Sicherung (nur Charaktere werden gesichert).
+const write = (a, reason, fn) => a?.type === 'party' ? fn() : guardedWrite(a, {reason, risk: 'routine'}, fn);
 
 // ------------------------------------------------------------------ Münzrechnung (rein)
 

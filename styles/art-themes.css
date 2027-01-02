@@ -294,3 +294,5 @@ html[data-mp-theme=pergament] #pf2e-mobile-player .mp-tabs button[data-codex-sec
 html[data-mp-theme=pergament] #pf2e-mobile-player .mp-tabs button[data-codex-section="Feats"]{--art-nav-active-icon:url("../assets/themes/art/icons/relief-feats-ink.png")}
 html[data-mp-theme=pergament] #pf2e-mobile-player .mp-tabs button[data-codex-section="Actions"]{--art-nav-active-icon:url("../assets/themes/art/icons/relief-lightning-ink.png")}
 html[data-mp-theme=pergament] #pf2e-mobile-player .mp-tabs button[data-codex-section="Menu"]{--art-nav-active-icon:url("../assets/themes/art/icons/relief-menu-ink.png")}
+html[data-mp-theme] #pf2e-mobile-player .mp-tabs button[data-codex-section="Group"]{--codex-nav:url("../assets/themes/art/icons/relief-character.png")}
+html[data-mp-theme=pergament] #pf2e-mobile-player .mp-tabs button[data-codex-section="Group"]{--art-nav-active-icon:url("../assets/themes/art/icons/relief-character-ink.png")}
