@@ -3,7 +3,7 @@
    Rules: material only on shell parts and selected surfaces, never behind dense text; no layout, handler or image changes. */
 #pf2e-mobile-player{background:var(--mp-bg)}
 #pf2e-mobile-player .mp-main{background:linear-gradient(180deg,var(--codex-page-wash),transparent 180px)}
-#pf2e-mobile-player .mp-main>.mp-hero{background:var(--codex-bg-hero);border:1px solid var(--mp-edge);padding:12px;gap:14px;box-shadow:var(--codex-shadow)}
+#pf2e-mobile-player .mp-hero-row>.mp-hero{background:var(--codex-bg-hero);border:1px solid var(--mp-edge);padding:12px;gap:14px;box-shadow:var(--codex-shadow)}
 #pf2e-mobile-player .mp-portrait{width:64px;height:76px;object-fit:cover;border:3px double var(--mp-gold);border-radius:0;box-shadow:0 2px 5px var(--codex-shadow-deep)}
 #pf2e-mobile-player .mp-identity .mp-gold{color:var(--mp-gold-bright);letter-spacing:.06em}
 #pf2e-mobile-player .mp-main>.mp-vitals{gap:6px;padding:0;background:none}
@@ -56,8 +56,8 @@
 @media (max-width:767px){#pf2e-mobile-player dialog.mp-picker[open]{border-width:3px 0 0;border-style:double}}
 /* Short landscape screens: smaller navigation so content keeps its height */
 @media (max-height:500px){#pf2e-mobile-player{--codex-nav-size:24px}#pf2e-mobile-player .mp-tabs button{min-height:var(--mp-touch-main);gap:1px;background-position:center 3px}}
-@media (max-width:360px){#pf2e-mobile-player .mp-main>.mp-hero{padding:8px;gap:8px}#pf2e-mobile-player .mp-tabs button{min-width:58px;padding-inline:5px}}
-@media (min-width:768px){#pf2e-mobile-player .mp-main>.mp-hero{padding:16px}#pf2e-mobile-player .mp-portrait{width:80px;height:96px}#pf2e-mobile-player .mp-tabs button{flex:1 0 68px}}
+@media (max-width:360px){#pf2e-mobile-player .mp-hero-row>.mp-hero{padding:8px;gap:8px}#pf2e-mobile-player .mp-tabs button{min-width:58px;padding-inline:5px}}
+@media (min-width:768px){#pf2e-mobile-player .mp-hero-row>.mp-hero{padding:16px}#pf2e-mobile-player .mp-portrait{width:80px;height:96px}#pf2e-mobile-player .mp-tabs button{flex:1 0 68px}}
 
 /* 0.11.3: PF2e-Wurfdialog (Modifikatoren für Angriff, Fertigkeit, Rettungswurf, Schaden) im Moduldesign.
    Nur wenn die Modulansicht den Dialog markiert hat (.mp-native-roll); der GM-Desktop ohne Modul bleibt unberührt. */

@@ -1,5 +1,5 @@
 // Gemeinsame Zeilenbausteine: Aktionssymbol links, Stufe/Grad als Zahl rechts (Farbe = Seltenheit).
-// Die Symbole sind eigene SVG-Formen in Textfarbe, keine Schrift aus dem System und keine fremde Grafik.
+// Die Symbole kommen aus der Schrift des PF2e-Systems (Pathfinder2eActions); ohne diese Schrift gibt es eigene SVG-Formen in Textfarbe.
 import {t} from './i18n.mjs';
 import {rarityMarker} from './rarity.mjs';
 
@@ -31,6 +31,7 @@ export function costLabel(c){
   return c.n===1?t('1 action'):t('{count} actions',{count:c.n});
 }
 const NS='http://www.w3.org/2000/svg';
+function pf2eFontReady(){try{return !!globalThis.document?.fonts?.check?.('12px Pathfinder2eActions','1');}catch{return false;}}
 function svg(tag,attrs){const n=document.createElementNS(NS,tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,v);return n;}
 /** Aktionssymbol als span (leer, wenn es keine Kosten gibt). */
 export function actionGlyph(el,item){
@@ -38,6 +39,11 @@ export function actionGlyph(el,item){
   const box=el('span','mp-act');box.dataset.cost=c.kind==='n'?String(c.n):c.kind;box.setAttribute('role','img');box.setAttribute('aria-label',costLabel(c));
   if(c.kind==='time'){box.classList.add('mp-act-text');box.textContent=c.text;return box;}
   const n=c.kind==='n'?c.n:1;
+  // Bevorzugt die Schrift des PF2e-Systems (Pathfinder2eActions: 1/2/3 Aktionen, F frei, R Reaktion, 1/3 Bereich).
+  if(pf2eFontReady()){
+    const ch=c.kind==='reaction'?'R':c.kind==='free'?'F':c.range?c.range.replace('–','/'):String(n);
+    const g=el('span','mp-act-glyph',ch);g.setAttribute('aria-hidden','true');box.append(g);box.classList.add('mp-act-font');return box;
+  }
   const s=svg('svg',{viewBox:`0 0 ${n*11+1} 12`,width:String(n*11+1),height:'12','aria-hidden':'true',focusable:'false'});
   if(c.kind==='reaction'){
     s.append(svg('path',{d:'M9 3.2A4.6 4.6 0 1 0 10 7',fill:'none',stroke:'currentColor','stroke-width':'1.8','stroke-linecap':'round'}),svg('path',{d:'M6.6 1.2 10.4 3.4 7.4 6.4Z',fill:'currentColor'}));

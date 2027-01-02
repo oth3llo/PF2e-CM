@@ -10,7 +10,7 @@
  * transparent outer corners reveal the parent's material, never a rectangular
  * red/green/paper fill. The inner fill overlaps the feathered inner edge by 2px.
  * z-index:-1 is local to the isolated component, not to the full screen. */
-html[data-mp-theme] #pf2e-mobile-player :is(.mp-panel,.mp-main>.mp-hero,.mp-footer) {
+html[data-mp-theme] #pf2e-mobile-player :is(.mp-panel,.mp-hero-row>.mp-hero,.mp-footer) {
   position:relative;
   isolation:isolate;
   background:none;
@@ -28,7 +28,7 @@ html[data-mp-theme] #pf2e-mobile-player :is(.mp-panel,.mp-main>.mp-hero,.mp-foot
   --art-frame-left:0px;
   --art-frame-bleed:2px;
 }
-html[data-mp-theme] #pf2e-mobile-player .mp-main>.mp-hero {
+html[data-mp-theme] #pf2e-mobile-player .mp-hero-row>.mp-hero {
   --art-local-frame:var(--art-hero-frame);
   --art-local-mask:var(--art-hero-mask);
   --art-local-slice:96;
@@ -114,7 +114,7 @@ html[data-mp-theme] body.mp-open .mp-native-roll button[type=submit]:disabled * 
 /* Use the exact same selectors for both layers. The border is rendered on a
  * pseudo-element whose actual border width is the graphic width, so CSS never
  * rescales the panel padding or lets the texture bleed through the corners. */
-html[data-mp-theme] #pf2e-mobile-player :is(.mp-panel,.mp-main>.mp-hero,.mp-footer)::before,
+html[data-mp-theme] #pf2e-mobile-player :is(.mp-panel,.mp-hero-row>.mp-hero,.mp-footer)::before,
 html[data-mp-theme] #pf2e-mobile-player :is(button.mp-primary,button.mp-damage,button.mp-heal,button.mp-cast,button.mp-hero-avoid,.mp-hp-form button.mp-damage,.mp-hp-form button.mp-heal,.mp-spell-controls>button.mp-cast,.mp-plan-slot[data-state=empty] button.mp-primary):not(:disabled):not(.mp-relief-btn)::before,
 html[data-mp-theme] #pf2e-mp-boot .mp-boot-primary:not(:disabled)::before,
 html[data-mp-theme] body.mp-open .mp-native-roll button[type=submit]:not(:disabled)::before {
@@ -132,7 +132,7 @@ html[data-mp-theme] body.mp-open .mp-native-roll button[type=submit]:not(:disabl
   pointer-events:none;
   z-index:-1;
 }
-html[data-mp-theme] #pf2e-mobile-player :is(.mp-panel,.mp-main>.mp-hero,.mp-footer)::after,
+html[data-mp-theme] #pf2e-mobile-player :is(.mp-panel,.mp-hero-row>.mp-hero,.mp-footer)::after,
 html[data-mp-theme] #pf2e-mobile-player :is(button.mp-primary,button.mp-damage,button.mp-heal,button.mp-cast,button.mp-hero-avoid,.mp-hp-form button.mp-damage,.mp-hp-form button.mp-heal,.mp-spell-controls>button.mp-cast,.mp-plan-slot[data-state=empty] button.mp-primary):not(:disabled):not(.mp-relief-btn)::after,
 html[data-mp-theme] #pf2e-mp-boot .mp-boot-primary:not(:disabled)::after,
 html[data-mp-theme] body.mp-open .mp-native-roll button[type=submit]:not(:disabled)::after {
@@ -216,7 +216,7 @@ html[data-mp-theme] #pf2e-mobile-player :is(button,input,select,textarea,summary
 /* The surface has the exact outer contour of the frame. Unlike masking the
  * control, masking this separate paint layer never clips content or focus. */
 @supports (-webkit-mask-box-image: url("x") 1 fill / 1 round) or (mask-border: url("x") 1 fill / 1 round) {
-html[data-mp-theme] #pf2e-mobile-player :is(.mp-panel,.mp-main>.mp-hero,.mp-footer)::before,
+html[data-mp-theme] #pf2e-mobile-player :is(.mp-panel,.mp-hero-row>.mp-hero,.mp-footer)::before,
 html[data-mp-theme] #pf2e-mobile-player :is(button.mp-primary,button.mp-damage,button.mp-heal,button.mp-cast,button.mp-hero-avoid,.mp-hp-form button.mp-damage,.mp-hp-form button.mp-heal,.mp-spell-controls>button.mp-cast,.mp-plan-slot[data-state=empty] button.mp-primary):not(:disabled):not(.mp-relief-btn)::before,
 html[data-mp-theme] #pf2e-mp-boot .mp-boot-primary:not(:disabled)::before,
 html[data-mp-theme] body.mp-open .mp-native-roll button[type=submit]:not(:disabled)::before {
