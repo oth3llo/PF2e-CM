@@ -1,5 +1,9 @@
 # 0.15.3
 
+## 0.17.3
+
+- Trage-Knöpfe (Tragen, Einhändig halten, Zweihändig halten): entweder Text oder Zahl, nie beides. Ab 700 px Breite steht der Text, ohne Zahl über dem Wort; darunter nur die Zahl 1 oder 2 am Handsymbol. Inhalt der Knöpfe mittig ausgerichtet.
+
 ## 0.17.2
 
 - Kopfbereich: Bildrahmen und Namenskasten stehen nebeneinander und sind gleich hoch (kein Rahmen mehr im Rahmen).

@@ -197,7 +197,7 @@ html[data-mp-theme] #pf2e-mobile-player .mp-spell-group h3{color:var(--mp-headin
 #pf2e-mobile-player .mp-spell-results>p.mp-muted{padding-inline:var(--mp-space-3)}
 #pf2e-mobile-player .mp-main>.mp-muted{padding-inline:var(--mp-space-3)}
 
-/* 0.15.7: aufgeklappter Gegenstand, Tragen-, Info- und Chat-Knopf in einer engen Zeile (44 px Trefferfläche). Auf Phones nur Symbole (Name per Tooltip und Screenreader), ab 600 px mit Text. */
+/* 0.15.7: aufgeklappter Gegenstand, Tragen-, Info- und Chat-Knopf in einer engen Zeile (44 px Trefferfläche). Auf Phones nur Symbole (Name per Tooltip und Screenreader), ab 700 px mit Text. */
 #pf2e-mobile-player .mp-gear-detail .mp-gear-actions{grid-template-columns:repeat(3,minmax(0,1fr)) 44px 44px;gap:var(--mp-space-2);align-items:center}
 #pf2e-mobile-player .mp-gear-detail .mp-gear-actions>.mp-carry{display:contents}
 #pf2e-mobile-player .mp-gear-detail button.mp-carry-btn{grid-row:1;min-height:44px;height:44px;padding:2px 6px;grid-template-rows:auto;align-content:center}
@@ -207,9 +207,11 @@ html[data-mp-theme] #pf2e-mobile-player .mp-spell-group h3{color:var(--mp-headin
 #pf2e-mobile-player .mp-gear-detail .mp-gear-actions>button.mp-icon-btn{order:0;grid-row:1;width:44px;height:44px;min-width:44px;min-height:44px;padding:0}
 #pf2e-mobile-player .mp-gear-detail .mp-carry-btn .mp-relief,#pf2e-mobile-player .mp-gear-detail .mp-gear-actions>button.mp-icon-btn .mp-relief{width:26px;height:26px}
 #pf2e-mobile-player .mp-gear-detail .mp-carry-text{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-@media (min-width:600px){
- #pf2e-mobile-player .mp-gear-detail button.mp-carry-btn{grid-template-columns:auto 1fr;grid-template-rows:auto;gap:var(--mp-space-2);justify-items:start}
- #pf2e-mobile-player .mp-gear-detail .mp-carry-text{position:static;width:auto;height:auto;overflow:visible;clip-path:none;white-space:normal;text-align:left}
+@media (min-width:700px){
+ #pf2e-mobile-player .mp-gear-detail button.mp-carry-btn{grid-template-columns:auto auto;grid-template-rows:auto;gap:var(--mp-space-2);justify-items:center;justify-content:center;align-items:center}
+ #pf2e-mobile-player .mp-gear-detail .mp-carry-text{position:static;width:auto;height:auto;overflow:visible;clip-path:none;white-space:normal;text-align:left;font-size:var(--mp-fs-meta,13px);line-height:1.15}
+ /* Text nennt die Handzahl schon ("Einhändig", "Zweihändig"): Zahlenmarke nur ohne Text (Phone). */
+ #pf2e-mobile-player .mp-gear-detail button.mp-carry-btn .mp-icon-badge{display:none}
 }
 
 /* 0.15.7: feste Spalten in jeder Fertigkeitszeile (Name | Rang | Teilwerte | Würfel), damit Rangzeichen und Werte über alle Zeilen und Blöcke eines Tabs genau untereinander stehen. --np setzt fitSkillRows je Tab (3 oder 4 Teilwerte). */
