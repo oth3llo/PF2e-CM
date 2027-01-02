@@ -62,6 +62,7 @@ export function createSetupApp(Base = foundry.applications.api.ApplicationV2) {
     scanning = false;
     draft = null;
     srcMsg = '';
+    srcQuery = '';
     get title() { return t('Setup assistant'); }
     async _renderHTML() { return this.build(); }
     _replaceHTML(result, content) { content.replaceChildren(result); }
@@ -127,8 +128,11 @@ export function createSetupApp(Base = foundry.applications.api.ApplicationV2) {
             const c = document.createElement('input'); c.type = 'checkbox'; c.checked = on; c.addEventListener('change', () => onChange(c.checked));
             l.append(c, el('span', label)); return l;
           };
+          const find = document.createElement('input'); find.type = 'search'; find.value = this.srcQuery; find.placeholder = t('Search sources');
+          find.addEventListener('input', () => { this.srcQuery = find.value; const q = sourceKey(find.value); for (const lab of list.children) lab.hidden = !!q && !sourceKey(lab.textContent).includes(q); });
+          root.append(find);
           for (const s of this.scan.sources) list.append(row(`${s.title} (${s.count})`, this.draft.checked.has(sourceKey(s.title)), on => { on ? this.draft.checked.add(sourceKey(s.title)) : this.draft.checked.delete(sourceKey(s.title)); }));
-          root.append(list);
+          root.append(list); find.dispatchEvent(new Event('input'));
           if (this.scan.unknown) root.append(row(t('Allow entries without a source ({count})', {count: this.scan.unknown}), this.draft.unknown, on => { this.draft.unknown = on; }));
           const save = el('button', t('Save selection')); save.type = 'button'; save.addEventListener('click', () => this.saveSources()); root.append(save);
           if (this.srcMsg) root.append(el('p', this.srcMsg));
