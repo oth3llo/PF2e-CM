@@ -583,6 +583,7 @@ async function browse(a,types,allowAdd,context={}){
     if(detail.dataset.loaded)return;detail.replaceChildren(el('p','mp-muted',t('Loading…')));
     try{const doc=await getChoice(pack,row._id,types);if(!detail.isConnected)return;detail.replaceChildren();
      if(verdict)detail.append(el('small',verdict.state==='blocked'?'mp-plan-blocked':'mp-plan-review',t(verdict.reason)));
+     {const st=itemStats(doc);if(st)detail.append(el('p','mp-gear-stats mp-gear-stats-detail',st));}
      const raw=await enrichedDescription(doc);if(!detail.isConnected)return;const desc=el('div','mp-description');desc.append(structuredDescription(raw));if(!desc.textContent.trim())desc.textContent=t('No description available.');detail.append(desc);detail.dataset.loaded='1';
     }catch(e){if(detail.isConnected)detail.replaceChildren(el('p','mp-muted',t('Compendium unavailable.')));}
    },'mp-feat-toggle');

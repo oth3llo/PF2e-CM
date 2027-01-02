@@ -1,5 +1,9 @@
 # 0.15.3
 
+## 0.17.5
+
+- Kompendium: ausgeklappte Waffen, Rüstungen und Schilde zeigen vor der Beschreibung dieselben Kurzwerte wie die Inventarzeile (Waffe: Schaden mit Schadensart; Rüstung: RK, GE-Obergrenze, Rüstungsmalus; Schild: RK, Härte, TP). Gilt auch, wenn das Kompendium aus dem Tab "Gruppe" geöffnet wird.
+
 ## 0.17.3
 
 - Trage-Knöpfe (Tragen, Einhändig halten, Zweihändig halten): entweder Text oder Zahl, nie beides. Ab 700 px Breite steht der Text, ohne Zahl über dem Wort; darunter nur die Zahl 1 oder 2 am Handsymbol. Inhalt der Knöpfe mittig ausgerichtet.
