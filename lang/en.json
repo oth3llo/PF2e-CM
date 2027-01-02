@@ -1143,5 +1143,11 @@
   "PF2EMP.ED_11": "Dex cap",
   "PF2EMP.ED_12": "Check penalty",
   "PF2EMP.ED_13": "Speed penalty",
-  "PF2EMP.ED_14": "Max HP"
+  "PF2EMP.ED_14": "Max HP",
+  "PF2EMP.ED_15": "Details",
+  "PF2EMP.ED_16": "with runes",
+  "PF2EMP.ED_17": "Property rune",
+  "PF2EMP.ED_18": "No property rune",
+  "PF2EMP.ED_19": "Sells for {price} each",
+  "PF2EMP.ED_20": "Number of items"
 }

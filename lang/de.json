@@ -1143,5 +1143,11 @@
   "PF2EMP.ED_11": "GE-Obergrenze",
   "PF2EMP.ED_12": "Rüstungsmalus",
   "PF2EMP.ED_13": "Tempomalus",
-  "PF2EMP.ED_14": "Max. TP"
+  "PF2EMP.ED_14": "Max. TP",
+  "PF2EMP.ED_15": "Details",
+  "PF2EMP.ED_16": "mit Runen",
+  "PF2EMP.ED_17": "Eigenschaftsrune",
+  "PF2EMP.ED_18": "Keine Eigenschaftsrune",
+  "PF2EMP.ED_19": "Erlös {price} je Stück",
+  "PF2EMP.ED_20": "Anzahl"
 }

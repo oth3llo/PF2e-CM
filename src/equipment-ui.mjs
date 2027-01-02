@@ -1,7 +1,7 @@
 // Ansicht für Ausrüstung und Münzen. Alle Bausteine (el, button, act, ...) kommen aus main.mjs (ctx).
 import {t,loc} from './i18n.mjs';
 import {askConfirm} from './confirm.mjs';
-import {unidentified,sourceName,RUNE_MAX,DENOMS,coinText,copperToCoins,sellValue,removeProblem,receiveCoins,spendCoins,discardItem,sellItem,buyItem,costFor,priceOf,createCustomItem,renameItem,editRunes,editMaterial,editFields,GM_FIELDS,runeState,propertySlots,RUNE_FIELDS,GRADES,changeShieldHp,shieldState,isRaised,raiseShield,lowerShield,activationsOf,activateItem,undoLast,undoSize,undoLabel} from './equipment.mjs';
+import {unidentified,sourceName,RUNE_MAX,DENOMS,coinText,copperToCoins,sellValue,removeProblem,receiveCoins,spendCoins,discardItem,sellItem,buyItem,costFor,priceOf,createCustomItem,renameItem,editRunes,editMaterial,runeState,propertySlots,RUNE_FIELDS,GRADES,changeShieldHp,shieldState,isRaised,raiseShield,lowerShield,activationsOf,activateItem,undoLast,undoSize,undoLabel} from './equipment.mjs';
 
 const tableOf=v=>Object.entries(v&&typeof v==='object'?v:{}).map(([k,x])=>[k,loc(typeof x==='string'?x:x?.label??x?.name??k)]).sort((a,b)=>a[1].localeCompare(b[1]));
 const propertyTable=type=>tableOf(globalThis.CONFIG?.PF2E?.runes?.[type==='armor'?'armor':'weapon']?.property);
@@ -57,32 +57,52 @@ export function buyButton(a,getDoc,{button,act,itemLabel,onDone}){
 }
 
 /** Zusätzliche Knöpfe im geöffneten Gegenstand (Gear-Tab). */
-export function gearExtras(detail,i,a,{el,button,act,busy,itemName}){
+export function gearExtras(detail,i,a,{el,button,act,busy,itemName,dialog,into}){
   const qty=Number(i.quantity??i.system?.quantity??1);
   for(const x of unidentified(i)?[]:activationsOf(i)){
     const b=button(t('Activate'),()=>act(()=>activateItem(a,i.id,x.id)),'mp-primary');b.disabled=busy;detail.append(b);
   }
   if(runeState(i)&&!unidentified(i))return;
-  sellDiscard(detail,i,a,{el,button,act,busy,itemName});
+  sellDiscard(detail,i,a,{el,button,act,busy,itemName,dialog,into});
   if(!unidentified(i))detail.append(editBlock(i,a,{el,button,act,busy}));
 }
 
-/** Menge, Verkaufen, Wegwerfen. */
-export function sellDiscard(detail,i,a,{el,button,act,busy,itemName}){
-  const qty=Number(i.quantity??i.system?.quantity??1);
-  const why=removeProblem(a,i);
-  if(!why){
-    const row=el('form','mp-hp-form');row.addEventListener('submit',e=>e.preventDefault());
-    const amount=qty>1?numberInput(el,t('Amount'),1,1):null;if(amount){amount.max=String(qty);amount.required=true;row.append(field(el,`${t('Amount')} (1–${qty})`,amount));}
-    const n=()=>amount?amount.valueAsNumber:undefined;
-    const valueNow=()=>unidentified(i)?0:sellValue(i,n());const value=valueNow();const priceNote=el('small','mp-muted');
-    const sell=button(t('Sell'),async()=>{if(amount&&!row.reportValidity())return;const c=copperToCoins(sellValue(i,n()));if(await askConfirm({title:t('Sell'),message:amount?t('Sell {count}× {name} for {price}?',{count:n(),name:itemName(i),price:coinText(c)}):t('Sell {name} for {price}?',{name:itemName(i),price:coinText(c)}),confirmLabel:t('Sell')}))act(()=>sellItem(a,i.id,n()));});
-    const refresh=()=>{const v=Number.isFinite(n())||!amount?valueNow():0;sell.disabled=busy||!(v>0);priceNote.textContent=v>0?t('Sells for {price}',{price:coinText(copperToCoins(v))}):'';};refresh();if(amount)amount.addEventListener('input',refresh);
-    const drop=button(t('Discard'),async()=>{if(amount&&!row.reportValidity())return;if(await askConfirm({title:t('Discard'),message:amount?t('Discard {count}× {name}?',{count:n(),name:itemName(i)}):t('Discard {name}?',{name:itemName(i)}),confirmLabel:t('Discard'),danger:true}))act(()=>discardItem(a,i.id,n()));},'mp-danger');drop.disabled=busy;
-    row.append(sell,drop);detail.append(row,priceNote);
-  }else detail.append(el('small','mp-muted',t(why)));
+/** Kleines Fenster zur Mengenwahl mit Preisanzeige (Verkaufen, Wegwerfen bei mehreren Stück). */
+function amountDialog({dialog,el,button,title,confirmLabel,danger=false,qty,price,onConfirm}){
+  const d=dialog(title);const body=el('div','mp-amount-body');
+  const input=numberInput(el,t('Number of items'),1,1);input.max=String(qty);input.required=true;
+  const note=el('p','mp-amount-price');
+  const n=()=>input.valueAsNumber;
+  const valid=()=>Number.isInteger(n())&&n()>=1&&n()<=qty;
+  const ok=button(confirmLabel,()=>{if(!valid()){input.reportValidity();return;}const c=n();d.close();onConfirm(c);},danger?'mp-danger':'mp-primary');
+  const refresh=()=>{ok.disabled=!valid();note.textContent=valid()&&price?price(n()):'';};
+  input.addEventListener('input',refresh);refresh();
+  body.append(field(el,`${t('Number of items')} (1–${qty})`,input),note,ok);d.append(body);
+  input.focus({preventScroll:true});input.select?.();
 }
 
+/** Verkaufen und Wegwerfen; bei mehreren Stück öffnet sich ein Fenster mit Mengenfeld und Erlös. Die Knöpfe hängen in `into` (Mengenzeile). */
+export function sellDiscard(detail,i,a,{el,button,act,busy,itemName,dialog,into=null}){
+  const qty=Number(i.quantity??i.system?.quantity??1);
+  const why=removeProblem(a,i);
+  if(why){detail.append(el('small','mp-muted',t(why)));return;}
+  const host=into??el('div','mp-hp-form mp-sell-row');
+  const priceOf1=n=>unidentified(i)?0:sellValue(i,n);
+  const sell=button(t('Sell'),async()=>{
+    if(qty>1&&dialog){amountDialog({dialog,el,button,title:t('Sell'),confirmLabel:t('Sell'),qty,price:n=>{const v=priceOf1(n);return v>0?t('Sells for {price}',{price:coinText(copperToCoins(v))}):'';},onConfirm:n=>act(()=>sellItem(a,i.id,n))});return;}
+    const c=copperToCoins(priceOf1(undefined));
+    if(await askConfirm({title:t('Sell'),message:t('Sell {name} for {price}?',{name:itemName(i),price:coinText(c)}),confirmLabel:t('Sell')}))act(()=>sellItem(a,i.id,undefined));
+  });
+  sell.type='button';sell.disabled=busy||!(priceOf1(qty>1?1:undefined)>0);
+  const drop=button(t('Discard'),async()=>{
+    if(qty>1&&dialog){amountDialog({dialog,el,button,title:t('Discard'),confirmLabel:t('Discard'),danger:true,qty,onConfirm:n=>act(()=>discardItem(a,i.id,n))});return;}
+    if(await askConfirm({title:t('Discard'),message:t('Discard {name}?',{name:itemName(i)}),confirmLabel:t('Discard'),danger:true}))act(()=>discardItem(a,i.id,undefined));
+  },'mp-danger');drop.type='button';drop.disabled=busy;
+  host.append(sell,drop);
+  if(!into)detail.append(host);
+  const v=priceOf1(qty>1?1:undefined);
+  if(v>0)detail.append(el('small','mp-muted',t(qty>1?'Sells for {price} each':'Sells for {price}',{price:coinText(copperToCoins(v))})));
+}
 
 function editBlock(i,a,{el,button,act,busy}){
   const wrap=el('details','mp-defense-options');wrap.append(el('summary','',t('Edit item')));
@@ -145,31 +165,74 @@ export function shieldControls(row,i,a,{el,button,act,busy}){
 export const editable=i=>!!runeState(i)&&!unidentified(i);
 
 let ruleCache=null;
-const bilingual=n=>{const parts=String(loc(n)??'').split('/');if(parts.length<2)return parts[0];const lang=String(globalThis.game?.i18n?.lang??'en');return lang.startsWith('de')?parts[0].trim():parts[parts.length-1].trim();};
+const bilingual=n=>{const parts=String(n??'').split('/');if(parts.length<2)return parts[0];const lang=String(globalThis.game?.i18n?.lang??'en');return lang.startsWith('de')?parts[0].trim():parts[parts.length-1].trim();};
 const kebab=k=>k.replace(/([A-Z])/g,'-$1').toLowerCase();
-/** Aus dem Kompendium: Eigenschaftsrunen der Rüstung (PF2e 8.7.2 hat keine Liste) und erlaubte Materialgüten je Material. */
+const human=k=>kebab(k).split('-').map(w=>w?w[0].toUpperCase()+w.slice(1):w).join(' ');
+// Eigene deutsche Bezeichnungen für Runen, die das deutsche PF2e-Paket nicht übersetzt (keine amtlichen Begriffe).
+const DE_RUNES={bane:'Bann',deflecting:'Ablenkend',demolishing:'Zerstörend',energyVulnerability:'Energieanfälligkeit',greaterEnergyVulnerability:'Energieanfälligkeit, Stark',impactful:'Wuchtig',greaterImpactful:'Wuchtig, Stark'};
+// Eigenschaftsrunen für Rüstungen, deren Schlüssel PF2e 8.7.2 sicher kennt (in Kompendiumsrüstungen belegt oder Muster der Energieresistenz). Deutsche Namen teils eigene Übersetzung.
+const ARMOR_KEYS=['antimagic','assisting','deathless','fortification','greaterFortification','glamered','invisibility','greaterInvisibility','raiment','ready','greaterReady','shadow','greaterShadow','slick','greaterSlick','acidResistant','coldResistant','electricityResistant','fireResistant','greaterAcidResistant','greaterColdResistant','greaterElectricityResistant','greaterFireResistant'];
+const DE_ARMOR={antimagic:'Antimagisch',assisting:'Helfend',deathless:'Todlos',fortification:'Befestigend',greaterFortification:'Befestigend, Stark',glamered:'Verschleiert',invisibility:'Unsichtbarkeit',greaterInvisibility:'Unsichtbarkeit, Stark',raiment:'Unscheinbar',ready:'Rüstend',greaterReady:'Rüstend, Stark',shadow:'Schatten',greaterShadow:'Schatten, Stark',slick:'Schmierig',greaterSlick:'Schmierig, Stark'};
+const GRADE_PREFIX=/^(greater|major|true|supreme)([A-Z].*)$/;
+const RESIST=/^(greater)?(acid|cold|electricity|fire|sonic)Resistant$/i;
+/** Aus dem Kompendium: Eigenschaftsrunen (PF2e 8.7.2 hat keine Liste) mit Namen und erlaubte Materialgüten je Material.
+ *  Schlüssel sind nur solche, die PF2e selbst in Waffen/Rüstungen oder Übersetzungen führt, plus Grundformen der Runen-Gegenstände. */
 async function ruleData(){
   if(ruleCache)return ruleCache;
-  const out={armorProps:[],grades:{}};
+  const out={weaponProps:[],armorProps:[],grades:{}};
   try{
     const pk=globalThis.game?.packs?.get('pf2e.equipment-srd');
     const idx=pk?await pk.getIndex({fields:['system.slug','system.usage','system.runes','system.material']}):[];
-    const names=new Map(),keys=new Set(),grades={};
+    const names=new Map(),keys={weapon:new Set(),armor:new Set()},grades={};
     for(const x of idx){
-      if(x.system?.usage?.value==='etched-onto-armor')names.set(x.system.slug,bilingual(x.name));
-      if(x.type==='armor'&&Array.isArray(x.system?.runes?.property))for(const k of x.system.runes.property)keys.add(k);
+      const u=x.system?.usage?.value;
+      if(u==='etched-onto-armor'||u==='etched-onto-a-weapon')names.set(x.system.slug,bilingual(x.name));
+      if((x.type==='armor'||x.type==='weapon')&&Array.isArray(x.system?.runes?.property))for(const k of x.system.runes.property)keys[x.type].add(k);
       const m=x.system?.material;if(m?.type&&m?.grade&&['weapon','armor','shield'].includes(x.type))(grades[m.type]??=new Set()).add(m.grade);
     }
-    const label=k=>{const g=k.match(/^(greater|major|true|supreme)(.+)$/);const base=g?kebab(g[2][0].toLowerCase()+g[2].slice(1)):kebab(k);const slug=g?`${base}-${g[1]}`:base;const nm=names.get(g?slug:base)??names.get(slug);return nm??kebab(k).split('-').map(w=>w[0].toUpperCase()+w.slice(1)).join(' ');};
-    out.armorProps=[...keys].map(k=>[k,label(k)]).sort((a,b)=>a[1].localeCompare(b[1]));
+    const i18n=globalThis.game?.i18n?.translations?.PF2E?.WeaponPropertyRune??{};
+    for(const k of Object.keys(i18n))keys.weapon.add(k);
+    const itemName=k=>{const g=k.match(GRADE_PREFIX);const slug=g?`${kebab(g[2][0].toLowerCase()+g[2].slice(1))}-${g[1]}`:kebab(k);return names.get(slug)??names.get(kebab(k));};
+    const dmg=t=>loc(globalThis.CONFIG?.PF2E?.damageTypes?.[t]??t);
+    const de=String(globalThis.game?.i18n?.lang).startsWith('de');
+    const weaponLabel=k=>(de&&DE_RUNES[k])||(i18n[k]?.Name?loc(i18n[k].Name):(itemName(k)??human(k)));
+    const armorLabel=k=>{const r=k.match(RESIST);if(r){const base=de?'Energieresistent':'Energy-Resistant';return `${base} (${dmg(r[2].toLowerCase())})${r[1]?', '+(de?'Stark':'Greater'):''}`;}return (de&&DE_ARMOR[k])||itemName(k)||human(k);};
+    for(const k of ARMOR_KEYS)keys.armor.add(k);
+    const sort=(arr)=>arr.sort((a,b)=>a[1].localeCompare(b[1],globalThis.game?.i18n?.lang));
+    out.weaponProps=sort([...keys.weapon].map(k=>[k,weaponLabel(k)]));
+    out.armorProps=sort([...keys.armor].map(k=>[k,armorLabel(k)]));
     out.grades=Object.fromEntries(Object.entries(grades).map(([k,v])=>[k,GRADES.filter(g=>v.has(g))]));
   }catch(e){console.warn('pf2e-mobile-player','Rune data unavailable',e);}
   return ruleCache=out;
 }
-const weaponProps=()=>{const w=globalThis.game?.i18n?.translations?.PF2E?.WeaponPropertyRune??{};return Object.entries(w).map(([k,v])=>[k,v?.Name??k]).sort((a,b)=>a[1].localeCompare(b[1]));};
 
+/** Schadenswürfel und weitere Werte, nur lesend. */
+function detailRows(i){
+  const src=i._source?.system??i.system??{};const rows=[];const de=String(globalThis.game?.i18n?.lang??'en').startsWith('de');
+  const die=d=>de?String(d).replace(/^d/,'W'):String(d);
+  const CF=globalThis.CONFIG?.PF2E??{};
+  if(i.type==='weapon'){
+    const d=src.damage??{};const striking=Number(src.runes?.striking)||0;
+    const base=Number(d.dice)||0;const total=base+(striking>=4?3:striking);
+    const type=loc(CF.damageTypes?.[d.damageType]??d.damageType??'');
+    if(base&&d.die)rows.push([t('Damage'),`${base}${die(d.die)} ${type}`.trim()+(total!==base?` (${t('with runes')}: ${total}${die(d.die)})`:'')]);
+    if(Number(src.bonusDamage?.value))rows.push([t('Bonus damage'),`+${src.bonusDamage.value}`]);
+    if(Number(src.splashDamage?.value))rows.push([t('Splash damage'),String(src.splashDamage.value)]);
+    if(Number(src.range))rows.push([t('Range (ft)'),String(src.range)]);
+    const rl=src.reload?.value;if(rl)rows.push([t('Reload'),loc(CF.weaponReload?.[rl]??rl)]);
+  }else if(i.type==='armor'){
+    rows.push([t('AC bonus'),String(Number(src.acBonus)||0)]);
+    if(src.dexCap!=null)rows.push([t('Dex cap'),String(src.dexCap)]);
+    if(Number(src.checkPenalty))rows.push([t('Check penalty'),String(src.checkPenalty)]);
+    if(Number(src.speedPenalty))rows.push([t('Speed penalty'),String(src.speedPenalty)]);
+  }else if(i.type==='shield'){
+    rows.push([t('Hardness'),String(Number(src.hardness)||0)]);
+    if(Number.isFinite(src.hp?.max))rows.push([t('Max HP'),String(src.hp.max)]);
+  }
+  return rows;
+}
 /** Inhalt des Fensters: Name, Menge/Verkauf, Runen, Eigenschaftsrunen, Material, SL-Felder. */
-export function itemEditor(body,i,a,{el,button,act,busy,itemName,quantityForm}){
+export function itemEditor(body,i,a,{el,button,act,busy,itemName,quantityForm,dialog}){
   const state=runeState(i);
   const sec=(title)=>{const w=el('section','mp-edit-section');w.append(el('h3','',title));body.append(w);return w;};
   // Name
@@ -177,7 +240,7 @@ export function itemEditor(body,i,a,{el,button,act,busy,itemName,quantityForm}){
    const name=el('input');name.type='text';name.maxLength=80;name.required=true;name.value=sourceName(i);name.setAttribute('aria-label',t('Name'));
    f.append(name,button(t('Rename'),()=>{if(f.reportValidity())act(()=>renameItem(a,i.id,name.value));}));w.append(f);}
   // Menge, Verkaufen, Wegwerfen
-  {const w=sec(t('Quantity'));const q=quantityForm?.(i);if(q)w.append(q);sellDiscard(w,i,a,{el,button,act,busy,itemName});}
+  {const w=sec(t('Quantity'));const q=quantityForm?.(i);if(q)w.append(q);sellDiscard(w,i,a,{el,button,act,busy,itemName,dialog,into:q});}
   if(state.specific){body.append(el('small','mp-muted',t('This is a specific magic item. Its runes are fixed.')));}
   else{
    // Runen
@@ -188,21 +251,33 @@ export function itemEditor(body,i,a,{el,button,act,busy,itemName,quantityForm}){
      for(let n=0;n<=max;n++){const o=el('option','',n?`${t(RUNE_LABEL[f])} ${n}`:t('No {rune}',{rune:t(RUNE_LABEL[f])}));o.value=String(n);o.selected=n===state.values[f];sel.append(o);}
      fields[f]=sel;form.append(sel);
    }
-   const props=[];const propBox=el('div','mp-prop-box');
+   const propBox=el('div','mp-prop-box');let table=[];const picks=[...state.property];const propSels=[];
    if(i.type!=='shield')form.append(propBox);
-   const save=button(t('Save runes'),()=>act(()=>editRunes(a,i.id,{...Object.fromEntries(Object.entries(fields).map(([k,s])=>[k,Number(s.value)])),...(props.length?{property:props.filter(c=>c.checked).map(c=>c.value)}:{})},{propertyKeys:props.length?props.map(c=>c.value):null,abp:abpOn(a)})),'mp-primary');
-   form.append(save);
-   const fillProps=(table)=>{
-     if(!table.length)return;
-     const slotsNow=()=>propertySlots({...state,values:{...state.values,potency:Number(fields.potency.value)}},{abp:abpOn(a)});
-     const box=el('fieldset','mp-rune-list');const legend=el('legend','',t('Property runes ({count} slots)',{count:slotsNow()}));box.append(legend);
-     for(const [k,label] of table){const l=el('label','mp-rune-choice');const c=el('input');c.type='checkbox';c.value=k;c.checked=state.property.includes(k);l.append(c,el('span','',label));box.append(l);props.push(c);}
-     const limit=()=>{const n=slotsNow(),used=props.filter(c=>c.checked).length;legend.textContent=t('Property runes ({count} slots)',{count:n});for(const c of props)c.disabled=!c.checked&&used>=n;};
-     fields.potency.addEventListener('change',limit);for(const c of props)c.addEventListener('change',limit);limit();
-     propBox.append(box);
+   const slotsNow=()=>propertySlots({...state,values:{...state.values,potency:Number(fields.potency.value)}},{abp:abpOn(a)});
+   const drawProps=()=>{
+     for(const s2 of propSels)if(s2.isConnected)picks[propSels.indexOf(s2)]=s2.value;
+     propSels.length=0;propBox.replaceChildren();
+     if(!table.length){propBox.append(el('small','mp-muted',t('Loading…')));return;}
+     const n=Math.max(slotsNow(),state.property.length);
+     propBox.append(el('small','mp-muted',t('Property runes ({count} slots)',{count:slotsNow()})));
+     for(let k=0;k<n;k++){
+       const sel=el('select');sel.setAttribute('aria-label',`${t('Property rune')} ${k+1}`);
+       const none=el('option','',t('No property rune'));none.value='';sel.append(none);
+       const known=new Set(table.map(x=>x[0]));
+       for(const [key,label] of [...table,...(picks[k]&&!known.has(picks[k])?[[picks[k],human(picks[k])]]:[])]){const o=el('option','',label);o.value=key;o.selected=key===picks[k];sel.append(o);}
+       propSels.push(sel);propBox.append(sel);
+     }
    };
-   if(i.type==='weapon')fillProps(weaponProps());
-   else if(i.type==='armor')ruleData().then(d=>fillProps(d.armorProps));
+   const save=button(t('Save runes'),()=>{
+     for(const s2 of propSels)picks[propSels.indexOf(s2)]=s2.value;
+     const property=[...new Set(propSels.map(x=>x.value).filter(Boolean))];
+     const input={...Object.fromEntries(Object.entries(fields).map(([k,x])=>[k,Number(x.value)]))};
+     if(i.type!=='shield'&&table.length)input.property=property;
+     act(()=>editRunes(a,i.id,input,{propertyKeys:i.type!=='shield'&&table.length?[...table.map(x=>x[0]),...state.property]:null,abp:abpOn(a)}));
+   },'mp-primary');
+   form.append(save);
+   fields.potency?.addEventListener('change',()=>{if(table.length)drawProps();});
+   if(i.type!=='shield'){drawProps();ruleData().then(d=>{table=i.type==='weapon'?d.weaponProps:d.armorProps;if(propBox.isConnected)drawProps();});}
    // Material
    const mats=materialTable();
    if(mats.length){
@@ -217,21 +292,6 @@ export function itemEditor(body,i,a,{el,button,act,busy,itemName,quantityForm}){
      mf.append(type,grade,button(t('Save material'),()=>act(()=>editMaterial(a,i.id,{type:type.value,grade:grade.value},{types:mats.map(x=>x[0]),grades:gradeMap})),'mp-primary'));
    }
   }
-  // SL-Felder
-  if(globalThis.game?.user?.isGM&&GM_FIELDS[i.type]){
-   const w=sec(t('Values (GM only)'));const f=el('form','mp-gm-fields');f.addEventListener('submit',e=>e.preventDefault());w.append(f);
-   const src=i._source?.system??i.system??{};const CF=globalThis.CONFIG?.PF2E??{};
-   const val=(path)=>path.replace(/^system\./,'').split('.').reduce((o,k)=>o?.[k],src);
-   const enums={damageType:Object.keys(CF.damageTypes??{}),reload:Object.keys(CF.weaponReload??{})};
-   const inputs={};
-   for(const d of GM_FIELDS[i.type]){
-     let inp;const cur=val(d.path);
-     if(d.kind==='int'){inp=numberInput(el,t(GM_LABEL[d.key]),cur??'',d.min);inp.min=String(d.min);inp.max=String(d.max);if(d.min<0)inp.inputMode='text';}
-     else{inp=el('select');const vals=d.values??enums[d.key];if(d.nullable){const o=el('option','','—');o.value='';inp.append(o);}
-       for(const v of vals){const o=el('option','',d.key==='damageType'?loc(CF.damageTypes?.[v]??v):d.key==='reload'?loc(CF.weaponReload?.[v]??v):v);o.value=v;o.selected=v===cur;inp.append(o);}}
-     inputs[d.key]=inp;f.append(field(el,t(GM_LABEL[d.key]),inp));
-   }
-   f.append(button(t('Save values'),()=>{if(!f.reportValidity())return;act(()=>editFields(a,i.id,Object.fromEntries(Object.entries(inputs).map(([k,x])=>[k,x.value])),{enums}));},'mp-primary'));
-  }
+  // Werte nur zum Lesen (Schaden, Rüstungs- und Schildwerte); geändert werden sie am Tisch nicht.
+  {const rows=detailRows(i);if(rows.length){const w=sec(t('Details'));for(const [k,v] of rows){const r=el('div','mp-line');r.append(el('span','',k),el('strong','',v));w.append(r);}}}
 }
-const GM_LABEL={damageDice:'Damage dice',damageDie:'Damage die',damageType:'Damage type',bonusDamage:'Bonus damage',splashDamage:'Splash damage',range:'Range (ft)',reload:'Reload',acBonus:'AC bonus',dexCap:'Dex cap',checkPenalty:'Check penalty',speedPenalty:'Speed penalty',hardness:'Hardness',hpMax:'Max HP'};
