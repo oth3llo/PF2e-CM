@@ -283,3 +283,26 @@ html[data-mp-theme=pergament] #pf2e-mobile-player h2.mp-level-banner{--level-ban
 /* 0.15.9: lange Namen (z. B. Hintergrund) wachsen in der Zeile statt herauszulaufen */
 html #pf2e-mobile-player button.mp-identity-row{height:auto;min-height:56px;overflow:visible;align-items:center}
 html #pf2e-mobile-player .mp-identity-row .mp-identity-text strong{white-space:normal;line-height:1.2;overflow-wrap:anywhere;hyphens:auto}
+
+/* 0.16.1: Rüstungsgrade: Beschriftung hat immer zwei Zeilen Platz, die Rangkästchen sitzen in allen Zellen auf gleicher Höhe */
+#pf2e-mobile-player .mp-armor-rank{grid-template-rows:calc(2 * 1.2em) auto;align-content:start;justify-items:center}
+#pf2e-mobile-player .mp-armor-rank small{align-self:end}
+
+/* 0.16.2: unsaubere Stufen unter "Aktuelle Stufe" */
+#pf2e-mobile-player .mp-plan-unclean{display:grid;gap:var(--mp-space-1,4px);margin-top:var(--mp-space-2,8px)}
+#pf2e-mobile-player .mp-plan-unclean:empty{display:none}
+#pf2e-mobile-player button.mp-unclean-row{width:100%;min-height:44px;text-align:left;background:transparent;border:0;color:inherit;cursor:pointer}
+#pf2e-mobile-player button.mp-unclean-row[data-status=invalid] strong{color:var(--mp-err)}
+#pf2e-mobile-player button.mp-unclean-row[data-status=open] strong{color:var(--mp-warn)}
+#pf2e-mobile-player .mp-strike>h3{display:flex;align-items:center;gap:var(--mp-space-2,8px)}
+#pf2e-mobile-player img.mp-strike-icon{width:32px;height:32px;flex:none;object-fit:contain;border:var(--mp-hairline,1px) solid var(--mp-edge);border-radius:var(--mp-radius);background:var(--mp-inset)}
+
+/* 0.16.2: Runen und Material kompakt: zwei Felder je Zeile, Speichern-Knopf volle Breite, gleiche Höhe */
+#pf2e-mobile-player .mp-gear-runes{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--mp-space-2,8px);align-items:stretch;margin-block:var(--mp-space-2,8px)}
+#pf2e-mobile-player .mp-gear-runes>select{width:100%;min-width:0;min-height:44px;margin:0}
+#pf2e-mobile-player .mp-gear-runes>fieldset,#pf2e-mobile-player .mp-gear-runes>button{grid-column:1/-1}
+#pf2e-mobile-player .mp-gear-detail form.mp-hp-form:has(select){display:grid;grid-template-columns:minmax(0,1fr);gap:var(--mp-space-2,8px)}
+#pf2e-mobile-player .mp-gear-detail form.mp-hp-form:has(select)>select{width:100%;min-width:0;min-height:44px;margin:0}
+#pf2e-mobile-player .mp-gear-detail form.mp-hp-form:has(select)>button{grid-column:1/-1}
+#pf2e-mobile-player .mp-gear-runes>button.mp-primary,#pf2e-mobile-player .mp-gear-detail form.mp-hp-form:has(select)>button{width:100%;min-height:44px;font-size:15px;margin:0}
+@media (min-width:520px){#pf2e-mobile-player .mp-gear-runes,#pf2e-mobile-player .mp-gear-detail form.mp-hp-form:has(select){grid-template-columns:repeat(2,minmax(0,1fr))}}

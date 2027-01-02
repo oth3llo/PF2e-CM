@@ -1134,6 +1134,11 @@ const keys = {
 "{name} will be added to the character as {kind} at level {level}. A backup is made first.":"PF2EMP.PF_7",
 "Add feat":"PF2EMP.PF_8",
 "Before adding a feat to a past level":"PF2EMP.PF_9",
+"Requires the archetype's artifact item.":"PF2EMP.AG_1",
+"Requires the item {item}.":"PF2EMP.AG_2",
+"Requires an archetype dedication feat.":"PF2EMP.AG_3",
+"Incomplete":"PF2EMP.UC_1",
+"Requires the feat {item}.":"PF2EMP.AG_4",
 };
 
 export function loc(key) {
