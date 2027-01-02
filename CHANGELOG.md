@@ -1,5 +1,11 @@
 # 0.15.3
 
+## 0.17.1
+
+- Inventarzeile: unter Typ und Trageart stehen Kurzwerte. Waffe: Schaden mit Schadensrune und Schadensart; Rüstung: RK mit Verbesserungsrune, GE-Obergrenze, Rüstungsmalus; Schild: RK, Härte, TP. Gilt auch im Tab "Gruppe".
+- Keine Symbole mehr vor Abschnittstiteln: Menü-Überschrift und Angriffskarten ohne Waffenbild verlieren ihr Relief-Symbol. Waffenbilder (PF2e) und Knöpfe bleiben.
+- Symbole: die komplette Art.4-Icon-Familie (icons-v2) ersetzt alle bisherigen Relief-Symbole. Eisen & Glut nutzt die Rolle eisen, Pergament die Rollen pergament (helle Flächen, aktiver Tab) und pergament-leder (dunkles Leder, inaktive Tabs, farbige Knöpfe). Tab "Gruppe" zeigt die Gruppentruhe (relief-party-inventory). Nur 128-px-Dateien ausgeliefert, Größen und Layout unverändert.
+
 ## 0.17.0
 
 - Gruppeninventar: eigener Tab "Gruppe" (PF2e-Party-Actor), gebaut wie das Inventar: Münzen, Kompendium mit Kaufen (zahlt aus der Gruppenkasse), eigener Gegenstand, Menge, Verkaufen (Geld in die Gruppenkasse), Wegwerfen, Bearbeiten-Fenster. Zusätzlich "Nehmen" (Gruppe → Charakter, Teilmengen) und im Charakter-Inventar "In die Gruppe legen"; Münzen einzahlen und abheben. Spieler ohne Schreibrecht sehen die Gruppe nur.
