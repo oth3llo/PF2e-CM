@@ -1,5 +1,15 @@
 # 0.15.3
 
+## 0.17.4
+
+- Sprache: Talente, Klassenmerkmale und andere Einträge eines Charakters stehen jetzt in allen Tabs in der Modulsprache. Bisher wurden die Übersetzungen nur in Gegenstände, Gruppe und Entwicklung nachgeladen; Talente, Aktionen, Kampf und Zauber zeigten Englisch, wenn der Eintrag aus dem englischen Kompendium geschrieben war (zum Beispiel "Echoes in Stone", "Animal Companion").
+- Auswahl in Klammern bleibt erhalten und der Name davor wird übersetzt ("Kämpferwaffenmeisterschaft (Club)", "Legendärer Waffenmeister (Axe)"). Vorher verschwand die Auswahl oder ersetzte den ganzen Namen.
+- Einträge ohne Kompendiumsquelle werden über den englischen Namen in der Übersetzungsdatei gefunden.
+- Beschreibungen: Ist der gespeicherte Text englisch (geschrieben ohne Babele), zeigt das Modul auf Deutsch den Text aus der deutschen Übersetzung.
+- Zaubereinträge: "Magier Spells" wird "Magier Zauber", "Focus Spells" wird "Fokuszauber".
+- Aufschlüsselung der Boni: "Item" heißt jetzt "Gegenstand".
+- Grenze: Was die deutsche Übersetzung (lang-de-pf2e 8.5.1.1) nicht enthält, bleibt Englisch (für PF2e 8.7.2 fehlen rund 200 Talente, zum Beispiel "Elemental Defense", "Summoner Dedication"). Dafür braucht es eine neuere Version des Übersetzungsmoduls.
+
 ## 0.17.3
 
 - Trage-Knöpfe (Tragen, Einhändig halten, Zweihändig halten): entweder Text oder Zahl, nie beides. Ab 700 px Breite steht der Text, ohne Zahl über dem Wort; darunter nur die Zahl 1 oder 2 am Handsymbol. Inhalt der Knöpfe mittig ausgerichtet.

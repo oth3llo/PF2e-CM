@@ -47,3 +47,27 @@ export async function translatePackIndex(pack,index,game=globalThis.game){
  }catch{}
  return index;
 }
+
+// German entry (name, description, ...) of a compendium document by its English name. Used for actor items that were
+// written from the English compendium (no Babele on the writing client): their stored text stays English.
+export async function translationEntry(pack,englishName,game=globalThis.game){
+ try{if(!germanActive(game)||!englishName)return null;const entries=await loadTranslation(pack);return entries?.[englishName]??null;}catch{return null;}
+}
+
+// Items without a compendium source (for example a feat the system granted by name) cannot be matched by id.
+// Their stored name is the English compendium name, so the translation file is asked for that name directly.
+const NAMELESS_PACKS={feat:['pf2e.feats-srd','pf2e.classfeatures','pf2e.ancestryfeatures'],spell:['pf2e.spells-srd'],action:['pf2e.actionspf2e'],
+ weapon:['pf2e.equipment-srd'],armor:['pf2e.equipment-srd'],equipment:['pf2e.equipment-srd'],consumable:['pf2e.equipment-srd'],shield:['pf2e.equipment-srd'],treasure:['pf2e.equipment-srd'],backpack:['pf2e.equipment-srd']};
+const loaded=new Map();
+export async function primeNameTables(items,game=globalThis.game){
+ if(!germanActive(game))return false;
+ const need=new Set();for(const i of items??[])for(const c of NAMELESS_PACKS[i?.type]??[])if(!loaded.has(c))need.add(c);
+ if(!need.size)return false;
+ await Promise.all([...need].map(async c=>{loaded.set(c,null);loaded.set(c,await loadTranslation({collection:c}))}));
+ return true;
+}
+export function germanNameByEnglish(type,name,game=globalThis.game){
+ if(!germanActive(game)||!name)return '';
+ for(const c of NAMELESS_PACKS[type]??[]){const t=loaded.get(c)?.[name]?.name;if(t&&t!==name)return t;}
+ return '';
+}
