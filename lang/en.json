@@ -1191,5 +1191,16 @@
   "PF2EMP.ED_17": "Property rune",
   "PF2EMP.ED_18": "No property rune",
   "PF2EMP.ED_19": "Sells for {price} each",
-  "PF2EMP.ED_20": "Number of items"
+  "PF2EMP.ED_20": "Number of items",
+  "PF2EMP.SRC_1": "Sourcebooks",
+  "PF2EMP.SRC_2": "Choose the rulebooks and sourcebooks whose content players may use. Everything else is hidden from players in the module: all selection lists, the compendium, search, character creation, level up, group and companions. You always see everything. What a character already has stays visible.",
+  "PF2EMP.SRC_3": "Loading sources…",
+  "PF2EMP.SRC_4": "Currently {count} of {total} sources are allowed for players.",
+  "PF2EMP.SRC_5": "Currently players see all content.",
+  "PF2EMP.SRC_6": "No sources found.",
+  "PF2EMP.SRC_7": "Select all",
+  "PF2EMP.SRC_8": "Select none",
+  "PF2EMP.SRC_9": "Allow entries without a source ({count})",
+  "PF2EMP.SRC_10": "Save selection",
+  "PF2EMP.SRC_11": "Search sources"
 }

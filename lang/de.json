@@ -1191,5 +1191,16 @@
   "PF2EMP.ED_17": "Eigenschaftsrune",
   "PF2EMP.ED_18": "Keine Eigenschaftsrune",
   "PF2EMP.ED_19": "Erlös {price} je Stück",
-  "PF2EMP.ED_20": "Anzahl"
+  "PF2EMP.ED_20": "Anzahl",
+  "PF2EMP.SRC_1": "Quellenbücher",
+  "PF2EMP.SRC_2": "Wähle die Regelwerke und Bücher, deren Inhalte Spieler nutzen dürfen. Alles andere ist für Spieler im Modul unsichtbar: alle Auswahllisten, Kompendium, Suche, Charakteranlage, Stufenaufstieg, Gruppe und Begleiter. Du selbst siehst immer alles. Was ein Charakter schon hat, bleibt sichtbar.",
+  "PF2EMP.SRC_3": "Quellen werden gelesen …",
+  "PF2EMP.SRC_4": "Aktuell sind {count} von {total} Quellen für Spieler freigegeben.",
+  "PF2EMP.SRC_5": "Aktuell sehen Spieler alle Inhalte.",
+  "PF2EMP.SRC_6": "Keine Quellen gefunden.",
+  "PF2EMP.SRC_7": "Alle wählen",
+  "PF2EMP.SRC_8": "Keine wählen",
+  "PF2EMP.SRC_9": "Einträge ohne Quellenangabe erlauben ({count})",
+  "PF2EMP.SRC_10": "Auswahl speichern",
+  "PF2EMP.SRC_11": "Quellen suchen"
 }

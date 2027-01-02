@@ -140,7 +140,7 @@ export async function checkLevelUp(actor,{user=globalThis.game?.user,target=read
 }
 
 async function defaultInspect(actor){const {inspectPlanPrerequisites}=await import('./leveler-adapter.mjs');return inspectPlanPrerequisites(actor);}
-async function defaultResolve(entry){const {readablePacks,getChoice}=await import('./compendium.mjs');const pack=readablePacks().find(p=>p.collection===entry.pack);if(!pack)return null;try{return await getChoice(pack,entry.id,['feat']);}catch{return null;}}
+async function defaultResolve(entry){const {readablePacks,getChoice}=await import('./compendium.mjs');const pack=readablePacks().find(p=>p.collection===entry.pack);if(!pack)return null;try{return await getChoice(pack,entry.id,['feat'],true);}catch{return null;}}
 // Klassenmerkmale, die PF2e für die Stufe anlegen würde (wie CharacterPF2e._preUpdate: über der Stufe des Bogens, noch nicht per sourceId am Bogen).
 async function defaultPending(actor,level){
  if(typeof actor?.class?.createGrantedItems!=='function')return [];

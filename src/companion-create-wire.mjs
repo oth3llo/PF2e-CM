@@ -1,5 +1,6 @@
 // Foundry-Anbindung für das Anlegen von Begleitern (Paket C3, Entwurf). Logik und Prüfungen: companion-create.mjs.
 import {ID} from './adapter.mjs';
+import {visibleRows} from './source-filter.mjs';
 import {setupComplete} from './setup-gate.mjs';
 import {FLAG,makeRequest,canAddRequest,validateRequest,execute,processAll,openRequests} from './companion-create.mjs';
 import {companionKind} from './companions.mjs';
@@ -16,7 +17,7 @@ export const allowedSource=(uuid,kind)=>kind==='familiar'?(uuid===''||uuid==null
 // Auswahlliste für die Oberfläche: Arten aus dem Compendium-Paket.
 export async function sourceChoices(kind){
  const pack=game.packs.get(ANCESTRY_PACKS[kind]);if(!pack)return [];
- const index=await pack.getIndex({fields:['type']});
+ const index=visibleRows(Array.from(await pack.getIndex({fields:['type','system.publication.title','system.source.value']})));
  return index.filter(i=>kind==='animal'?i.type==='ancestry':true).map(i=>({uuid:`Compendium.${pack.collection}.Item.${i._id}`,name:i.name})).sort((a,b)=>a.name.localeCompare(b.name));
 }
 async function classItemData(kind){

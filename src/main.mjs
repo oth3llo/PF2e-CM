@@ -23,6 +23,7 @@ import {abpTiles} from './abp-ui.mjs';
 import {readSecondClass,saveSecondClass} from './dual-plan.mjs';
 import {createGmOverviewApp,showOverviewOnLogin} from './gm-overview-ui.mjs';
 import {setupComplete,DONE_KEY} from './setup-gate.mjs';
+import {FILTER_KEY} from './source-filter.mjs';
 import {createSetupApp,showSetupOnLogin} from './setup-ui.mjs';
 import {levelsPending,readTarget,targetLevelFor} from './target-level.mjs';
 import {timelineStatus} from './level-status.mjs';
@@ -887,7 +888,7 @@ function plannerView(p,a){
    for(let n=1;n<=20;n++){const x=st[n];if(!x||(x.status!=='open'&&x.status!=='invalid'))continue;const r=el('button','mp-line mp-unclean-row');r.type='button';r.dataset.status=x.status;r.append(el('span','',`${t('Character level')} ${n}`),el('strong','',x.status==='invalid'?t('Not rule-compliant'):t('Incomplete')));r.addEventListener('click',()=>document.querySelector(`.mp-level-section[data-level="${n}"]`)?.scrollIntoView({block:'start',behavior:'smooth'}));unclean.append(r);}};
   paint();
   (async()=>{const blocked=new Set();try{const engine=await loadLeveler();const rows=await engine.inspectPlanPrerequisites(a);for(const row of rows){if(row.key&&!(row.passes??row.eligibility==='met'))blocked.add(row.key);}}catch(e){console.warn(ID,'Automatic rule checks unavailable',e);}
-   try{const facts=ownedFacts(a);for(const e of entries){if(blocked.has(e.slot)||e.level<=live)continue;const pk=readablePacks().find(x=>x.collection===e.pack);if(!pk)continue;const doc=await getChoice(pk,e.id,['feat']);if(archetypeGate(doc,facts)?.state==='blocked')blocked.add(e.slot);}}catch(e){console.warn(ID,'Archetype check unavailable',e);}
+   try{const facts=ownedFacts(a);for(const e of entries){if(blocked.has(e.slot)||e.level<=live)continue;const pk=readablePacks().find(x=>x.collection===e.pack);if(!pk)continue;const doc=await getChoice(pk,e.id,['feat'],true);if(archetypeGate(doc,facts)?.state==='blocked')blocked.add(e.slot);}}catch(e){console.warn(ID,'Archetype check unavailable',e);}
    if(unclean.isConnected)paint(blocked);})();}
  const plan=advancement(a);const levelsBox=el('div','mp-level-list');p.append(levelsBox);const renderLevel=(selected)=>{const p=el('section','mp-level-section');p.dataset.level=String(selected);levelsBox.append(p);{const ban=el('h2','mp-level-banner');ban.append(el('span','',`${t('Character level')} ${selected}`));p.append(ban);}if(selected===1)creationView(p,a,plan);
  const slots=levelSlots(a,selected,variants);const section=block(p,`${t('Character level')} ${selected}`);section.classList.add('mp-plan-slots');section.querySelector(':scope>h2')?.remove();
@@ -1047,6 +1048,7 @@ Hooks.once('init',()=>{
   applyTheme(readTheme());
   game.settings.register(ID,'levelTarget',{scope:'world',config:false,type:Object,default:{mode:'group',groupLevel:null,perActor:{}},onChange:()=>schedule()});
   game.settings.register(ID,'gmSeen',{scope:'world',config:false,type:Object,default:{}});
+  game.settings.register(ID,FILTER_KEY,{scope:'world',config:false,type:Object,default:{active:false,allowed:[],unknown:true}});
   game.settings.register(ID,DONE_KEY,{scope:'world',config:false,type:Boolean,default:false,onChange:()=>{import('./party-wire.mjs').then(m=>m.syncPartyAccess()).catch(e=>console.warn(ID,'party access sync failed',e));syncCreatePermission().catch(e=>console.warn(ID,'permission sync failed',e));try{gmSweepCharacters();gmSweepCompanions();}catch(e){console.warn(ID,'sweep failed',e);}schedule();}});
   game.settings.registerMenu(ID,'setupAssistant',{name:t('Setup assistant'),label:t('Open setup assistant'),hint:t('First start in a world: saves a copy of every character assigned to a player before the module changes anything on a character sheet. It can be opened again later to add copies.'),icon:'fa-solid fa-wand-magic-sparkles',type:createSetupApp(),restricted:true});
   game.settings.registerMenu(ID,'gmOverview',{name:t('Changes since the last login'),label:t('Open overview of changes'),hint:t('Shows what players changed on their characters since the GM last saw them, and what looks inconsistent. Closing the window marks the shown state as seen.'),icon:'fa-solid fa-clipboard-list',type:createGmOverviewApp(),restricted:true});

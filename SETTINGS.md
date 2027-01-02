@@ -29,6 +29,7 @@ Menüs (Reihenfolge): Änderungen seit dem letzten Login (GM), Zielstufen (GM), 
 ## Unsichtbar (`config:false`)
 
 - `setupDone`: Einrichtung abgeschlossen (Welt, Standard aus). Solange aus, ruhen alle Schreibwege des Moduls auf Bögen (`src/setup-gate.mjs`), Menü "Einrichtungsassistent" (erstes Menü).
+- `sourceFilter`: Materialauswahl (Welt, Objekt `{active, allowed[], unknown}`, Standard inaktiv = Spieler sehen alles). Gesetzt im Einrichtungsassistenten, Schritt "Quellenbücher". Filter: `src/source-filter.mjs`, angewandt in `searchIndex`, `getChoice` (geplante Einträge ausgenommen), Zauberliste im Kampf-Tab, Begleiter-/Vertrautenlisten. GM sieht immer alles.
 - `theme`: Darstellung `eisen` oder `pergament` (Client, Standard `eisen`), gewählt im Modulmenü unter "Menü". Spiegel im localStorage-Schlüssel `pf2emp-theme`, damit das Thema vor dem Foundry-Start gilt.
 - `levelTarget`: Zielstufen (Welt). Hat zusätzlich ein gleichnamiges Menü, das ist in Foundry getrennt registriert und unproblematisch.
 - `gmSeen`: zuletzt vom GM gesehener Stand (Welt).
