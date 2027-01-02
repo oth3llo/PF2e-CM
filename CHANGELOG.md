@@ -3,6 +3,7 @@
 ## 0.17.6
 
 - Tab Entwicklung: der große Knopf "Umlernen planen" entfällt. Ein bereits gewähltes Talent früherer Stufen ist eine antippbare Zeile (Art und Name, Pfeil rechts). Antippen öffnet direkt die Auswahlliste, ein anderes Talent ist mit einem Tipp gewählt (Vorbild Pathbuilder). Die Zeile zeigt dann das Ersatztalent mit "Umlernentwurf"; der Papierkorb daneben verwirft den Entwurf. Voraussetzungsprüfung, Hinweis auf abhängige Talente und die Sperre anderer Schreibvorgänge bei offenem Entwurf bleiben unverändert. Weiterhin wird nichts auf den Charakterbogen geschrieben.
+- Aktionskosten (1 bis 3 Aktionen, freie Aktion, Reaktion) stehen als PF2e-Aktionszeichen hinter dem Talentnamen, in der Stufenliste und in der Talentauswahl (vorher in der Auswahl davor).
 
 ## 0.17.3
 

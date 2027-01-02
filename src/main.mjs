@@ -291,6 +291,8 @@ function defense(p,a){
 }
 
 function items(p,a,types){const list=(a.items?.contents??[]).filter(i=>types.includes(i.type));if(!list.length)p.append(el('p','mp-muted',t("No entries.")));for(const i of list){const r=line(p,itemName(i),types.length===1?'':typeLabel(i.type));if(types.length===1)r.querySelector('strong').remove();r.classList.add('mp-document-row');if(i.system?.quantity!==undefined)r.append(el('small','',`×${i.system.quantity}`));decorateRow(r,i);expandRow(r,i);}}
+function nameGlyph(strong,item){const g=item&&actionGlyph(el,item);if(g){g.classList.add('mp-act-after');strong.append(' ',g);}return strong;}
+function nameGlyphAsync(strong,entry){const pk=entry&&readablePacks().find(x=>x.collection===entry.pack);if(!pk||!entry.id)return strong;getChoice(pk,entry.id,['feat']).then(doc=>{if(strong.isConnected&&!strong.querySelector('.mp-act'))nameGlyph(strong,doc);}).catch(()=>{});return strong;}
 function decorateRow(r,i){const g=actionGlyph(el,i);if(g){g.classList.add('mp-act-inline');(r.firstElementChild??r).prepend(g);}if(i.type==='feat'||i.type==='spell'){const b=levelBadge(el,i);if(b)r.append(b);}}
 async function runNative(fn){nativeBusy=true;try{return await fn();}finally{nativeBusy=false;pruneRaised();}}
 function nativeRoll(fn){return act(()=>runNative(fn));}
@@ -587,7 +589,7 @@ async function browse(a,types,allowAdd,context={}){
     }catch(e){if(detail.isConnected)detail.replaceChildren(el('p','mp-muted',t('Compendium unavailable.')));}
    },'mp-feat-toggle');
    toggle.setAttribute('aria-expanded','false');toggle.setAttribute('aria-label',names.primary+(mark?` · ${t(mark.rarity)}`:'')+(verdict?.state==='blocked'?` · ${t('Not selectable')}`:''));
-   toggle.append(...[actionGlyph(el,row),title,lvl].filter(Boolean));card.append(toggle,detail);results.append(card);
+   {const g=actionGlyph(el,row);if(g){g.classList.add('mp-act-after');title.firstElementChild.append(' ',g);}}toggle.append(...[title,lvl].filter(Boolean));card.append(toggle,detail);results.append(card);
   }if(found.length>100)results.append(el('p','mp-muted',t('Refine search to see more results.')));}
 
  const verdictMemo=new Map();
@@ -898,8 +900,8 @@ function plannerView(p,a){
    const row=el('article','mp-plan-slot mp-historical-feat');row.dataset.ruleKey=i.id;const draft=plan.retraining[i.id];row.dataset.hasDraft=String(!!draft);
    const lk=locOf(i).split('-')[0],kindText=planKind[lk]?t(planKind[lk]):typeLabel(i.type);
    const txt=el('span','mp-identity-text');
-   if(draft){txt.append(el('small','mp-slot-kind',`${kindText} · ${t('Retraining draft')}`),el('strong','',itemName(draft)));}
-   else txt.append(el('small','mp-slot-kind',kindText),el('strong','',itemName(i)));
+   if(draft){txt.append(el('small','mp-slot-kind',`${kindText} · ${t('Retraining draft')}`),nameGlyphAsync(el('strong','',itemName(draft)),draft));}
+   else txt.append(el('small','mp-slot-kind',kindText),nameGlyph(el('strong','',itemName(i)),i));
    if(retrainingMatches(i,i)){
     // Tap the chosen feat: the list opens, picking another one stores a retraining draft (nothing is written to the sheet).
     const open=button('',()=>browse(a,['feat'],false,{title:`${t('Plan retraining')} · ${t('Character level')} ${selected}`,maxLevel:selected,predicate:f=>retrainingCandidateMatches(a,advancement(a),i,f,{ignoreLevel:true}),leveler:{level:selected,excludeFeat:i.id},evaluate:()=>({state:'review',reason:'Historical prerequisites and later dependencies need review.'}),onChoose:(f,pack)=>saveRetraining(a,i,f,pack.collection)}),'mp-slot-row');
@@ -919,7 +921,7 @@ function plannerView(p,a){
   const open=button('',()=>{if(!saved){browse(a,['feat'],false,pickerOpts());return;}openSheet('slot-'+slot.key,t(planKind[slot.kind]),sheetBuild);},'mp-slot-row');
   open.disabled=typeof game.user?.setFlag!=='function'||typeof game.user?.getFlag!=='function';
   const txt=el('span','mp-identity-text');txt.append(el('small','mp-slot-kind',t(planKind[slot.kind])));
-  if(saved){const pack=readablePacks().find(x=>x.collection===saved.pack);txt.append(el('strong','',pack?itemName({name:saved.name,sourceId:`Compendium.${saved.pack}.Item.${saved.id}`}):t('Compendium unavailable.')));const sm=rarityMarker({rarity:saved.rarity});if(sm){const b=el('small','mp-rarity','');b.dataset.rarity=sm.rarity;b.title=t(sm.rarity);b.setAttribute('role','img');b.setAttribute('aria-label',t(sm.rarity));txt.append(b);}}else txt.append(el('strong','mp-not-selected',t('Not selected')));
+  if(saved){const pack=readablePacks().find(x=>x.collection===saved.pack);txt.append(nameGlyphAsync(el('strong','',pack?itemName({name:saved.name,sourceId:`Compendium.${saved.pack}.Item.${saved.id}`}):t('Compendium unavailable.')),saved));const sm=rarityMarker({rarity:saved.rarity});if(sm){const b=el('small','mp-rarity','');b.dataset.rarity=sm.rarity;b.title=t(sm.rarity);b.setAttribute('role','img');b.setAttribute('aria-label',t(sm.rarity));txt.append(b);}}else txt.append(el('strong','mp-not-selected',t('Not selected')));
   if(saved?.skillSpecs?.length){const done=choicesComplete(saved.skillSpecs,saved.choices);txt.append(el('small',done?'mp-muted':'mp-plan-review',done?saved.skillSpecs.map(sp=>skillName(a,saved.choices[sp.flag])).join(', '):t('Skill choice open')));}
   if(saved?.optionSpecs?.length){const done=optionsComplete(saved.optionSpecs,saved.choices);txt.append(el('small',done?'mp-muted':'mp-plan-review',done?saved.optionSpecs.map(sp=>optionLabel(specOptions(sp,globalThis.CONFIG?.PF2E).find(o=>o.value===saved.choices[sp.flag])??{value:saved.choices[sp.flag],label:saved.choices[sp.flag]})).join(', '):t('Feat choice open')));}
   open.append(txt,el('span','mp-row-chevron'));open.setAttribute('aria-label',`${t(planKind[slot.kind])}: ${saved?txt.querySelector('strong').textContent:t('Not selected')}${saved?.skillSpecs?.length&&choicesComplete(saved.skillSpecs,saved.choices)?' · '+saved.skillSpecs.map(sp=>skillName(a,saved.choices[sp.flag])).join(', '):''}`);row.append(open);
