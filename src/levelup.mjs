@@ -291,5 +291,5 @@ async function defaultResolve(entry) {
   const {readablePacks, getChoice} = await import('./compendium.mjs');
   const pack = readablePacks().find(p => p.collection === entry.pack);
   if (!pack) return null;
-  try { return await getChoice(pack, entry.id, ['feat']); } catch { return null; }
+  try { return await getChoice(pack, entry.id, ['feat'], true); } catch { return null; }
 }

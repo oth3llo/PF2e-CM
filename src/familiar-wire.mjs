@@ -1,6 +1,7 @@
 // Foundry-Anbindung für Vertraute (Logik und Prüfungen: familiar.mjs). Schreiben nur mit Einstellung writeCompanion
 // (Welt, Standard aus), nur als Besitzer, vor Fähigkeiten-Änderungen eine Sicherung des Vertrauten.
 import {ID,isBackupCopy} from './adapter.mjs';
+import {visibleRows} from './source-filter.mjs';
 import {setupComplete} from './setup-gate.mjs';
 import {guardedWrite} from './backup.mjs';
 import {withLevelUpPrompts} from './levelup.mjs';
@@ -22,8 +23,8 @@ export const stateFor=(familiar,master)=>abilityState(familiar,allowedCount(mast
 /** Auswahlliste aus dem PF2e-Compendium: [{uuid, name}]. */
 export async function abilityChoices(){
  const pack=globalThis.game?.packs?.get(ABILITY_PACK);if(!pack)return [];
- const index=await pack.getIndex();
- return Array.from(index).map(i=>({uuid:`Compendium.${pack.collection}.Item.${i._id}`,name:i.name})).sort((a,b)=>a.name.localeCompare(b.name));
+ const index=await pack.getIndex({fields:['system.publication.title','system.source.value']});
+ return visibleRows(Array.from(index)).map(i=>({uuid:`Compendium.${pack.collection}.Item.${i._id}`,name:i.name})).sort((a,b)=>a.name.localeCompare(b.name));
 }
 export const existingUuids=familiar=>new Set(abilityItems(familiar).map(sourceIdOf).filter(Boolean));
 

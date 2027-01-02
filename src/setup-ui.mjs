@@ -2,12 +2,14 @@
 // Logik und Tor: setup-backup.mjs, setup-gate.mjs. Das Fenster ist erneut aufrufbar, um Kopien zu ergänzen.
 import {ID} from './adapter.mjs';
 import {t} from './i18n.mjs';
+import {FILTER_KEY,readFilter,collectSources,buildFilter,sourceKey} from './source-filter.mjs';
+import {readablePacks} from './compendium.mjs';
 import {findSources, copiesBySource, planCopies, canFinish, runCopies, FOLDER_NAME, DONE_KEY, setupComplete} from './setup-backup.mjs';
 
 const el = (tag, text = '', cls = '') => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
 const SWITCHES = [['writeLevelUp', 'Writing · Level up'], ['writeBuild', 'Writing · Planned skill ranks and boosts'], ['writeXp', 'Writing · XP entry'],
   ['writeCharacterBuild', 'Writing · Class and ancestry change'], ['playerCreateCharacters', 'Writing · New characters'], ['writeCompanion', 'Writing · Eidolon and familiar']];
-const STEPS = ['Backup copies', 'Writing switches', 'Finish setup'];
+const STEPS = ['Backup copies', 'Sourcebooks', 'Writing switches', 'Finish setup'];
 
 export const currentPlan = (game = globalThis.game) => planCopies(findSources(game.actors?.contents ?? [], game.users?.contents ?? []), copiesBySource(game.actors?.contents ?? []));
 
@@ -16,6 +18,15 @@ async function ensureFolder(game = globalThis.game) {
   if (found) return found.id;
   const f = await Folder.create({name: FOLDER_NAME, type: 'Actor'});
   return f.id;
+}
+
+// Alle Quellenangaben der lesbaren Item-Kompendien (nur der Index, je Kompendium ein Aufruf).
+export async function scanSources(game = globalThis.game) {
+  const rows = [];
+  for (const pack of readablePacks(game.packs)) {
+    try { rows.push(...Array.from(await pack.getIndex({fields: ['system.publication.title', 'system.source.value']}))); } catch (e) { console.warn(ID, 'source scan failed', pack.collection, e); }
+  }
+  return collectSources(rows);
 }
 
 let running = false;
@@ -47,6 +58,10 @@ export function createSetupApp(Base = foundry.applications.api.ApplicationV2) {
     step = 0;
     busy = false;
     lines = [];
+    scan = null;
+    scanning = false;
+    draft = null;
+    srcMsg = '';
     get title() { return t('Setup assistant'); }
     async _renderHTML() { return this.build(); }
     _replaceHTML(result, content) { content.replaceChildren(result); }
@@ -64,7 +79,22 @@ export function createSetupApp(Base = foundry.applications.api.ApplicationV2) {
       await game.settings.set(ID, DONE_KEY, true);
       this.render();
     }
-    go(n) { this.step = n; this.render(); }
+    async loadScan() {
+      if (this.scan || this.scanning) return;
+      this.scanning = true;
+      try { this.scan = await scanSources(); } catch (e) { console.error(ID, 'source scan failed', e); this.scan = {sources: [], unknown: 0}; }
+      const f = readFilter();
+      this.draft = {checked: new Set(f.active ? f.allowed.map(sourceKey) : this.scan.sources.map(x => sourceKey(x.title))), unknown: f.unknown};
+      this.scanning = false; this.render();
+    }
+    async saveSources() {
+      if (!game.user?.isGM || !this.scan || !this.draft) return;
+      const titles = this.scan.sources.map(x => x.title);
+      const value = buildFilter(titles, titles.filter(x => this.draft.checked.has(sourceKey(x))), this.draft.unknown);
+      await game.settings.set(ID, FILTER_KEY, value);
+      this.srcMsg = t('Selection saved. Players see the change the next time they open a list.'); this.render();
+    }
+    go(n) { this.step = n; this.srcMsg = ''; this.render(); }
     build() {
       const root = el('div'); root.style.cssText = 'padding:12px;display:flex;flex-direction:column;gap:10px;overflow:auto;max-height:70vh';
       if (!game.user?.isGM) { root.append(el('p', t('Only the GM can change this.'))); return root; }
@@ -81,6 +111,29 @@ export function createSetupApp(Base = foundry.applications.api.ApplicationV2) {
         go.addEventListener('click', () => this.copy()); root.append(go);
         if (this.lines.length) { const m = el('p', this.lines.join('\n')); m.style.whiteSpace = 'pre-line'; root.append(m); }
       } else if (this.step === 1) {
+        root.append(el('p', t('Choose the rulebooks and sourcebooks whose content players may use. Everything else is hidden from players in the module: all selection lists, the compendium, search, character creation, level up, group and companions. You always see everything. What a character already has stays visible.')));
+        if (!this.scan) { root.append(el('p', t('Loading sources…'))); this.loadScan(); }
+        else {
+          const f = readFilter();
+          root.append(el('p', f.active ? t('Currently {count} of {total} sources are allowed for players.', {count: this.scan.sources.filter(x => f.allowed.map(sourceKey).includes(sourceKey(x.title))).length, total: this.scan.sources.length}) : t('Currently players see all content.')));
+          if (!this.scan.sources.length) root.append(el('p', t('No sources found.')));
+          const bar = el('div'); bar.style.cssText = 'display:flex;gap:8px';
+          const all = el('button', t('Select all')); all.type = 'button'; all.addEventListener('click', () => { this.draft.checked = new Set(this.scan.sources.map(x => sourceKey(x.title))); this.draft.unknown = true; this.render(); });
+          const none = el('button', t('Select none')); none.type = 'button'; none.addEventListener('click', () => { this.draft.checked = new Set(); this.draft.unknown = false; this.render(); });
+          bar.append(all, none); root.append(bar);
+          const list = el('div'); list.style.cssText = 'display:flex;flex-direction:column;gap:4px;max-height:38vh;overflow:auto';
+          const row = (label, on, onChange) => {
+            const l = el('label'); l.style.cssText = 'display:flex;gap:8px;align-items:center';
+            const c = document.createElement('input'); c.type = 'checkbox'; c.checked = on; c.addEventListener('change', () => onChange(c.checked));
+            l.append(c, el('span', label)); return l;
+          };
+          for (const s of this.scan.sources) list.append(row(`${s.title} (${s.count})`, this.draft.checked.has(sourceKey(s.title)), on => { on ? this.draft.checked.add(sourceKey(s.title)) : this.draft.checked.delete(sourceKey(s.title)); }));
+          root.append(list);
+          if (this.scan.unknown) root.append(row(t('Allow entries without a source ({count})', {count: this.scan.unknown}), this.draft.unknown, on => { this.draft.unknown = on; }));
+          const save = el('button', t('Save selection')); save.type = 'button'; save.addEventListener('click', () => this.saveSources()); root.append(save);
+          if (this.srcMsg) root.append(el('p', this.srcMsg));
+        }
+      } else if (this.step === 2) {
         root.append(el('p', t('These switches decide what players may write after the setup. You change them in the module settings.')));
         const ul = el('ul');
         for (const [key, label] of SWITCHES) { let on = false; try { on = game.settings.get(ID, key) === true; } catch { /* nicht registriert */ } ul.append(el('li', `${t(label)}: ${t(on ? 'On' : 'Off')}`)); }

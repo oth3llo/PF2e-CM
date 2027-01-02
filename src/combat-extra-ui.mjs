@@ -3,6 +3,7 @@ import {t} from './i18n.mjs';
 import {effectRows,selfEffectRows,useSelfEffect,removeEffect,stepEffect,restBlocker,restForTheNight,lastRestAt,canRefocus,refocus,canPrepare,prepCandidates,prepareSlot,isListCaster,isBookCaster,canAddFromList,entryTradition,listCandidates,addListSpell,addListSpellAndPrepare,sourceOf} from './combat-extra.mjs';
 import {askConfirm} from './confirm.mjs';
 import {readablePacks,packRows,getChoice,enrichedDescription} from './compendium.mjs';
+import {visibleRows} from './source-filter.mjs';
 import {structuredDescription} from './description.mjs';
 import {askChoice} from './build-ui.mjs';
 import {actionGlyph,levelBadge} from './row-badges.mjs';
@@ -138,7 +139,7 @@ function listSection(dl,a,entry,entryId,group,index,slot,ctx){
   const render=async()=>{
     const mine=++seq;out.replaceChildren(el('p','mp-muted',t('Loading…')));
     let pack,rows;
-    try{pack=readablePacks().find(p=>p.collection==='pf2e.spells-srd');if(!pack)throw Error('Compendium unavailable.');rows=await packRows(pack);}
+    try{pack=readablePacks().find(p=>p.collection==='pf2e.spells-srd');if(!pack)throw Error('Compendium unavailable.');rows=visibleRows(await packRows(pack));}
     catch(e){if(mine===seq)out.replaceChildren(el('p','mp-plan-blocked',t('Compendium unavailable.')));return;}
     if(mine!==seq)return;
     const list=listCandidates(rows,{tradition,groupId:group.id,query:q.value,have});

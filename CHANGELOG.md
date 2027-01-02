@@ -1,5 +1,14 @@
 # 0.15.3
 
+## 0.18.0
+
+- Materialauswahl im Einrichtungsassistenten: neuer Schritt "Quellenbücher" (nach den Sicherungskopien). Der GM sieht alle Regelwerke und Bücher (Quellenangabe der PF2e-Inhalte, mit Anzahl der Einträge), hakt ab, worauf Spieler zugreifen dürfen, und speichert. Was nicht angehakt ist, sehen Spieler im Modul nicht: Auswahllisten (Talente, Zauber, Abstammung, Klasse, Hintergrund, Ausrüstung, Begleiter, Vertraute), Kompendium und Suche, Kauf.
+- Der GM sieht immer alles. Was ein Charakter schon hat (Talente, geplante Wahlen, Ausrüstung) bleibt sichtbar und ladbar; gefiltert wird nur die Auswahl neuer Inhalte.
+- Bestandswelten bleiben unverändert: ohne gespeicherte Auswahl sehen Spieler alles. Sind alle Bücher angehakt und Einträge ohne Quelle erlaubt, wird kein Filter gespeichert, neue Bücher erscheinen dann von selbst.
+- Einträge ohne Quellenangabe werden im Schritt mit Anzahl gemeldet und sind standardmäßig erlaubt (eigener Haken).
+- Auch nach Abschluss der Einrichtung änderbar: Menü "Einrichtungsassistent", Schritt 2. Die Auswahl steht in der Welteinstellung `sourceFilter` (unsichtbar).
+- Hinweis: Mit aktiver Auswahl bleiben neu erscheinende Bücher (etwa nach einem PF2e-Update) für Spieler verborgen, bis der GM sie anhakt.
+
 ## 0.17.3
 
 - Trage-Knöpfe (Tragen, Einhändig halten, Zweihändig halten): entweder Text oder Zahl, nie beides. Ab 700 px Breite steht der Text, ohne Zahl über dem Wort; darunter nur die Zahl 1 oder 2 am Handsymbol. Inhalt der Knöpfe mittig ausgerichtet.

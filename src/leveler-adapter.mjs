@@ -264,7 +264,7 @@ function mayGrantUnknown(doc){return grantInfo(doc).unknown;}
 // Same-level planned dependencies are not assigned an invented acquisition order.
 export async function inspectPlanPrerequisites(actor,knownNames=null,user=globalThis.game?.user){
  const entries=readPlan(actor,user),adv=advancement(actor,user),packs=new Map(readablePacks().map(p=>[p.collection,p])),jobs=[];
- const resolve=async e=>{try{return await getChoice(packs.get(e.pack),e.id,['feat']);}catch{return null;}};
+ const resolve=async e=>{try{return await getChoice(packs.get(e.pack),e.id,['feat'],true);}catch{return null;}};
  const missing=()=>({status:'missing',checks:[],summary:{met:0,unmet:0,unknown:1}});
  for(const feat of actor.items?.contents??[]){
   if(feat.type!=='feat')continue;const level=levelTaken(feat);

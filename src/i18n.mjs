@@ -1,6 +1,17 @@
 // UI copy belongs to this module. PF2e rule labels are resolved via Foundry's
 // merged localization dictionary, which includes active translation modules.
 const keys = {
+"Sourcebooks":"PF2EMP.SRC_1",
+"Choose the rulebooks and sourcebooks whose content players may use. Everything else is hidden from players in the module: all selection lists, the compendium, search, character creation, level up, group and companions. You always see everything. What a character already has stays visible.":"PF2EMP.SRC_2",
+"Loading sources…":"PF2EMP.SRC_3",
+"Currently {count} of {total} sources are allowed for players.":"PF2EMP.SRC_4",
+"Currently players see all content.":"PF2EMP.SRC_5",
+"No sources found.":"PF2EMP.SRC_6",
+"Select all":"PF2EMP.SRC_7",
+"Select none":"PF2EMP.SRC_8",
+"Allow entries without a source ({count})":"PF2EMP.SRC_9",
+"Save selection":"PF2EMP.SRC_10",
+"Selection saved. Players see the change the next time they open a list.":"PF2EMP.SRC_11",
 "{name}: {item} ×{count} from {from} to {to} was booked again after an incomplete transfer.":"PF2EMP.GRP_37",
 "{name}: moving {item} ×{count} from {from} to {to} ended unclear (source {left}, target {arrived}). Please check.":"PF2EMP.GRP_38",
 "{name} puts {item} ×{count} into the group inventory.":"PF2EMP.GRP_39",
