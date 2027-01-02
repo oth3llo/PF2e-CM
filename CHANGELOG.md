@@ -1,5 +1,12 @@
 # 0.15.3
 
+## 0.16.2
+
+- Waffen, Rüstungen und Schilde: Antippen im Inventar zeigt Aktionsleiste und Beschreibung. Der Ausklapper "Gegenstand bearbeiten" fällt weg; ein Bearbeiten-Knopf (Stift) zwischen Info und Chat öffnet ein Fenster.
+- Fenster für alle: Name, Menge, Verkaufen/Wegwerfen, Verbesserungs-/Schadens-/Widerstands-/Verstärkungsrune, Eigenschaftsrunen (Waffen aus den PF2e-Übersetzungen, Rüstungen aus den Kompendiumsdaten; Auswahl begrenzt auf die freien Plätze), Spezialmaterial mit Güte (nur Güten, die es für das Material im Kompendium gibt).
+- Fenster nur für die SL: Waffe Schadenswürfel, Würfelart, Schadensart, Zusatz-/Flächenschaden, Reichweite, Nachladen; Rüstung RK-Bonus, GE-Obergrenze, Rüstungs- und Tempomalus; Schild Härte und max. TP.
+- Nicht enthalten: Merkmale, Preis, Last, Stufe, Seltenheit, Kategorie/Gruppe, Regelelemente, Unterposten.
+
 ## 0.16.1
 
 - Rüstungsgrade (ungerüstet, leicht, mittel, schwer): die Rangkästchen sitzen auf gleicher Höhe, auch wenn eine Beschriftung umbricht.

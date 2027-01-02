@@ -1139,6 +1139,20 @@ const keys = {
 "Requires an archetype dedication feat.":"PF2EMP.AG_3",
 "Incomplete":"PF2EMP.UC_1",
 "Requires the feat {item}.":"PF2EMP.AG_4",
+"Runes":"PF2EMP.ED_1",
+"Values (GM only)":"PF2EMP.ED_2",
+"Save values":"PF2EMP.ED_3",
+"Damage dice":"PF2EMP.ED_4",
+"Damage die":"PF2EMP.ED_5",
+"Bonus damage":"PF2EMP.ED_6",
+"Splash damage":"PF2EMP.ED_7",
+"Range (ft)":"PF2EMP.ED_8",
+"Reload":"PF2EMP.ED_9",
+"AC bonus":"PF2EMP.ED_10",
+"Dex cap":"PF2EMP.ED_11",
+"Check penalty":"PF2EMP.ED_12",
+"Speed penalty":"PF2EMP.ED_13",
+"Max HP":"PF2EMP.ED_14",
 };
 
 export function loc(key) {

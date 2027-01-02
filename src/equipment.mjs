@@ -362,13 +362,15 @@ export function planRunes(i, input, {propertyKeys = null, abp = false} = {}) {
   if (i.type !== 'shield' && state.property.length > slots) throw Error('Not enough property rune slots.');
   return update;
 }
-export function planMaterial(i, input, {types = null} = {}) {
+export function planMaterial(i, input, {types = null, grades = null} = {}) {
   if (!runeState(i)) throw Error('Item has no runes.');
   if (runeState(i).specific) throw Error('This is a specific magic item. Its runes are fixed.');
   const type = input.type || null;
   if (!type) return {'system.material.type': null, 'system.material.grade': null};
   if (types && !new Set(types).has(type)) throw Error('Invalid material.');
   if (!GRADES.includes(input.grade)) throw Error('Invalid material.');
+  const allowed = grades?.[type];
+  if (Array.isArray(allowed) && allowed.length && !allowed.includes(input.grade)) throw Error('Invalid material.');
   return {'system.material.type': type, 'system.material.grade': input.grade};
 }
 async function applyItemUpdate(a, id, update, label) {
@@ -467,4 +469,59 @@ export async function activateItem(a, id, activationId) {
   if (!activationsOf(i).some(x => x.id === activationId)) throw Error('Item operation unavailable.');
   if (typeof i.toMessage !== 'function') throw Error('Item operation unavailable.');
   return i.toMessage();
+}
+
+// ------------------------------------------------------------------ SL-Felder (Schaden, Rüstungswerte, Schild)
+
+/** Felder je Gegenstandsart, die nur der SL ändert (Jules, 02.01.2027): Pfad, Art, Grenzen. */
+export const GM_FIELDS = {
+  weapon: [
+    {key: 'damageDice', path: 'system.damage.dice', kind: 'int', min: 0, max: 20},
+    {key: 'damageDie', path: 'system.damage.die', kind: 'enum', values: ['d4', 'd6', 'd8', 'd10', 'd12']},
+    {key: 'damageType', path: 'system.damage.damageType', kind: 'enum', values: null},
+    {key: 'bonusDamage', path: 'system.bonusDamage.value', kind: 'int', min: 0, max: 20},
+    {key: 'splashDamage', path: 'system.splashDamage.value', kind: 'int', min: 0, max: 20},
+    {key: 'range', path: 'system.range', kind: 'int', min: 5, max: 1000, nullable: true},
+    {key: 'reload', path: 'system.reload.value', kind: 'enum', values: null, nullable: true}
+  ],
+  armor: [
+    {key: 'acBonus', path: 'system.acBonus', kind: 'int', min: 0, max: 12},
+    {key: 'dexCap', path: 'system.dexCap', kind: 'int', min: 0, max: 10, nullable: true},
+    {key: 'checkPenalty', path: 'system.checkPenalty', kind: 'int', min: -10, max: 0},
+    {key: 'speedPenalty', path: 'system.speedPenalty', kind: 'int', min: -20, max: 0}
+  ],
+  shield: [
+    {key: 'hardness', path: 'system.hardness', kind: 'int', min: 0, max: 40},
+    {key: 'hpMax', path: 'system.hp.max', kind: 'int', min: 1, max: 999}
+  ]
+};
+const isGM = () => !!globalThis.game?.user?.isGM;
+/** input: {key: Wert}; enums: {key: erlaubte Werte} für Felder mit values null. Liefert Update-Daten, wirft bei Ungültigem. */
+export function planFields(i, input, {enums = {}} = {}) {
+  const defs = GM_FIELDS[i?.type];
+  if (!defs) throw Error('Item has no runes.');
+  const src = i._source ?? i;
+  const get = (obj, path) => path.split('.').reduce((o, k) => o?.[k], obj);
+  const update = {};
+  for (const d of defs) {
+    if (input[d.key] === undefined) continue;
+    let v = input[d.key];
+    if (v === '' || v === null) { if (!d.nullable) throw Error('Invalid rune value.'); v = null; }
+    else if (d.kind === 'int') {
+      v = Number(v);
+      if (!Number.isInteger(v) || v < d.min || v > d.max) throw Error('Invalid rune value.');
+    } else {
+      const ok = d.values ?? enums[d.key];
+      if (!Array.isArray(ok) || !ok.includes(v)) throw Error('Invalid rune value.');
+    }
+    if (JSON.stringify(v) !== JSON.stringify(get(src, d.path) ?? null)) update[d.path] = v;
+  }
+  return update;
+}
+export async function editFields(a, id, input, opts) {
+  assertOwned(a);
+  if (!isGM()) throw Error('Only the GM can change this.');
+  const update = planFields(getItem(a, id), input, opts);
+  if (!Object.keys(update).length) return;
+  await applyItemUpdate(a, id, update, 'Edit item');
 }

@@ -1129,5 +1129,19 @@
   "PF2EMP.AG_2": "Benötigt den Gegenstand {item}.",
   "PF2EMP.AG_3": "Benötigt ein Widmungstalent eines Archetyps.",
   "PF2EMP.UC_1": "Unvollständig",
-  "PF2EMP.AG_4": "Erfordert das Talent {item}."
+  "PF2EMP.AG_4": "Erfordert das Talent {item}.",
+  "PF2EMP.ED_1": "Runen",
+  "PF2EMP.ED_2": "Werte (nur SL)",
+  "PF2EMP.ED_3": "Werte speichern",
+  "PF2EMP.ED_4": "Schadenswürfel",
+  "PF2EMP.ED_5": "Würfelart",
+  "PF2EMP.ED_6": "Zusatzschaden",
+  "PF2EMP.ED_7": "Flächenschaden",
+  "PF2EMP.ED_8": "Reichweite (Fuß)",
+  "PF2EMP.ED_9": "Nachladen",
+  "PF2EMP.ED_10": "RK-Bonus",
+  "PF2EMP.ED_11": "GE-Obergrenze",
+  "PF2EMP.ED_12": "Rüstungsmalus",
+  "PF2EMP.ED_13": "Tempomalus",
+  "PF2EMP.ED_14": "Max. TP"
 }
