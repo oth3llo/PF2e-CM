@@ -227,6 +227,7 @@ html[data-mp-theme] #pf2e-mobile-player .mp-spell-group h3{color:var(--mp-headin
 #pf2e-mobile-player .mp-spell-result-row>.mp-row-chevron{display:none}
 #pf2e-mobile-player .mp-act{display:inline-flex;align-items:center;gap:3px;flex:none;color:var(--mp-gold-bright);line-height:1;font-size:11px;font-weight:700}
 #pf2e-mobile-player .mp-act svg{display:block;width:auto;height:13px}
+#pf2e-mobile-player .mp-act-glyph{font-family:"Pathfinder2eActions";font-size:18px;font-weight:400;line-height:1;letter-spacing:0;font-variant-ligatures:none}
 #pf2e-mobile-player .mp-act-text{font-weight:600;color:var(--mp-muted);white-space:nowrap}
 #pf2e-mobile-player .mp-name-line{display:flex;align-items:center;gap:var(--mp-space-2,8px);min-width:0}
 #pf2e-mobile-player .mp-name-line strong{min-width:0}
@@ -346,3 +347,11 @@ html #pf2e-mobile-player .mp-identity-row .mp-identity-text strong{white-space:n
 
 /* 0.17.1: Kurzwerte in der Inventarzeile */
 #pf2e-mobile-player .mp-gear-name small.mp-gear-stats{color:var(--mp-gold);overflow-wrap:anywhere}
+
+/* Kopfbereich: Bildrahmen und Namenskasten stehen nebeneinander, gleich hoch (kein Rahmen im Rahmen). */
+#pf2e-mobile-player .mp-main>.mp-hero-row{display:flex;align-items:stretch;gap:var(--mp-space-3);width:100%;max-width:none;margin-bottom:10px}
+#pf2e-mobile-player .mp-hero-row>.mp-hero{flex:1 1 auto;min-width:0;width:auto;margin-bottom:0;display:flex;align-items:center}
+#pf2e-mobile-player .mp-hero-row>.mp-hero .mp-identity{flex:1 1 auto;min-width:0}
+#pf2e-mobile-player .mp-hero-row>button.mp-portrait-btn{align-self:stretch;position:relative;flex:none;width:72px;height:auto;min-height:80px;display:block}
+#pf2e-mobile-player .mp-hero-row>button.mp-portrait-btn .mp-portrait{position:absolute;inset:0;width:100%;height:100%;box-sizing:border-box;object-fit:cover}
+@media (min-width:768px){#pf2e-mobile-player .mp-main>.mp-hero-row{max-width:960px}#pf2e-mobile-player .mp-hero-row>button.mp-portrait-btn{width:88px}}

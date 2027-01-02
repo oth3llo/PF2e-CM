@@ -1,5 +1,12 @@
 # 0.15.3
 
+## 0.17.2
+
+- Kopfbereich: Bildrahmen und Namenskasten stehen nebeneinander und sind gleich hoch (kein Rahmen mehr im Rahmen).
+- Hintergrund, Abstammung und Klasse im Tab Übersicht folgen der Modulsprache (keine Mischung aus deutsch/englisch mehr im Namen).
+- Aktionszeichen (1 bis 3 Aktionen, freie Aktion, Reaktion, Bereiche wie 1 bis 3) kommen aus der PF2e-Schrift; ohne diese Schrift gilt der bisherige eigene Ersatz.
+- Charakteraktionen: die Zeile "Ability" unter dem Namen entfällt.
+
 ## 0.17.1
 
 - Inventarzeile: unter Typ und Trageart stehen Kurzwerte. Waffe: Schaden mit Schadensrune und Schadensart; Rüstung: RK mit Verbesserungsrune, GE-Obergrenze, Rüstungsmalus; Schild: RK, Härte, TP. Gilt auch im Tab "Gruppe".

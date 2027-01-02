@@ -13,7 +13,7 @@
 #pf2e-mobile-player .mp-controls button{min-width:44px;min-height:44px;max-width:none}
 #pf2e-mobile-player .mp-attribute{padding:6px;gap:2px}
 #pf2e-mobile-player .mp-attribute strong{font-size:21px}
-#pf2e-mobile-player .mp-main>.mp-hero,#pf2e-mobile-player .mp-main>.mp-vitals{padding:4px;margin-bottom:8px}
+#pf2e-mobile-player .mp-hero-row>.mp-hero,#pf2e-mobile-player .mp-main>.mp-vitals{padding:4px;margin-bottom:8px}
 #pf2e-mobile-player .mp-portrait{width:48px;height:56px}
 #pf2e-mobile-player .mp-strike{padding:8px 0}
 #pf2e-mobile-player .mp-strike h3{font-size:16px;margin:0 0 5px}
