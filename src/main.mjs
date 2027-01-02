@@ -896,13 +896,20 @@ function plannerView(p,a){
   const locOf=i=>String(i.system?.location??'');const actual=(a.items?.contents??[]).filter(i=>i.type==='feat'&&(i.system?.level?.taken===selected||slots.some(sl=>locOf(i)===`${sl.kind}-${selected}`)));
   for(const i of actual){
    const row=el('article','mp-plan-slot mp-historical-feat');row.dataset.ruleKey=i.id;const draft=plan.retraining[i.id];row.dataset.hasDraft=String(!!draft);
-   const title=el('div','mp-history-title');{const lk=locOf(i).split('-')[0];title.append(el('strong','',itemName(i)),el('small','mp-muted',planKind[lk]?t(planKind[lk]):typeLabel(i.type)));}row.append(title);
-   if(draft){const note=el('div','mp-retraining-name');note.append(el('small','mp-muted',t('Retraining draft')),el('strong','',itemName(draft)));row.append(note);}
-   row.append(el('small','mp-auto-rule mp-plan-review'));const controls=el('div','mp-plan-controls');controls.append(descriptionButton(i));
+   const lk=locOf(i).split('-')[0],kindText=planKind[lk]?t(planKind[lk]):typeLabel(i.type);
+   const txt=el('span','mp-identity-text');
+   if(draft){txt.append(el('small','mp-slot-kind',`${kindText} · ${t('Retraining draft')}`),el('strong','',itemName(draft)));}
+   else txt.append(el('small','mp-slot-kind',kindText),el('strong','',itemName(i)));
    if(retrainingMatches(i,i)){
-    controls.append(button(t('Plan retraining'),()=>browse(a,['feat'],false,{title:`${t('Plan retraining')} · ${t('Character level')} ${selected}`,maxLevel:selected,predicate:f=>retrainingCandidateMatches(a,advancement(a),i,f,{ignoreLevel:true}),leveler:{level:selected,excludeFeat:i.id},evaluate:()=>({state:'review',reason:'Historical prerequisites and later dependencies need review.'}),onChoose:(f,pack)=>saveRetraining(a,i,f,pack.collection)})));
-    if(draft)controls.append(iconBtn('trash','Remove',()=>act(()=>removeRetraining(a,i.id))));
-   }row.append(controls);section.append(row);
+    // Tap the chosen feat: the list opens, picking another one stores a retraining draft (nothing is written to the sheet).
+    const open=button('',()=>browse(a,['feat'],false,{title:`${t('Plan retraining')} · ${t('Character level')} ${selected}`,maxLevel:selected,predicate:f=>retrainingCandidateMatches(a,advancement(a),i,f,{ignoreLevel:true}),leveler:{level:selected,excludeFeat:i.id},evaluate:()=>({state:'review',reason:'Historical prerequisites and later dependencies need review.'}),onChoose:(f,pack)=>saveRetraining(a,i,f,pack.collection)}),'mp-slot-row');
+    open.setAttribute('aria-label',`${kindText}: ${txt.querySelector('strong').textContent}`);open.append(txt,el('span','mp-row-chevron'));row.append(open);
+    row.append(descriptionButton(i));
+    if(draft)row.append(iconBtn('trash','Remove',()=>act(()=>removeRetraining(a,i.id)),'mp-danger'));
+    row.append(el('small','mp-auto-rule mp-plan-review'));
+   }else{
+    const title=el('div','mp-history-title');title.append(txt);row.append(title,el('small','mp-auto-rule mp-plan-review'));const controls=el('div','mp-plan-controls');controls.append(descriptionButton(i));row.append(controls);
+   }section.append(row);
   }const openIds=new Set(openPastSlots(a,selected,variants).map(x=>x.key));for(const sl of slots){const have=actual.filter(i=>locOf(i)===`${sl.kind}-${selected}`).length;const want=slots.filter(x=>x.kind===sl.kind).indexOf(sl)+1;if(have>=want)continue;const row=el('article','mp-plan-slot');row.dataset.state='empty';const txt=el('span','mp-identity-text');txt.append(el('small','mp-slot-kind',t(planKind[sl.kind]??sl.kind)),el('strong','mp-not-selected',t('Not selected')));
    if(openIds.has(sl.key)&&a.isOwner&&pastWriteEnabled()){const open=button('',()=>browse(a,['feat'],false,{title:`${t(planKind[sl.kind])} · ${t('Character level')} ${sl.level}`,maxLevel:sl.level,predicate:i=>candidateMatches(a,sl,i,{ignoreLevel:true}),leveler:{level:sl.level},evaluate:i=>validatePastFeat(a,sl,i),chooseLabel:'Add feat',onChoose:async(i,pack)=>{const doc=await getChoice(pack,i._id??i.id,['feat']);if(!await askConfirm({title:t('Add feat to a past level?'),message:t('{name} will be added to the character as {kind} at level {level}. A backup is made first.',{name:itemName(doc),kind:t(planKind[sl.kind]),level:sl.level}),confirmLabel:t('Add feat')}))return;await act(()=>writePastFeat(a,sl,doc));}}),'mp-slot-row');open.append(txt,el('span','mp-row-chevron'));row.append(open);}else row.append(txt);section.append(row);}if(!actual.length&&!slots.length)section.append(el('p','mp-muted',t('No acquired feats for this level.')));
  }

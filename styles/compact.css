@@ -145,3 +145,6 @@
 .mp-root .mp-creation-slot .mp-slot-label{overflow-wrap:anywhere;min-width:0;white-space:nowrap;}
 /* Während eine Änderung geschrieben wird: Knöpfe gedämpft, Zähler-Schritte (mp-queue) bleiben bedienbar und reihen sich ein. */
 #pf2e-mobile-player.mp-busy .mp-main button:not(.mp-queue):not(.mp-tabs button){opacity:.6}
+#pf2e-mobile-player .mp-historical-feat:has(>.mp-slot-row){grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:var(--mp-space-2)}
+#pf2e-mobile-player .mp-historical-feat:has(>.mp-slot-row)>.mp-slot-row{grid-column:1}
+#pf2e-mobile-player .mp-historical-feat:has(>.mp-slot-row)>.mp-auto-rule{grid-column:1/-1}
