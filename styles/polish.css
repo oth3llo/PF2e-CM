@@ -306,3 +306,40 @@ html #pf2e-mobile-player .mp-identity-row .mp-identity-text strong{white-space:n
 #pf2e-mobile-player .mp-gear-detail form.mp-hp-form:has(select)>button{grid-column:1/-1}
 #pf2e-mobile-player .mp-gear-runes>button.mp-primary,#pf2e-mobile-player .mp-gear-detail form.mp-hp-form:has(select)>button{width:100%;min-height:44px;font-size:15px;margin:0}
 @media (min-width:520px){#pf2e-mobile-player .mp-gear-runes,#pf2e-mobile-player .mp-gear-detail form.mp-hp-form:has(select){grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* 0.16.2: Bearbeiten-Knopf und Fenster für Waffen, Rüstungen, Schilde */
+#pf2e-mobile-player button.mp-edit-btn .mp-ui-icon{width:26px;height:26px;stroke-width:2;color:var(--mp-accent,currentColor)}
+#pf2e-mobile-player .mp-gear-desc{max-height:40vh;overflow:auto;margin-top:var(--mp-space-2,8px)}
+#pf2e-mobile-player dialog.mp-sheet .mp-edit-section{display:grid;gap:var(--mp-space-2,8px);padding-block:var(--mp-space-2,8px);border-top:var(--mp-hairline,1px) solid var(--mp-edge)}
+#pf2e-mobile-player dialog.mp-sheet .mp-edit-section:first-child{border-top:0}
+#pf2e-mobile-player dialog.mp-sheet .mp-edit-section>h3{margin:0;font-size:var(--mp-fs-sm,13px);text-transform:uppercase;letter-spacing:.04em;color:var(--mp-muted)}
+#pf2e-mobile-player dialog.mp-sheet .mp-gm-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--mp-space-2,8px)}
+#pf2e-mobile-player dialog.mp-sheet .mp-gm-fields>button{grid-column:1/-1}
+#pf2e-mobile-player dialog.mp-sheet .mp-gm-fields :is(input,select){width:100%;min-width:0;min-height:44px}
+#pf2e-mobile-player dialog.mp-sheet .mp-prop-box{grid-column:1/-1}
+#pf2e-mobile-player dialog.mp-sheet .mp-rune-list{max-height:36vh;overflow:auto}
+#pf2e-mobile-player dialog.mp-sheet .mp-edit-section form.mp-hp-form:has(select){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--mp-space-2,8px)}
+#pf2e-mobile-player dialog.mp-sheet .mp-edit-section form.mp-hp-form:has(select)>button{grid-column:1/-1;width:100%;min-height:44px}
+#pf2e-mobile-player dialog.mp-sheet .mp-edit-section form.mp-hp-form>input[type=text]{min-width:0;min-height:44px}
+#pf2e-mobile-player dialog.mp-sheet label.mp-rune-choice{display:flex;align-items:center;gap:var(--mp-space-2,8px);min-height:40px}
+#pf2e-mobile-player dialog.mp-sheet label.mp-rune-choice input{flex:none;margin:0}
+#pf2e-mobile-player dialog.mp-sheet label.mp-rune-choice>span{flex:1 1 auto;min-width:0;margin:0;text-align:left;color:var(--mp-text,inherit)}
+#pf2e-mobile-player dialog.mp-sheet label.mp-rune-choice:has(input:disabled)>span{opacity:.5}
+#pf2e-mobile-player dialog.mp-sheet fieldset.mp-rune-list{border:var(--mp-hairline,1px) solid var(--mp-edge);border-radius:var(--mp-radius);padding:var(--mp-space-2,8px);margin:0;background:var(--mp-inset)}
+#pf2e-mobile-player dialog.mp-sheet fieldset.mp-rune-list>legend{padding-inline:var(--mp-space-2,8px);color:var(--mp-muted)}
+#pf2e-mobile-player dialog.mp-sheet label.mp-rune-choice input[type=checkbox]{width:24px;min-width:24px;height:24px}
+
+/* 0.16.2: Mengenzeile in einer Reihe, Mengenfenster */
+#pf2e-mobile-player form.mp-qty-form,#pf2e-mobile-player .mp-gear-detail form.mp-qty-form{display:flex;flex-wrap:nowrap;align-items:stretch;gap:var(--mp-space-1,4px)}
+#pf2e-mobile-player form.mp-qty-form>label.mp-qty-label{display:block;flex:0 0 56px;min-width:0}
+#pf2e-mobile-player form.mp-qty-form>label.mp-qty-label>span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+#pf2e-mobile-player form.mp-qty-form>label.mp-qty-label input{width:100%;min-width:0;min-height:44px;padding-inline:4px;text-align:center}
+#pf2e-mobile-player form.mp-qty-form>button,#pf2e-mobile-player form.mp-qty-form>button.mp-set{flex:1 1 auto;min-width:0;min-height:44px;padding-inline:8px;font-size:13px;white-space:nowrap}
+#pf2e-mobile-player .mp-amount-body{display:grid;gap:var(--mp-space-2,8px);padding:var(--mp-space-2,8px)}
+#pf2e-mobile-player .mp-amount-body input{min-height:44px;width:100%}
+#pf2e-mobile-player .mp-amount-body>button{min-height:44px}
+#pf2e-mobile-player .mp-amount-price{margin:0;min-height:1.4em;color:var(--mp-gold)}
+#pf2e-mobile-player dialog.mp-sheet .mp-prop-box{display:grid;gap:var(--mp-space-2,8px)}
+#pf2e-mobile-player dialog.mp-sheet .mp-prop-box>select{width:100%;min-height:44px;min-width:0}
+#pf2e-mobile-player .mp-gear-detail form.mp-hp-form.mp-qty-form:has(>button.mp-danger),#pf2e-mobile-player dialog.mp-sheet form.mp-hp-form.mp-qty-form:has(>button.mp-danger){display:flex;flex-wrap:nowrap;align-items:stretch;gap:var(--mp-space-1,4px)}
+#pf2e-mobile-player form.mp-qty-form>button.mp-danger{flex:1 1 auto}

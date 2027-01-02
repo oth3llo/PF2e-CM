@@ -362,13 +362,15 @@ export function planRunes(i, input, {propertyKeys = null, abp = false} = {}) {
   if (i.type !== 'shield' && state.property.length > slots) throw Error('Not enough property rune slots.');
   return update;
 }
-export function planMaterial(i, input, {types = null} = {}) {
+export function planMaterial(i, input, {types = null, grades = null} = {}) {
   if (!runeState(i)) throw Error('Item has no runes.');
   if (runeState(i).specific) throw Error('This is a specific magic item. Its runes are fixed.');
   const type = input.type || null;
   if (!type) return {'system.material.type': null, 'system.material.grade': null};
   if (types && !new Set(types).has(type)) throw Error('Invalid material.');
   if (!GRADES.includes(input.grade)) throw Error('Invalid material.');
+  const allowed = grades?.[type];
+  if (Array.isArray(allowed) && allowed.length && !allowed.includes(input.grade)) throw Error('Invalid material.');
   return {'system.material.type': type, 'system.material.grade': input.grade};
 }
 async function applyItemUpdate(a, id, update, label) {
