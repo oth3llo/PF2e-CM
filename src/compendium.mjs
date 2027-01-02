@@ -1,4 +1,4 @@
-import {itemNames} from './item-names.mjs';
+import {itemNames,translatedItemDescription} from './item-names.mjs';
 import {assertSetup} from './setup-gate.mjs';
 import {owned} from './adapter.mjs';
 import {guardedWrite} from './backup.mjs';
@@ -35,10 +35,11 @@ export function descriptionText(item){if(item?.isIdentified===false||(item?.syst
 
 // Native PF2e description enrichment, with no writes or secret blocks.
 export async function enrichedDescription(item){
- const original=originalDescription(item);const raw=original||descriptionText(item);
+ const original=originalDescription(item);
  if(item?.isIdentified===false||(item?.system?.identification?.status&&item.system.identification.status!=='identified'))return '';
+ const german=original?'':await translatedItemDescription(item);const raw=original||german||descriptionText(item);
  const options={secrets:false,relativeTo:item,custom:true,documents:true,embeds:false,rolls:false};
- try{if(!original&&typeof item?.getDescription==='function'){const result=await item.getDescription(options);if(typeof result?.value==='string')return result.value;}}catch(e){console.warn('PF2e Mobile Player: native description unavailable',e);}
+ try{if(!original&&!german&&typeof item?.getDescription==='function'){const result=await item.getDescription(options);if(typeof result?.value==='string')return result.value;}}catch(e){console.warn('PF2e Mobile Player: native description unavailable',e);}
  try{const editor=globalThis.foundry?.applications?.ux?.TextEditor??globalThis.TextEditor;if(typeof editor?.enrichHTML==='function')return await editor.enrichHTML(raw,{...options,rollData:item?.getRollData?.()??{}});}catch(e){console.warn('PF2e Mobile Player: description enrichment unavailable',e);}
  return raw;
 }

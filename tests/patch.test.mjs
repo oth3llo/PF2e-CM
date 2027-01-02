@@ -17,3 +17,32 @@ test('reported compact slash with original metadata',()=>{globalThis.game={i18n:
 test('reported compact slash without metadata with German PF2e active',()=>{globalThis.game={i18n:{lang:'de'},modules:new Map([['lang-de-pf2e',{active:true}]])};const i={name:'Holzschild/Wooden Shield'};assert.deepEqual(itemNames(i),{display:'Holzschild',search:'Holzschild Wooden Shield'});game.i18n.lang='en';assert.equal(itemNames(i).display,'Wooden Shield');assert.equal(i.name,'Holzschild/Wooden Shield');assert.equal(itemNames({...i,isIdentified:false}).display,i.name);});
 test('compact slash preserved without German module',()=>{globalThis.game={i18n:{lang:'de'}};assert.equal(itemNames({name:'Sword/Gift'}).display,'Sword/Gift');});
 test('exact reported warning',()=>{for(const word of ['dimension','deimension'])assert.ok(resolutionWarning(`Foundry Virtual Tabletop requires a usable window ${word} of 1024px by 768px or greater. The current window are 393px by 671px. You currently have a zoom factor applied either at the operating system or browser level, which is reducing the effective size of your window...`));assert.ok(!resolutionWarning('Foundry Virtual Tabletop requires a usable window texture of 1024px by 768px or greater.'));});
+test('choice in brackets stays, own original needed for "Original (Text)"',()=>{
+ globalThis.game={i18n:{lang:'de'},packs:new Map([['pf2e.classfeatures',{visible:true,index:new Map([['abc',{name:'Weapon Legend'}]])}]])};
+ const i={name:'Weapon Legend (Axe)',sourceId:'Compendium.pf2e.classfeatures.Item.abc'};
+ assert.equal(itemNames(i).display,'Weapon Legend (Axe)');
+ game.packs.get('pf2e.classfeatures').index.set('abc',{name:'Legendärer Waffenmeister / Weapon Legend',originalName:'Weapon Legend'});
+ assert.equal(itemNames(i).display,'Legendärer Waffenmeister (Axe)');
+ assert.equal(itemNames({name:'Kämpferwaffenmeisterschaft/Fighter Weapon Mastery (Club)',flags:{babele:{originalName:'Fighter Weapon Mastery'}}}).display,'Kämpferwaffenmeisterschaft (Club)');
+});
+test('spellcasting entry names follow the German language',()=>{
+ globalThis.game={i18n:{lang:'de'}};
+ assert.equal(itemNames({name:'Magier Spells',type:'spellcastingEntry'}).display,'Magier Zauber');
+ assert.equal(itemNames({name:'Magier Focus Spells',type:'spellcastingEntry'}).display,'Magier Fokuszauber');
+ globalThis.game.i18n.lang='en';
+ assert.equal(itemNames({name:'Magier Spells',type:'spellcastingEntry'}).display,'Magier Spells');
+});
+test('item without compendium source gets its German name from the translation file',async()=>{
+ const {primeItemNameIndexes}=await import('../src/item-names.mjs');
+ globalThis.game={i18n:{lang:'de'},modules:new Map([['lang-de-pf2e',{active:true}]]),packs:new Map()};
+ const real=globalThis.fetch;
+ globalThis.fetch=async url=>String(url).includes('pf2e.feats-srd')?{ok:true,json:async()=>({entries:{'Animal Companion':{name:'Tiergefährte'}}})}:{ok:false};
+ try{
+  const i={name:'Animal Companion',type:'feat'};
+  assert.equal(itemNames(i).display,'Animal Companion');
+  await primeItemNameIndexes([i]);
+  assert.equal(itemNames(i).display,'Tiergefährte');
+  globalThis.game.i18n.lang='en';
+  assert.equal(itemNames(i).display,'Animal Companion');
+ }finally{globalThis.fetch=real;}
+});
