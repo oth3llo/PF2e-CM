@@ -3,8 +3,9 @@
 // Kleine Änderungen werden sofort geschrieben (Jules, 28.12.2026) und lassen sich mit "Rückgängig" zurücknehmen.
 // Der Rückgängig-Stapel liegt nur im Speicher. Ein Eintrag gilt nur, solange der Charakter noch genau so aussieht,
 // wie die Änderung ihn hinterlassen hat (`still`); sonst wird nichts zurückgeschrieben.
-import {owned} from './adapter.mjs';
+import {owned, stash} from './adapter.mjs';
 import {guardedWrite} from './backup.mjs';
+import {assertSetup} from './setup-gate.mjs';
 import {inventoryItems} from './inventory.mjs';
 
 export const DENOMS = ['pp', 'gp', 'sp', 'cp'];
@@ -16,8 +17,9 @@ export const GRADES = ['low', 'standard', 'high'];
 export const RAISE_SLUG = 'effect-raise-a-shield';
 const UNDO_LIMIT = 10;
 
-function assertOwned(a) { if (!owned(a)) throw Error('Character is not editable.'); }
-const write = (a, reason, fn) => guardedWrite(a, {reason, risk: 'routine'}, fn);
+function assertOwned(a) { if (!owned(a) && !stash(a)) throw Error('Character is not editable.'); }
+// Die Gruppe hat keine Sicherung (nur Charaktere werden gesichert).
+const write = (a, reason, fn) => a?.type === 'party' ? (assertSetup(), fn()) : guardedWrite(a, {reason, risk: 'routine'}, fn);
 
 // ------------------------------------------------------------------ Münzrechnung (rein)
 
@@ -164,7 +166,9 @@ async function removeStack(a, i, amount) {
   const id = i.id;
   if (n >= qty) {
     const data = i.toObject();
-    await a.deleteEmbeddedDocuments('Item', [id]);
+    // PF2e übergeht fehlende Ids beim Löschen still: nur gelten lassen, wenn genau dieses Stück gelöscht wurde.
+    const deleted = await a.deleteEmbeddedDocuments('Item', [id]);
+    if (Array.isArray(deleted) && deleted.length !== 1) throw Error('The change was refused.');
     if (inventoryItems(a).some(x => x.id === id)) throw Error('The change was refused.');
     return {
       still: () => !inventoryItems(a).some(x => x.id === id),
@@ -202,7 +206,8 @@ export async function sellItem(a, id, amount) {
   const done = await write(a, 'sell-item', async () => {
     before = coinCounts(a);
     const removed = await removeStack(a, i, amount);
-    try { await a.inventory.addCoins(coins); } catch (e) { await setCounts(a, before); await removed.undo(); throw e; }
+    // Bei der Gruppe nie die ganze Kasse zurückschreiben (fremde Buchungen gehen sonst verloren), nur den Gegenstand.
+    try { await a.inventory.addCoins(coins); } catch (e) { if (a.type !== 'party') await setCounts(a, before); await removed.undo(); throw e; }
     return removed;
   });
   const after = coinCounts(a);

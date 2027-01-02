@@ -1,7 +1,7 @@
-import {owned} from './adapter.mjs';
+import {owned,stash} from './adapter.mjs';
 import {guardedWrite} from './backup.mjs';
 export const physicalTypes=['weapon','armor','shield','equipment','consumable','treasure','backpack','book','ammo'];
-export function inventoryItems(a){return owned(a)?(a.items?.contents??[]).filter(i=>physicalTypes.includes(i.type)):[];}
+export function inventoryItems(a){return owned(a)||a?.type==='party'?(a.items?.contents??[]).filter(i=>physicalTypes.includes(i.type)):[];}
 function getItem(a,id){const i=inventoryItems(a).find(i=>i.id===id);if(!i)throw Error('Item unavailable.');return i;}
 export function carryOptions(i){const eq=i.system?.equipped;const usage=i.system?.usage;if(!eq||!usage||i.parentItem||['attached','installed'].includes(eq.carryType))return [];const options=[{id:'worn',label:'Carry'}];if(usage.type==='held'||['weapon','shield'].includes(i.type)){options.push({id:'held1',label:'Hold in one hand'});if(i.type==='weapon'||usage.hands===2)options.push({id:'held2',label:'Hold in two hands'});}if(usage.type==='worn'&&usage.where)options.push({id:'equip',label:'Equip'});return options;}
 export async function carryItem(a,id,option){const i=getItem(a,id);if(!carryOptions(i).some(o=>o.id===option)||typeof a.changeCarryType!=='function')throw Error('Item operation unavailable.');return a.changeCarryType(i,{carryType:option.startsWith('held')?'held':'worn',handsHeld:option==='held2'?2:option==='held1'?1:0,inSlot:option==='equip'});}
@@ -12,6 +12,6 @@ export function canInvest(a,i){return typeof a?.toggleInvested==='function' && i
 export async function investItem(a,id){const i=getItem(a,id);if(!canInvest(a,i))throw Error('Item operation unavailable.');return a.toggleInvested(id);}
 export async function quantityItem(a,id,value){const i=getItem(a,id);if(!Number.isSafeInteger(value)||value<1||typeof i.update!=='function'||i.parentItem||i.isCoinage||i.type==='treasure')throw Error('Invalid quantity.');return guardedWrite(a,{reason:'quantity',risk:'routine'},()=>i.update({'system.quantity':value}));}
 export async function postItem(a,id){const i=getItem(a,id);if(typeof i.toMessage!=='function')throw Error('Item operation unavailable.');return i.toMessage();}
-export function inventorySummary(a){if(!owned(a))return {};const inv=a.inventory;const coins=inv?.coins;const bulk=inv?.bulk;const val=bulk?.value;return {coins:Object.fromEntries(['pp','gp','sp','cp'].map(k=>[k,Number.isFinite(coins?.[k])?coins[k]:null])),bulk:typeof val==='number'||typeof val==='string'?val:val?.toString?.()??null,max:bulk?.max??null};}
+export function inventorySummary(a){if(!owned(a)&&a?.type!=='party')return {};const inv=a.inventory;const coins=inv?.coins;const bulk=inv?.bulk;const val=bulk?.value;return {coins:Object.fromEntries(['pp','gp','sp','cp'].map(k=>[k,Number.isFinite(coins?.[k])?coins[k]:null])),bulk:typeof val==='number'||typeof val==='string'?val:val?.toString?.()??null,max:bulk?.max??null};}
 
 export async function unstowItem(a,id){const i=getItem(a,id);if(!i.system?.containerId||!carryOptions(i).length||typeof a.stowOrUnstow!=='function')throw Error('Item operation unavailable.');return a.stowOrUnstow(i);}

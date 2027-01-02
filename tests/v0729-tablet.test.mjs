@@ -25,7 +25,7 @@ test('TABLET-3 sidebar only in landscape from 1024 px, 224 px wide',()=>{
 
 test('TABLET-4 sidebar keeps every section and the 44 px touch size',()=>{
  const main=read('src/main.mjs');
- assert.match(main,/const tabs=\['Build','About','Combat','Defense','Offense','Gear','Skills','Spells','Pets','Feats','Actions','Menu'\]/);
+ assert.match(main,/const tabs=\['Build','About','Combat','Defense','Offense','Gear','Group','Skills','Spells','Pets','Feats','Actions','Menu'\]/);
  assert.match(css,/min-height:52px/);
 });
 
