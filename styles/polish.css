@@ -343,3 +343,6 @@ html #pf2e-mobile-player .mp-identity-row .mp-identity-text strong{white-space:n
 #pf2e-mobile-player dialog.mp-sheet .mp-prop-box>select{width:100%;min-height:44px;min-width:0}
 #pf2e-mobile-player .mp-gear-detail form.mp-hp-form.mp-qty-form:has(>button.mp-danger),#pf2e-mobile-player dialog.mp-sheet form.mp-hp-form.mp-qty-form:has(>button.mp-danger){display:flex;flex-wrap:nowrap;align-items:stretch;gap:var(--mp-space-1,4px)}
 #pf2e-mobile-player form.mp-qty-form>button.mp-danger{flex:1 1 auto}
+
+/* 0.17.1: Kurzwerte in der Inventarzeile */
+#pf2e-mobile-player .mp-gear-name small.mp-gear-stats{color:var(--mp-gold);overflow-wrap:anywhere}

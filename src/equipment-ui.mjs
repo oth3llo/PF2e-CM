@@ -206,6 +206,30 @@ async function ruleData(){
   return ruleCache=out;
 }
 
+/** Kurzwerte für die zugeklappte Inventarzeile: Waffe Schaden, Rüstung RK/GE/Malus, Schild RK/Härte/TP. */
+export function itemStats(i){
+  if(!i||!['weapon','armor','shield'].includes(i.type)||unidentified(i))return '';
+  const src=i._source?.system??i.system??{};const de=String(globalThis.game?.i18n?.lang??'en').startsWith('de');
+  const CF=globalThis.CONFIG?.PF2E??{};const sg=n=>`${n<0?'−':'+'}${Math.abs(n)}`;const out=[];
+  if(i.type==='weapon'){
+    const d=src.damage??{};const base=Number(d.dice)||0;if(!base||!d.die)return '';
+    const striking=Number(src.runes?.striking)||0;const total=base+(striking>=4?3:striking);
+    const type=loc(CF.damageTypes?.[d.damageType]??d.damageType??'');
+    out.push(`${t('Damage')} ${total}${de?String(d.die).replace(/^d/,'W'):d.die}${type?' '+type:''}`);
+    const bonus=Number(src.bonusDamage?.value)||0;if(bonus)out.push(sg(bonus));
+  }else if(i.type==='armor'){
+    const ac=(Number(src.acBonus)||0)+(Number(src.runes?.potency)||0);
+    out.push(`${t('Armor class short')} ${sg(ac)}`);
+    if(src.dexCap!=null)out.push(`${t('Dex cap')} ${sg(Number(src.dexCap))}`);
+    if(Number(src.checkPenalty))out.push(`${t('Check penalty')} ${sg(Number(src.checkPenalty))}`);
+  }else{
+    out.push(`${t('Armor class short')} ${sg(Number(src.acBonus)||2)}`);
+    out.push(`${t('Hardness')} ${Number(src.hardness)||0}`);
+    if(Number.isFinite(src.hp?.max))out.push(`${t('Hit points')} ${src.hp.value??src.hp.max}/${src.hp.max}`);
+  }
+  return out.join(' · ');
+}
+
 /** Schadenswürfel und weitere Werte, nur lesend. */
 function detailRows(i){
   const src=i._source?.system??i.system??{};const rows=[];const de=String(globalThis.game?.i18n?.lang??'en').startsWith('de');

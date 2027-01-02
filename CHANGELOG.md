@@ -1,5 +1,10 @@
 # 0.15.3
 
+## 0.17.1
+
+- Inventarzeile: unter Typ und Trageart stehen Kurzwerte. Waffe: Schaden mit Schadensrune und Schadensart; Rüstung: RK mit Verbesserungsrune, GE-Obergrenze, Rüstungsmalus; Schild: RK, Härte, TP. Gilt auch im Tab "Gruppe".
+- Tab "Gruppe": eigenes Symbol (drei Büsten, beide Themes) statt des Charakter-Symbols.
+
 ## 0.17.0
 
 - Gruppeninventar: eigener Tab "Gruppe" (PF2e-Party-Actor), gebaut wie das Inventar: Münzen, Kompendium mit Kaufen (zahlt aus der Gruppenkasse), eigener Gegenstand, Menge, Verkaufen (Geld in die Gruppenkasse), Wegwerfen, Bearbeiten-Fenster. Zusätzlich "Nehmen" (Gruppe → Charakter, Teilmengen) und im Charakter-Inventar "In die Gruppe legen"; Münzen einzahlen und abheben. Spieler ohne Schreibrecht sehen die Gruppe nur.
