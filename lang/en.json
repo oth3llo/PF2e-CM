@@ -1185,5 +1185,11 @@
   "PF2EMP.GRP_39": "{name} puts {item} ×{count} into the group inventory.",
   "PF2EMP.GRP_40": "{name} takes {item} ×{count} from the group inventory.",
   "PF2EMP.GRP_41": "{name} pays {coins} into the group purse.",
-  "PF2EMP.GRP_42": "{name} takes {coins} from the group purse."
+  "PF2EMP.GRP_42": "{name} takes {coins} from the group purse.",
+  "PF2EMP.ED_15": "Details",
+  "PF2EMP.ED_16": "with runes",
+  "PF2EMP.ED_17": "Property rune",
+  "PF2EMP.ED_18": "No property rune",
+  "PF2EMP.ED_19": "Sells for {price} each",
+  "PF2EMP.ED_20": "Number of items"
 }

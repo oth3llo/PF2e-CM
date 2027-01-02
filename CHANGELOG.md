@@ -12,8 +12,9 @@
 ## 0.16.2
 
 - Waffen, Rüstungen und Schilde: Antippen im Inventar zeigt Aktionsleiste und Beschreibung. Der Ausklapper "Gegenstand bearbeiten" fällt weg; ein Bearbeiten-Knopf (Stift) zwischen Info und Chat öffnet ein Fenster.
-- Fenster für alle: Name, Menge, Verkaufen/Wegwerfen, Verbesserungs-/Schadens-/Widerstands-/Verstärkungsrune, Eigenschaftsrunen (Waffen aus den PF2e-Übersetzungen, Rüstungen aus den Kompendiumsdaten; Auswahl begrenzt auf die freien Plätze), Spezialmaterial mit Güte (nur Güten, die es für das Material im Kompendium gibt).
-- Fenster nur für die SL: Waffe Schadenswürfel, Würfelart, Schadensart, Zusatz-/Flächenschaden, Reichweite, Nachladen; Rüstung RK-Bonus, GE-Obergrenze, Rüstungs- und Tempomalus; Schild Härte und max. TP.
+- Fenster: Name, Menge, Verkaufen/Wegwerfen, Verbesserungs-/Schadens-/Widerstands-/Verstärkungsrune, Eigenschaftsrunen, Spezialmaterial mit Güte (nur Güten, die es für das Material im Kompendium gibt) und, nur lesend, Schadenswürfel und weitere Werte (Schaden mit Schadensrune, Zusatz-/Flächenschaden, Reichweite, Nachladen; Rüstung RK-Bonus, GE-Obergrenze, Malus; Schild Härte, TP). SL-Felder gibt es in der mobilen Ansicht nicht.
+- Eigenschaftsrunen als Dropdown je freiem Platz. Waffen: alle 89 Runen aus den PF2e-Übersetzungen; sieben ohne deutsche Übersetzung haben eigene Namen. Rüstungen: 23 Runen, deren Schlüssel PF2e sicher kennt; deutsche Namen teils eigene Übersetzung. Weitere Rüstungsrunen fehlen, weil PF2e 8.7.2 keine Liste bereitstellt.
+- Menge, Menge setzen, Verkaufen und Wegwerfen stehen in einer Zeile. Bei mehreren Stück öffnet Verkaufen (und Wegwerfen) ein Fenster mit Mengenfeld und Live-Erlös.
 - Nicht enthalten: Merkmale, Preis, Last, Stufe, Seltenheit, Kategorie/Gruppe, Regelelemente, Unterposten.
 
 ## 0.16.1

@@ -1195,6 +1195,12 @@ const keys = {
 "Check penalty":"PF2EMP.ED_12",
 "Speed penalty":"PF2EMP.ED_13",
 "Max HP":"PF2EMP.ED_14",
+"Details":"PF2EMP.ED_15",
+"with runes":"PF2EMP.ED_16",
+"Property rune":"PF2EMP.ED_17",
+"No property rune":"PF2EMP.ED_18",
+"Sells for {price} each":"PF2EMP.ED_19",
+"Number of items":"PF2EMP.ED_20",
 };
 
 export function loc(key) {
